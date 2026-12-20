@@ -1,0 +1,1361 @@
+//! An LPMud-style driver: objects written in LPC, loaded from a mudlib directory.
+mod compile;
+mod content;
+mod kv;
+mod store;
+mod efun;
+mod eval;
+mod gc;
+mod io;
+mod lex;
+mod pre;
+mod value;
+
+use compile::Program;
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
+use std::net::IpAddr;
+use std::sync::Arc;
+use std::path::PathBuf;
+use std::rc::Rc;
+use std::sync::mpsc::{Receiver, Sender};
+use std::time::Instant;
+use value::*;
+
+const HEART_MS: u64 = 2000;
+const MAX_OBJECTS: usize = 20_000;
+/// kept back so that people can still log in when a script has used up the rest
+const LOGIN_RESERVE: usize = 500;
+/// objects one command may make, and one wizard may own at a time
+const MAX_PER_EVENT: usize = 1_000;
+const MAX_PER_WIZARD: usize = 2_000;
+/// wrong passwords allowed from one address before it must wait
+const MAX_FAILURES: u32 = 5;
+const LOCKOUT_MS: u64 = 10 * 60 * 1000;
+
+pub enum Event {
+    Connect { id: u64, out: tokio::sync::mpsc::Sender<Vec<u8>>, ip: IpAddr },
+    /// a finished password job: the hash made, or whether the password matched
+    Password { id: u64, ob: u64, func: String, result: Result<String, bool> },
+    Line { id: u64, line: String },
+    Gone { id: u64 },
+    /// the client asked for GMCP
+    Gmcp { id: u64 },
+    /// what the client told us about itself (window size, terminal, MTTS flags, end-of-prompt marks)
+    Client { id: u64, info: Vec<(String, String)> },
+    /// a MUD list asked for the server's status
+    Mssp { id: u64 },
+    /// tell everyone the server restarts; the answer says whether anyone was there to hear
+    Warn { seconds: u64, heard: Sender<bool> },
+    Socket(u64, io::SocketEvent),
+    Tick,
+    Shutdown,
+}
+
+pub(crate) const GMCP: u8 = 201;
+
+struct Conn {
+    ob: Ob,
+    /// when something was last typed
+    heard: u64,
+    out: tokio::sync::mpsc::Sender<Vec<u8>>,
+    input: Option<(Ob, String, bool, Auth)>,
+    ip: IpAddr,
+    /// waiting for a password job; lines typed meanwhile are queued
+    busy: bool,
+    queued: VecDeque<String>,
+    buffer: String,
+    /// send ANSI styles, or strip them
+    colour: bool,
+    /// the client takes GMCP messages; the last one of each kind is remembered
+    gmcp: bool,
+    /// the player object makes up the prompt (query_prompt) instead of a plain "> "
+    custom_prompt: bool,
+    sent: HashMap<String, String>,
+    /// what the client told us about itself: width, height, terminal, mtts, eor
+    client: BTreeMap<String, String>,
+}
+
+struct CallOut {
+    due: u64,
+    ob: Ob,
+    func: efun::Callback,
+    auth: Auth,
+    args: Vec<Value>,
+    player: Option<Ob>,
+}
+
+impl CallOut {
+    fn is(&self, name: &str) -> bool {
+        matches!(&self.func, efun::Callback::Named(_, n) if &**n == name)
+    }
+}
+
+pub struct Driver {
+    lib: PathBuf,
+    admin: String,
+    objects: BTreeMap<u64, Ob>,
+    names: HashMap<String, Ob>,
+    living_names: HashMap<String, Ob>,
+    programs: HashMap<String, Rc<Program>>,
+    loading: HashSet<String>,
+    master: Option<Ob>,
+    conns: BTreeMap<u64, Conn>,
+    callouts: Vec<CallOut>,
+    hearts: BTreeMap<u64, (Ob, Auth)>,
+    /// authority carried into the current execution by a delayed call or closure
+    inherited: Auth,
+    thrown: Option<Value>,
+    /// sign-in with outside providers, if configured
+    pub auth: Option<Arc<crate::oidc::Oidc>>,
+    /// codes by email, if a mail server is configured
+    pub mail: Option<Arc<crate::mail::Mailer>>,
+    content: Option<content::Content>,
+    /// wrong or pending password checks per address, and when the count started
+    failures: HashMap<IpAddr, (u32, u64)>,
+    hashers: Arc<tokio::sync::Semaphore>,
+    memory_limit: usize,
+    leaks_freed: usize,
+    collect_later: bool,
+    /// set while saving, so a full server can still write players to disk
+    exempt: bool,
+    autosave_every: u64,
+    next_autosave: u64,
+    gc_every: u64,
+    next_gc: u64,
+    sockets: HashMap<u64, io::Socket>,
+    databases: HashMap<u64, io::Database>,
+    kv: Option<kv::Kv>,
+    /// the record store, opened when first used
+    store: Option<store::Store>,
+    events: Sender<Event>,
+    runtime: tokio::runtime::Handle,
+    started: Instant,
+    next_id: u64,
+    next_heart: u64,
+    next_cleanup: u64,
+    cleanup_after: u64,
+    stop: bool,
+    // state of the current execution
+    now: u64,
+    cost: u64,
+    /// when the running execution began, and how many charges ago the clock was last read
+    began: Instant,
+    clock_ticks: u32,
+    timed_out: bool,
+    /// longest one execution may take, and the length that gets logged as slow (milliseconds)
+    time_limit: u128,
+    slow_limit: u128,
+    /// the last problems, for the administrator's `errors` command (unix seconds, text)
+    recent_errors: std::collections::VecDeque<(u64, String)>,
+    /// when the server started (unix seconds), for MUD lists
+    boot_unix: u64,
+    stack: Vec<(Ob, Option<Ob>)>,
+    /// milliseconds at the login screen without typing anything
+    login_idle: u64,
+    /// players to save when the command is over
+    save_later: Vec<Ob>,
+    /// what the running command has made so far
+    made: Vec<Ob>,
+    player: Option<Ob>,
+    verb: String,
+    notify_fail: Option<String>,
+}
+
+/// Removes ANSI style sequences (ESC [ ... m).
+fn strip_styles(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut chars = text.chars();
+    while let Some(c) = chars.next() {
+        if c == '\x1b' {
+            chars.by_ref().find(|c| *c == 'm');
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
+/// "/obj//goblin.c" -> "/obj/goblin". Rejects anything that could leave the mudlib.
+/// "/world/12_34": a square of the overland map, made on demand from a shared program.
+/// "/world/inn_12_34": the inn of a village on the map, made from its own shared program.
+fn map_program(path: &str) -> Option<&'static str> {
+    if is_map_square(path) {
+        return Some("/std/overland");
+    }
+    match path.strip_prefix("/world/inn_") {
+        Some(rest) if is_map_square(&format!("/world/{rest}")) => Some("/std/overland_inn"),
+        _ => None,
+    }
+}
+
+fn is_map_square(path: &str) -> bool {
+    match path.strip_prefix("/world/").and_then(|r| r.split_once('_')) {
+        Some((x, y)) => !x.is_empty() && !y.is_empty() && x.len() < 4 && y.len() < 4
+            && x.bytes().all(|b| b.is_ascii_digit()) && y.bytes().all(|b| b.is_ascii_digit()),
+        None => false,
+    }
+}
+
+fn normalize(path: &str) -> Result<String, String> {
+    let path = path.strip_suffix(".c").unwrap_or(path);
+    let parts: Vec<&str> = path.split('/').filter(|p| !p.is_empty()).collect();
+    let good = |p: &&str| p.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-' || c == '.') && !p.starts_with('.');
+    if parts.is_empty() || !parts.iter().all(good) {
+        return Err(format!("bad path '{path}'"));
+    }
+    Ok(format!("/{}", parts.join("/")))
+}
+
+/// Code under /wizards/<name>/ runs as that wizard, everything else as root.
+fn name_is_clone(name: &str) -> bool {
+    name.contains('#')
+}
+
+fn uid_of(path: &str) -> String {
+    match path.strip_prefix("/wizards/") {
+        Some(rest) => rest.split('/').next().unwrap_or("nobody").to_string(),
+        None => "root".into(),
+    }
+}
+
+impl Driver {
+    pub fn new(lib: PathBuf, admin: String, events: Sender<Event>, runtime: tokio::runtime::Handle) -> Result<Driver, String> {
+        let lib = lib.canonicalize().map_err(|e| format!("mudlib {}: {e}", lib.display()))?;
+        std::fs::create_dir_all(lib.join("data/players")).map_err(|e| e.to_string())?;
+        let cleanup_after = crate::number("MUD_CLEANUP", 900) * 1000;
+        let autosave_every = crate::number("MUD_AUTOSAVE", 60).max(1) * 1000;
+        let gc_every = crate::number("MUD_GC", 60).max(1) * 1000;
+        let memory_limit = crate::number("MUD_MEMORY_MB", 512).clamp(16, 1 << 20) as usize * 1024 * 1024;
+        let mut d = Driver {
+            lib, admin, events, runtime, cleanup_after,
+            objects: BTreeMap::new(), names: HashMap::new(), living_names: HashMap::new(),
+            programs: HashMap::new(), loading: HashSet::new(), master: None, conns: BTreeMap::new(),
+            callouts: vec![], hearts: BTreeMap::new(), sockets: HashMap::new(), databases: HashMap::new(), kv: kv::Kv::from_env(), store: None,
+            started: Instant::now(), next_id: 0, next_heart: HEART_MS, next_cleanup: 0, stop: false,
+            now: 0, cost: 0, began: Instant::now(), clock_ticks: 0, timed_out: false, time_limit: crate::number("MUD_LPC_MS", 1000) as u128, slow_limit: crate::number("MUD_SLOW_MS", 100) as u128, recent_errors: Default::default(), boot_unix: std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs()), inherited: Default::default(), thrown: None, auth: None, mail: None,
+            content: None, failures: HashMap::new(), hashers: Arc::new(tokio::sync::Semaphore::new(2)), memory_limit,
+            leaks_freed: 0, collect_later: false, exempt: false, autosave_every,
+            next_autosave: autosave_every, gc_every, next_gc: gc_every, login_idle: crate::number("MUD_LOGIN_IDLE", 120) * 1000, stack: vec![], save_later: vec![], made: vec![], player: None, verb: String::new(), notify_fail: None,
+        };
+        d.content = content::Content::from_env(&d.lib);
+        d.content_at_start();
+        d.master = Some(d.load_object("/master")?);
+        // the master starts the daemons that run on their own
+        if let Some(master) = d.master.clone() {
+            d.start(&master, "boot", vec![], None);
+        }
+        Ok(d)
+    }
+
+    pub fn run(mut self, rx: Receiver<Event>) {
+        let mut crashes: VecDeque<u64> = VecDeque::new();
+        for event in rx {
+            self.now = self.started.elapsed().as_millis() as u64;
+            // a bug in the engine ends one command, not the game
+            let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.handle(event)));
+            match outcome {
+                Ok(true) => {}
+                Ok(false) => break,
+                Err(_) => {
+                    eprintln!("engine error: the command was dropped");
+                    self.note_error("engine error: a command was dropped".to_string());
+                    self.stack.clear();
+                    self.made.clear();
+                    self.save_later.clear();
+                    self.exempt = false;
+                    crashes.push_back(self.now);
+                    while crashes.front().is_some_and(|t| self.now - t > 60_000) {
+                        crashes.pop_front();
+                    }
+                    // not a one-off: save and let the supervisor start afresh
+                    if crashes.len() > 20 {
+                        eprintln!("engine error: too many in a minute, restarting");
+                        break;
+                    }
+                }
+            }
+        }
+        self.save_all();
+    }
+
+    /// One event. false when the game should stop.
+    fn handle(&mut self, event: Event) -> bool {
+        {
+            match event {
+                Event::Connect { id, out, ip } => self.connect(id, out, ip),
+                Event::Password { id, ob, func, result } => self.password_done(id, ob, &func, result),
+                Event::Line { id, line } => self.line(id, &line),
+                Event::Gone { id } => self.gone(id),
+                Event::Client { id, info } => {
+                    if let Some(c) = self.conns.get_mut(&id) {
+                        for (k, v) in info {
+                            // the first name a client gives is its own (MUDLET), later ones the terminal
+                            let k = if k == "terminal" && !c.client.contains_key("client") { "client".to_string() } else { k };
+                            if c.client.len() < 16 {
+                                c.client.insert(k, v);
+                            }
+                        }
+                    }
+                }
+                Event::Mssp { id } => self.mssp(id),
+                Event::Gmcp { id } => {
+                    if let Some(c) = self.conns.get_mut(&id) {
+                        c.gmcp = true;
+                    }
+                }
+                Event::Warn { seconds, heard } => {
+                    let text = format!("\n*** The game restarts for an update in {seconds} seconds. ***\n");
+                    for c in self.conns.values_mut() {
+                        c.buffer.push_str(&text);
+                    }
+                    heard.send(!self.conns.is_empty()).ok();
+                }
+                Event::Socket(id, e) => self.socket_event(id, e),
+                Event::Tick => {
+                    let t = Instant::now();
+                    self.tick();
+                    self.publish_metrics(t.elapsed().as_millis() as u64);
+                }
+                Event::Shutdown => return false,
+            }
+            self.save_requested();
+            self.flush();
+            if std::mem::take(&mut self.collect_later) || crate::memory::used() > self.memory_limit && self.now >= self.next_gc.saturating_sub(self.gc_every) + 5000 {
+                self.collect();
+                self.next_gc = self.now + self.gc_every;
+            }
+            if self.stop {
+                return false;
+            }
+        }
+        true
+    }
+
+    fn save_requested(&mut self) {
+        let wanted = std::mem::take(&mut self.save_later);
+        if wanted.is_empty() {
+            return;
+        }
+        self.exempt = true;
+        for ob in wanted.into_iter().filter(|o| !o.dead.get()) {
+            self.start(&ob, "save_me", vec![], Some(ob.clone()));
+        }
+        self.exempt = false;
+    }
+
+    fn save_all(&mut self) {
+        let users: Vec<Ob> = self.conns.values().map(|c| c.ob.clone()).collect();
+        self.exempt = true;
+        for ob in users {
+            self.start(&ob, "save_me", vec![], Some(ob.clone()));
+        }
+        self.exempt = false;
+    }
+
+    /// Entry point for a new execution: fresh budget, errors are logged and reported.
+    fn start(&mut self, ob: &Ob, func: &str, args: Vec<Value>, player: Option<Ob>) -> Option<Value> {
+        self.begin(player.clone(), Default::default());
+        let result = self.call(ob, func, args);
+        self.finish(result, player)
+    }
+
+    fn begin(&mut self, player: Option<Ob>, auth: Auth) {
+        self.cost = 0;
+        self.began = Instant::now();
+        self.clock_ticks = 0;
+        self.timed_out = false;
+        self.made.clear();
+        self.stack.clear();
+        self.player = player;
+        self.inherited = auth;
+        self.thrown = None;
+    }
+
+    /// counts one execution in the metrics and logs it when slow
+    fn record(&mut self, failed: bool) {
+
+            use std::sync::atomic::Ordering::Relaxed;
+            use crate::metrics as m;
+            let ms = self.began.elapsed().as_millis();
+            m::COMMANDS.fetch_add(1, Relaxed);
+            m::SLOWEST_MS.fetch_max(ms as u64, Relaxed);
+            if ms >= self.slow_limit {
+                m::SLOW.fetch_add(1, Relaxed);
+                let what = self.stack.last().map_or_else(|| "?".to_string(), |(o, _)| o.name.to_string());
+                eprintln!("slow LPC run: {ms} ms, cost {}, last object {what}", self.cost);
+                self.note_error(format!("slow LPC run: {ms} ms, cost {}, last object {what}", self.cost));
+            }
+            if failed {
+                m::ERRORS.fetch_add(1, Relaxed);
+            }
+            if self.timed_out {
+                m::TIMEOUTS.fetch_add(1, Relaxed);
+            }
+        
+    }
+
+    fn finish(&mut self, result: Result<Value, String>, player: Option<Ob>) -> Option<Value> {
+        self.inherited = Default::default();
+        self.record(result.is_err());
+        match result {
+            Ok(v) => Some(v),
+            Err(e) => {
+                // what a failed command made, and left lying nowhere, is not kept
+                for ob in std::mem::take(&mut self.made) {
+                    if ob.env.borrow().is_none() && ob.conn.get().is_none() && ob.name.contains('#') {
+                        self.destruct(&ob);
+                    }
+                }
+                self.report(&e, player);
+                None
+            }
+        }
+    }
+
+    fn note_error(&mut self, text: String) {
+        let at = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+        self.recent_errors.push_back((at, text.chars().take(300).collect()));
+        while self.recent_errors.len() > 50 {
+            self.recent_errors.pop_front();
+        }
+    }
+
+    fn report(&mut self, error: &str, player: Option<Ob>) {
+        eprintln!("LPC error: {error}");
+        self.note_error(format!("LPC error: {}", error.lines().next().unwrap_or("")));
+        if let Some(p) = player {
+            // Only the admin sees the details.
+            let admin = self.living_names.get(&self.admin).is_some_and(|a| a.id == p.id);
+            let msg = if admin { format!("Error: {error}\n") } else { "Something went wrong.\n".into() };
+            self.tell(&p, &msg).ok();
+        }
+    }
+
+    /// Every wizard whose code is responsible for what is running now.
+    pub fn authority(&self) -> Auth {
+        let mut all: BTreeSet<String> = (*self.inherited).clone();
+        all.extend(self.stack.iter().filter(|(o, _)| o.uid != "root").map(|(o, _)| o.uid.clone()));
+        Rc::new(all)
+    }
+
+    /// The room an object is finally in (itself when it is in nothing).
+    fn outermost(ob: &Ob) -> Ob {
+        let mut at = ob.clone();
+        for _ in 0..50 {
+            let up = at.env.borrow().clone();
+            match up {
+                Some(u) => at = u,
+                None => break,
+            }
+        }
+        at
+    }
+
+    /// The wizard sandbox. Code a wizard is responsible for may change an object only when it is the
+    /// wizard's own (by program or maker), the wizard's own character, or something in the wizard's own rooms.
+    pub fn may_touch(&self, ob: &Ob) -> bool {
+        let auth = self.authority();
+        auth.iter().all(|uid| {
+            *ob.maker.borrow() == *uid
+                || ob.uid == *uid
+                || self.living_names.get(uid).is_some_and(|me| me.id == ob.id)
+                || Self::outermost(ob).name.starts_with(&format!("/wizards/{uid}/"))
+        })
+    }
+
+    /// What the sandbox protects from calls by wizard code: the game's things out in the world
+    /// (players, monsters, items, rooms). Daemons and other services guard themselves.
+    fn in_world(ob: &Ob) -> bool {
+        ob.uid == "root" && (ob.env.borrow().is_some() || ob.name.starts_with("/area/") || ob.name.starts_with("/room/"))
+    }
+
+    /// Functions that only look, which wizard code may always call.
+    fn looks_only(name: &str) -> bool {
+        name.starts_with("query_") || name.starts_with("is_") || matches!(name, "id" | "short" | "long")
+    }
+
+    /// The check call_other makes before running a function in another object.
+    pub fn sandbox_call(&self, caller: &Ob, ob: &Ob, name: &str) -> Result<(), String> {
+        if caller.id == ob.id || Self::looks_only(name) || !Self::in_world(ob) || self.may_touch(ob) {
+            return Ok(());
+        }
+        Err(format!("permission denied: {}() in {} from wizard code outside its own rooms", name, ob.name))
+    }
+
+    pub fn unshadow(&mut self, shadow: &Ob) {
+        if let Some(target) = shadow.shadowing.borrow_mut().take() {
+            target.shadows.borrow_mut().retain(|s| s.id != shadow.id);
+        }
+    }
+
+    // ---------- objects ----------
+
+    fn program(&mut self, path: &str) -> Result<Rc<Program>, String> {
+        let path = normalize(path)?;
+        // the overland map: "/world/12_34" is a square of the grid; every square shares one program,
+        // which reads its own coordinates from its name
+        let path = match map_program(&path) { Some(shared) => shared.to_string(), None => path };
+        if let Some(p) = self.programs.get(&path) {
+            return Ok(p.clone());
+        }
+        if !self.loading.insert(path.clone()) || self.loading.len() > 16 {
+            self.loading.remove(&path);
+            return Err(format!("inherit loop or chain too deep at {path}"));
+        }
+        let result = self.compile_file(&path);
+        self.loading.remove(&path);
+        let program = Rc::new(result?);
+        self.programs.insert(path, program.clone());
+        Ok(program)
+    }
+
+    fn compile_file(&mut self, path: &str) -> Result<Program, String> {
+        let file = self.resolve(&format!("{path}.c"))?;
+        let src = std::fs::read_to_string(file).map_err(|_| format!("cannot load {path}"))?;
+        compile::compile(&src, self).map_err(|e| format!("{path}: {e}"))
+    }
+
+    fn create(&mut self, name: String, program: Rc<Program>) -> Result<Ob, String> {
+        self.check_memory()?;
+        // the master makes the login object: that one may use the reserve
+        let logging_in = self.stack.last().is_some_and(|(o, _)| o.name == "/master");
+        if self.objects.len() >= MAX_OBJECTS - if logging_in { 0 } else { LOGIN_RESERVE } {
+            return Err("too many objects".into());
+        }
+        if self.made.len() >= MAX_PER_EVENT {
+            return Err("too many objects made by one command".into());
+        }
+        let maker = self.authority().iter().next().cloned().unwrap_or_else(|| "root".into());
+        if maker != "root" && self.objects.values().filter(|o| *o.maker.borrow() == maker).count() >= MAX_PER_WIZARD {
+            return Err(format!("too many objects belong to {maker}"));
+        }
+        self.next_id += 1;
+        let ob = Rc::new(Object {
+            id: self.next_id,
+            uid: uid_of(&name),
+            maker: std::cell::RefCell::new(maker),
+            name,
+            program,
+            vars: Default::default(),
+            env: Default::default(),
+            inv: Default::default(),
+            actions: Default::default(),
+            living: Default::default(),
+            heart: Default::default(),
+            dead: Default::default(),
+            shadows: Default::default(),
+            shadowing: Default::default(),
+            last_used: self.now.into(),
+            conn: Default::default(),
+        });
+        self.objects.insert(ob.id, ob.clone());
+        if name_is_clone(&ob.name) {
+            self.made.push(ob.clone());
+        }
+        for g in ob.program.globals.clone() {
+            ob.vars.borrow_mut().insert(g.name.clone(), Value::Int(0));
+        }
+        let built = self.initialise(&ob);
+        if let Err(e) = built {
+            self.destruct(&ob);
+            return Err(e);
+        }
+        Ok(ob)
+    }
+
+    /// Runs variable initialisers and create().
+    fn initialise(&mut self, ob: &Ob) -> Result<(), String> {
+        // On the stack while initialisers run, so security checks see this object.
+        self.stack.push((ob.clone(), None));
+        let ready = self.initialise_variables(ob);
+        self.stack.pop();
+        ready?;
+        self.call(ob, "create", vec![])?;
+        // a second step for what create() cannot do in objects that never call ::create (rooms with built stock)
+        self.call(ob, "after_create", vec![])?;
+        Ok(())
+    }
+
+    fn initialise_variables(&mut self, ob: &Ob) -> Result<(), String> {
+        for g in &ob.program.globals {
+            self.charge(1)?;
+            if let Some(init) = &g.init {
+                let mut frame = self.frame_for(ob);
+                let v = self.eval(init, &mut frame)?;
+                ob.vars.borrow_mut().insert(g.name.clone(), v);
+            }
+        }
+        Ok(())
+    }
+
+    pub fn load_object(&mut self, path: &str) -> Result<Ob, String> {
+        // "/obj/goblin#4" can only be found, never loaded.
+        if let Some(o) = self.names.get(path) {
+            return Ok(o.clone());
+        }
+        let path = normalize(path)?;
+        if let Some(o) = self.names.get(&path) {
+            return Ok(o.clone());
+        }
+        let program = self.program(&path)?;
+        let ob = self.create(path.clone(), program)?;
+        if !ob.dead.get() {
+            self.names.insert(path, ob.clone());
+        }
+        Ok(ob)
+    }
+
+    pub fn clone_object(&mut self, path: &str) -> Result<Ob, String> {
+        // Wizard code may copy the game's world things (items, monsters, rooms) but not its services:
+        // a second copy of a daemon would run as the game and could write over the real one's data.
+        let clean = normalize(path)?;
+        if uid_of(&clean) == "root" && !clean.starts_with("/area/") && !clean.starts_with("/room/") && !self.authority().is_empty() {
+            return Err(format!("permission denied: wizard code may not copy {clean}"));
+        }
+        let blueprint = self.load_object(path)?;
+        let name = format!("{}#{}", normalize(path)?, self.next_id + 1);
+        let ob = self.create(name.clone(), blueprint.program.clone())?;
+        if !ob.dead.get() {
+            self.names.insert(name, ob.clone());
+        }
+        Ok(ob)
+    }
+
+    /// Forgets compiled code so the next load reads the file again. Existing clones keep the old code.
+    pub fn update(&mut self, path: &str) -> Result<(), String> {
+        let path = normalize(path)?;
+        let old = self.names.get(&path).cloned();
+        let cache = std::mem::take(&mut self.programs);
+        // Compile first, so a typo leaves the running object alone.
+        if let Err(e) = self.program(&path) {
+            self.programs = cache;
+            return Err(e);
+        }
+        if let Some(ob) = old {
+            if self.master.as_ref().is_some_and(|m| m.id == ob.id) {
+                self.names.remove(&path);
+                match self.load_object(&path) {
+                    Ok(new) => self.master = Some(new),
+                    Err(e) => {
+                        self.names.insert(path, ob);
+                        return Err(e);
+                    }
+                }
+            } else {
+                let inside = ob.inv.borrow().clone();
+                self.names.remove(&path);
+                let new = self.load_object(&path)?;
+                for item in inside {
+                    self.move_object(&item, &new)?;
+                }
+                let env = ob.env.borrow().clone();
+                if let Some(env) = env {
+                    self.move_object(&new, &env)?;
+                }
+                self.destruct(&ob);
+            }
+        }
+        Ok(())
+    }
+
+    pub fn destruct(&mut self, ob: &Ob) {
+        if ob.dead.replace(true) {
+            return;
+        }
+        self.unshadow(ob);
+        let shadows: Vec<Ob> = ob.shadows.borrow_mut().drain(..).collect();
+        for s in shadows {
+            *s.shadowing.borrow_mut() = None;
+        }
+        let env = ob.env.borrow_mut().take();
+        if let Some(env) = &env {
+            env.inv.borrow_mut().retain(|o| o.id != ob.id);
+        }
+        // Players inside are moved out; anything else goes with its container.
+        let inside: Vec<Ob> = ob.inv.borrow_mut().drain(..).collect();
+        for item in inside {
+            *item.env.borrow_mut() = None;
+            match &env {
+                Some(env) if item.conn.get().is_some() => {
+                    *item.env.borrow_mut() = Some(env.clone());
+                    env.inv.borrow_mut().push(item);
+                }
+                _ if item.conn.get().is_some() => {}
+                _ => self.destruct(&item),
+            }
+        }
+        if let Some(id) = ob.conn.take() {
+            if let Some(mut c) = self.conns.remove(&id) {
+                flush_conn(&mut c);
+            }
+        }
+        ob.actions.borrow_mut().clear();
+        ob.vars.borrow_mut().values_mut().for_each(|v| *v = Value::Int(0));
+        self.objects.remove(&ob.id);
+        self.hearts.remove(&ob.id);
+        if self.names.get(&ob.name).is_some_and(|o| o.id == ob.id) {
+            self.names.remove(&ob.name);
+        }
+        self.living_names.retain(|_, o| o.id != ob.id);
+        self.callouts.retain(|c| c.ob.id != ob.id);
+    }
+
+    // ---------- containment and commands ----------
+
+    pub fn move_object(&mut self, ob: &Ob, dest: &Ob) -> Result<(), String> {
+        let mut up = Some(dest.clone());
+        for _ in 0..100 {
+            match up {
+                Some(o) if o.id == ob.id => return Err("cannot put an object inside itself".into()),
+                Some(o) => up = o.env.borrow().clone(),
+                None => break,
+            }
+        }
+        if let Some(old) = ob.env.borrow_mut().take() {
+            old.inv.borrow_mut().retain(|o| o.id != ob.id);
+        }
+        if dest.inv.borrow().len() >= 1000 {
+            return Err("that container is full".into());
+        }
+        dest.inv.borrow_mut().insert(0, ob.clone());
+        *ob.env.borrow_mut() = Some(dest.clone());
+        for living in self.objects.values().filter(|l| l.living.get() && l.id != ob.id) {
+            living.actions.borrow_mut().retain(|a| a.owner.id != ob.id);
+        }
+        self.prune_actions();
+
+        // init() lets objects offer commands to whoever is now near them.
+        let others: Vec<Ob> = dest.inv.borrow().iter().filter(|o| o.id != ob.id).cloned().collect();
+        let mut greet = vec![];
+        if ob.living.get() {
+            greet.push((dest.clone(), ob.clone()));
+        }
+        if dest.living.get() {
+            greet.push((ob.clone(), dest.clone()));
+        }
+        for other in others {
+            if ob.living.get() {
+                greet.push((other.clone(), ob.clone()));
+            }
+            if other.living.get() {
+                greet.push((ob.clone(), other));
+            }
+        }
+        for (object, living) in greet {
+            // An earlier init() may have moved or destroyed something.
+            if object.dead.get() || living.dead.get() || !near(&living, &object) {
+                continue;
+            }
+            let before = self.player.replace(living);
+            let result = self.call(&object, "init", vec![]);
+            self.player = before;
+            result?;
+        }
+        Ok(())
+    }
+
+    fn prune_actions(&mut self) {
+        for ob in self.objects.values() {
+            if ob.living.get() {
+                ob.actions.borrow_mut().retain(|a| !a.owner.dead.get() && near(ob, &a.owner));
+            }
+        }
+    }
+
+    pub fn add_action(&mut self, player: &Ob, owner: &Ob, verb: &str, func: &str) -> Result<(), String> {
+        if !player.living.get() {
+            return Ok(());
+        }
+        let mut actions = player.actions.borrow_mut();
+        actions.retain(|a| !(a.owner.id == owner.id && a.verb == verb));
+        if actions.len() >= 400 {
+            return Err("too many commands".into());
+        }
+        let auth = self.authority();
+        actions.push(Rc::new(Action { auth, verb: verb.into(), func: func.into(), owner: owner.clone() }));
+        Ok(())
+    }
+
+    fn command(&mut self, player: &Ob, line: &str) -> Result<(), String> {
+        let (verb, rest) = line.split_once(' ').unwrap_or((line, ""));
+        let rest = rest.trim();
+        self.verb = verb.to_string();
+        self.notify_fail = None;
+        let matching: Vec<Rc<Action>> = player.actions.borrow().iter().rev().filter(|a| a.verb == verb).cloned().collect();
+        for action in matching {
+            if action.owner.dead.get() || !near(player, &action.owner) {
+                continue;
+            }
+            let arg = if rest.is_empty() { Value::Int(0) } else { Value::str(rest) };
+            self.inherited = action.auth.clone();
+            let handled = self.call(&action.owner, &action.func, vec![arg])?.truthy();
+            self.inherited = Default::default();
+            if handled {
+                return Ok(());
+            }
+        }
+        // nothing took it: the player object may know it anyway (socials, for one, are not one command each)
+        if !verb.is_empty() && self.notify_fail.is_none() && player.program.funcs.contains_key("unknown_command") {
+            let arg = if rest.is_empty() { Value::Int(0) } else { Value::str(rest) };
+            if self.call(player, "unknown_command", vec![Value::str(verb), arg])?.truthy() {
+                return Ok(());
+            }
+        }
+        if !verb.is_empty() {
+            let msg = self.notify_fail.take().unwrap_or_else(|| "What?\n".into());
+            self.tell(player, &msg)?;
+        }
+        Ok(())
+    }
+
+    // ---------- connections ----------
+
+    fn tell(&mut self, ob: &Ob, text: &str) -> Result<(), String> {
+        match ob.conn.get().and_then(|id| self.conns.get_mut(&id)) {
+            Some(c) => {
+                if c.buffer.len() + text.len() <= 4 * MAX_STR {
+                    if c.colour {
+                        c.buffer.push_str(text);
+                    } else {
+                        c.buffer.push_str(&strip_styles(text));
+                    }
+                }
+                Ok(())
+            }
+            None => self.call(ob, "catch_tell", vec![Value::str(text)]).map(|_| ()),
+        }
+    }
+
+    fn flush(&mut self) {
+        // whatever just printed something may also have changed health, mana or room
+        let watching: Vec<Ob> = self.conns.values().filter(|c| c.gmcp && !c.buffer.is_empty()).map(|c| c.ob.clone()).collect();
+        for ob in watching {
+            self.start(&ob, "gmcp_report", vec![], None);
+        }
+        for c in self.conns.values_mut() {
+            flush_conn(c);
+        }
+    }
+
+    fn connect(&mut self, id: u64, out: tokio::sync::mpsc::Sender<Vec<u8>>, ip: IpAddr) {
+        if crate::memory::used() > self.memory_limit {
+            out.try_send(b"The server is full. Try again later.\r\n".to_vec()).ok();
+            return;
+        }
+        let Some(master) = self.master.clone() else { return };
+        let Some(Value::Object(ob)) = self.start(&master, "connect", vec![], None) else { return };
+        ob.conn.set(Some(id));
+        let conn = Conn { heard: self.now, ob: ob.clone(), out, input: None, buffer: String::new(), ip, busy: false, queued: VecDeque::new(), colour: true, gmcp: false, custom_prompt: false, sent: HashMap::new(), client: BTreeMap::new() };
+        let mut conn = conn;
+        conn.out.try_send(vec![255, 251, GMCP]).ok();
+        flush_conn(&mut conn);
+        self.conns.insert(id, conn);
+        self.start(&ob, "logon", vec![], Some(ob.clone()));
+    }
+
+    pub fn input_to(&mut self, player: &Ob, ob: &Ob, func: &str, noecho: bool) -> Result<(), String> {
+        let auth = self.authority();
+        let conn = player.conn.get().and_then(|id| self.conns.get_mut(&id)).ok_or("input_to needs a player")?;
+        conn.input = Some((ob.clone(), func.into(), noecho, auth));
+        Ok(())
+    }
+
+    pub fn exec_conn(&mut self, to: &Ob, from: &Ob) -> bool {
+        let Some(id) = from.conn.get() else { return false };
+        if to.conn.get().is_some() {
+            return false;
+        }
+        let Some(conn) = self.conns.get_mut(&id) else { return false };
+        conn.ob = to.clone();
+        from.conn.set(None);
+        to.conn.set(Some(id));
+        if self.player.as_ref().is_some_and(|p| p.id == from.id) {
+            self.player = Some(to.clone());
+        }
+        true
+    }
+
+    fn line(&mut self, id: u64, line: &str) {
+        let Some(c) = self.conns.get_mut(&id) else { return };
+        c.heard = self.now;
+        if c.busy {
+            if c.queued.len() < 10 {
+                c.queued.push_back(line.to_string());
+            }
+            return;
+        }
+        let ob = c.ob.clone();
+        let pending = c.input.take();
+        match pending {
+            Some((target, func, noecho, auth)) => {
+                if noecho {
+                    // turn echo back on
+                    c.out.try_send(vec![255, 252, 1, b'\r', b'\n']).ok();
+                }
+                self.begin(Some(ob.clone()), auth);
+                let result = self.call(&target, &func, vec![Value::str(line)]);
+                self.finish(result, Some(ob));
+            }
+            None => {
+                self.begin(Some(ob.clone()), Default::default());
+                let result = self.command(&ob, line.trim());
+                self.record(result.is_err());
+                if let Err(e) = result {
+                    self.report(&e, Some(ob));
+                }
+            }
+        }
+        self.prompt(id);
+    }
+
+    /// The object behind the connection may have changed during login.
+    /// Server status for MUD lists and crawlers (MSSP). Set the public details with MUD_NAME,
+    /// MUD_HOSTNAME, MUD_PORT, MUD_TLS_PORT, MUD_WEBSITE, MUD_CONTACT and MUD_WEB_CLIENT.
+    fn mssp(&mut self, id: u64) {
+        let players = self.conns.values().filter(|c| self.living_names.values().any(|o| o.id == c.ob.id)).count();
+        let env = |k: &str, d: &str| std::env::var(k).unwrap_or_else(|_| d.to_string());
+        let mut fields: Vec<(String, String)> = vec![
+            ("NAME".into(), env("MUD_NAME", "MudForge")),
+            ("PLAYERS".into(), players.to_string()),
+            ("UPTIME".into(), self.boot_unix.to_string()),
+            ("CODEBASE".into(), "MudForge".into()),
+            ("FAMILY".into(), "Custom".into()),
+            ("LANGUAGE".into(), "English".into()),
+            ("GENRE".into(), "Fantasy".into()),
+            ("GAMEPLAY".into(), "Adventure".into()),
+            ("STATUS".into(), env("MUD_STATUS", "Alpha")),
+            ("LEVELS".into(), "25".into()),
+            ("CLASSES".into(), "4".into()),
+            ("ANSI".into(), "1".into()),
+            ("UTF-8".into(), "1".into()),
+            ("GMCP".into(), "1".into()),
+            ("MCCP".into(), "1".into()),
+            ("MSSP".into(), "1".into()),
+            ("PAY TO PLAY".into(), "0".into()),
+            ("PAY FOR PERKS".into(), "0".into()),
+            ("PLAYER CLANS".into(), "1".into()),
+            ("PLAYER CRAFTING".into(), "1".into()),
+            ("PLAYER HOUSING".into(), "1".into()),
+            ("EQUIPMENT SYSTEM".into(), "Both".into()),
+            ("QUEST SYSTEM".into(), "Integrated".into()),
+            ("ROLEPLAYING".into(), "Accepted".into()),
+            ("WORLD ORIGINALITY".into(), "All Original".into()),
+        ];
+        for (key, var) in [("HOSTNAME", "MUD_HOSTNAME"), ("PORT", "MUD_PORT"), ("SSL", "MUD_TLS_PORT"), ("WEBSITE", "MUD_WEBSITE"), ("CONTACT", "MUD_CONTACT"), ("WEB CLIENT", "MUD_WEB_CLIENT")] {
+            if let Ok(v) = std::env::var(var) {
+                fields.push((key.into(), v));
+            }
+        }
+        if let Some(c) = self.conns.get_mut(&id) {
+            flush_conn(c);
+            c.out.try_send(crate::telnet::mssp(&fields)).ok();
+        }
+    }
+
+    fn prompt(&mut self, id: u64) {
+        // a player may describe its own prompt: its health, say
+        let mut text = String::from("> ");
+        if let Some(c) = self.conns.get(&id) {
+            if c.custom_prompt && c.input.is_none() && !c.busy {
+                let ob = c.ob.clone();
+                self.begin(None, Default::default());
+                if let Ok(Value::Str(s)) = self.call(&ob, "query_prompt", vec![]) {
+                    if s.len() <= 200 {
+                        text = s.to_string();
+                    }
+                }
+            }
+        }
+        if let Some(c) = self.conns.get_mut(&id) {
+            if c.busy {
+                return;
+            }
+            match c.input {
+                None => {
+                    c.buffer.push_str(&text);
+                    // clients that asked for end-of-prompt marks learn where the prompt ends
+                    if c.client.contains_key("eor") {
+                        flush_conn(c);
+                        c.out.try_send(vec![crate::telnet::IAC, crate::telnet::EOR]).ok();
+                    }
+                }
+                Some((_, _, true, _)) => {
+                    flush_conn(c);
+                    c.out.try_send(vec![255, 251, 1]).ok();
+                }
+                _ => {}
+            }
+        }
+    }
+
+    /// A connection that sits at the login screen holds a place for nothing.
+    /// Waiting for the code from a browser sign-in is allowed, since that takes a while.
+    fn drop_idle_logins(&mut self) {
+        let idle: Vec<Ob> = self.conns.values()
+            .filter(|c| c.ob.name.starts_with("/obj/login#") && self.now.saturating_sub(c.heard) > self.login_idle)
+            .filter(|c| !c.input.as_ref().is_some_and(|(_, func, _, _)| func == "get_code"))
+            .map(|c| c.ob.clone())
+            .collect();
+        for ob in idle {
+            self.tell(&ob, "\nTimed out.\n").ok();
+            self.destruct(&ob);
+        }
+    }
+
+    fn gone(&mut self, id: u64) {
+        let Some(c) = self.conns.remove(&id) else { return };
+        c.ob.conn.set(None);
+        self.start(&c.ob.clone(), "net_dead", vec![], Some(c.ob));
+    }
+
+    // ---------- passwords ----------
+
+    /// Sends a code in the background. false if mail is off or a limit was reached.
+    pub fn mail_code(&mut self, purpose: &str, name: &str, address: &str) -> bool {
+        let ip = self.player.as_ref().and_then(|p| p.conn.get()).and_then(|id| self.conns.get(&id)).map(|c| c.ip);
+        let (Some(mailer), Some(ip)) = (self.mail.clone(), ip) else { return false };
+        let Some(message) = mailer.prepare(purpose, name, address, ip) else { return false };
+        self.runtime.spawn(async move { mailer.deliver(message).await });
+        true
+    }
+
+    pub fn password_job(&mut self, ob: &Ob, password: String, hash: Option<String>, func: &str) -> Result<(), String> {
+        let player = self.player.clone().ok_or("passwords need a player")?;
+        let id = player.conn.get().ok_or("passwords need a connected player")?;
+        let conn = self.conns.get_mut(&id).ok_or("not connected")?;
+        if conn.busy {
+            return Err("a password is already being processed".into());
+        }
+        let ip = conn.ip;
+        if hash.is_some() {
+            if self.failures.len() > 10_000 {
+                let now = self.now;
+                self.failures.retain(|_, f| now.saturating_sub(f.1) < LOCKOUT_MS);
+            }
+            let f = self.failures.entry(ip).or_insert((0, self.now));
+            if self.now.saturating_sub(f.1) >= LOCKOUT_MS {
+                *f = (0, self.now);
+            }
+            if f.0 >= MAX_FAILURES {
+                conn.buffer.push_str("Too many wrong passwords from your address. Try again later.\n");
+                let ob = player.clone();
+                self.destruct(&ob);
+                return Ok(());
+            }
+            // counted now, so parallel guesses cannot get past the limit
+            f.0 += 1;
+        }
+        if let Some(conn) = self.conns.get_mut(&id) {
+            conn.busy = true;
+        }
+        let (events, hashers, ob, func) = (self.events.clone(), self.hashers.clone(), ob.id, func.to_string());
+        self.runtime.spawn(async move {
+            use argon2::{Argon2, PasswordHasher, PasswordVerifier};
+            let Ok(permit) = hashers.acquire_owned().await else { return };
+            let work = tokio::task::spawn_blocking(move || match hash {
+                Some(h) => Err(Argon2::default().verify_password(password.as_bytes(), h.as_str()).is_ok()),
+                None => Argon2::default().hash_password(password.as_bytes()).map(|h| h.to_string()).map_err(|_| false),
+            });
+            if let Ok(result) = work.await {
+                events.send(Event::Password { id, ob, func, result }).ok();
+            }
+            drop(permit);
+        });
+        Ok(())
+    }
+
+    fn password_done(&mut self, id: u64, ob: u64, func: &str, result: Result<String, bool>) {
+        let Some(c) = self.conns.get_mut(&id) else { return };
+        c.busy = false;
+        let (player, ip) = (c.ob.clone(), c.ip);
+        if result == Err(true) {
+            if let Some(f) = self.failures.get_mut(&ip) {
+                f.0 = f.0.saturating_sub(1);
+            }
+        }
+        if let Some(target) = self.objects.get(&ob).cloned() {
+            let value = match result {
+                Ok(hash) => Value::str(hash),
+                Err(matched) => Value::Int(matched as i64),
+            };
+            self.start(&target, func, vec![value], Some(player));
+        }
+        self.prompt(id);
+        while let Some(c) = self.conns.get_mut(&id).filter(|c| !c.busy) {
+            let Some(line) = c.queued.pop_front() else { break };
+            self.line(id, &line);
+        }
+    }
+
+    // ---------- time ----------
+
+    pub fn call_out(&mut self, ob: &Ob, func: efun::Callback, secs: u64, args: Vec<Value>) -> Result<(), String> {
+        // wizards cannot take the last of the room
+        if self.callouts.len() >= if ob.uid == "root" { 5000 } else { 3000 } || self.callouts.iter().filter(|c| c.ob.id == ob.id).count() >= 50 {
+            return Err("too many call_outs".into());
+        }
+        // At least 100 ms, so a call_out cannot loop within one tick.
+        let due = self.now + (secs * 1000).max(100);
+        let auth = self.authority();
+        self.callouts.push(CallOut { due, ob: ob.clone(), func, auth, args, player: self.player.clone() });
+        Ok(())
+    }
+
+    fn publish_metrics(&self, tick_ms: u64) {
+        use std::sync::atomic::Ordering::Relaxed;
+        use crate::metrics as m;
+        m::TICK_MS.store(tick_ms, Relaxed);
+        m::TICK_MAX_MS.fetch_max(tick_ms, Relaxed);
+        m::CONNECTIONS.store(self.conns.len() as u64, Relaxed);
+        m::PLAYERS.store(self.conns.values().filter(|c| c.ob.name.starts_with("/obj/player")).count() as u64, Relaxed);
+        m::OBJECTS.store(self.objects.len() as u64, Relaxed);
+        m::MEMORY.store(crate::memory::used() as u64, Relaxed);
+        m::UPTIME.store(self.started.elapsed().as_secs(), Relaxed);
+    }
+
+    fn tick(&mut self) {
+        self.check_content();
+        self.drop_idle_logins();
+        let mut due = vec![];
+        let mut i = 0;
+        while i < self.callouts.len() {
+            if self.callouts[i].due <= self.now {
+                due.push(self.callouts.remove(i));
+            } else {
+                i += 1;
+            }
+        }
+        for c in due {
+            let player = c.player.filter(|p| !p.dead.get());
+            self.begin(player.clone(), c.auth);
+            let result = self.callback_run(&c.ob, &c.func, c.args);
+            self.finish(result, player);
+        }
+        if self.now >= self.next_heart {
+            self.next_heart = self.now + HEART_MS;
+            let beating: Vec<(Ob, Auth)> = self.hearts.values().cloned().collect();
+            for (ob, auth) in beating {
+                if ob.dead.get() || !ob.heart.get() {
+                    self.hearts.remove(&ob.id);
+                    continue;
+                }
+                let player = ob.living.get().then(|| ob.clone());
+                // A failing heart_beat is switched off, or it would fail forever.
+                self.begin(player.clone(), auth);
+                let result = self.call(&ob, "heart_beat", vec![]);
+                if self.finish(result, player).is_none() {
+                    ob.heart.set(false);
+                }
+            }
+        }
+        if self.now >= self.next_autosave {
+            self.next_autosave = self.now + self.autosave_every;
+            self.save_all();
+        }
+        if self.now >= self.next_gc {
+            self.next_gc = self.now + self.gc_every;
+            self.collect();
+        }
+        if self.now >= self.next_cleanup {
+            self.next_cleanup = self.now + self.cleanup_after.clamp(1000, 60_000);
+            let busy: HashSet<u64> = self.callouts.iter().map(|c| c.ob.id).collect();
+            let idle: Vec<Ob> = self.objects.values()
+                .filter(|o| o.program.funcs.contains_key("clean_up") && o.conn.get().is_none() && !o.heart.get())
+                .filter(|o| !busy.contains(&o.id) && self.now.saturating_sub(o.last_used.get()) >= self.cleanup_after)
+                .cloned()
+                .collect();
+            for ob in idle {
+                self.start(&ob, "clean_up", vec![], None);
+            }
+        }
+    }
+
+    // ---------- security and persistence ----------
+
+    /// Asks master->valid_<what>() about every object on the call stack, so code belonging to a
+    /// wizard cannot get round a check by calling a function in a more trusted object.
+    pub fn check(&mut self, what: &str, target: &str, func: &str) -> Result<(), String> {
+        let Some(master) = self.master.clone() else { return Err("no master object".into()) };
+        let callers: Vec<Ob> = self.stack.iter().map(|(o, _)| o.clone()).collect();
+        let mut uids: BTreeSet<String> = (*self.inherited).clone();
+        uids.extend(callers.iter().filter(|o| o.id != master.id).map(|o| o.uid.clone()));
+        for uid in uids {
+            let args = vec![Value::str(target), Value::str(uid.as_str()), Value::str(func)];
+            if !self.call(&master, &format!("valid_{what}"), args)?.truthy() {
+                return Err(format!("permission denied: {func}({target}) for {uid}"));
+            }
+        }
+        Ok(())
+    }
+
+    /// A path inside the mudlib, refusing symlinks that lead outside it.
+    fn resolve(&self, path: &str) -> Result<PathBuf, String> {
+        let full = self.lib.join(path.trim_start_matches('/'));
+        let mut existing = full.as_path();
+        while !existing.exists() {
+            existing = existing.parent().ok_or("bad path")?;
+        }
+        let real = existing.canonicalize().map_err(|e| e.to_string())?;
+        if !real.starts_with(&self.lib) {
+            return Err(format!("{path} is outside the mudlib"));
+        }
+        Ok(full)
+    }
+
+    pub fn file_path(&mut self, path: &str, what: &str, func: &str) -> Result<PathBuf, String> {
+        let has_c = path.ends_with(".c");
+        let mut clean = normalize(path)?;
+        if has_c {
+            clean.push_str(".c");
+        }
+        self.check(what, &clean, func)?;
+        self.resolve(&clean)
+    }
+
+    /// Like file_path, but "/" is allowed.
+    pub fn dir_path(&mut self, path: &str, what: &str, func: &str) -> Result<PathBuf, String> {
+        let clean = if path.trim_matches('/').is_empty() { "/".to_string() } else { normalize(path)? };
+        // the trailing slash lets master match a wizard's own top directory
+        self.check(what, &format!("{}/", clean.trim_end_matches('/')), func)?;
+        self.resolve(&clean)
+    }
+
+    /// save_object("/data/players/bob") writes data/players/bob.o
+    pub fn data_path(&mut self, path: &str, what: &str, func: &str) -> Result<PathBuf, String> {
+        let path = path.strip_suffix(".o").unwrap_or(path);
+        self.file_path(&format!("{path}.o"), what, func)
+    }
+
+    /// "/data/players/bob" for a save file; None for what is not game data
+    fn save_key(&self, path: &PathBuf) -> Option<String> {
+        let relative = path.strip_prefix(&self.lib).ok()?.to_str()?.to_string();
+        relative.starts_with("data/").then(|| format!("/{relative}"))
+    }
+
+    pub fn save_object(&mut self, ob: &Ob, path: &PathBuf) -> Result<(), String> {
+        let mut out = serde_json::Map::new();
+        for g in &ob.program.globals {
+            if !g.nosave {
+                if let Some(v) = ob.vars.borrow().get(&g.name) {
+                    out.insert(g.name.clone(), v.to_json(0)?);
+                }
+            }
+        }
+        // when it was saved, so that the newer of the file and the Redis copy can be told apart
+        let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64);
+        out.insert("__saved".into(), serde_json::Value::from(stamp));
+        let text = serde_json::Value::Object(out).to_string();
+        let key = self.save_key(path);
+        if let (Some(kv), Some(key)) = (self.kv.as_mut().filter(|k| k.saves), key.as_ref()) {
+            if !kv.set_text(key, &text) {
+                eprintln!("Redis did not take the save of {key}; the file has it.");
+            }
+        }
+        let tmp = path.with_extension("tmp");
+        // Flushed to disk before the rename, so a power cut leaves the old save or the new one.
+        std::fs::File::create(&tmp)
+            .and_then(|mut f| {
+                use std::io::Write;
+                f.write_all(text.as_bytes())?;
+                f.sync_all()
+            })
+            .and_then(|_| std::fs::rename(&tmp, path))
+            .map_err(|e| format!("save failed: {e}"))
+    }
+
+    /// What Redis answered, as a script sees it: numbers, strings, arrays, and 0 for nothing.
+    pub fn from_redis(&mut self, reply: &redis::Value, depth: usize) -> Result<Value, String> {
+        use redis::Value as R;
+        Ok(match reply {
+            R::Int(n) => Value::Int(*n),
+            R::BulkString(b) => self.new_string(String::from_utf8_lossy(b).into_owned())?,
+            R::SimpleString(s) => self.new_string(s.clone())?,
+            R::Okay => Value::Int(1),
+            R::Array(items) | R::Set(items) if depth < 2 => {
+                let mut out = vec![];
+                for item in items.iter().take(1000) {
+                    out.push(self.from_redis(item, depth + 1)?);
+                }
+                self.new_array(out)?
+            }
+            _ => Value::Int(0),
+        })
+    }
+
+    /// A copy of an object's saveable variables.
+    pub fn save_variables(&mut self, ob: &Ob) -> Result<Value, String> {
+        let mut out = Mapping::new();
+        for g in &ob.program.globals {
+            let value = ob.vars.borrow().get(&g.name).cloned();
+            if let (false, Some(v)) = (g.nosave, value) {
+                let copy = Value::from_json(&v.to_json(0)?);
+                self.charge(1)?;
+                out.insert(Key::Str(g.name.as_str().into()), (Value::str(g.name.as_str()), copy));
+            }
+        }
+        Ok(Value::mapping(out))
+    }
+
+    pub fn restore_variables(&mut self, ob: &Ob, saved: &Mapping) {
+        for g in &ob.program.globals {
+            if let Some((_, v)) = saved.get(&Key::Str(g.name.as_str().into())).filter(|_| !g.nosave) {
+                ob.vars.borrow_mut().insert(g.name.clone(), v.clone());
+            }
+        }
+    }
+
+    pub fn restore_object(&mut self, ob: &Ob, path: &PathBuf) -> Result<bool, String> {
+        let from_file = std::fs::read_to_string(path).ok();
+        let key = self.save_key(path);
+        let from_redis = match (self.kv.as_mut().filter(|k| k.saves), key) {
+            (Some(kv), Some(key)) => kv.get_text(&key),
+            _ => None,
+        };
+        // the newer of the two wins, so a Redis that was down or emptied cannot bring back old data
+        let stamp = |t: &Option<String>| {
+            t.as_deref().and_then(|t| serde_json::from_str::<serde_json::Value>(t).ok()).and_then(|v| v["__saved"].as_u64()).unwrap_or(0)
+        };
+        let Some(text) = (if from_redis.is_some() && stamp(&from_redis) > stamp(&from_file) { from_redis } else { from_file.or(from_redis) }) else {
+            return Ok(false);
+        };
+        let saved: serde_json::Map<String, serde_json::Value> =
+            serde_json::from_str(&text).map_err(|e| format!("damaged save file: {e}"))?;
+        for g in &ob.program.globals {
+            if let Some(v) = saved.get(&g.name).filter(|_| !g.nosave) {
+                ob.vars.borrow_mut().insert(g.name.clone(), Value::from_json(v));
+            }
+        }
+        Ok(true)
+    }
+}
+
+impl compile::Source for Driver {
+    fn inherit(&mut self, path: &str) -> Result<Rc<Program>, String> {
+        self.program(path)
+    }
+
+    /// Only source and header files, so #include cannot read save data.
+    fn include(&mut self, path: &str) -> Result<String, String> {
+        let ext = if path.ends_with(".h") { ".h" } else { ".c" };
+        let stem = path.strip_suffix(ext).ok_or("#include takes a .h or .c file")?;
+        let file = self.resolve(&format!("{}{ext}", normalize(stem)?))?;
+        std::fs::read_to_string(file).map_err(|_| format!("cannot include {path}"))
+    }
+}
+
+/// Is `owner` close enough to `living` for its commands to apply?
+fn near(living: &Ob, owner: &Ob) -> bool {
+    let env = living.env.borrow().as_ref().map(|e| e.id);
+    let owner_env = owner.env.borrow().as_ref().map(|e| e.id);
+    owner.id == living.id
+        || Some(owner.id) == env
+        || owner_env == Some(living.id)
+        || (env.is_some() && owner_env == env)
+}
+
+fn flush_conn(c: &mut Conn) {
+    if !c.buffer.is_empty() {
+        let text = std::mem::take(&mut c.buffer).replace('\n', "\r\n");
+        c.out.try_send(text.into_bytes()).ok();
+    }
+}

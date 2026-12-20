@@ -1,0 +1,5 @@
+target/
+lib/data/
+lib/room/built/
+deploy/
+.git/

@@ -1,0 +1,7 @@
+Channels
+  chat <text>     the world            newbie <text>   questions about the game
+  market <text>   buying and selling   ooc <text>      out of character talk
+  channels                 which channels you hear
+  <channel> on|off         stop or start hearing one
+  history [channel] [n]    what was said lately; each channel keeps its last 100 lines
+Staff are marked on every channel. Be kind; 'report <text>' tells the staff about trouble.

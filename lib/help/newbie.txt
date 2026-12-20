@@ -1,0 +1,11 @@
+New here? Start like this
+  1. Walk the tutorial (new characters begin there). It takes five minutes and ends in the village.
+  2. Choose a people and a class: 'races' and 'classes' list them, 'race human' and 'class guardian' (or duelist, rogue,
+     mage, healer, seer, ranger, bard) pick them. Both are permanent. 'help races' and 'help classes' explain.
+  3. Look around: 'look', 'map', and walk with n s e w u d. 'scan' shows the rooms next door.
+  4. Before a fight, 'consider <monster>' tells you your chances. Rats and wolves are a good start.
+  5. 'kill <monster>', then use your skills ('skills'). If it goes badly: 'flee'. Set 'wimpy 30' to flee on your own.
+  6. Rest between fights: 'rest' recovers twice as fast, 'sleep' three times (four at the inn).
+  7. Spend gold at the shops, keep the rest in the bank, north of the Market Hall.
+  8. Ask anything on the newbie channel: 'newbie <question>'. Staff answers are marked.
+'commands' lists every command, 'help <command>' explains one, 'help search <word>' finds things.

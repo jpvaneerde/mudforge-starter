@@ -1,0 +1,15 @@
+# Who the world's groups are, and how fighting changes their regard for a player.
+# group|id|name           names a group
+# kind|monster kind|group|change|group|change...   what killing that kind of monster does
+group|village|The Villagers
+group|goblins|The Goblin tribes
+group|bandits|The Road Bandits
+kind|rat|village|1
+kind|wolf|village|2
+kind|goblin|village|3|goblins|-4
+kind|shaman|village|4|goblins|-5
+kind|bandit|village|4|bandits|-4
+kind|ogre|village|6
+kind|giant|village|8
+kind|dragon|village|15
+kind|monk|village|-25

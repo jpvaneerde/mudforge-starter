@@ -1,0 +1,26 @@
+# Making your game from the starter
+
+The starter is a working game. The quickest way to your own is to change it a piece at a time, running it after each step.
+
+1. **Name it.** `lib/etc/game.txt`: `name`. The name is shown at login and in the status for MUD lists (`MUD_NAME` overrides the status name).
+2. **Pick your classes and peoples.** `lib/etc/professions.txt` has one line per class (health and mana growth, a threat percentage,
+   attribute bonuses, tags, old names, a description). `lib/etc/races.txt` has one per people (health and mana percent, resistances,
+   which classes it may take, attribute bonuses, an optional start room). `lib/etc/skills.txt` lists every skill with its classes,
+   level, mana, cooldown and description. Rename or remove classes freely; leave `*` as the class list for a skill everyone gets.
+   Tags: `caster` (counts for "silence" buffs), `discipline` (the class picks a discipline at level 10), `potion_bonus`.
+   A new skill needs a line in `skills.txt` and a case in `perform` in `lib/std/skills.c` saying what it does.
+3. **Set the pace.** `lib/obj/rules.c`: the level cap, hours to the top level, prices and rent. Skill levels and monsters written
+   for level 25 are scaled to a different cap.
+4. **Draw your map.** `lib/map/terrain.txt` is one letter per square. Name the places in `places.csv`, give each zone its levels and wild
+   things in `zones.txt` and `fauna.txt`, mark which zone each square is in with `zonemap.txt`, and say which room each place leads
+   into in `entries.txt` (that room needs an `out` exit to `/world/<x>_<y>`). Roads are `=` squares; a village or city beside a road is on the network.
+   `python3 tools/check_rooms.py` and `test_walk.py` will tell you if a square cannot be reached.
+5. **Write rooms.** Copy a file from `lib/area/demo/room/`. `lib/area/demo/README.md` says which room shows what. In game, a wizard
+   can build with `redit` (rooms), `medit` (monsters), `oedit` (items) and `qedit` (quests); see `help builders`.
+6. **Set the start.** `lib/etc/game.txt`: `tutorial_room` (where new characters begin; delete the line to skip the tutorial), `start_room`
+   (where everyone goes afterwards) and `raid_rooms`/`raid_boss` for the world event.
+7. **Replace the demo** when you have your own area: delete `lib/area/demo`, point the items in `lib/etc/recipes.txt`,
+   `game.txt` (`tinker_wares`) and the shop rooms at your own, and run the tests. Some tests use the demo as a fixture, so edit them with it.
+
+Things still written in code, not in data: what each skill does (`lib/std/skills.c`), a few peoples' special rules (the Stonekin are slow to
+flee, Nomads sneak better, the Sea Folk pay less mana for water magic), the three disciplines, and the monster-kind names factions react to.

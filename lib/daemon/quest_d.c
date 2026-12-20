@@ -1,0 +1,176 @@
+// Quests with several steps. Progress lives in the player's "story" property, so it is saved
+// with the character. Quest files are found under /area/*/quest/ when the server starts.
+
+mapping quests = ([ ]);
+
+void load_quests() {
+    if (!trusted())
+        return;
+    foreach (string area in get_dir("/area/")) {
+        string *files;
+        if (catch(files = get_dir("/area/" + area + "/quest/")) || !files)
+            continue;
+        foreach (string file in files) {
+            object q;
+            string err, name;
+            if (sscanf(file, "%s.c", name) != 1)
+                continue;
+            err = catch(q = load_object("/area/" + area + "/quest/" + name));
+            if (err)
+                log_file("quests.log", "cannot load " + area + "/" + file + ": " + err);
+            else if (q && q->query_id())
+                quests[q->query_id()] = q;
+        }
+    }
+}
+
+// a quest made with qedit, loaded when it is published; the file must be one qedit wrote
+string load_built(string path) {
+    object q;
+    mixed err;
+    if (previous_object() != find_object("/obj/qedit"))
+        return "Only the quest editor loads quests.\n";
+    if (!sizeof(regexp(({ path }), "^/(area/built|wizards/[a-z]+)/quest/[a-z0-9_]+$")))
+        return "That is not a quest file.\n";
+    err = catch(q = load_object(path));
+    if (err || !q || !q->query_id())
+        return "The quest does not load.\n";
+    if (quests[q->query_id()] && quests[q->query_id()] != q)
+        return "Another quest already has that id.\n";
+    quests[q->query_id()] = q;
+    return 0;
+}
+
+void create() {
+    load_quests();
+    "/daemon/event_d"->listen("death", this_object());
+    "/daemon/event_d"->listen("enter", this_object());
+}
+
+object query_quest(string id) { return quests[id]; }
+string *query_ids() { return keys(quests); }
+
+private mapping story(object who) {
+    mixed s = who->query_prop("story");
+    return mapp(s) ? s : ([ ]);
+}
+
+// "none", "active" or "done"
+string query_state(object who, string id) {
+    mapping st = story(who)[id];
+    if (!st)
+        return "none";
+    return st["done"] ? "done" : "active";
+}
+
+private void say_step(object who, object q, int n) {
+    tell_object(who, style("Quest: " + q->query_title(), "bold green") + " - " + q->query_steps()[n]["text"] + "\n");
+}
+
+int start(object who, string id) {
+    mapping all;
+    object q = quests[id];
+    if (!q || !objectp(who) || !who->is_player() || query_state(who, id) != "none" || !trusted())
+        return 0;
+    if (q->query_requires_faction() && "/daemon/faction_d"->points(who->query_name(), q->query_requires_faction()) < q->query_requires_points()) {
+        tell_object(who, "They look you over. \"Not yet. I don't know you well enough to ask that of you.\"\n");
+        return 0;
+    }
+    all = story(who);
+    all[id] = ([ "step": 0, "count": 0, "done": 0 ]);
+    who->set_prop("story", all);
+    if (q->query_intro() != "")
+        tell_object(who, q->query_intro() + "\n");
+    say_step(who, q, 0);
+    return 1;
+}
+
+void advance(object who, string id) {
+    mapping all = story(who);
+    mapping st = all[id];
+    object q = quests[id];
+    int pays;
+    if (!q || !st || st["done"] || !trusted())
+        return;
+    st["step"] = st["step"] + 1;
+    st["count"] = 0;
+    if (st["step"] >= sizeof(q->query_steps())) {
+        // only the game's own quests (under /area) pay; a wizard's are for story and testing
+        pays = strsrch(file_name(q), "/area/") == 0;
+        st["done"] = 1;
+        tell_object(who, style("Quest complete: " + q->query_title(), "bold green") +
+                    (pays ? sprintf(" %d experience and %d gold.\n", q->query_xp(), q->query_gold()) : "\n"));
+        if (pays)
+            who->grant(q->query_xp(), q->query_gold());
+        "/daemon/achievement_d"->count(who->query_name(), "quests", 1);
+    } else
+        say_step(who, q, st["step"]);
+    who->set_prop("story", all);
+}
+
+// the progress text for the quests command
+string summary(object who) {
+    string text = "";
+    mapping all = story(who);
+    foreach (string id in sort_array(keys(all), 1)) {
+        mapping st = all[id];
+        object q = quests[id];
+        mapping step;
+        if (!q)
+            continue;
+        if (st["done"]) {
+            text += "  " + q->query_title() + " (finished)\n";
+            continue;
+        }
+        step = q->query_steps()[st["step"]];
+        text += "  " + q->query_title() + ": " + step["text"];
+        if (step["type"] == "kill")
+            text += sprintf(" (%d of %d)", st["count"], step["need"]);
+        text += "\n";
+    }
+    return text;
+}
+
+// the ids of the player's active quests whose current step is of this type
+private string *active(object who, string type) {
+    string *ids = ({ });
+    mapping all = story(who);
+    foreach (string id in keys(all)) {
+        object q = quests[id];
+        if (q && !all[id]["done"] && q->query_steps()[all[id]["step"]]["type"] == type)
+            ids += ({ id });
+    }
+    return ids;
+}
+
+void on_death(object victim, object killer, mixed fighters) {
+    object *who = pointerp(fighters) ? fighters : ({ killer });
+    if (!trusted() || !objectp(victim))
+        return;
+    foreach (object p in who) {
+        if (!objectp(p) || !p->is_player())
+            continue;
+        foreach (string id in active(p, "kill")) {
+            mapping all = story(p);
+            mapping step = quests[id]->query_steps()[all[id]["step"]];
+            if (step["target"] != victim->query_kind())
+                continue;
+            all[id]["count"] = all[id]["count"] + 1;
+            p->set_prop("story", all);
+            if (all[id]["count"] >= step["need"])
+                advance(p, id);
+            else
+                tell_object(p, sprintf("%s: %d of %d.\n", quests[id]->query_title(), all[id]["count"], step["need"]));
+        }
+    }
+}
+
+void on_enter(object who, object from) {
+    if (!trusted() || !objectp(who) || !who->is_player() || !environment(who))
+        return;
+    foreach (string id in active(who, "visit")) {
+        mapping all = story(who);
+        if (quests[id]->query_steps()[all[id]["step"]]["target"] == file_name(environment(who)))
+            advance(who, id);
+    }
+}

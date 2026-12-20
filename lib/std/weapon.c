@@ -1,0 +1,47 @@
+inherit "std/object";
+
+int damage = 4;
+int hands = 1;              // 2 for a weapon that needs both hands
+int durability = 100;       // wears down in use; at 0 it is broken until repaired at a smithy
+int plus;                   // enchantment, added at a smithy
+
+void set_damage(int n) { damage = n; }
+// written for the standard 25 levels; scales with the game's top level (see /obj/rules)
+int query_damage() { return durability <= 0 ? 1 : "/obj/rules"->scale_stat(damage) + plus; }
+void set_hands(int n) { hands = n; }
+int query_hands() { return hands; }
+int query_plus() { return plus; }
+int query_durability() { return durability; }
+
+string short() {
+    return short_desc + (plus ? " +" + plus : "") + (durability <= 0 ? " (broken)" : durability < 25 ? " (worn)" : "");
+}
+int query_value() { return value * durability / 100; }
+
+// the owner swung: now and then it wears
+void wear_out() {
+    if (durability > 0 && random(4) == 0) {
+        durability--;
+        if (durability == 0 && environment())
+            tell_object(environment(), style("Your " + short_desc + " breaks!", "bold red") + " A smithy can mend it.\n");
+    }
+}
+// the game's smithy only
+void mend() { if (trusted()) durability = 100; }
+void enchant() { if (trusted() && plus < 5) plus++; }
+
+void init() {
+    add_action("wield", "wield");
+}
+
+int wield(string arg) {
+    if (!arg || !id(arg))
+        return notify_fail("Wield what?\n");
+    if (environment() != this_player())
+        return notify_fail("You need to pick it up first.\n");
+    if (!this_player()->can_wield(this_object()))
+        return 0;
+    this_player()->set_weapon(this_object());
+    write("You wield " + short() + ".\n");
+    return 1;
+}

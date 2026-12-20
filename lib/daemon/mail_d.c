@@ -1,0 +1,186 @@
+// Mail between players, kept on the server so it waits for offline players.
+//
+//   mail                 list your mail         mail read <n>      mail delete <n | all>
+//   mail send <player> <text>
+// The game's own services send mail with post(to, from, text), for instance the estate office.
+
+mapping boxes = ([ ]);      // player : ({ ([ "from", "text", "at", "read" ]) })
+int LIMIT = 30;
+int SEND_PER_HOUR = 10;     // a player may send this many letters an hour
+int SAME_PER_DAY = 3;       // and this many a day to any one player
+nosave mapping sent = ([ ]);   // sender : ({ ({ time, to }) ... }) for the last day
+
+private void save() {
+    store_sync("mail.boxes", boxes);
+}
+
+// Each record is its own row in the record store. The first start after the move takes what
+// the old single save held.
+private void load_all() {
+    mapping old, meta;
+    int found;
+    boxes = store_load("mail.boxes");
+    found += sizeof(boxes);
+    if (found)
+        return;
+    old = load_data("mail");
+    if (!mapp(old))
+        return;
+    boxes = mapp(old["boxes"]) ? old["boxes"] : ([ ]);
+    save();
+}
+
+void create() {
+    load_all();
+}
+
+void purge(string who) {
+    if (trusted() && boxes[who]) {
+        map_delete(boxes, who);
+        save();
+    }
+}
+
+int exists(string name) {
+    return stringp(name) && sizeof(regexp(({ name }), "^[a-z]{2,16}$")) &&
+        (find_player(name) || read_file("/data/players/" + name + ".o"));
+}
+
+int unread(string name) {
+    int n;
+    foreach (mapping m in boxes[name] || ({ }))
+        if (!m["read"])
+            n++;
+    return n;
+}
+
+// for the game's own code
+// A letter into a box. The game's own letters (evictions, sales) always arrive: when the box is full
+// the oldest letter from a player makes way. A player's letter never pushes anything out.
+private int deliver(string to, string from, string text, int game) {
+    mixed *box;
+    int i;
+    if (!exists(to) || !stringp(text) || strlen(text) > 400)
+        return 0;
+    box = boxes[to] || ({ });
+    if (sizeof(box) >= LIMIT) {
+        if (!game)
+            return 0;
+        for (i = 0; i < sizeof(box); i++)
+            if (!box[i]["game"])
+                break;
+        if (i == sizeof(box))
+            i = 0;      // all of it is the game's own: the oldest goes
+        box = box[0..i - 1] + box[i + 1..sizeof(box) - 1];
+    }
+    boxes[to] = box + ({ ([ "from": from, "text": text, "at": time(), "read": 0, "game": game ]) });
+    save();
+    if (find_player(to))
+        tell_object(find_player(to), style("You have new mail from " + capitalize(from) + ". Type: mail", "bold cyan") + "\n");
+    return 1;
+}
+
+// the game's services
+int post(string to, string from, string text) {
+    if (!trusted())
+        return 0;
+    return deliver(to, from, text, 1);
+}
+
+// what stops one player from flooding another: an answer, or 0 when the letter may go
+private string too_many(string name, string to) {
+    mixed *recent = ({ });
+    int hour, same;
+    foreach (mixed *s in sent[name] || ({ }))
+        if (s[0] > time() - 86400) {
+            recent += ({ s });
+            if (s[0] > time() - 3600)
+                hour++;
+            if (s[1] == to)
+                same++;
+        }
+    sent[name] = recent;
+    if (hour >= SEND_PER_HOUR)
+        return "You have sent " + SEND_PER_HOUR + " letters in the last hour. Wait a while.\n";
+    if (same >= SAME_PER_DAY)
+        return "You have written to " + capitalize(to) + " " + SAME_PER_DAY + " times today already.\n";
+    return 0;
+}
+
+// at login
+void login(object who) {
+    int n = unread(who->query_name());
+    if (trusted() && n)
+        tell_object(who, style("You have " + n + " unread " + (n == 1 ? "message" : "messages") + ". Type: mail", "bold cyan") + "\n");
+}
+
+string command(object who, string arg) {
+    string name, verb, rest, to, text, out;
+    int n;
+    mixed *box;
+    if (!trusted() || !objectp(who) || !who->is_player())
+        return 0;
+    name = who->query_name();
+    box = boxes[name] || ({ });
+    if (!arg)
+        arg = "";
+    if (sscanf(arg, "%s %s", verb, rest) != 2) {
+        verb = arg;
+        rest = 0;
+    }
+    switch (verb) {
+    case "":
+        if (!sizeof(box))
+            return "You have no mail. Send some: mail send <player> <text>\n";
+        out = "Your mail (read one with 'mail read <n>'):\n";
+        for (n = 0; n < sizeof(box); n++)
+            out += sprintf("  %2d %s %-10s %s\n", n + 1, box[n]["read"] ? " " : "*", capitalize(box[n]["from"]),
+                strlen(box[n]["text"]) > 40 ? box[n]["text"][0..39] + "..." : box[n]["text"]);
+        return out;
+    case "read":
+        if (!rest || sscanf(rest, "%d", n) != 1 || n < 1 || n > sizeof(box))
+            return "Read which? Give a number from the list.\n";
+        box[n - 1]["read"] = 1;
+        save();
+        return sprintf("From %s, %d minutes ago:\n%s\n", capitalize(box[n - 1]["from"]), (time() - box[n - 1]["at"]) / 60, box[n - 1]["text"]);
+    case "delete":
+        if (rest == "all") {
+            boxes[name] = ({ });
+            save();
+            return "Your mail is cleared.\n";
+        }
+        if (!rest || sscanf(rest, "%d", n) != 1 || n < 1 || n > sizeof(box))
+            return "Delete which? A number, or 'all'.\n";
+        {
+            mixed *kept = ({ });
+            int i;
+            for (i = 0; i < sizeof(box); i++)
+                if (i != n - 1)
+                    kept += ({ box[i] });
+            boxes[name] = kept;
+        }
+        save();
+        return "Deleted.\n";
+    case "send":
+        if (!rest || sscanf(rest, "%s %s", to, text) != 2)
+            return "Usage: mail send <player> <text>\n";
+        to = lower_case(to);
+        if (!exists(to))
+            return "There is no player called " + to + ".\n";
+        if (strlen(text) > 400)
+            return "Up to 400 characters.\n";
+        if ("/obj/chat"->muted_for(name))
+            return "You are muted, and can't send mail either.\n";
+        if (to == name)
+            return "Write to someone else.\n";
+        if ((out = too_many(name, to)))
+            return out;
+        if ("/daemon/social_d"->ignores(to, name))
+            return capitalize(to) + " does not want your mail.\n";
+        if (!deliver(to, name, text, 0))
+            return capitalize(to) + "'s mailbox is full.\n";
+        sent[name] = (sent[name] || ({ })) + ({ ({ time(), to }) });
+        return "Sent to " + capitalize(to) + ".\n";
+    }
+    return "Mail: mail, mail read <n>, mail delete <n|all>, mail send <player> <text>.\n";
+}

@@ -1,0 +1,248 @@
+inherit "std/object";
+
+mapping exits = ([ ]);
+nosave mapping spawns = ([ ]);      // monster path : how many
+nosave mapping spawned = ([ ]);     // monster path : the living ones
+nosave int respawn_after = 60;
+nosave int keep_until;              // dropped gear is waiting here
+
+void keep_for(int seconds) {
+    if (time() + seconds > keep_until)
+        keep_until = time() + seconds;
+}
+
+// things the room itself puts out belong here
+object add_item(string path) {
+    object item = clone_object(path);
+    move_object(item, this_object());
+    item->set_belongs(file_name(this_object()));
+    return item;
+}
+
+// puts out the one copy of a unique thing, if it is nowhere else
+void add_unique(string path) {
+    object item = "/obj/unique"->spawn(path);
+    if (!item)
+        return;
+    move_object(item, this_object());
+    item->set_belongs(file_name(this_object()));
+}
+
+// what wizards have added with addmob and additem, put out when the room loads
+nosave mapping placed = ([ ]);
+void build_stock() {
+    mixed *list = "/obj/builder"->stock_for(file_name(this_object()));
+    foreach (mixed entry in list) {
+        string kind = entry[0], path = entry[1];
+        if (placed[path])
+            continue;
+        if (catch(load_object(path)))
+            continue;
+        placed[path] = 1;
+        if (kind == "mob")
+            add_spawn(path, 1);
+        else
+            add_item(path);
+    }
+}
+// what a builder has set with redit: flags, details, doors and ambient lines
+nosave string *ambient_lines = ({ });
+nosave int ambient_every;
+void add_ambient(int every, string text) {
+    ambient_lines += ({ text });
+    if (!ambient_every || every < ambient_every)
+        ambient_every = every;
+    if (find_call_out("ambient_tick") < 0)
+        call_out("ambient_tick", ambient_every / 2 + random(ambient_every));
+}
+void ambient_tick() {
+    object ob;
+    int anyone;
+    foreach (ob in all_inventory(this_object()))
+        if (ob->is_player())
+            anyone = 1;
+    if (anyone && sizeof(ambient_lines))
+        tell_room(this_object(), ambient_lines[random(sizeof(ambient_lines))] + "\n");
+    call_out("ambient_tick", ambient_every / 2 + random(ambient_every));
+}
+void apply_built() {
+    mapping b = "/obj/builder"->behaviour_of(file_name(this_object()));
+    if (!b)
+        return;
+    foreach (string flag in ({ "dark", "no_combat", "no_magic" }))
+        if (b[flag])
+            set_prop(flag, 1);
+    foreach (string word in keys(b["details"]))
+        add_detail(word, b["details"][word]);
+    foreach (string dir in keys(b["doors"]))
+        add_door(dir, b["doors"][dir][0], b["doors"][dir][1]);
+    if (!sizeof(ambient_lines))
+        foreach (mixed line in b["ambient"])
+            add_ambient(line[0], line[1]);
+}
+void after_create() { build_stock(); apply_built(); }
+
+// a shop a builder opened with shedit
+int is_shop() { return "/obj/builder"->is_shop(file_name(this_object())); }
+string *query_stock() { return "/obj/builder"->shop_stock(file_name(this_object())); }
+
+string short() {
+    string title = "/obj/builder"->title_for(file_name(this_object()));
+    return title ? title : short_desc;
+}
+
+void add_exit(string dir, string path) { exits[dir] = path; }
+int is_room() { return 1; }
+
+// before a changed room is loaded afresh: it takes away what it put out, the new copy brings its own
+void clear_own() {
+    if (!called_by_driver())
+        return;
+    foreach (string path in keys(spawned))
+        foreach (object ob in spawned[path])
+            if (objectp(ob))
+                destruct(ob);
+    foreach (object ob in all_inventory(this_object()))
+        if (ob->query_belongs() == file_name(this_object()))
+            destruct(ob);
+    tell_room(this_object(), "The world shimmers and changes around you.\n");
+}
+
+// exits written in the file, plus those added with "dig"
+mapping query_exits() {
+    mapping all = ([ ]);
+    mapping dug = "/obj/builder"->links_from(file_name(this_object()));
+    foreach (string dir in keys(exits))
+        all[dir] = exits[dir];
+    foreach (string dir in keys(dug))
+        all[dir] = dug[dir];
+    return all;
+}
+string query_exit(string dir) { return query_exits()[dir]; }
+// the way, unless a shut door is in it
+string query_open_exit(string dir) { return door_shut(dir) ? 0 : query_exits()[dir]; }
+
+// ---------- doors ----------
+// add_door("north", "closed") or add_door("north", "locked", "brass key"): a door on the exit, which the room on
+// the other side shares if it has a door back. A door's state lasts until the room is unloaded.
+nosave mapping doors = ([ ]);      // direction : ({ state ("open", "closed", "locked"), key id })
+void add_door(string dir, string state, string key) { doors[dir] = ({ state, key }); }
+string query_door(string dir) { return doors[dir] ? doors[dir][0] : 0; }
+string query_door_key(string dir) { return doors[dir] ? doors[dir][1] : 0; }
+int door_shut(string dir) { return doors[dir] && doors[dir][0] != "open"; }
+
+private string opposite(string dir) {
+    mapping back = ([ "north": "south", "south": "north", "east": "west", "west": "east", "up": "down", "down": "up", "in": "out", "out": "in" ]);
+    return back[dir];
+}
+
+// anything may swing a door, but a locked one wants its key; the room beyond is kept in step
+void set_door(string dir, string state) {
+    string far = query_exits()[dir], way = opposite(dir);
+    object there;
+    if (!doors[dir])
+        return;
+    doors[dir][0] = state;
+    if (far && way && (there = load_object(far)) && there->query_door(way))
+        there->set_door_quietly(way, state);
+}
+void set_door_quietly(string dir, string state) {
+    if (doors[dir])
+        doors[dir][0] = state;
+}
+
+// ---------- gates of standing ----------
+// add_gate("north", "bandits", 150, "The guards know your face and shake their heads."): only those with at least
+// that standing with the faction (see /daemon/faction_d) may go that way (-149 keeps out only the Unfriendly and
+// worse). Wizards pass.
+nosave mapping gates = ([ ]);
+void add_gate(string dir, string faction, int points, string why) { gates[dir] = ({ faction, points, why }); }
+string gate_block(string dir, object who) {
+    mixed g = gates[dir];
+    int have;
+    if (!g || !who->is_player() || who->is_wizard())
+        return 0;
+    have = "/daemon/faction_d"->points(who->query_name(), g[0]);
+    if (have < g[1])
+        return g[2];
+    return 0;
+}
+
+// ---------- light ----------
+// set_prop("dark", 1) makes a room dark: nobody sees in it without a light (a lit torch or lantern carried
+// or lying here, or a light spell).
+int is_dark() { return query_prop("dark") ? 1 : 0; }
+int lit_up() {
+    object ob;
+    foreach (ob in all_inventory(this_object())) {
+        if (ob->is_lit())
+            return 1;
+        if (living(ob)) {
+            object held;
+            if (ob->query_effect("light"))
+                return 1;
+            foreach (held in all_inventory(ob))
+                if (held->is_lit())
+                    return 1;
+        }
+    }
+    return 0;
+}
+int dark_for(object who) { return is_dark() && !lit_up(); }
+
+string exit_list() {
+    mapping all = query_exits();
+    string *out = ({ });
+    foreach (string dir in keys(all))
+        out += ({ doors[dir] && doors[dir][0] != "open" ? dir + " (" + doors[dir][0] + " door)" : dir });
+    return implode(out, ", ");
+}
+
+string long() {
+    string text = "/obj/builder"->text_for(file_name(this_object()));
+    return (text ? text + "\n" : long_desc) + "Exits: " + exit_list() + "\n";
+}
+
+void set_respawn(int seconds) { respawn_after = seconds; }
+
+void restock() {
+    foreach (string path in keys(spawns)) {
+        object *here = ({ });
+        if (spawned[path])
+            foreach (object ob in spawned[path])
+                if (objectp(ob))
+                    here += ({ ob });
+        while (sizeof(here) < spawns[path]) {
+            object monster = clone_object(path);
+            here += ({ monster });
+            move_object(monster, this_object());
+            monster->set_home(this_object());
+        }
+        spawned[path] = here;
+    }
+}
+
+// scenery to look at that is no object: add_detail("sign", "It reads...")
+nosave mapping details = ([ ]);
+void add_detail(string word, string text) { details[word] = text; }
+string query_detail(string word) { return details[word]; }
+
+void add_spawn(string path, int count) {
+    spawns[path] = count;
+    restock();
+}
+
+void respawn_later() {
+    if (find_call_out("restock") < 0)
+        call_out("restock", respawn_after);
+}
+
+// Unused rooms are unloaded. Rooms with a player in them stay.
+void clean_up() {
+    if (time() < keep_until)
+        return;
+    foreach (object ob in all_inventory(this_object()))
+        if (ob->is_player())
+            return;
+    destruct(this_object());
+}

@@ -1,0 +1,80 @@
+// A smithy mends worn gear and adds enchantments (up to +5). Costs are in play days, so they follow the economy.
+//   repair <thing>|all      enchant <thing>      (in a room marked "smith")
+
+private int repair_cost(object ob, object who) {
+    int cost = "/obj/rules"->days_pm(10) * (100 - ob->query_durability()) / 100;
+    object here = environment(who);
+    // a tinker's fire is dearer than a smithy
+    if (here && here->query_prop("mender") && !here->query_prop("smith"))
+        cost += (cost + 4) / 5;
+    return cost;
+}
+private int enchant_cost(int plus) {
+    int days = 1;
+    int i;
+    for (i = 0; i < plus; i++)
+        days *= 3;
+    return "/obj/rules"->days(days);
+}
+private int gear(object ob) { return ob->query_durability() > 0 || ob->query_durability() == 0; }
+
+private object *wearable(object who) {
+    object *list = ({ });
+    foreach (object ob in all_inventory(who))
+        if (function_exists("query_durability", ob))
+            list += ({ ob });
+    return list;
+}
+
+string command(object who, string verb, string arg) {
+    object *list;
+    string out = "";
+    if (!trusted())
+        return 0;
+    // a smithy mends and enchants; a tinker's fire only mends, and charges a fifth more
+    if (!environment(who) || !environment(who)->query_prop("smith") && !environment(who)->query_prop("mender"))
+        return "There is no smithy here.\n";
+    if (verb == "enchant" && !environment(who)->query_prop("smith"))
+        return "A tinker mends what is worn but knows nothing of enchanting. That is smith's work.\n";
+    list = wearable(who);
+    if (!arg || arg == "" || arg == "list") {
+        if (!sizeof(list))
+            return "The smith eyes your empty hands.\n";
+        foreach (object ob in list)
+            out += sprintf("%-32s wear %3d%%  repair %d gold%s\n", ob->short(), 100 - ob->query_durability(), repair_cost(ob, who),
+                ob->query_plus() < 5 ? ", next enchant " + enchant_cost(ob->query_plus()) + " gold" : ", fully enchanted");
+        return out;
+    }
+    if (verb == "repair") {
+        int total;
+        foreach (object ob in list) {
+            int cost;
+            if (arg != "all" && !ob->id(arg))
+                continue;
+            if (ob->query_durability() >= 100)
+                continue;
+            cost = repair_cost(ob, who);
+            if (!who->pay(cost)) {
+                out += "You cannot afford the " + cost + " gold for " + ob->short() + ".\n";
+                continue;
+            }
+            out += "The smith mends " + ob->short() + " for " + cost + " gold.\n";
+            ob->mend();
+            total += cost;
+        }
+        return out == "" ? "Nothing to mend.\n" : out;
+    }
+    foreach (object ob in list) {
+        int cost;
+        if (!ob->id(arg))
+            continue;
+        if (ob->query_plus() >= 5)
+            return "That cannot be improved further.\n";
+        cost = enchant_cost(ob->query_plus());
+        if (!who->pay(cost))
+            return "The smith wants " + cost + " gold to enchant " + ob->short() + ".\n";
+        ob->enchant();
+        return "The smith works for a long time. You now have " + ob->short() + ".\n";
+    }
+    return "You have no " + arg + " the smith can work on.\n";
+}

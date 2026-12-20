@@ -1,0 +1,6 @@
+# name|level|materials (item=count,...)|fee (thousandths of a play day)|station|the item it makes
+healing potion|1|herb=2|1|alchemy|/area/demo/item/healing_potion
+greater healing potion|3|herb=4|3|alchemy|/area/demo/item/greater_healing_potion
+mana potion|1|moss=2|2|alchemy|/area/demo/item/mana_potion
+greater mana potion|3|moss=4|4|alchemy|/area/demo/item/greater_mana_potion
+leather bag|2|pelt=2|3|tailoring|/area/demo/item/leather_bag

@@ -1,0 +1,153 @@
+// Titles and name colours, bought once and kept. Ownership is kept here, not in player properties.
+//
+//   vanity               what you own and wear
+//   vanity list          what the boutique sells
+//   vanity buy <thing>   (at the boutique)
+//   vanity set <thing>   wear a title or colour you own      vanity off   wear nothing
+
+mapping owned = ([ ]);      // player : ([ "titles": ({ }), "colours": ({ }), "title": "", "colour": "" ])
+
+// title : price in play days (see /obj/rules): from a week of play to years of saving
+mapping titles = ([ "Wanderer": 8, "Hearthkeeper": 10, "Lorekeeper": 14, "The Bold": 30, "Slayer": 90, "Dragonbane": 240, "Wyrmlord": 600 ]);
+mapping colours = ([ "red": "red", "green": "green", "yellow": "yellow", "blue": "blue", "magenta": "magenta", "cyan": "cyan", "white": "white", "gold": "bold yellow" ]);
+// colours: plain ones cost the base price, gold costs ten times as much
+mapping colour_days = ([ "gold": 40 ]);
+
+private void save() {
+    store_sync("vanity.owned", owned);
+}
+
+// Each record is its own row in the record store. The first start after the move takes what
+// the old single save held.
+private void load_all() {
+    mapping old, meta;
+    int found;
+    owned = store_load("vanity.owned");
+    found += sizeof(owned);
+    if (found)
+        return;
+    old = load_data("vanity");
+    if (!mapp(old))
+        return;
+    owned = mapp(old["owned"]) ? old["owned"] : ([ ]);
+    save();
+}
+
+void create() {
+    load_all();
+}
+
+private mapping mine(string who) {
+    if (!owned[who])
+        owned[who] = ([ "titles": ({ }), "colours": ({ }), "title": "", "colour": "" ]);
+    return owned[who];
+}
+
+// how a player is shown in the who list
+string display(object who) {
+    string name = who->query_name();
+    mapping v = owned[name];
+    string out = capitalize(who->short());
+    string clan = "/daemon/clan_d"->clan_of(name);
+    if (v && v["colour"] != "" && colours[v["colour"]])
+        out = style(out, colours[v["colour"]]);
+    if (v && v["title"] != "")
+        out += ", " + v["title"];
+    if (clan)
+        out += " [" + "/daemon/clan_d"->clan_title(clan) + "]";
+    return out;
+}
+
+private int price(string kind, string what) {
+    if (kind == "title")
+        return "/obj/rules"->days(titles[what]);
+    return colour_days[what] ? "/obj/rules"->days(colour_days[what]) : "/obj/rules"->query_colour_price();
+}
+
+// a title earned by an achievement: free, and kept with the others
+void grant(string who, string title) {
+    mapping v;
+    if (!trusted() || !stringp(who) || !stringp(title))
+        return;
+    v = mine(who);
+    if (member_array(title, v["titles"]) < 0) {
+        v["titles"] += ({ title });
+        save();
+    }
+}
+
+string command(object who, string arg) {
+    string name, verb, rest, out, *list;
+    mapping v;
+    if (!trusted() || !objectp(who) || !who->is_player())
+        return 0;
+    name = who->query_name();
+    v = mine(name);
+    if (!arg)
+        arg = "";
+    if (sscanf(arg, "%s %s", verb, rest) != 2) {
+        verb = arg;
+        rest = 0;
+    }
+    switch (verb) {
+    case "":
+        return sprintf("You wear the title '%s' and the colour '%s'. You own titles: %s. Colours: %s.\n",
+            v["title"] == "" ? "none" : v["title"], v["colour"] == "" ? "none" : v["colour"],
+            sizeof(v["titles"]) ? implode(v["titles"], ", ") : "none", sizeof(v["colours"]) ? implode(v["colours"], ", ") : "none");
+    case "list":
+        out = "Titles:\n";
+        foreach (string t in sort_array(keys(titles), 1))
+            out += sprintf("  %-14s %5d gold\n", t, price("title", t));
+        out += "Name colours:\n";
+        foreach (string c in sort_array(keys(colours), 1))
+            out += sprintf("  %-14s %5d gold\n", c, price("colour", c));
+        return out + "Buy at the boutique: vanity buy <name>.\n";
+    case "buy":
+        if (!environment(who)->query_prop("boutique"))
+            return "Vanity is sold at the boutique.\n";
+        if (!rest)
+            return "Buy which? Type 'vanity list'.\n";
+        foreach (string t in keys(titles))
+            if (lower_case(t) == lower_case(rest)) {
+                if (member_array(t, v["titles"]) >= 0)
+                    return "You own that already.\n";
+                if (!who->pay(price("title", t)))
+                    return "That costs " + price("title", t) + " gold.\n";
+                v["titles"] += ({ t });
+                save();
+                return "You earn the right to be called " + t + ". 'vanity set " + t + "' to wear it.\n";
+            }
+        if (colours[lower_case(rest)]) {
+            rest = lower_case(rest);
+            if (member_array(rest, v["colours"]) >= 0)
+                return "You own that already.\n";
+            if (!who->pay(price("colour", rest)))
+                return "That costs " + price("colour", rest) + " gold.\n";
+            v["colours"] += ({ rest });
+            save();
+            return "You may now wear " + rest + ". 'vanity set " + rest + "'.\n";
+        }
+        return "The boutique has no such thing.\n";
+    case "set":
+        if (!rest)
+            return "Wear which?\n";
+        foreach (string t in v["titles"])
+            if (lower_case(t) == lower_case(rest)) {
+                v["title"] = t;
+                save();
+                return "You are now known as " + capitalize(name) + ", " + t + ".\n";
+            }
+        if (member_array(lower_case(rest), v["colours"]) >= 0) {
+            v["colour"] = lower_case(rest);
+            save();
+            return "Your name shows " + lower_case(rest) + ".\n";
+        }
+        return "You don't own that.\n";
+    case "off":
+        v["title"] = "";
+        v["colour"] = "";
+        save();
+        return "You go plain.\n";
+    }
+    return "Vanity: list, buy <thing>, set <thing>, off.\n";
+}

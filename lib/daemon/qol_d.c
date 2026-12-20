@@ -1,0 +1,246 @@
+// Everyday conveniences: map, scan, recall.
+//   map     the rooms around you, up to three steps away, as a little drawing
+//   scan    who and what stands in the rooms next door
+//   recall  back to the village square (not while fighting, once every 5 minutes)
+
+mapping last_recall = ([ ]);    // player : time
+
+private mapping step() { return ([ "north": ({ 0, -1 }), "south": ({ 0, 1 }), "east": ({ 1, 0 }), "west": ({ -1, 0 }) ]); }
+
+// the map in words, for screen readers: each way out and what lies a step and two beyond
+private string map_words(object who) {
+    mapping exits = environment(who)->query_exits();
+    string out = "You are in " + environment(who)->short() + ".\n";
+    foreach (string dir in sort_array(keys(exits), 1)) {
+        object room = load_object(exits[dir]);
+        string beyond = "";
+        if (!room)
+            continue;
+        foreach (string d2 in sort_array(keys(room->query_exits()), 1)) {
+            object r2 = load_object(room->query_exits()[d2]);
+            if (r2 && r2 != environment(who))
+                beyond += (beyond == "" ? "" : ", ") + d2 + " to " + r2->short();
+        }
+        out += capitalize(dir) + ": " + room->short() + (beyond != "" ? "; from there " + beyond : "") + ".\n";
+    }
+    return out;
+}
+
+// the square of the world a room is on: its own, or that of the nearest room through the exits that has one
+int *locate(object room) {
+    string *queue, *seen;
+    int head;
+    mixed sq;
+    mapping exits;
+    object here;
+    if (!room)
+        return 0;
+    queue = ({ file_name(room) });
+    seen = ({ file_name(room) });
+    while (head < sizeof(queue) && head < 80) {
+        here = load_object(queue[head++]);
+        if (!here)
+            continue;
+        sq = here->query_square();
+        if (!sq)
+            sq = "/daemon/map_d"->square_of_entry(file_name(here));
+        if (sq)
+            return sq;
+        exits = here->query_exits();
+        foreach (string dir in keys(exits))
+            if (stringp(exits[dir]) && member(seen, exits[dir]) < 0) {
+                seen += ({ exits[dir] });
+                queue += ({ exits[dir] });
+            }
+    }
+    return 0;
+}
+
+// how far, in the words a traveller would use (squares are about a half a day's walk across country)
+private string far_word(int d) {
+    if (d <= 2)
+        return "close by";
+    if (d <= 8)
+        return "a day or so on foot";
+    if (d <= 20)
+        return "several days away";
+    if (d <= 40)
+        return "far away";
+    return "very far away";
+}
+
+// the eight compass points
+private string bearing(int dx, int dy) {
+    int ax = abs(dx), ay = abs(dy);
+    string v = dy < 0 ? "north" : "south";
+    string h = dx > 0 ? "east" : "west";
+    if (ax * 2 < ay)
+        return v;
+    if (ay * 2 < ax)
+        return h;
+    return v + h;
+}
+
+// the places whose names match: an exact name wins, else every name that starts with or holds the words
+private string *match_places(string name) {
+    string *names = "/daemon/map_d"->query_place_names();
+    string *hits = ({ });
+    name = lower_case(name);
+    foreach (string n in names)
+        if (lower_case(n) == name)
+            return ({ n });
+    foreach (string starts in names)
+        if (strsrch(lower_case(starts), name) == 0)
+            hits += ({ starts });
+    if (!sizeof(hits))
+        foreach (string holds in names)
+            if (strsrch(lower_case(holds), name) >= 0)
+                hits += ({ holds });
+    return sort_array(hits, 1);
+}
+
+// "Northwatch lies to the northwest, very far away." as seen from a room; 0 if the words name no place
+string directions_from(object room, string name) {
+    string *hits;
+    int *at;
+    mixed there;
+    int dx, dy, d;
+    if (!stringp(name) || strlen(name) < 3)
+        return 0;
+    hits = match_places(name);
+    if (!sizeof(hits))
+        return 0;
+    if (sizeof(hits) > 1)
+        return "That could be " + implode(hits[0..sizeof(hits) > 5 ? 4 : sizeof(hits) - 2], ", ") + (sizeof(hits) > 5 ? " and others" : " or " + hits[sizeof(hits) - 1]) + ". Which do you mean?";
+    there = "/daemon/map_d"->where_is(hits[0]);
+    at = locate(room);
+    if (!at)
+        return hits[0] + " is somewhere in the world, but you cannot tell which way from here.";
+    dx = there[0] - at[0];
+    dy = there[1] - at[1];
+    d = abs(dx) > abs(dy) ? abs(dx) : abs(dy);
+    if (!d)
+        return "You are in " + hits[0] + " already.";
+    return hits[0] + " lies to the " + bearing(dx, dy) + ", " + far_word(d) + ".";
+}
+
+string map(object who) {
+    int r = 3;
+    int w = 2 * r + 1;
+    mapping at = ([ ]);      // "x,y" : room path
+    mapping dist = ([ ]);
+    mapping step_by = step();
+    string *queue = ({ file_name(environment(who)) });
+    string *canvas = ({ });
+    string out = "";
+    int i, j, head;
+    string *keyq;
+    string *lines = ({ });
+    string extra = "";
+    int *sq;
+    if (!trusted() || !environment(who))
+        return 0;
+    if (who->query_reader_mode())
+        return map_words(who);
+    if (environment(who)->query_square()) {
+        sq = environment(who)->query_square();
+        if ("/daemon/time_d"->query_weather() == "fog")
+            return "/daemon/map_d"->window(sq[0], sq[1], 4, 2) + "@ you   C city   o village   S start   * site   = road   ~ sea   f forest   ^ hills   M mountains   r river   : desert   b Blight   x Blasted Lands\n" +
+                   environment(who)->query_prop("zone") + " (levels " + environment(who)->query_prop("level_lo") + " to " + environment(who)->query_prop("level_hi") + ")\nFog hides the land beyond a few squares.\n";
+        return "/daemon/map_d"->window(sq[0], sq[1], 15, 6) + "@ you   C city   o village   S start   * site   = road   ~ sea   f forest   ^ hills   M mountains   r river   : desert   b Blight   x Blasted Lands\n" +
+               environment(who)->query_prop("zone") + " (levels " + environment(who)->query_prop("level_lo") + " to " + environment(who)->query_prop("level_hi") + ")\n";
+    }
+    at[r + "," + r] = file_name(environment(who));
+    dist[r + "," + r] = 0;
+    // breadth first over the compass exits
+    keyq = ({ r + "," + r });
+    while (head < sizeof(keyq) && sizeof(keys(at)) < 60) {
+        string key = keyq[head++];
+        int x, y;
+        object room;
+        sscanf(key, "%d,%d", x, y);
+        if (dist[key] >= r)
+            continue;
+        room = load_object(at[key]);
+        if (!room)
+            continue;
+        foreach (string dir in keys(step_by)) {
+            string path = room->query_exit(dir);
+            string nk;
+            if (!path)
+                continue;
+            nk = (x + step_by[dir][0]) + "," + (y + step_by[dir][1]);
+            if (at[nk])
+                continue;
+            at[nk] = path;
+            dist[nk] = dist[key] + 1;
+            keyq += ({ nk });
+        }
+    }
+    for (i = 0; i < 4 * w; i++)
+        canvas += ({ "" });
+    for (j = 0; j < w; j++) {
+        string row = "";
+        string link = "";
+        for (i = 0; i < w; i++) {
+            string key = i + "," + j;
+            object room = at[key] ? load_object(at[key]) : 0;
+            string cell = !room ? "   " : (i == r && j == r) ? "[@]" : "[ ]";
+            row += cell;
+            if (i < w - 1)
+                row += room && room->query_exit("east") && at[(i + 1) + "," + j] ? "-" : " ";
+            link += !room || !room->query_exit("south") || !at[i + "," + (j + 1)] ? "    " : " |  ";
+        }
+        out += row + "\n";
+        if (j < w - 1)
+            out += link + "\n";
+    }
+    // trim empty lines and left margin
+    foreach (string line in explode(out, "\n"))
+        if (sizeof(regexp(({ line }), "[^ ]")))
+            lines += ({ line });
+    out = "";
+    foreach (string line in lines)
+        out += line + "\n";
+    foreach (string dir in ({ "up", "down" }))
+        if (environment(who)->query_exit(dir))
+            extra += (extra == "" ? "" : ", ") + dir;
+    return out + (extra != "" ? "Also: " + extra + ".\n" : "") + "[@] is you.  " + environment(who)->short() + "\n";
+}
+
+string scan(object who) {
+    string out = "";
+    mapping exits;
+    if (!trusted() || !environment(who))
+        return 0;
+    if (environment(who)->query_prop("outdoors") && "/daemon/time_d"->query_weather() == "fog")
+        return "Fog hides whatever lies nearby.\n";
+    exits = environment(who)->query_exits();
+    foreach (string dir in sort_array(keys(exits), 1)) {
+        object room = load_object(exits[dir]);
+        string here = "";
+        if (!room)
+            continue;
+        foreach (object ob in all_inventory(room))
+            if (living(ob) && ob->short() && !ob->query_effect("sneak"))
+                here += (here == "" ? "" : ", ") + ob->short();
+        if (here != "")
+            out += sprintf("%-6s %s\n", dir + ":", here);
+    }
+    return out == "" ? "Nothing stirs nearby.\n" : out;
+}
+
+string recall(object who) {
+    string name = who->query_name();
+    if (!trusted())
+        return 0;
+    if (who->query_fell() || who->query_hp() <= 0)
+        return "You are in no state to do that. 'release' wakes you in the square.\n";
+    if (who->query_attacker())
+        return "You can't concentrate while fighting.\n";
+    if (last_recall[name] + 300 > time())
+        return "You must wait " + (last_recall[name] + 300 - time()) + " more seconds.\n";
+    last_recall[name] = time();
+    who->recall_to("/obj/rules"->query_race_start(who->query_race()));
+    return "";
+}

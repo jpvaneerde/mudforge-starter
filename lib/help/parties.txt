@@ -1,0 +1,4 @@
+Parties and chat
+  invite X, join X, leave, kick X, party, follow X, psay <text> (or p)
+  chat <text>, chat off, chat on, history [n]     the world channel
+  say <text>, tell X <text>

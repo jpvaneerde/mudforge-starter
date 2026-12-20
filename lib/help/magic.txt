@@ -1,0 +1,6 @@
+Magic
+Spells use mana. Some rooms are sealed against magic: spells fail there for everyone.
+  classes        the paths you can choose
+  class <name>   choose one (once)
+  skills         what you can do now
+Mana comes back over time, or with a mana potion (help potions).

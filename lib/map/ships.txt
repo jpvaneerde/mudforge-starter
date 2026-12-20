@@ -1,0 +1,1 @@
+# x|y|room: a ship square on the map, and the room that is its deck

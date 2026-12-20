@@ -1,0 +1,82 @@
+# skill|classes (* = all)|level|mana|cooldown seconds|what it does
+bash|guardian|1|4|6|a heavy blow
+block|guardian|1|3|15|halve damage for a while; needs a shield
+taunt|guardian|2|3|8|make a foe attack you
+charge|guardian|3|5|15|open a fight and stun
+disarm|guardian,duelist|4|6|20|weaken a foe's attacks
+guard|guardian|5|6|20|take half of every blow meant for an ally: guard <ally>
+whirlwind|guardian|8|10|15|hit every monster here
+wall|guardian,healer|10|12|40|shield wall: extra armour for everyone here
+rally|guardian|12|10|60|draw on your reserves and heal yourself
+shieldbash|guardian|14|8|15|slam a foe with your shield and stun it
+steadfast|guardian|18|12|60|take 40% less damage and shrug off stuns
+unbreakable|guardian|25|20|300|for a few rounds you cannot be killed
+riposte|duelist|1|4|15|turn blows aside and counter hard; needs a weapon
+lunge|duelist|2|4|6|a long thrust; hits harder on a slowed or stunned foe
+feint|duelist|3|5|12|open a foe's guard: it takes 40% more damage
+parry|duelist,rogue|5|4|20|turn blows aside and counter; needs a weapon
+execute|duelist,rogue|6|8|12|finish a badly hurt foe
+cleave|duelist|8|10|12|a sweeping blow at up to three foes
+focus|duelist|10|6|40|clear your mind: your blows hit harder for a while
+bladedance|duelist|15|14|25|four quick cuts, and you are hard to hit
+perfectcut|duelist|25|18|40|the stroke you have practised all your life
+backstab|rogue|1|4|6|from hiding, or on a foe not watching you
+dodge|rogue|1|3|15|avoid half of all attacks for a while
+sneak|rogue|2|4|10|move unseen
+trip|rogue|3|4|10|knock a foe off balance
+poison|rogue|4|6|12|damage over time
+flurry|rogue|5|7|10|three quick hits
+bleed|rogue|6|6|12|a deep cut that bleeds
+track|rogue,ranger|7|2|10|sense what stirs in the next rooms
+cheapshot|rogue|9|6|15|a dirty blow that stuns
+vanish|rogue|12|10|90|slip out of a fight, unseen
+assassinate|rogue|25|14|60|from hiding: one terrible blow
+fireball|mage|1|8|6|a blast of fire
+frost|mage|2|8|10|ice that hurts and slows
+silence|mage,healer,seer|3|6|15|stop a foe casting
+aegis|mage|3|8|20|a shield of air that soaks up damage
+burn|mage|4|8|10|set a foe alight
+lightning|mage|5|14|12|jumps between monsters
+stun|mage|7|8|20|stop a foe for two rounds
+inferno|mage|10|16|20|fire on every monster here
+shatter|mage|15|14|10|ice that hits a slowed foe twice as hard
+rend|mage|20|25|20|a single stroke of pure lightning
+sunburst|mage|25|40|90|a sun's worth of fire on every monster here
+heal|healer|1|10|10|heal yourself or an ally
+shield|healer|2|8|15|absorb damage for yourself or an ally
+smite|healer|2|6|8|holy light; the undead fear it
+bless|healer|3|8|20|more strength for yourself or an ally
+revive|healer|5|20|30|raise a fallen player where they fell
+cleanse|healer|7|6|10|wash poison, fire, bleeding and slowing from you or an ally
+renew|healer|14|18|20|heal everyone here
+radiance|healer|20|20|25|holy light on every monster here
+lifeweave|healer|25|40|120|a great healing for everyone here, and a cleansing
+foresee|seer|1|5|16|see the next blow coming and step aside: foresee [ally]
+thorn|seer|1|4|6|a creeping poison that wears a foe down
+hex|seer|3|6|15|a foe deals 25% less damage for a while
+calm|seer|5|6|20|a foe loses two rounds and forgets you until you strike again
+mend|seer|4|6|15|a slow healing for you or an ally
+herblore|seer|9|0|0|passive: potions heal you 30% more
+gale|seer|12|10|12|a wind that strikes and staggers a foe
+warding|seer|10|12|40|magic does 40% less damage to you or an ally for a while
+dreamwalk|seer|20|15|300|slip out of any fight and wake in the square
+storm|seer|25|35|90|lightning from a clear sky on every monster here
+shoot|ranger|1|3|4|loose an arrow
+snare|ranger|2|5|12|a trap that slows a foe
+mark|ranger|5|4|12|mark a quarry: it takes 25% more damage from everyone
+aimedshot|ranger|9|8|10|a long, careful shot
+bond|ranger|7|12|60|the wolves run at your side: they take a quarter of each blow and bite for you
+howl|ranger|15|14|60|a howl that staggers and slows every monster here
+volley|ranger|20|16|20|arrows on every monster here
+killshot|ranger|25|20|30|a shot that hits twice as hard on a badly hurt foe
+jeer|bard|1|3|5|cutting words that sting
+courage|bard|2|8|30|a song that steadies everyone here: more strength
+lullaby|bard|4|10|25|send a foe to sleep for a few rounds
+discord|bard|6|10|20|a jarring chord that silences and stings every monster here
+soothe|bard|5|12|40|a slow song that heals everyone here
+dazzle|bard|10|12|30|a flourish that slows every monster here
+ballad|bard|8|16|45|a song that shields everyone here
+march|bard|18|20|60|a marching song: everyone here is stronger and harder to hurt
+requiem|bard|22|22|25|a dark song that hurts every monster here
+anthem|bard|25|35|120|the song everyone remembers: heals, shields and strengthens everyone here
+flee|*|1|0|10|escape a fight

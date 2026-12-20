@@ -1,0 +1,204 @@
+// Safe trading between two players standing in the same room. Nothing changes hands until both accept
+// the same offer, and a change to the offer withdraws both acceptances.
+//
+//   trade <player>      ask, or agree to a request     trade add <thing>   trade remove <thing>
+//   trade gold <n>      trade show                      trade accept        trade cancel
+
+nosave mapping asks = ([ ]);        // asker : ([ "to": name, "at": time ])
+nosave mapping deals = ([ ]);       // each of the two names : the shared deal
+int WAIT = 300;                     // seconds before an unused request or deal lapses
+
+private mapping deal_of(string name) {
+    mapping d = deals[name];
+    if (d && d["at"] + WAIT < time()) {
+        drop(d, "The trade timed out.");
+        return 0;
+    }
+    return d;
+}
+
+private string other(mapping d, string name) { return d["a"] == name ? d["b"] : d["a"]; }
+
+private void drop(mapping d, string why) {
+    foreach (string who in ({ d["a"], d["b"] })) {
+        map_delete(deals, who);
+        if (find_player(who))
+            tell_object(find_player(who), why + "\n");
+    }
+}
+
+// what both sides see
+private string show(mapping d, string me) {
+    string out = "Trade between " + capitalize(d["a"]) + " and " + capitalize(d["b"]) + ":\n";
+    foreach (string who in ({ d["a"], d["b"] })) {
+        string *names = ({ });
+        foreach (object ob in d["items"][who])
+            if (objectp(ob))
+                names += ({ ob->short() });
+        out += sprintf("  %s offers: %s%s%s\n", capitalize(who), sizeof(names) ? implode(names, ", ") : "no things",
+            d["gold"][who] ? " and " + d["gold"][who] + " gold" : "", d["ok"][who] ? "  [accepted]" : "");
+    }
+    return out;
+}
+
+private void changed(mapping d) {
+    d["ok"] = ([ d["a"]: 0, d["b"]: 0 ]);
+    d["at"] = time();
+}
+
+private int carried(object who, object ob) {
+    return objectp(ob) && (environment(ob) == who || environment(environment(ob)) == who && environment(ob)->query_capacity() > 0);
+}
+
+private string finish(mapping d) {
+    object pa = find_player(d["a"]);
+    object pb = find_player(d["b"]);
+    object *sides;
+    mapping boxes = ([ ]);
+    if (!pa || !pb || environment(pa) != environment(pb))
+        return "You are no longer in the same place.";
+    // everything must still be there and fit
+    foreach (string who in ({ d["a"], d["b"] })) {
+        object p = find_player(who);
+        foreach (object ob in d["items"][who])
+            if (!carried(p, ob))
+                return capitalize(who) + " no longer has everything offered.";
+        if (d["gold"][who] > p->query_gold())
+            return capitalize(who) + " no longer has the gold.";
+    }
+    if (sizeof(d["items"][d["a"]]) > pb->free_places() + sizeof(d["items"][d["b"]]) ||
+        sizeof(d["items"][d["b"]]) > pa->free_places() + sizeof(d["items"][d["a"]]))
+        return "One of you has no room for what is offered.";
+    // everything must be tradeable before anything is packed, so a refusal can't strand one side's things
+    foreach (string who in ({ d["a"], d["b"] }))
+        foreach (object ob in d["items"][who])
+            if (!find_player(who)->can_pack(ob))
+                return "Something in the offer can't be traded.";
+    // pack both sides first, then hand over
+    foreach (string who in ({ d["a"], d["b"] })) {
+        mixed *packed = ({ });
+        foreach (object ob in d["items"][who]) {
+            mapping e = find_player(who)->pack_item(ob);
+            if (!e)
+                return "Something in the offer can't be traded.";
+            packed += ({ e });
+        }
+        boxes[who] = packed;
+    }
+    foreach (string who in ({ d["a"], d["b"] })) {
+        object to = find_player(other(d, who));
+        foreach (mapping e in boxes[who])
+            if (!to->unpack_item(e))
+                // no room after all: it goes back to its owner, who has just made the space
+                find_player(who)->unpack_item(e);
+        if (d["gold"][who] && find_player(who)->pay(d["gold"][who]) && !to->receive_gold(d["gold"][who]))
+            find_player(who)->receive_gold(d["gold"][who]);     // it could not arrive: it goes back
+    }
+    // both sides are saved at once, so a crash can't undo one half of the swap
+    pa->save_me();
+    pb->save_me();
+    return 0;
+}
+
+string command(object who, string arg) {
+    string name, verb, rest, with;
+    mapping d;
+    object ob, target;
+    int n;
+    if (!trusted() || !objectp(who) || !who->is_player())
+        return 0;
+    name = who->query_name();
+    if (!arg)
+        arg = "";
+    if (sscanf(arg, "%s %s", verb, rest) != 2) {
+        verb = arg;
+        rest = 0;
+    }
+    d = deal_of(name);
+    switch (verb) {
+    case "":
+        return d ? show(d, name) : "Trade with whom? 'trade <player>' in the same room.\n";
+    case "show":
+        return d ? show(d, name) : "You are not trading.\n";
+    case "cancel":
+        if (!d)
+            return "You are not trading.\n";
+        drop(d, capitalize(name) + " calls the trade off.");
+        return 0;
+    case "add":
+        if (!d)
+            return "You are not trading.\n";
+        ob = rest ? who->find_item(rest) : 0;
+        if (!ob)
+            return "Add what? It must be in your hands or bag.\n";
+        if (ob->query_unique() || ob->query_capacity() > 0)
+            return "That can't be traded.\n";
+        if (member_array(ob, d["items"][name]) >= 0)
+            return "It is already in the offer.\n";
+        if (sizeof(d["items"][name]) >= 6)
+            return "Up to six things at a time.\n";
+        d["items"][name] += ({ ob });
+        changed(d);
+        tell_object(find_player(other(d, name)), show(d, other(d, name)));
+        return show(d, name);
+    case "remove":
+        if (!d)
+            return "You are not trading.\n";
+        ob = rest ? present(rest, who) || (who->find_item(rest)) : 0;
+        if (!ob || member_array(ob, d["items"][name]) < 0)
+            return "That is not in your offer.\n";
+        d["items"][name] -= ({ ob });
+        changed(d);
+        tell_object(find_player(other(d, name)), show(d, other(d, name)));
+        return show(d, name);
+    case "gold":
+        if (!d)
+            return "You are not trading.\n";
+        if (!rest || sscanf(rest, "%d", n) != 1 || n < 0 || n > who->query_gold())
+            return "Offer how much gold? You have " + who->query_gold() + ".\n";
+        d["gold"][name] = n;
+        changed(d);
+        tell_object(find_player(other(d, name)), show(d, other(d, name)));
+        return show(d, name);
+    case "accept":
+        if (!d)
+            return "You are not trading.\n";
+        d["ok"][name] = 1;
+        d["at"] = time();
+        if (!d["ok"][other(d, name)]) {
+            tell_object(find_player(other(d, name)), capitalize(name) + " accepts the offer. 'trade accept' to agree.\n");
+            return "You accept. Waiting for " + capitalize(other(d, name)) + ".\n";
+        }
+        with = finish(d);
+        if (with) {
+            changed(d);
+            tell_object(find_player(other(d, name)), with + "\n");
+            return with + "\n";
+        }
+        with = capitalize(d["a"]) + " and " + capitalize(d["b"]) + " complete a trade.";
+        "/daemon/achievement_d"->count(d["a"], "trades", 1);
+        "/daemon/achievement_d"->count(d["b"], "trades", 1);
+        drop(d, with);
+        return 0;
+    }
+    // trade <player>
+    if (d)
+        return "You are already trading. 'trade cancel' first.\n";
+    target = find_player(lower_case(verb));
+    if (!target || target == who || environment(target) != environment(who))
+        return "There is no one like that here to trade with.\n";
+    if (deal_of(target->query_name()))
+        return capitalize(target->query_name()) + " is already in a trade.\n";
+    if (asks[target->query_name()] && asks[target->query_name()]["to"] == name && asks[target->query_name()]["at"] + WAIT > time()) {
+        map_delete(asks, target->query_name());
+        d = ([ "a": target->query_name(), "b": name, "items": ([ target->query_name(): ({ }), name: ({ }) ]),
+               "gold": ([ target->query_name(): 0, name: 0 ]), "ok": ([ target->query_name(): 0, name: 0 ]), "at": time() ]);
+        deals[name] = d;
+        deals[target->query_name()] = d;
+        tell_object(target, capitalize(name) + " agrees to trade. 'trade add <thing>', 'trade gold <n>', 'trade accept'.\n");
+        return "You start trading with " + capitalize(target->query_name()) + ". 'trade add <thing>', 'trade gold <n>', 'trade accept'.\n";
+    }
+    asks[name] = ([ "to": target->query_name(), "at": time() ]);
+    tell_object(target, capitalize(name) + " asks to trade. Type: trade " + name + "\n");
+    return "You ask " + capitalize(target->query_name()) + " to trade.\n";
+}

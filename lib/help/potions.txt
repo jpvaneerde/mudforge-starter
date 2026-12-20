@@ -1,0 +1,5 @@
+Potions
+  drink healing potion    drink mana potion
+Healing and mana potions each have their own cooldown, so drinking two of the same kind
+in a row does not work. Potions must be in your hands, not in your bag.
+They are sold at the inn. You can also make them: help crafting.

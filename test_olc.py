@@ -1,0 +1,67 @@
+"""The online editors: medit and oedit write files that load, keep text safe, stay in the wizard's own folder."""
+import os,re,shutil,socket,subprocess,tempfile,time
+tmp=tempfile.mkdtemp(); shutil.copytree("lib",tmp+"/lib",ignore=shutil.ignore_patterns("data"))
+env=dict(os.environ,MUD_BIND="127.0.0.1:5280",MUD_LIB=tmp+"/lib",MUD_LEGACY_LOGIN="1",MUD_ADMIN="boss",MUD_IP_CONNECTIONS="20")
+log=open(tmp+"/server.log","w")
+BIN=os.environ.get("MUD_BIN","target/release/mudforge")
+p=subprocess.Popen([BIN],env=env,stdout=log,stderr=subprocess.STDOUT); time.sleep(1.5)
+failed=[]; LAST=[""]
+def check(what, ok):
+    if not ok: print("   last output:",repr(LAST[0][-600:]))
+    print(("ok - " if ok else "FAIL - ")+what)
+    if not ok: failed.append(what)
+def plain(t): return re.sub("\x1b\\[[0-9;]*m","",t)
+class C:
+    def __init__(s,n):
+        s.s=socket.create_connection(("127.0.0.1",5280)); s.s.settimeout(0.1); s.read(1)
+        s.send(n); s.send("correcthorse",2); s.send("",1.5); s.send("skip",1)
+    def read(s,secs):
+        got,end="",time.time()+secs
+        while time.time()<end:
+            try:
+                d=s.s.recv(65536)
+                if not d: break
+                got+=d.decode(errors="replace")
+                if got.endswith("> ") and not os.environ.get("MUD_TEST_SLOW"): end=min(end,time.time()+0.5)   # the prompt is back: nothing more is coming
+            except socket.timeout: pass
+        return plain(got)
+    def send(s,x,secs=0.6):
+        s.s.sendall(x.encode()+b"\r\n"); r=s.read(secs); LAST[0]=r; return r
+try:
+    a=C("boss"); w=C("wanda"); pl=C("pete")
+    a.send("promote wanda")
+    check("a monster is made", "Made /area/built/mob/cave_bat" in a.send("medit new cave_bat"))
+    a.send("medit cave_bat level 3"); a.send("medit cave_bat aggressive off")
+    a.send('medit cave_bat long A bat "with" teeth; destruct(this_object()); \\ end')
+    src=open(tmp+"/lib/area/built/mob/cave_bat.c").read()
+    check("typed text can't become code", '"A bat \'with\' teeth; destruct(this_object());  end"' in src and src.count('"') % 2 == 0)
+    check("a resistance", "Done." in a.send("medit cave_bat resist fire -25"))
+    check("a topic", "Done." in a.send("medit cave_bat topic hello = Squeak!"))
+    check("bad numbers are refused", "out of range" in a.send("medit cave_bat level 99"))
+    check("an item is made", "Made /area/built/item/iron_helm" in a.send("oedit new iron_helm armour"))
+    a.send("oedit iron_helm slot head"); a.send("oedit iron_helm armour 3"); a.send("oedit iron_helm resist cold 15")
+    check("an item shows its fields", "resist      cold 15" in a.send("oedit iron_helm") and "an iron helm" in LAST[0])
+    check("a field the type lacks is refused", "has no damage" in a.send("oedit iron_helm damage 5"))
+    a.send("oedit new bat_wing item"); a.send("medit cave_bat loot /area/built/item/bat_wing 50")
+    a.send("goto /area/demo/room/sunny_meadow")
+    check("the room is stocked with it", "Added" in a.send("addmob /area/built/mob/cave_bat"))
+    check("and it is there", "A cave bat" in a.send("look"))
+    out=a.send("consider bat"); check("its level and weakness show", "level 3" in out and "weak to fire" in out)
+    check("it talks", "Squeak!" in a.send("ask bat about hello"))
+    a.send("clone /area/built/item/iron_helm"); a.send("get helm"); a.send("wear helm")
+    # an ordinary wizard: own folder only
+    w.send("goto /wizards/wanda") 
+    check("a wizard's monster goes to their own folder", "Made /wizards/wanda/mob/imp" in w.send("medit new imp"))
+    check("loot can't come from another wizard", "isn't yours" in w.send("medit imp loot /wizards/boss/item/x 10"))
+    check("a wizard can't touch the administrator's", "There is no monster cave_bat" in w.send("medit cave_bat level 9"))
+    check("players can't use the editors", "What?" in pl.send("medit new thing"))
+    check("everything is in the audit log", "medit" in a.send("audit"))
+    # survives a restart
+    a.send("shutdown"); p.wait(timeout=20); p=subprocess.Popen([BIN],env=env,stdout=log,stderr=subprocess.STDOUT); time.sleep(1.5)
+    a=C("boss")
+    check("the editors remember after a restart", "level       3" in a.send("medit cave_bat") and "Done." in a.send("medit cave_bat level 4"))
+finally:
+    p.kill()
+print("".join(l for l in open(tmp+"/server.log") if "error" in l.lower())[-1500:])
+print("FAILED:",failed) if failed else print("ALL PASSED")
+raise SystemExit(1 if failed else 0)

@@ -1,0 +1,6 @@
+Comfort and safety
+  map      the rooms around you (in words, in screen reader mode)     scan    who is in the rooms next door
+  recall   back to the square (5 minute wait, not while fighting)     brief   shorter room text when you move
+  prompt on|off   health and mana before each input                    afk [why]  mark yourself away
+  report <text>   tell the staff about a problem                       commands   every command there is
+See also: help client.

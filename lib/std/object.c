@@ -1,0 +1,80 @@
+// Base of everything that can be seen and named.
+string short_desc = "a thing";
+string long_desc = "Nothing special.\n";
+string *ids = ({ });
+
+// Named values on anything: quest flags, timed buffs, room rules. Saved with the object.
+mapping props = ([ ]);
+void set_prop(string name, mixed value) { props[name] = value; }
+mixed query_prop(string name) { return props[name]; }
+int has_prop(string name) { return member(props, name); }
+void remove_prop(string name) { map_delete(props, name); }
+mapping query_props() {
+    mapping all = ([ ]);
+    foreach (string name in keys(props))
+        all[name] = props[name];
+    return all;
+}
+
+// things that can be mounted in a house; a placed thing cannot be taken, only unplaced
+nosave int placed_here;
+nosave string placed_path;
+void set_placed(string path) { placed_here = 1; placed_path = path; }
+string query_placed_path() { return placed_path; }
+int is_fixed() { return placed_here; }
+int query_trophy() { return 0; }
+
+void set_short(string s) { short_desc = s; }
+void set_long(string s) { long_desc = s + "\n"; }
+void set_ids(string *a) { ids = a; }
+string short() { return short_desc; }
+// what a shop charges; 0 means it cannot be traded
+nosave int value;
+int query_value() { return value; }
+
+nosave int unique;          // one in the world: never saved, never stored
+nosave int rent;            // what the inn charges to lock it away
+nosave string belongs;      // the room this was placed in; it never rots there
+void set_unique() { unique = 1; }
+int query_unique() { return unique; }
+void set_rent(int gold) { rent = gold; }
+int query_rent() { return rent ? rent : value > 50 ? value / 10 : 5; }
+void set_belongs(string room) { belongs = room; }
+string query_belongs() { return belongs; }
+
+void stop_rot() { remove_call_out("rot"); }
+
+// left lying about: gone after a while unless someone picks it up
+void lie(int seconds) {
+    object holder = environment();
+    stop_rot();
+    if (!holder || belongs == file_name(holder))
+        return;
+    if (holder->is_room())
+        holder->keep_for(seconds + 5);
+    call_out("rot", seconds);
+}
+
+private void scrap(object ob) {
+    foreach (object inside in all_inventory(ob))
+        scrap(inside);
+    destruct(ob);
+}
+
+void rot() {
+    for (object holder = environment(); holder; holder = environment(holder))
+        if (holder->is_player())
+            return;
+    if (environment() && environment()->is_room())
+        tell_room(environment(), capitalize(short()) + " crumbles to dust.\n");
+    scrap(this_object());
+}
+string long() { return long_desc; }
+// Saved with a player's inventory. Only a player may put the state back.
+mapping query_save() { return save_variables(); }
+void load_save(mapping data) {
+    if (previous_object() && strsrch(file_name(previous_object()), "/obj/player#") == 0)
+        restore_variables(data);
+}
+
+int id(string s) { return member(ids, s) >= 0 || s == short_desc; }

@@ -1,0 +1,6 @@
+Things you carry
+  get X [from Y], drop X, put X in Y, look in bag, inventory
+  wield X, unwield, wear X, remove X, give X to Y
+Two hands: a one-handed weapon leaves one hand free, a two-handed weapon takes both.
+One bag, worn on your back, holds ten things and takes no hand. You can put things from the floor
+straight into it, or wear them, even with full hands.

@@ -1,0 +1,437 @@
+//! MudForge: an LPC MUD driver. This file is the network front end: plain and TLS listeners,
+//! telnet input, and per-address limits. The game itself is the mudlib in lib/.
+mod driver;
+mod mail;
+mod metrics;
+mod memory;
+mod oidc;
+mod telnet;
+
+use std::collections::{HashMap, VecDeque};
+use std::net::{IpAddr, Ipv6Addr, SocketAddr};
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+use tokio::io::{AsyncRead, AsyncWrite, AsyncWriteExt, BufReader};
+use tokio::net::{TcpListener, TcpStream};
+use tokio::sync::mpsc;
+use tokio_rustls::rustls::pki_types::{pem::PemObject, CertificateDer, PrivateKeyDer};
+use tokio_rustls::{rustls, TlsAcceptor};
+
+#[global_allocator]
+static ALLOCATOR: memory::Counting = memory::Counting;
+
+const MAX_LINE: u64 = 512;
+const MAX_CONNECTIONS: usize = 100;
+
+fn env(name: &str, default: &str) -> String {
+    std::env::var(name).unwrap_or_else(|_| default.to_string())
+}
+
+fn number(name: &str, default: u64) -> u64 {
+    env(name, "").parse().unwrap_or(default)
+}
+
+/// One IPv6 user usually has a whole /64, so limits apply to the block.
+fn address_block(ip: IpAddr) -> IpAddr {
+    match ip.to_canonical() {
+        IpAddr::V6(v6) => IpAddr::V6(Ipv6Addr::from(u128::from(v6) & !((1u128 << 64) - 1))),
+        v4 => v4,
+    }
+}
+
+/// Limits how many connections one address can hold, and how fast it can open new ones.
+#[derive(Default)]
+struct Gate {
+    open: HashMap<IpAddr, usize>,
+    recent: HashMap<IpAddr, VecDeque<Instant>>,
+    total: usize,
+}
+
+struct Pass {
+    gate: Arc<Mutex<Gate>>,
+    ip: IpAddr,
+}
+
+impl Drop for Pass {
+    fn drop(&mut self) {
+        let mut g = self.gate.lock().unwrap();
+        g.total -= 1;
+        if let Some(n) = g.open.get_mut(&self.ip) {
+            *n -= 1;
+            if *n == 0 {
+                g.open.remove(&self.ip);
+            }
+        }
+    }
+}
+
+fn admit(gate: &Arc<Mutex<Gate>>, ip: IpAddr, per_ip: usize, per_minute: usize) -> Option<Pass> {
+    let mut g = gate.lock().unwrap();
+    let now = Instant::now();
+    let fresh = |t: &Instant| now.duration_since(*t) < Duration::from_secs(60);
+    if g.recent.len() > 10_000 {
+        g.recent.retain(|_, times| times.back().is_some_and(fresh));
+    }
+    let times = g.recent.entry(ip).or_default();
+    while times.front().is_some_and(|t| !fresh(t)) {
+        times.pop_front();
+    }
+    if times.len() >= per_minute {
+        return None;
+    }
+    times.push_back(now);
+    if g.total >= MAX_CONNECTIONS || g.open.get(&ip).copied().unwrap_or(0) >= per_ip {
+        return None;
+    }
+    g.total += 1;
+    *g.open.entry(ip).or_default() += 1;
+    Some(Pass { gate: gate.clone(), ip })
+}
+
+async fn connection<S>(stream: S, id: u64, ip: IpAddr, game: std::sync::mpsc::Sender<driver::Event>)
+where
+    S: AsyncRead + AsyncWrite + Send + 'static,
+{
+    let (read, mut write) = tokio::io::split(stream);
+    let (out, mut outbox) = mpsc::channel::<Vec<u8>>(256);
+    let mut writer = tokio::spawn(async move {
+        let mut packer: Option<telnet::Compressor> = None;
+        while let Some(bytes) = outbox.recv().await {
+            // the client agreed to compression: the start mark goes plain, everything after is packed
+            let bytes = match &mut packer {
+                Some(p) => p.pack(&bytes),
+                None => {
+                    if bytes == telnet::START_COMPRESSION {
+                        packer = Some(telnet::Compressor::new());
+                    }
+                    bytes
+                }
+            };
+            let sent = async {
+                write.write_all(&bytes).await?;
+                write.flush().await
+            };
+            // a client that stops reading is dropped
+            if !matches!(tokio::time::timeout(Duration::from_secs(30), sent).await, Ok(Ok(()))) {
+                break;
+            }
+        }
+        write.shutdown().await.ok();
+    });
+    let replies = out.downgrade();
+    out.try_send(telnet::OFFER.to_vec()).ok();
+    if game.send(driver::Event::Connect { id, out, ip }).is_err() {
+        return;
+    }
+    let mut reader = BufReader::new(read);
+    let mut tn = telnet::Telnet::default();
+    loop {
+        tokio::select! {
+            input = tokio::time::timeout(Duration::from_secs(1800), tn.next(&mut reader, &replies, MAX_LINE as usize)) => match input {
+                Ok(Some(telnet::Input::Line(line))) => {
+                    if game.send(driver::Event::Line { id, line }).is_err() { break; }
+                    // at most 20 commands a second
+                    tokio::time::sleep(Duration::from_millis(50)).await;
+                }
+                Ok(Some(info)) => {
+                    let event = match info {
+                        telnet::Input::Gmcp => driver::Event::Gmcp { id },
+                        telnet::Input::Mssp => driver::Event::Mssp { id },
+                        telnet::Input::Size(w, h) => driver::Event::Client { id, info: vec![("width".into(), w.to_string()), ("height".into(), h.to_string())] },
+                        telnet::Input::Terminal(t) => driver::Event::Client { id, info: vec![("terminal".into(), t)] },
+                        telnet::Input::Mtts(f) => driver::Event::Client { id, info: vec![("mtts".into(), f.to_string())] },
+                        telnet::Input::Eor => driver::Event::Client { id, info: vec![("eor".into(), "1".into())] },
+                        telnet::Input::Line(_) => unreachable!(),
+                    };
+                    if game.send(event).is_err() { break; }
+                }
+                _ => break,
+            },
+            // the game dropped the connection
+            _ = &mut writer => break,
+        }
+    }
+    game.send(driver::Event::Gone { id }).ok();
+}
+
+/// Gives players a moment's notice before a restart, if MUD_SHUTDOWN_WARNING says how long.
+async fn warn_players(game: &std::sync::mpsc::Sender<driver::Event>) {
+    let mut left = number("MUD_SHUTDOWN_WARNING", 0).min(300);
+    while left > 0 {
+        let (heard, answer) = std::sync::mpsc::channel();
+        if game.send(driver::Event::Warn { seconds: left, heard }).is_err() {
+            return;
+        }
+        if !tokio::task::block_in_place(|| answer.recv_timeout(Duration::from_secs(5))).unwrap_or(false) {
+            return; // nobody to wait for
+        }
+        // warned again for the last ten seconds
+        let wait = if left > 10 { left - 10 } else { left };
+        tokio::time::sleep(Duration::from_secs(wait)).await;
+        left -= wait;
+    }
+}
+
+// ---------- the web client ----------
+// The browser page at /play talks to the game over a WebSocket at /play/ws. A browser is one more
+// connection, held to the same limits per address. Each text message is a typed line; a message
+// starting with \x01 tells the game about the browser ("\x01size 120 40", "\x01reader 1").
+
+const PLAY_PAGE: &str = include_str!("../web/client.html");
+
+struct WebPlay {
+    game: std::sync::mpsc::Sender<driver::Event>,
+    gate: Arc<Mutex<Gate>>,
+    ids: Arc<std::sync::atomic::AtomicU64>,
+    per_ip: usize,
+    per_minute: usize,
+    /// behind a proxy (the ingress): the player's address is the last one it added to X-Forwarded-For
+    trust_proxy: bool,
+}
+
+fn web_ip(play: &WebPlay, peer: SocketAddr, headers: &axum::http::HeaderMap) -> IpAddr {
+    if play.trust_proxy {
+        let forwarded = headers.get("x-forwarded-for").and_then(|v| v.to_str().ok()).and_then(|v| v.rsplit(',').next());
+        if let Some(ip) = forwarded.and_then(|v| v.trim().parse::<IpAddr>().ok()) {
+            return address_block(ip);
+        }
+    }
+    address_block(peer.ip())
+}
+
+async fn play_ws(
+    ws: axum::extract::ws::WebSocketUpgrade,
+    axum::extract::State(play): axum::extract::State<Arc<WebPlay>>,
+    axum::extract::ConnectInfo(peer): axum::extract::ConnectInfo<SocketAddr>,
+    headers: axum::http::HeaderMap,
+) -> axum::response::Response {
+    use axum::response::IntoResponse;
+    let ip = web_ip(&play, peer, &headers);
+    let Some(pass) = admit(&play.gate, ip, play.per_ip, play.per_minute) else {
+        return (axum::http::StatusCode::TOO_MANY_REQUESTS, "Too many connections from your address.").into_response();
+    };
+    let id = play.ids.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
+    let game = play.game.clone();
+    ws.max_message_size(4096).on_upgrade(move |socket| async move {
+        let _pass = pass;
+        web_connection(socket, id, ip, game).await;
+    })
+}
+
+async fn web_connection(mut socket: axum::extract::ws::WebSocket, id: u64, ip: IpAddr, game: std::sync::mpsc::Sender<driver::Event>) {
+    use axum::extract::ws::Message;
+    let (out, mut outbox) = mpsc::channel::<Vec<u8>>(256);
+    if game.send(driver::Event::Connect { id, out, ip }).is_err() {
+        return;
+    }
+    // a browser takes GMCP, colour in full and UTF-8 (MTTS 1 + 4 + 8 + 256)
+    game.send(driver::Event::Gmcp { id }).ok();
+    game.send(driver::Event::Client { id, info: vec![("terminal".into(), "MUDFORGE-WEB".into()), ("mtts".into(), "269".into())] }).ok();
+    let mut last = Instant::now() - Duration::from_secs(1);
+    loop {
+        tokio::select! {
+            incoming = tokio::time::timeout(Duration::from_secs(1800), socket.recv()) => {
+                let text = match incoming {
+                    Ok(Some(Ok(Message::Text(t)))) => t.to_string(),
+                    Ok(Some(Ok(Message::Ping(_) | Message::Pong(_)))) => continue,
+                    _ => break,
+                };
+                if let Some(control) = text.strip_prefix('\x01') {
+                    let words: Vec<&str> = control.split_whitespace().collect();
+                    let info = match words.as_slice() {
+                        ["size", w, h] => vec![("width".to_string(), w.parse::<u16>().unwrap_or(80).to_string()), ("height".to_string(), h.parse::<u16>().unwrap_or(24).to_string())],
+                        ["reader", on] => vec![("mtts".to_string(), if *on == "1" { "333" } else { "269" }.to_string())],
+                        _ => vec![],
+                    };
+                    if !info.is_empty() && game.send(driver::Event::Client { id, info }).is_err() { break; }
+                    continue;
+                }
+                // an empty message is an empty line (Enter on nothing), which the game needs too
+                let lines: Vec<&str> = if text.is_empty() { vec![""] } else { text.lines().take(5).collect() };
+                for line in lines {
+                    // at most 20 commands a second, as for telnet
+                    let wait = Duration::from_millis(50).saturating_sub(last.elapsed());
+                    tokio::time::sleep(wait).await;
+                    last = Instant::now();
+                    let line: String = line.chars().filter(|c| !c.is_control()).take(MAX_LINE as usize).collect();
+                    if game.send(driver::Event::Line { id, line: line.trim_end().to_string() }).is_err() { break; }
+                }
+            }
+            bytes = outbox.recv() => match bytes {
+                Some(b) => {
+                    if !matches!(tokio::time::timeout(Duration::from_secs(30), socket.send(Message::Binary(b.into()))).await, Ok(Ok(()))) { break; }
+                }
+                None => break, // the game dropped the connection
+            },
+        }
+    }
+    socket.send(Message::Close(None)).await.ok();
+    game.send(driver::Event::Gone { id }).ok();
+}
+
+fn tls_acceptor(cert: &str, key: &str) -> Result<TlsAcceptor, Box<dyn std::error::Error>> {
+    let certs = CertificateDer::pem_file_iter(cert)?.collect::<Result<Vec<_>, _>>()?;
+    let key = PrivateKeyDer::from_pem_file(key)?;
+    let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
+    let config = rustls::ServerConfig::builder_with_provider(provider)
+        .with_safe_default_protocol_versions()?
+        .with_no_client_auth()
+        .with_single_cert(certs, key)?;
+    Ok(TlsAcceptor::from(Arc::new(config)))
+}
+
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let bind = env("MUD_BIND", "127.0.0.1:4000");
+    let tls = match (env("MUD_TLS_CERT", ""), env("MUD_TLS_KEY", "")) {
+        (c, k) if c.is_empty() && k.is_empty() => None,
+        (c, k) => Some(tls_acceptor(&c, &k)?),
+    };
+    let lib = PathBuf::from(env("MUD_LIB", "lib"));
+    let admin = env("MUD_ADMIN", "").to_lowercase();
+    let per_ip = number("MUD_IP_CONNECTIONS", 5) as usize;
+    let per_minute = number("MUD_IP_PER_MINUTE", 20) as usize;
+
+    // Passwords must not cross a network unencrypted by accident.
+    let plain = TcpListener::bind(&bind).await?;
+    if !plain.local_addr()?.ip().is_loopback() && env("MUD_ALLOW_PLAINTEXT", "") != "1" {
+        return Err("MUD_BIND is not a loopback address. Use TLS (MUD_TLS_CERT, MUD_TLS_KEY), or set MUD_ALLOW_PLAINTEXT=1".into());
+    }
+    let secure = match &tls {
+        Some(_) => Some(TcpListener::bind(env("MUD_TLS_BIND", "0.0.0.0:4443")).await?),
+        None => None,
+    };
+
+    // Sign-in with Google or Microsoft needs a small web page next to the game.
+    let sign_in = oidc::Oidc::from_env()?.map(Arc::new);
+    let web_sign_in = sign_in.clone();
+
+    // Numbers for Prometheus, on a port of their own that is not published to players.
+    let metrics_bind = env("MUD_METRICS_BIND", "");
+    if !metrics_bind.is_empty() {
+        let listener = TcpListener::bind(&metrics_bind).await?;
+        println!("Metrics on {}/metrics", listener.local_addr()?);
+        let app = axum::Router::new().route("/metrics", axum::routing::get(|| async { metrics::render() }));
+        tokio::spawn(async move {
+            if let Err(e) = axum::serve(listener, app).await {
+                eprintln!("metrics page stopped: {e}");
+            }
+        });
+    }
+
+    let mailer = mail::Mailer::from_env()?.map(Arc::new);
+    if let Some(m) = &mailer {
+        println!("Sending mail through {}", m.server);
+    }
+
+    // The game runs on its own thread, with a large stack for the recursive interpreter.
+    let (tx, rx) = std::sync::mpsc::channel();
+    let (ready_tx, ready_rx) = std::sync::mpsc::channel();
+    let (runtime, events) = (tokio::runtime::Handle::current(), tx.clone());
+    let (done_tx, mut done) = mpsc::channel::<()>(1);
+    let builder = std::thread::Builder::new().stack_size(64 * 1024 * 1024);
+    let thread = builder.spawn(move || {
+        match driver::Driver::new(lib, admin, events, runtime) {
+            Ok(mut d) => {
+                d.auth = sign_in;
+                d.mail = mailer;
+                ready_tx.send(Ok(())).ok();
+                d.run(rx);
+            }
+            Err(e) => {
+                ready_tx.send(Err(e)).ok();
+            }
+        }
+        drop(done_tx);
+    })?;
+    ready_rx.recv()??;
+
+    let ticker = tx.clone();
+    tokio::spawn(async move {
+        let mut every = tokio::time::interval(Duration::from_millis(100));
+        loop {
+            every.tick().await;
+            if ticker.send(driver::Event::Tick).is_err() {
+                break;
+            }
+        }
+    });
+
+    println!("MudForge listening on {bind}{}", secure.as_ref().map_or(String::new(), |s| {
+        format!(" and, with TLS, {}", s.local_addr().map_or_else(|_| "?".into(), |a| a.to_string()))
+    }));
+    let gate = Arc::new(Mutex::new(Gate::default()));
+    let ids = Arc::new(std::sync::atomic::AtomicU64::new(0));
+
+    // The web side: the sign-in page (if configured) and the web client, on MUD_WEB_BIND.
+    let web_bind = env("MUD_WEB_BIND", if web_sign_in.is_some() { "127.0.0.1:8080" } else { "" });
+    if !web_bind.is_empty() {
+        let web = TcpListener::bind(&web_bind).await?;
+        let play = Arc::new(WebPlay { game: tx.clone(), gate: gate.clone(), ids: ids.clone(), per_ip, per_minute, trust_proxy: env("MUD_WEB_TRUST_PROXY", "") == "1" });
+        let mut app = axum::Router::new()
+            .route("/play", axum::routing::get(|| async { axum::response::Html(PLAY_PAGE) }))
+            .route("/play/", axum::routing::get(|| async { axum::response::Html(PLAY_PAGE) }))
+            .route("/play/ws", axum::routing::get(play_ws))
+            .with_state(play);
+        match &web_sign_in {
+            Some(oidc) => {
+                println!("Sign-in page ({}) and web client on {}", oidc.names().join(", "), web.local_addr()?);
+                app = app.merge(oidc::router(oidc.clone()));
+            }
+            None => {
+                println!("Web client on {}/play", web.local_addr()?);
+                app = app.route("/healthz", axum::routing::get(|| async { "ok" }));
+            }
+        }
+        tokio::spawn(async move {
+            if let Err(e) = axum::serve(web, app.into_make_service_with_connect_info::<SocketAddr>()).await {
+                eprintln!("web page stopped: {e}");
+            }
+        });
+    }
+    let ctrl_c = tokio::signal::ctrl_c();
+    tokio::pin!(ctrl_c);
+    #[cfg(unix)]
+    let mut terminate = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())?;
+    loop {
+        #[cfg(unix)]
+        let stopped = terminate.recv();
+        #[cfg(not(unix))]
+        let stopped = std::future::pending::<Option<()>>();
+        let accepted: (std::io::Result<(TcpStream, SocketAddr)>, bool) = tokio::select! {
+            _ = &mut ctrl_c => break,
+            _ = stopped => {
+                warn_players(&tx).await;
+                break;
+            }
+            _ = done.recv() => break, // the mudlib called shutdown()
+            a = plain.accept() => (a, false),
+            a = async { match &secure { Some(l) => l.accept().await, None => std::future::pending().await } } => (a, true),
+        };
+        let (Ok((stream, peer)), encrypted) = accepted else {
+            tokio::time::sleep(Duration::from_millis(100)).await;
+            continue;
+        };
+        let ip = address_block(peer.ip());
+        let Some(pass) = admit(&gate, ip, per_ip, per_minute) else { continue };
+        let id = ids.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
+        let (tx, tls) = (tx.clone(), tls.clone());
+        tokio::spawn(async move {
+            let _pass = pass;
+            match tls.filter(|_| encrypted) {
+                Some(acceptor) => {
+                    let handshake = tokio::time::timeout(Duration::from_secs(10), acceptor.accept(stream));
+                    if let Ok(Ok(stream)) = handshake.await {
+                        connection(stream, id, ip, tx).await;
+                    }
+                }
+                None => connection(stream, id, ip, tx).await,
+            }
+        });
+    }
+    println!("Saving and shutting down.");
+    tx.send(driver::Event::Shutdown).ok();
+    thread.join().ok();
+    Ok(())
+}

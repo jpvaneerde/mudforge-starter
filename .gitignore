@@ -1,0 +1,6 @@
+target/
+saves/
+lib/data/
+lib/room/built/
+lib/wizards/*/
+__pycache__/

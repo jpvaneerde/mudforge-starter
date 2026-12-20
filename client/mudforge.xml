@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE MudletPackage>
+<MudletPackage version="1.001">
+  <ScriptPackage>
+    <Script isActive="yes" isFolder="no">
+      <name>MudForge</name>
+      <packageName></packageName>
+      <script>-- A self-drawing map for MudForge. Mudlet draws the health and mana bars itself.
+mudforge = mudforge or {}
+
+local steps = {
+  north = { 0, 2, 0 }, south = { 0, -2, 0 }, east = { 2, 0, 0 }, west = { -2, 0, 0 },
+  up = { 0, 0, 1 }, down = { 0, 0, -1 },
+}
+
+local function area_id(name)
+  return getAreaTable()[name] or addAreaName(name)
+end
+
+local function place(id, area, x, y, z)
+  addRoom(id)
+  setRoomArea(id, area_id(area))
+  setRoomCoordinates(id, x, y, z)
+end
+
+function mudforge.room()
+  local r = gmcp.Room.Info
+  if not roomExists(r.num) then
+    -- not seen next to anywhere known: start from the last room, or the middle
+    local x, y, z = 0, 0, 0
+    if mudforge.last and roomExists(mudforge.last) then
+      x, y, z = getRoomCoordinates(mudforge.last)
+      x = x + 6
+    end
+    place(r.num, r.area, x, y, z)
+  end
+  setRoomName(r.num, r.name)
+  local x, y, z = getRoomCoordinates(r.num)
+  for dir, to in pairs(r.exits or {}) do
+    local step = steps[dir]
+    if step then
+      if not roomExists(to) then
+        place(to, r.area, x + step[1], y + step[2], z + step[3])
+        setRoomName(to, "?")
+      end
+      setExit(r.num, to, dir)
+    end
+  end
+  mudforge.last = r.num
+  if not mudforge.mapper then
+    mudforge.mapper = true
+    openMapWidget()
+  end
+  centerview(r.num)
+end
+
+registerNamedEventHandler("mudforge", "room", "gmcp.Room.Info", "mudforge.room")
+
+-- Chat and status: a small chat window in the corner, and a one-word state with a PvP mark.
+local function chat_window()
+  if not mudforge.chat then
+    mudforge.chat = Geyser.MiniConsole:new({
+      name = "mudforgeChat", x = "-32%", y = "6%", width = "32%", height = "26%",
+      color = "black", wrapAt = 45, fontSize = 9,
+    })
+    mudforge.chat:setFontSize(9)
+  end
+  return mudforge.chat
+end
+
+function mudforge.chat_text()
+  local c = gmcp.Comm and gmcp.Comm.Channel and gmcp.Comm.Channel.Text
+  if not c then return end
+  local ok, win = pcall(chat_window)
+  if not ok then return end
+  local when = c.at and os.date("%H:%M", c.at) or ""
+  win:cecho(string.format("&lt;grey&gt;%s &lt;cyan&gt;[%s] &lt;white&gt;%s: %s\n", when, tostring(c.channel), tostring(c.talker), tostring(c.text)))
+end
+
+local state_colours = { ready = "#2e7d32", fighting = "#c62828", down = "#6a1b9a" }
+
+function mudforge.status()
+  local st = gmcp.Char and gmcp.Char.Status
+  if not st then return end
+  if not mudforge.state then
+    local ok, label = pcall(Geyser.Label.new, Geyser.Label, {
+      name = "mudforgeState", x = "-32%", y = 0, width = "32%", height = "5%",
+    })
+    if not ok then return end
+    mudforge.state = label
+  end
+  local colour = state_colours[st.state] or "#455a64"
+  mudforge.state:setStyleSheet("background-color: " .. colour .. "; color: white; font-weight: bold;")
+  mudforge.state:echo("&lt;center&gt;" .. string.upper(tostring(st.state)) .. (st.pvp == 1 and "  PvP" or "") .. "&lt;/center&gt;")
+end
+
+registerNamedEventHandler("mudforge", "chat", "gmcp.Comm.Channel.Text", "mudforge.chat_text")
+registerNamedEventHandler("mudforge", "status", "gmcp.Char.Status", "mudforge.status")
+</script>
+      <eventHandlerList />
+    </Script>
+  </ScriptPackage>
+</MudletPackage>

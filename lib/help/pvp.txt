@@ -1,0 +1,3 @@
+Fighting other players
+Off by default. 'pvp on' lets other players who have it on fight you, and you them, anywhere that
+is not a safe room. You can't switch it off for a minute after a blow. There is no reward for winning.

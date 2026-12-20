@@ -1,0 +1,56 @@
+# MudForge Starter
+
+A complete, playable text game (MUD) you can start from: a Rust engine, a scripting library written in LPC, a browser client,
+and a small demo world where every feature appears once. Change the data files, add rooms, and you have your own game.
+
+What you get out of the box: classes, peoples and skills; combat with threat and groups; quests and factions; shops, an inn, a bank,
+crafting and a market; houses, clans and vanity items; mail and channels; staff tools and an in-game room editor; weather, day and night,
+fog; an overland map with roads, wandering tinkers and directions to places; accounts with email, Google and Microsoft sign-in;
+telnet (with GMCP, MCCP2 and MSSP) and a web client; Redis for saves. `docs/reference.md` describes all of it.
+
+## Run it
+
+```sh
+cargo build --release
+MUD_BIND=127.0.0.1:4000 MUD_ADMIN=yourname MUD_LIB=lib MUD_LEGACY_LOGIN=1 ./target/release/mudforge
+telnet localhost 4000
+```
+
+Or `docker build -t mudforge-starter . && docker run -p 4000:4443 -e MUD_ADMIN=yourname mudforge-starter`. The first character
+you create with the name in `MUD_ADMIN` is the administrator. The web client is at `/play` on `MUD_WEB_BIND`.
+`docs/reference.md` lists every setting (`MUD_*`).
+
+## Where things are
+
+| You want to change | Look here |
+|---|---|
+| The game's name, start and tutorial rooms, weather, the raid boss | `lib/etc/game.txt` |
+| Classes, peoples (races) and skills | `lib/etc/professions.txt`, `races.txt`, `skills.txt` |
+| What a skill does when used | `lib/std/skills.c` (`perform`) |
+| Factions, crafting recipes, wandering bands | `lib/etc/factions.txt`, `recipes.txt`, `tinkers.txt` |
+| Levels, pacing, prices, rent, timers | `lib/obj/rules.c` |
+| The overland map and its places | `lib/map/` (see the header of `lib/daemon/map_d.c`) |
+| Rooms, monsters, items, quests | `lib/area/<area>/room|mob|item|quest/` |
+| Help pages | `lib/help/`, `lib/daemon/help_d.c` |
+| The engine (network, LPC driver, saves) | `src/` |
+
+## The demo world
+
+`lib/area/demo` is a small area with a village, an inn, shops, a smith, a bank, a cellar with a talking sword, goblins, wolves,
+an ambush road, a swamp, a ruined keep, caves, an ogre camp, a giants' stair and a dragon's shelf, climbing from level 1 to 25. `lib/area/tutorial`
+is the first thing a new character sees. `lib/map/` holds a small overland map around the demo village with a road, a ford,
+two villages and a watchtower. Walk it, then read the room files: each one is short and shows one feature. `lib/area/demo/README.md`
+lists which room shows what.
+
+## Making your game
+
+`docs/making-your-game.md` walks through it: name the game, rewrite the classes, draw your own map, replace the demo.
+
+## Test
+
+`python3 tools/run_tests.py -j 2` runs every play test (each starts its own server on its own port). `python3 tools/check_rooms.py`
+loads every room and checks the exits. `tools/select_tests.py` picks the tests a change needs; CI uses it.
+
+## Licence
+
+Add the licence of your choice before you publish.

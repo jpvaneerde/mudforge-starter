@@ -1,0 +1,21 @@
+# The settings of this game, one per line: key|value. Lists are separated by commas.
+# Balance numbers (levels, prices, timers) are in /obj/rules.c. Classes, peoples and skills are in the
+# other files in this folder. The map is in /map.
+
+# shown at login and in the server's status
+name|MudForge Starter
+
+# where new characters begin (the tutorial), and where everyone goes after it
+tutorial_room|/area/tutorial/room/waking
+start_room|/area/demo/room/village_square
+
+# the world event: where the raid boss turns up, and what it is
+raid_rooms|/area/demo/room/village_square,/area/demo/room/market_hall
+raid_boss|/area/demo/mob/raid_boss
+
+# the weather chances (a name twice is twice as likely) and the length of a game hour in real seconds
+weather|clear,clear,clear,cloudy,cloudy,rain,fog,storm
+seconds_per_hour|120
+
+# the wandering tinker bands live in /etc/tinkers.txt; this is what they sell (items under /area/demo/item/)
+tinker_wares|torch,lantern,bread,stew,ale,healing_potion,leather_bag,leather_cap

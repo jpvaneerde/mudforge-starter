@@ -1,0 +1,4 @@
+Shops
+  list          what is for sale here
+  buy X         buy it; your hands or bag must have room
+  sell X        the trader pays half of what it is worth

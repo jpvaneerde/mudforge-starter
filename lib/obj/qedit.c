@@ -1,0 +1,205 @@
+// The online quest editor (qedit). A wizard's quests go to /wizards/<name>/quest/<name>_<id>.c and pay nothing
+// (they are for testing and for story); the administrator's go to /area/built/quest/<id>.c and pay as written.
+// Like medit and oedit it writes the whole file from what it knows, and cleans every word that goes into it.
+// A monster gives the quest when asked about work: medit <monster> quest <id>.
+
+mapping specs = ([ ]);      // file path : ([ field : value ])
+
+void create() { specs = store_load("qedit.specs"); }
+
+private string editor() {
+    object who = previous_object();
+    if (!objectp(who) || strsrch(file_name(who), "/obj/player#") != 0 || !who->is_wizard())
+        return 0;
+    return who->query_name();
+}
+private string folder(string name) { return name == query_admin() ? "/area/built/quest" : "/wizards/" + name + "/quest"; }
+private string qid(string name, string id) { return name == query_admin() ? id : name + "_" + id; }
+
+private string clean(string text, int most) {
+    string out = "";
+    int i;
+    if (!text)
+        return "";
+    for (i = 0; i < strlen(text) && strlen(out) < most; i++) {
+        int c = text[i];
+        if (c == 34)
+            out += "'";
+        else if (c >= 32 && c != 92 && c < 127)
+            out += text[i..i];
+    }
+    return out;
+}
+private int good_id(string id) { return stringp(id) && sizeof(regexp(({ id }), "^[a-z][a-z0-9_]{0,30}$")); }
+private string q(string s) { return "\"" + s + "\""; }
+
+private string quest_file(string name, string id, mapping s) {
+    string out = "// Made with qedit. qedit writes this whole file again on every change.\ninherit \"std/quest\";\n\nvoid create() {\n";
+    int xp = name == query_admin() ? s["xp"] : 0, gold = name == query_admin() ? s["gold"] : 0;
+    out += "    set_id(" + q(qid(name, id)) + ");\n    set_title(" + q(s["title"]) + ");\n";
+    if (s["intro"] != "")
+        out += "    set_intro(" + q(s["intro"]) + ");\n";
+    foreach (mapping st in s["steps"]) {
+        out += "    add_step(([ \"text\": " + q(st["text"]) + ", \"type\": " + q(st["type"]);
+        if (st["type"] == "kill")
+            out += ", \"target\": " + q(st["target"]) + ", \"need\": " + st["need"];
+        else if (st["type"] == "visit")
+            out += ", \"target\": " + q(st["target"]);
+        out += " ]));\n";
+    }
+    if (s["faction"] != "")
+        out += sprintf("    set_requires(%s, %d);\n", q(s["faction"]), s["points"]);
+    out += sprintf("    set_reward(%d, %d);\n", xp, gold);
+    return out + "}\n";
+}
+
+private string write_it(string name, string id) {
+    string path = folder(name) + "/" + id;
+    string *parts = explode(path, "/") - ({ "" });
+    string dir = "";
+    mixed err;
+    int i;
+    for (i = 0; i < sizeof(parts) - 1; i++) {
+        dir += "/" + parts[i];
+        catch(mkdir(dir));
+    }
+    write_file(path + ".c", quest_file(name, id, specs[path]), 1);
+    store_sync("qedit.specs", specs, ({ path }));
+    err = catch(update(path));
+    return err ? "The file was written but does not load: " + err + "\n" : 0;
+}
+
+private string show(string name, string id) {
+    mapping s = specs[folder(name) + "/" + id];
+    string out = "Quest " + qid(name, id) + ": " + s["title"] + (s["published"] ? "  (published)" : "  (draft)") + "\n";
+    int n = 0;
+    out += "  intro: " + (s["intro"] == "" ? "-" : s["intro"]) + "\n";
+    foreach (mapping st in s["steps"]) {
+        n += 1;
+        out += sprintf("  step %d: %s [%s%s]\n", n, st["text"], st["type"], st["type"] == "kill" ? " " + st["target"] + " x" + st["need"] : st["type"] == "visit" ? " " + st["target"] : "");
+    }
+    out += "  reward: " + (name == query_admin() ? s["xp"] + " xp, " + s["gold"] + " gold" : "none (a wizard's quest pays nothing)") + "\n";
+    if (s["faction"] != "")
+        out += "  needs standing " + s["points"] + " with " + s["faction"] + "\n";
+    return out;
+}
+
+string qedit(string arg) {
+    string name = editor();
+    string id, field, value, path, rest, err;
+    mapping s;
+    int n, m;
+    if (!name)
+        return 0;
+    if (!arg || arg == "" || arg == "list") {
+        string out = "";
+        foreach (string p in sort_array(keys(specs), 1))
+            if (strsrch(p, folder(name) + "/") == 0)
+                out += "  " + p[strlen(folder(name)) + 1..] + "  " + specs[p]["title"] + (specs[p]["published"] ? "  (published)" : "") + "\n";
+        return (out == "" ? "No quests made yet.\n" : out) +
+            "qedit new <id> | qedit <id> | qedit <id> title|intro <text> | qedit <id> step kill <kind> <number> <text> |\n" +
+            "qedit <id> step visit <room path> <text> | qedit <id> step manual <text> | qedit <id> step remove <number> |\n" +
+            "qedit <id> reward <xp> <gold> (administrator) | qedit <id> requires <faction> <points> | qedit <id> publish | qedit delete <id>\n";
+    }
+    if (sscanf(arg, "new %s", id) == 1 || sscanf(arg, "delete %s", id) == 1) {
+        if (!good_id(id))
+            return "An id is lower case letters, digits and _, such as wolf_trouble.\n";
+        path = folder(name) + "/" + id;
+        if (strsrch(arg, "delete") == 0) {
+            if (!specs[path])
+                return "There is no quest " + id + ".\n";
+            m_delete(specs, path);
+            store_sync("qedit.specs", specs, ({ path }));
+            "/daemon/mod_d"->audit(name, "qedit delete", path);
+            return "Forgotten. The file " + path + ".c stays until you remove it ('rm').\n";
+        }
+        if (specs[path] || read_file(path + ".c"))
+            return "That already exists: qedit " + id + "\n";
+        if ("/daemon/quest_d"->query_quest(qid(name, id)))
+            return "Another quest already has that id.\n";
+        specs[path] = ([ "title": replace_string(id, "_", " "), "intro": "", "steps": ({ }), "xp": 0, "gold": 0, "faction": "", "points": 0, "published": 0 ]);
+        err = write_it(name, id);
+        return (err || "Made " + qid(name, id) + ". Add steps, then 'qedit " + id + " publish'.\n") + show(name, id);
+    }
+    if (sscanf(arg, "%s %s %s", id, field, value) != 3) {
+        if (sscanf(arg, "%s %s", id, field) == 2)
+            value = "";
+        else
+            id = arg;
+    }
+    path = folder(name) + "/" + id;
+    s = good_id(id) ? specs[path] : 0;
+    if (!s)
+        return "There is no quest " + id + ". 'qedit' lists yours.\n";
+    if (!field)
+        return show(name, id);
+    switch (field) {
+    case "title":
+        s["title"] = clean(value, 60);
+        if (s["title"] == "")
+            return "Give it a title.\n";
+        break;
+    case "intro":
+        s["intro"] = clean(value, 400);
+        break;
+    case "step":
+        if (sscanf(value, "remove %d", n) == 1) {
+            if (n < 1 || n > sizeof(s["steps"]))
+                return "There is no such step.\n";
+            s["steps"] = s["steps"][0..n - 2] + s["steps"][n..];
+            break;
+        }
+        if (sizeof(s["steps"]) >= 8)
+            return "At most 8 steps.\n";
+        if (sscanf(value, "kill %s %d %s", rest, n, field) == 3) {
+            if (!good_id(rest) || n < 1 || n > 50)
+                return "step kill <monster kind> <1-50> <text>\n";
+            s["steps"] += ({ ([ "type": "kill", "target": rest, "need": n, "text": clean(field, 120) ]) });
+        } else if (sscanf(value, "visit %s %s", rest, field) == 2) {
+            if (!sizeof(regexp(({ rest }), "^/(area|wizards|world)/[a-z0-9_/]{1,80}$")) || strsrch(rest, "//") >= 0)
+                return "step visit <room path> <text>\n";
+            s["steps"] += ({ ([ "type": "visit", "target": rest, "text": clean(field, 120) ]) });
+        } else if (sscanf(value, "manual %s", field) == 1)
+            s["steps"] += ({ ([ "type": "manual", "text": clean(field, 120) ]) });
+        else
+            return "step kill <kind> <number> <text> | step visit <room path> <text> | step manual <text> | step remove <number>\n";
+        break;
+    case "reward":
+        if (name != query_admin())
+            return "A wizard's quests pay nothing; the administrator sets rewards.\n";
+        if (sscanf(value, "%d %d", n, m) != 2 || n < 0 || m < 0 || n > 100000 || m > 100000)
+            return "reward <xp> <gold>, each 0 to 100000\n";
+        s["xp"] = n;
+        s["gold"] = m;
+        break;
+    case "requires":
+        if (value == "none") {
+            s["faction"] = "";
+            s["points"] = 0;
+            break;
+        }
+        if (sscanf(value, "%s %d", rest, n) != 2 || !good_id(rest))
+            return "requires <faction> <points> | requires none\n";
+        s["faction"] = rest;
+        s["points"] = n;
+        break;
+    case "publish":
+        if (!sizeof(s["steps"]))
+            return "Add at least one step first.\n";
+        err = write_it(name, id);
+        if (err)
+            return err;
+        err = "/daemon/quest_d"->load_built(path);
+        if (err)
+            return err;
+        s["published"] = 1;
+        store_sync("qedit.specs", specs, ({ path }));
+        "/daemon/mod_d"->audit(name, "qedit publish", path);
+        return "Published " + qid(name, id) + ". Have a monster give it: medit <monster> quest " + qid(name, id) + "\n";
+    default:
+        return "No such field. 'qedit' lists them.\n";
+    }
+    err = write_it(name, id);
+    "/daemon/mod_d"->audit(name, "qedit", path + " " + field);
+    return err || "Done.\n" + show(name, id);
+}

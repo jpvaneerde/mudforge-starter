@@ -1,0 +1,12 @@
+Playing: clients, the web, accessibility
+  In a browser: the web client at /play on the game's web address. It shows health and mana, the exits
+  as buttons, and the channels beside the game, and works on a phone.
+  Arrow keys: with an empty input box up, down, right and left walk north, south, east and west (PageUp and
+  PageDown go up and down); Ctrl+Up and Ctrl+Down browse your command history. The Settings button switches it off.
+  With a MUD client (Mudlet, TinTin++, MUSHclient...): connect to the game's address. The game understands
+  GMCP (health, room, chat for client panels), MCCP2 (compressed text), NAWS (your window size),
+  terminal types and MTTS (colour support, screen readers), EOR (prompt marks) and MSSP (for MUD lists).
+  Mudlet: the MudForge package adds a map, a chat window and a status bar.
+  Screen readers: 'screenreader on' turns off colour and drawings and describes the map in words. It turns
+  on by itself when your client reports a screen reader. 'client' shows what your client told the game.
+  Other settings: 'colour off', 'brief', 'prompt on', 'hints off'.

@@ -1,0 +1,39 @@
+// Something to drink that restores health, mana or both. Set the amounts in create().
+inherit "std/object";
+
+nosave int heal;
+nosave int refresh;
+
+void set_potion(int health, int mana) { heal = health; refresh = mana; }
+
+void init() {
+    if (environment() == this_player())
+        add_action("drink", "drink");
+}
+
+int drink(string arg) {
+    object me = this_player();
+    int worth_it;
+    if (!arg || !id(arg))
+        return notify_fail("Drink what?\n");
+    if (heal && me->query_hp() < me->query_max_hp())
+        worth_it = 1;
+    if (refresh && me->query_mana() < me->query_max_mana())
+        worth_it = 1;
+    if (!worth_it)
+        return notify_fail("You don't need that right now.\n");
+    foreach (string kind in ({ "health", "mana" }))
+        if ((kind == "health" ? heal : refresh) && me->potion_wait(kind))
+            return notify_fail(sprintf("You can't drink another %s potion for %d seconds.\n", kind, me->potion_wait(kind)));
+    if (heal)
+        me->potion_used("health", "/obj/rules"->query_potion_cooldown());
+    if (refresh)
+        me->potion_used("mana", "/obj/rules"->query_potion_cooldown());
+    if (heal)
+        me->restore_health("/daemon/class_d"->has_tag(me->query_profession(), "potion_bonus") ? heal * 13 / 10 : heal);
+    if (refresh)
+        me->restore_mana(refresh);
+    write(refresh && !heal ? "A cool tingle fills your mind.\n" : "Warmth spreads through you.\n");
+    destruct(this_object());
+    return 1;
+}

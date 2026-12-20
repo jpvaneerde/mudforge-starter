@@ -1,0 +1,18 @@
+Monster modifiers (for builders)
+  A monster's strength follows from its level, and the level follows the game's top level. A modifier makes one monster
+  stronger or weaker than that. Put these at the end of create(), after setup():
+    set_mod("level", 2);        two levels above its scaled level (health, pay and skills follow)
+    set_mod("hp", 120);         120 percent of the health its level gives (100 is normal)
+    set_mod("damage", 80);      hits for 80 percent
+    set_mod("xp", 150);         pays 150 percent experience
+    set_mod("gold", 50);        pays half the gold
+  A value may be a formula, worked out once when a player starts the fight:
+    set_mod("hp", "100 + plevel * 2");
+    set_mod("level", "(plevel - level) / 2");
+    set_mod("xp", "max(50, 100 - pxp / 20000)");
+  Names: level (its own, before modifiers), plevel (the player's level), pxp (the player's total experience),
+  players (players in the room), maxlevel (the game's top level).
+  Operators + - * / and brackets, numbers with up to three decimals; functions min, max, abs, floor, sqrt.
+  The answer is rounded. Percentages are kept between 10 and 1000 (xp and gold 0 to 500), the level offset between -50 and 50.
+  With medit: medit <id> mod hp 100 + plevel * 2   (or  mod hp none  to remove it).
+  Before the fight starts, 'consider' shows the monster without its formulas.
