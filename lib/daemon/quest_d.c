@@ -73,7 +73,7 @@ int start(object who, string id) {
     if (!q || !objectp(who) || !who->is_player() || query_state(who, id) != "none" || !trusted())
         return 0;
     if (q->query_requires_faction() && "/daemon/faction_d"->points(who->query_name(), q->query_requires_faction()) < q->query_requires_points()) {
-        tell_object(who, "They look you over. \"Not yet. I don't know you well enough to ask that of you.\"\n");
+        tell_object(who, "/daemon/message_d"->text("quest_they_look_you_over", ({  })) + "\n");
         return 0;
     }
     all = story(who);

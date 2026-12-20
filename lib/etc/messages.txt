@@ -1,5 +1,5 @@
 # What the game says to players. key|text, with %1, %2 ... for the parts that change; \n is a line break.
-# The game adds the final line break to error messages. Change the wording freely; keep the keys and the %numbers.
+# The game adds the final line break of each message. Change the wording freely; keep the keys and the %numbers.
 skill_there_is_no_such|There is no such class.
 skill_you_are_already|You are already %1.
 skill_there_is_no_such2|There is no such people. 'races' lists them.
@@ -34,3 +34,303 @@ skill_you_must_strike_from|You must strike from hiding.
 skill_hit|Your %1 hits %2 for %3.
 skill_afflict|%1: %2.
 skill_monster_uses|%1 uses %2!
+
+# ----- admin -----
+admin_your_purse_has_been|Your purse has been adjusted by the staff.
+admin_the_staff_give_you|The staff give you %1.
+admin_the_staff_take_from|The staff take %1 from you.
+
+# ----- clan -----
+clan_you_are_not_in|You are not in a clan.
+clan_say_what_to_your|Say what to your clan?
+
+# ----- housing -----
+housing_you_are_shown_out|You are shown out.
+
+# ----- mod -----
+mod_your_address_has_been|Your address has been banned.
+
+# ----- quest -----
+quest_they_look_you_over|They look you over. "Not yet. I don't know you well enough to ask that of you."
+
+# ----- trade -----
+trade_agrees_to_trade_trade|%1 agrees to trade. 'trade add <thing>', 'trade gold <n>', 'trade accept'.
+trade_asks_to_trade_type|%1 asks to trade. Type: trade %2
+
+# ----- login -----
+login_use_letters|Use 3-16 letters.
+login_that_character_belongs_to|That character belongs to an account. Log in with the account name.
+login_there_is_no_such|There is no such account. Type newaccount to make one.
+login_wrong_password|Wrong password.
+login_that_name_was_just|That name was just taken.
+login_a_code_has_been|A code has been sent to %1. Confirm it with: verify <code>
+login_account_created_it_can|Account %1 created. It can hold up to %2 characters.
+login_nthe_hall_of_faces|\nThe Hall of Faces
+login_a_round_hall_of|A round hall of pale stone, hung with lamps that never gutter. A stair climbs into the light; the doors stand open on the world.
+login_the_hall_is_empty|The hall is empty. Nobody here is yours yet.
+login_account_of_places|Account %1: %2 of %3 places.
+login_email_address_verify_link|email <address>, verify, link google|microsoft, unlink <provider>
+login_usage_email_address|Usage: email <address>
+login_mail_is_busy_try|Mail is busy. Try again shortly.
+login_email_set_to|Email set to %1.
+login_that_address_can_t|That address can't be used.
+login_this_game_doesn_t|This game doesn't send mail.
+login_set_an_address_first|Set an address first: email <address>
+login_is_already_confirmed|%1 is already confirmed.
+login_that_isn_t_the|That isn't the code.
+login_no_code_is_waiting|No code is waiting. Type verify, or email <address>, to get one.
+login_is_confirmed|%1 is confirmed.
+login_you_step_out_into|You step out into the road. Goodbye.
+login_every_place_in_the|Every place in the hall is taken. Retire someone first.
+login_nobody_here_by_that|Nobody here by that name.
+login_has_not_set_out|%1 has not set out yet and has no story.
+login_the_account_is_full|The account is full.
+login_nchoose_a_people_the|\nChoose a people. The choice is permanent.
+login_nchoose_a_class_the|\nChoose a class. The choice is permanent.
+login_not_deleted|Not deleted.
+login_is_still_in_the|%1 is still in the world. Try again in a moment.
+login_is_retired_and_its|%1 is retired and its place is free. The name stays taken; an admin can bring the character back.
+login_password_changed|Password changed.
+login_your_password_was_reset|Your password was reset.
+login_sign_in_is_busy|Sign-in is busy. Try again shortly.
+login_that_sign_in_was|That sign-in was cancelled.
+login_that_character_no_longer|That character no longer exists.
+login_nlogin_took_too_long|\nLogin took too long.
+login_you_logged_in_from|You logged in from somewhere else.
+
+# ----- player -----
+player_type_help_for_commands|Type 'help' for commands.
+player_where_is_what_try|Where is what? Try 'where northwatch'.
+player_you_have_not_heard|You have not heard of any place like that.
+player_you_are_asleep_dreaming|You are asleep, dreaming. 'wake' to get up.
+player_you_don_t_see|You don't see that.
+player_which_way_north|%1 which way? (%2 north)
+player_there_is_no_door|There is no door to the %1.
+player_it_is_locked|It is locked.
+player_it_is_already_open|It is already open.
+player_it_is_already_shut|It is already shut.
+player_this_door_has_no|This door has no lock.
+player_close_it_first|Close it first.
+player_it_is_already_locked|It is already locked.
+player_you_have_no_key|You have no key that fits.
+player_it_is_not_locked|It is not locked.
+player_you_the_door|You %1 the %2 door.
+player_you_get_up|You get up.
+player_you_can_t_go|You can't go that way.
+player_the_door_is|The %1 door is %2.
+player_you_fail_to_get|You fail to get away!
+player_you_are_still_on|You are still on your way.
+player_you_have_no_room|You have no room for it, so it lies at your feet.
+player_there_is_nothing_to|There is nothing to gather here.
+player_not_in_the_middle|Not in the middle of a fight.
+player_you_have_only_just|You have only just looked. Give it a moment.
+player_you_have_no_room2|You have no room to carry more. A bag helps.
+player_you_search_for_a|You search for a while and find nothing worth taking.
+player_a_keen_eye_finds|A keen eye finds another: %1.
+player_craft_what_type_recipes|Craft what? Type 'recipes'.
+player_there_is_no_here|There is no %1 here.
+player_you_can_t_take|You can't take that.
+player_your_purse_can_t|Your purse can't take that much.
+player_you_pick_up_gold|You pick up %1 gold.
+player_you_already_carry_a|You already carry a bag.
+player_you_take|You take %1.
+player_get_what|Get what?
+player_you_can_t_get|You can't get things from that.
+player_drop_what|Drop what?
+player_you_drop|You drop %1.
+player_put_what_in_what|Put what in what?
+player_you_can_t_do|You can't do that.
+player_that_refuses_to_be|That refuses to be shut away.
+player_is_full|%1 is full.
+player_that_won_t_fit|That won't fit in %1.
+player_you_put_in|You put %1 in %2.
+player_the_lockers_are_at|The lockers are at the inn, up the stairs from the square.
+player_store_what|Store what?
+player_the_innkeeper_won_t|The innkeeper won't take that. There is only one of it.
+player_your_locker_is_full|Your locker is full (%1 things). Take something out first.
+player_you_lock_away|You lock away %1.
+player_retrieve_what|Retrieve what?
+player_that_isn_t_in|That isn't in your locker.
+player_the_lock_is_stuck|The lock is stuck. Ask a wizard.
+player_kill_what|Kill what?
+player_you_attack|You attack %1!
+player_ask_whom_try_ask|Ask whom? Try: ask monk about quest
+player_there_is_no_one|There is no one like that here to ask.
+player_pvp_is_on_other|PvP is on. Other players who have it on may fight you, and you them, outside safe rooms.
+player_you_are_in_a|You are in a fight with another player. Wait a minute after the last blow.
+player_pvp_is_off|PvP is off.
+player_assess_what|Assess what?
+player_it_is_not_much|It is not much of a threat.
+player_it_barely_feels|It barely feels %1.
+player_it_resists|It resists %1.
+player_it_is_weak_to|It is weak to %1.
+player_say_what|Say what?
+player_you_say|You say: %1
+player_tell_which_player_what|Tell which player what?
+player_they_have_lost_their|They have lost their connection.
+player_is_not_listening_to|%1 is not listening to you.
+player_sent|Sent.
+player_the_gatekeeper_tosses_you|The gatekeeper tosses you 20 gold for the road. Welcome to the village!
+player_hints_are|Hints are %1.
+player_goodbye|Goodbye.
+player_you_pick_up_where|You pick up where you left off.
+player_wear_what|Wear what?
+player_you_wear|You wear %1.
+player_remove_what|Remove what?
+player_you_remove|You remove %1.
+player_give_what_to_whom|Give what to whom?
+player_they_don_t_want|They don't want that.
+player_has_no_room_for|%1 has no room for that.
+player_you_give_to|You give %1 to %2.
+player_gives_you|%1 gives you %2.
+player_you_are_not_wielding|You are not wielding that.
+player_there_is_no_shop|There is no shop here.
+player_the_shopkeeper_turns_their|The shopkeeper turns their back. The village will not trade with you until you have made amends.
+player_you_can_t_afford|You can't afford that.
+player_that_isn_t_for|That isn't for sale.
+player_sell_what|Sell what?
+player_the_trader_won_t|The trader won't buy that: it was made by a wizard.
+player_the_trader_won_t2|The trader won't buy that.
+player_remove_it_or_wield|Remove it or wield something else first.
+player_you_sell_for_gold|You sell %1 for %2 gold.
+player_no_quests_look_for|No quests. Look for the notice board.
+player_there_is_no_such|There is no such quest to accept here.
+player_abandon_which_quest|Abandon which quest?
+player_abandoned|Abandoned.
+player_invite_whom|Invite whom?
+player_join_whom|Join whom?
+player_kick_whom|Kick whom?
+player_you_are_not_in|You are not in a party.
+player_you_leave_the_party|You leave the party.
+player_you_are_not_in2|You are not in a party. Use: invite <name>
+player_you_stop_following|You stop following.
+player_they_are_not_here|They are not here.
+player_you_can_only_follow|You can only follow someone in your party.
+player_you_now_follow|You now follow %1.
+player_starts_following_you|%1 starts following you.
+player_you_are_muted_for|You are muted for another %1.
+player_world_chat_is|World chat is %1.
+player_chat_what_type_chat|Chat what? Type: chat <message>
+player_world_chat_is_off|World chat is off. Type: chat on
+player_slow_down_a_moment|Slow down a moment.
+player_usage_history_chat_newbie|Usage: history [chat|newbie|market|ooc] [how many]
+player_nothing_has_been_said|Nothing has been said yet.
+player_this_character_is_already|This character is already in the account %1.
+player_that_account_name_can|That account name can't be used. Use 3-16 letters that nobody else has.
+player_done_next_time_log|Done. Next time log in as %1 with your present password and pick %2 from the list.
+player_to_put_this_character|To put this character in an account that holds up to 5: account convert <account name>
+player_that_isn_t_linked|That isn't linked.
+player_unlinked_you_can_still|Unlinked. You can still log in with your password.
+player_your_client_reports_a|Your client reports a screen reader: colours and drawings are off, and maps are described in words. 'screenreader off' changes it.
+player_you_are_already_up|You are already up.
+player_not_while_you_are|Not while you are fighting!
+player_you_are_already_resting|You are already resting.
+player_you_sit_down_and|You sit down and rest. You recover twice as fast; moving gets you up.
+player_you_are_already_asleep|You are already asleep.
+player_usage_wimpy_or_wimpy|Usage: wimpy <0-50> or wimpy off
+player_nobody_has_told_you|Nobody has told you anything yet.
+player_reply_what|Reply what?
+player_the_channel_is|The %1 channel is %2.
+player_what_type_message_or|%1 what? Type: %2 <message>, or %3 on|off
+player_the_channel_is_off|The %1 channel is off. Type: %2 on
+player_history_channel_shows_what|%1'history <channel>' shows what was said.
+player_you_are_asleep|You are asleep.
+player_finger_whom_there_is|Finger whom? There is no such player.
+player_your_client_has_told|Your client has told the game nothing about itself (no window size or terminal type).
+
+# ----- food -----
+food_what|%1 what?
+food_you_can_t_drink|You can't drink that.
+food_you_can_t_eat|You can't eat that.
+food_you_are_still_full|You are still full from your last meal.
+food_you_you_feel_better|You %1 %2. You feel better for it.
+
+# ----- monster -----
+monster_knows_you_for_a|%1 knows you for a friend of its people and lets you be.
+
+# ----- potion -----
+potion_drink_what|Drink what?
+potion_you_don_t_need|You don't need that right now.
+
+# ----- skills -----
+skills_the_do_not_follow|The %1 do not follow that path. 'classes' shows yours.
+skills_you_are_now_type|You are now %1. Type 'skills' to see what you can learn.
+skills_the_do_not_follow2|The %1 do not follow the path of the %2.
+skills_you_are_now|You are now %1: %2.
+skills_you_take_the|You take the %1 %2.
+skills_your_rises_to|Your %1 rises to %2.
+skills_you_revive|You revive %1.
+skills_you_are_ready_to|You are ready to %1.
+skills_a_shield_wall_forms|A shield wall forms around you.
+skills_you_slip_into_the|You slip into the shadows.
+skills_you_are_ready_to2|You are ready to riposte.
+skills_you_step_in_front|You step in front of %1.
+skills_steps_in_front_of|%1 steps in front of you.
+skills_you_draw_on_your|You draw on your reserves and recover %1 health.
+skills_herb_lore_is_passive|Herb-lore is passive: your potions heal you more.
+skills_you_taunt|You taunt %1.
+skills_you_flee_to|You flee %1 to %2.
+
+# ----- torch -----
+torch_your_sputters_and_goes|Your %1 sputters and goes out for good.
+torch_light_what|Light what?
+torch_it_is_already_lit|It is already lit.
+torch_you_light_the|You light the %1.
+torch_douse_what|Douse what?
+torch_it_is_not_lit|It is not lit.
+torch_you_put_out_the|You put out the %1.
+
+# ----- weapon -----
+weapon_wield_what|Wield what?
+weapon_you_need_to_pick|You need to pick it up first.
+weapon_you_wield|You wield %1.
+
+# ----- wizard -----
+wizard_demote_which_online_wizard|Demote which online wizard?
+wizard_you_are_the_administrator|You are the administrator.
+wizard_you_can_only_use|You can only use files under %1
+wizard_builders_use_the_online|Builders use the online editors: dig, describe, addmob, additem, medit, oedit.
+wizard_cloned|Cloned %1
+wizard_only_the_administrator_can|Only the administrator can move the bands.
+wizard_go_to_which_room|Go to which room?
+wizard_there_is_no_player|There is no player %1 in the game.
+wizard_there_is_no_room|There is no room %1.
+wizard_usage_shutdown_now_cancel|Usage: shutdown [now | cancel | <seconds> [reason]]
+wizard_give_a_number_of|Give a number of seconds from 1 to 3600.
+wizard_the_game_restarts_in|The game restarts in %1 seconds. 'shutdown cancel' calls it off.
+wizard_shutting_down|Shutting down.
+wizard_you_are_already_invisible|You are already invisible.
+wizard_you_are_invisible_players|You are invisible. Players can't see you in rooms, in 'who' or by name. 'vis' shows you again.
+wizard_you_are_not_invisible|You are not invisible.
+wizard_you_are_visible_again|You are visible again.
+wizard_usage_promote_player_builder|Usage: promote <player> [builder|wizard]
+wizard_promote_which_online_player|Promote which online player?
+wizard_edit_which_file|Edit which file?
+wizard_no_such_line|No such line.
+wizard_saved|Saved.
+wizard_could_not_save|Could not save.
+wizard_unsaved_changes_w_to|Unsaved changes: w to save, Q to discard.
+wizard_left_the_editor|Left the editor.
+wizard_unknown_h_for_help|Unknown. h for help.
+wizard_usage_dig_direction_room|Usage: dig <direction> <room name>
+wizard_describe_this_room_as|Describe this room as what?
+wizard_usage_advance_player_level|Usage: advance <player> <level>
+wizard_done|Done.
+wizard_usage_setclass_player_class|Usage: setclass <player> <class>
+wizard_show_the_threat_of|Show the threat of which monster?
+wizard_mode|Mode: %1
+wizard_usage_aggro_monster_threat|Usage: aggro <monster> threat|first|weakest|random|off|default
+wizard_now_uses|%1 now uses: %2
+wizard_usage_mute_player_hours|Usage: mute <player> <hours, 1 to 8760>
+wizard_there_is_no_such|There is no such player to mute.
+wizard_is_muted_for_h|%1 is muted for %2 h.
+wizard_usage_resetpw_player|Usage: resetpw <player>
+wizard_there_is_no_such2|There is no such player or account to reset.
+wizard_too_short_nothing_changed|Too short. Nothing changed.
+wizard_your_account_password_was|Your account password was reset by the admin.
+wizard_your_password_was_reset|Your password was reset by the admin.
+wizard_usage_lockerof_player|Usage: lockerof <player>
+wizard_there_is_no_such3|There is no such player.
+wizard_that_player_is_not|That player is not muted.
+wizard_can_speak_again|%1 can speak again.
+wizard_nobody_is_muted|Nobody is muted.

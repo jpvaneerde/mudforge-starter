@@ -224,7 +224,7 @@ string ban_ip(object admin, string arg) {
     audit(admin->query_name(), "banip", lower_case(who) + " " + ip);
     foreach (object p in users())
         if (p != admin && interactive(p) && query_ip(p) == ip) {
-            tell_object(p, "Your address has been banned.\n");
+            tell_object(p, "/daemon/message_d"->text("mod_your_address_has_been", ({  })) + "\n");
             p->leave();
         }
     return "Banned the address of " + capitalize(who) + (days > 0 ? " for " + days + " days" : " for good") + ". (" + ip + ")\n";

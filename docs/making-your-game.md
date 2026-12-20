@@ -53,6 +53,6 @@ Skills that need a special rule (healing, shields, buffs, fleeing, multi-hit com
 
 ### Words and help
 
-- `messages.txt` holds the skill messages and errors (key, then text with `%1`, `%2` for the parts that change). Other messages are still in the code files; the same mechanism (`"/daemon/message_d"->text(key, ({ parts }))`) is there for moving more.
+- `messages.txt` holds the skill messages and errors (key, then text with `%1`, `%2` for the parts that change). About 300 of the game's messages (errors, confirmations, the login and the staff commands) are here. Messages built with `sprintf`, colours or a choice between two texts are still in the code; the mechanism (`"/daemon/message_d"->text(key, ({ parts }))`) is there for moving more.
 - `help_commands.txt` (one command per line, TAB separated) and `help_topics.txt` make up the help system's command list and topic index. The topic texts are the files in `lib/help/`.
 - The support skills (heal, shield, bless, songs and so on) are in `skill_effects.txt` too: see the step list at the top of the file.

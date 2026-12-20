@@ -149,7 +149,7 @@ string guest_command(object who, string verb, string arg) {
     map_delete(invited[key], who_name);
     guest = find_player(who_name);
     if (guest && environment(guest) == environment(who) && !may_enter(key, who_name)) {
-        tell_object(guest, "You are shown out.\n");
+        tell_object(guest, "/daemon/message_d"->text("housing_you_are_shown_out", ({  })) + "\n");
         guest->recall_to("/obj/rules"->query_race_start(guest->query_race()));
     }
     return "Invitation withdrawn.\n";
@@ -262,7 +262,7 @@ void evict(string key, string why) {
     if (objectp(room)) {
         foreach (object ob in all_inventory(room))
             if (ob->is_player()) {
-                tell_object(ob, "You are shown out.\n");
+                tell_object(ob, "/daemon/message_d"->text("housing_you_are_shown_out", ({  })) + "\n");
                 move_object(ob, "/obj/rules"->query_race_start(ob->query_race()));
             }
         destruct(room);

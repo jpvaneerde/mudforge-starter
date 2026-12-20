@@ -18,18 +18,18 @@ void init() {
 int eat(string arg) {
     object me = this_player();
     if (!arg || !id(arg))
-        return notify_fail(capitalize(query_verb()) + " what?\n");
+        return notify_fail("/daemon/message_d"->text("food_what", ({ capitalize(query_verb()) })) + "\n");
     if (query_verb() == "drink" && !query_prop("drink"))
-        return notify_fail("You can't drink that.\n");
+        return notify_fail("/daemon/message_d"->text("food_you_can_t_drink", ({  })) + "\n");
     if (query_verb() == "eat" && query_prop("drink"))
-        return notify_fail("You can't eat that.\n");
+        return notify_fail("/daemon/message_d"->text("food_you_can_t_eat", ({  })) + "\n");
     if (me->query_effect("fed"))
-        return notify_fail("You are still full from your last meal.\n");
+        return notify_fail("/daemon/message_d"->text("food_you_are_still_full", ({  })) + "\n");
     if (heal)
         me->restore_health(heal);
     me->add_effect("fed", lasts, 1, 0);
     me->add_effect("regen", lasts, regen, 0);
-    write("You " + query_verb() + " " + short_desc + ". You feel better for it.\n");
+    write("/daemon/message_d"->text("food_you_you_feel_better", ({ query_verb(), short_desc })) + "\n");
     say(capitalize(me->query_name()) + " " + query_verb() + "s " + short_desc + ".\n");
     destruct(this_object());
     return 1;

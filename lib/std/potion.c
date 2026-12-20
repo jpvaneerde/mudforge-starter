@@ -15,13 +15,13 @@ int drink(string arg) {
     object me = this_player();
     int worth_it;
     if (!arg || !id(arg))
-        return notify_fail("Drink what?\n");
+        return notify_fail("/daemon/message_d"->text("potion_drink_what", ({  })) + "\n");
     if (heal && me->query_hp() < me->query_max_hp())
         worth_it = 1;
     if (refresh && me->query_mana() < me->query_max_mana())
         worth_it = 1;
     if (!worth_it)
-        return notify_fail("You don't need that right now.\n");
+        return notify_fail("/daemon/message_d"->text("potion_you_don_t_need", ({  })) + "\n");
     foreach (string kind in ({ "health", "mana" }))
         if ((kind == "health" ? heal : refresh) && me->potion_wait(kind))
             return notify_fail(sprintf("You can't drink another %s potion for %d seconds.\n", kind, me->potion_wait(kind)));

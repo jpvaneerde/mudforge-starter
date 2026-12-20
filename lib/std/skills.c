@@ -126,14 +126,14 @@ private int class_cmd(string arg) {
         return 1;
     }
     if (profession)
-        return notify_fail("You are already " + a_class(profession) + ".\n");
+        return notify_fail("/daemon/message_d"->text("skill_you_are_already", ({ a_class(profession) })) + "\n");
     if (!all[id] || hp <= 0)
         return notify_fail("/daemon/message_d"->text("skill_there_is_no_such", ({  })) + "\n");
     if (member(query_races()[query_race()][4], id) < 0)
-        return notify_fail("The " + query_races()[query_race()][5] + " do not follow that path. 'classes' shows yours.\n");
+        return notify_fail("/daemon/message_d"->text("skills_the_do_not_follow", ({ query_races()[query_race()][5] })) + "\n");
     profession = id;
     set_stats();
-    write("You are now " + a_class(id) + ". Type 'skills' to see what you can learn.\n");
+    write("/daemon/message_d"->text("skills_you_are_now_type", ({ a_class(id) })) + "\n");
     return 1;
 }
 
@@ -156,10 +156,10 @@ private int race_cmd(string arg) {
     if (!all[id])
         return notify_fail("/daemon/message_d"->text("skill_there_is_no_such2", ({  })) + "\n");
     if (profession && member(all[id][4], profession) < 0)
-        return notify_fail("The " + all[id][5] + " do not follow the path of the " + class_name(profession) + ".\n");
+        return notify_fail("/daemon/message_d"->text("skills_the_do_not_follow2", ({ all[id][5], class_name(profession) })) + "\n");
     race = id;
     set_stats();
-    write("You are now " + all[id][5] + ": " + all[id][2] + ".\n");
+    write("/daemon/message_d"->text("skills_you_are_now", ({ all[id][5], all[id][2] })) + "\n");
     return 1;
 }
 
@@ -185,7 +185,7 @@ private int discipline_cmd(string arg) {
     if (member(all, arg) < 0)
         return notify_fail(word + " " + implode(all, "|") + "\n");
     discipline = arg;
-    write("You take the " + arg + " " + word + ".\n");
+    write("/daemon/message_d"->text("skills_you_take_the", ({ arg, word })) + "\n");
     return 1;
 }
 
@@ -201,7 +201,7 @@ private int attr_cmd(string arg) {
             return notify_fail("/daemon/message_d"->text("skill_you_can_t_train", ({ a })) + "\n");
         trained[a] += 1;
         set_stats();
-        write("Your " + a + " rises to " + query_attr(a) + ".\n");
+        write("/daemon/message_d"->text("skills_your_rises_to", ({ a, query_attr(a) })) + "\n");
         return 1;
     }
     foreach (a in query_attributes())
@@ -524,46 +524,46 @@ private int perform(string skill, object target) {
     switch (skill) {
     case "revive":
         target->revive();
-        me("You revive " + target->short() + ".\n");
+        me("/daemon/message_d"->text("skills_you_revive", ({ target->short() })) + "\n");
         return 1;
     case "block": case "parry": case "dodge":
         add_effect(skill, 5, 1, this_object());
-        me("You are ready to " + skill + ".\n");
+        me("/daemon/message_d"->text("skills_you_are_ready_to", ({ skill })) + "\n");
         return 1;
     case "wall":
         foreach (object who in all_inventory(environment()))
             if (same_side(who)) {
                 who->add_effect("wall", 10, 3, this_object());
-                tell_object(who, "A shield wall forms around you.\n");
+                tell_object(who, "/daemon/message_d"->text("skills_a_shield_wall_forms", ({  })) + "\n");
                 helped(who, 10);
             }
         return 1;
     case "sneak":
         attacker = 0;
         add_effect("sneak", boost("sneak", 15), 1, this_object());
-        me("You slip into the shadows.\n");
+        me("/daemon/message_d"->text("skills_you_slip_into_the", ({  })) + "\n");
         return 1;
     case "riposte":
         add_effect("parry", 5, 2, this_object());
-        me("You are ready to riposte.\n");
+        me("/daemon/message_d"->text("skills_you_are_ready_to2", ({  })) + "\n");
         return 1;
     case "guard":
         target->add_effect("guarded", 10, 1, this_object());
-        me("You step in front of " + target->short() + ".\n");
-        tell_object(target, capitalize(short()) + " steps in front of you.\n");
+        me("/daemon/message_d"->text("skills_you_step_in_front", ({ target->short() })) + "\n");
+        tell_object(target, "/daemon/message_d"->text("skills_steps_in_front_of", ({ capitalize(short()) })) + "\n");
         helped(target, 10 + level * 2);
         return 1;
     case "rally":
         count = hp;
         restore_health(10 + max_hp / 5);
-        me("You draw on your reserves and recover " + (hp - count) + " health.\n");
+        me("/daemon/message_d"->text("skills_you_draw_on_your", ({ ((hp - count)) })) + "\n");
         return 1;
     case "unbreakable":
         add_effect("undying", 4, 1, this_object());
         me(style("You refuse to fall.", "bold") + "\n");
         return 1;
     case "herblore":
-        me("Herb-lore is passive: your potions heal you more.\n");
+        me("/daemon/message_d"->text("skills_herb_lore_is_passive", ({  })) + "\n");
         return 1;
     case "vanish":
         add_effect("sneak", 8, 1, this_object());
@@ -585,7 +585,7 @@ private int perform(string skill, object target) {
     remove_effect("sneak");
     if (skill == "taunt") {
         target->taunted(this_object());
-        me("You taunt " + target->short() + ".\n");
+        me("/daemon/message_d"->text("skills_you_taunt", ({ target->short() })) + "\n");
         attack(target);
         return 1;
     }
@@ -669,7 +669,7 @@ private void flee_away() {
     attacker = 0;
     say(capitalize(query_name()) + " flees " + way + ".\n");
     move_object(exits[way]);
-    me("You flee " + way + " to " + environment()->short() + ".\n");
+    me("/daemon/message_d"->text("skills_you_flee_to", ({ way, environment()->short() })) + "\n");
 }
 
 // wimpy: the living object asks this when health falls too low

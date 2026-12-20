@@ -36,12 +36,12 @@ void init() {
 
 int wield(string arg) {
     if (!arg || !id(arg))
-        return notify_fail("Wield what?\n");
+        return notify_fail("/daemon/message_d"->text("weapon_wield_what", ({  })) + "\n");
     if (environment() != this_player())
-        return notify_fail("You need to pick it up first.\n");
+        return notify_fail("/daemon/message_d"->text("weapon_you_need_to_pick", ({  })) + "\n");
     if (!this_player()->can_wield(this_object()))
         return 0;
     this_player()->set_weapon(this_object());
-    write("You wield " + short() + ".\n");
+    write("/daemon/message_d"->text("weapon_you_wield", ({ short() })) + "\n");
     return 1;
 }

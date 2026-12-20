@@ -83,17 +83,17 @@ private void get_name(string s) {
         return;
     }
     if (!regexp(s, "^[a-z]{3,16}$") || s == "google" || s == "microsoft" || s == "newaccount") {
-        write("Use 3-16 letters.\n");
+        write("/daemon/message_d"->text("login_use_letters", ({  })) + "\n");
         ask_name();
         return;
     }
     if (ACCT->account_of(s)) {
-        write("That character belongs to an account. Log in with the account name.\n");
+        write("/daemon/message_d"->text("login_that_character_belongs_to", ({  })) + "\n");
         ask_name();
         return;
     }
     if (!legacy_login()) {
-        write("There is no such account. Type newaccount to make one.\n");
+        write("/daemon/message_d"->text("login_there_is_no_such", ({  })) + "\n");
         ask_name();
         return;
     }
@@ -113,7 +113,7 @@ private void no_such_account(string s) {
         ask_reset_code();
         return;
     }
-    write("Wrong password.\n");
+    write("/daemon/message_d"->text("login_wrong_password", ({  })) + "\n");
     destruct(this_object());
 }
 
@@ -143,7 +143,7 @@ void hashed(mixed hash) {
     }
     // someone may have created the name while we waited
     if (find_player(name) || player->load(name)) {
-        write("That name was just taken.\n");
+        write("/daemon/message_d"->text("login_that_name_was_just", ({  })) + "\n");
         give_up();
         return;
     }
@@ -168,7 +168,7 @@ private void new_email(string s) {
             return;
         }
         if (mail_enabled() && mail_code("confirm", name, email))
-            write("A code has been sent to " + email + ". Confirm it with: verify <code>\n");
+            write("/daemon/message_d"->text("login_a_code_has_been", ({ email })) + "\n");
     }
     enter();
 }
@@ -226,7 +226,7 @@ void acct_hashed(mixed hash) {
     if (!called_by_driver() || !stringp(hash))
         return;
     if (!ACCT->create_account(acct, hash)) {
-        write("That name was just taken.\n");
+        write("/daemon/message_d"->text("login_that_name_was_just", ({  })) + "\n");
         give_up();
         return;
     }
@@ -237,7 +237,7 @@ void acct_hashed(mixed hash) {
         ACCOUNTS->link(acct, identity["key"]);
         write("Your " + identity["provider"] + " sign-in is linked.\n");
     }
-    write("Account " + capitalize(acct) + " created. It can hold up to " + ACCT->query_max() + " characters.\n");
+    write("/daemon/message_d"->text("login_account_created_it_can", ({ capitalize(acct), ACCT->query_max() })) + "\n");
     show_menu();
 }
 
@@ -309,10 +309,10 @@ private void show_menu() {
     mapping info;
     remove_call_out("expire");
     call_out("expire", 900);
-    write("\nThe Hall of Faces\n");
-    write("A round hall of pale stone, hung with lamps that never gutter. A stair climbs into the light; the doors stand open on the world.\n");
+    write("/daemon/message_d"->text("login_nthe_hall_of_faces", ({  })) + "\n");
+    write("/daemon/message_d"->text("login_a_round_hall_of", ({  })) + "\n");
     if (!sizeof(list))
-        write("The hall is empty. Nobody here is yours yet.\n");
+        write("/daemon/message_d"->text("login_the_hall_is_empty", ({  })) + "\n");
     for (int i = 0; i < sizeof(list); i += 1) {
         info = glance(list[i]);
         if (info)
@@ -321,7 +321,7 @@ private void show_menu() {
         else
             write(sprintf("  %d. %s, who has not yet set out, waits %s.\n", i + 1, capitalize(list[i]), spots[i % sizeof(spots)]));
     }
-    write("Account " + capitalize(acct) + ": " + sizeof(list) + " of " + ACCT->query_max() + " places.\n");
+    write("/daemon/message_d"->text("login_account_of_places", ({ capitalize(acct), sizeof(list), ACCT->query_max() })) + "\n");
     write("Say who you will be: a name or number, 'look <name>', 'account', " + (sizeof(list) < ACCT->query_max() ? "'new' for a new face, " : "") + "'retire <name>', or 'leave'.\n> ");
     input_to("menu_choice");
 }
@@ -350,50 +350,50 @@ private void hall_account(string verb, string rest) {
         linked = ACCOUNTS->providers_of(acct);
         write("Account " + capitalize(acct) + "\nEmail: " + (address ? address + (ACCOUNTS->is_verified(acct) ? " (verified)" : " (not verified)") : "none")
               + "\nLinked: " + (sizeof(linked) ? implode(linked, ", ") : "nothing") + "\n");
-        write("email <address>, verify, link google|microsoft, unlink <provider>\n");
+        write("/daemon/message_d"->text("login_email_address_verify_link", ({  })) + "\n");
         return;
     }
     if (verb == "email") {
         address = ACCOUNTS->clean_email(rest);
         if (!address)
-            write("Usage: email <address>\n");
+            write("/daemon/message_d"->text("login_usage_email_address", ({  })) + "\n");
         else if (mail_enabled() && ACCOUNTS->can_claim(acct, address)) {
             if (!ACCOUNTS->is_verified(acct))
                 ACCOUNTS->set_email(acct, address, 0);
             if (mail_code("confirm", acct, address))
-                write("A code has been sent to " + address + ". Confirm it with: verify <code>\n");
+                write("/daemon/message_d"->text("login_a_code_has_been", ({ address })) + "\n");
             else
-                write("Mail is busy. Try again shortly.\n");
+                write("/daemon/message_d"->text("login_mail_is_busy_try", ({  })) + "\n");
         } else if (!mail_enabled() && ACCOUNTS->set_email(acct, address, 0))
-            write("Email set to " + address + ".\n");
+            write("/daemon/message_d"->text("login_email_set_to", ({ address })) + "\n");
         else
-            write("That address can't be used.\n");
+            write("/daemon/message_d"->text("login_that_address_can_t", ({  })) + "\n");
         return;
     }
     if (verb == "verify") {
         if (!mail_enabled()) {
-            write("This game doesn't send mail.\n");
+            write("/daemon/message_d"->text("login_this_game_doesn_t", ({  })) + "\n");
             return;
         }
         if (!rest) {
             address = ACCOUNTS->email_of(acct);
             if (!address)
-                write("Set an address first: email <address>\n");
+                write("/daemon/message_d"->text("login_set_an_address_first", ({  })) + "\n");
             else if (ACCOUNTS->is_verified(acct))
-                write(address + " is already confirmed.\n");
+                write("/daemon/message_d"->text("login_is_already_confirmed", ({ address })) + "\n");
             else
                 write(mail_code("confirm", acct, address) ? "A code has been sent to " + address + ".\n" : "Mail is busy. Try again shortly.\n");
             return;
         }
         address = mail_check("confirm", acct, rest);
         if (address == 0)
-            write("That isn't the code.\n");
+            write("/daemon/message_d"->text("login_that_isn_t_the", ({  })) + "\n");
         else if (address == -1)
-            write("No code is waiting. Type verify, or email <address>, to get one.\n");
+            write("/daemon/message_d"->text("login_no_code_is_waiting", ({  })) + "\n");
         else if (ACCOUNTS->set_email(acct, address, 1))
-            write(address + " is confirmed.\n");
+            write("/daemon/message_d"->text("login_is_confirmed", ({ address })) + "\n");
         else
-            write("That address can't be used.\n");
+            write("/daemon/message_d"->text("login_that_address_can_t", ({  })) + "\n");
         return;
     }
     if (verb == "unlink") {
@@ -437,7 +437,7 @@ private void menu_choice(string s) {
         rest = 0;
     }
     if (member(({ "leave", "quit", "q", "exit" }), verb) >= 0) {
-        write("You step out into the road. Goodbye.\n");
+        write("/daemon/message_d"->text("login_you_step_out_into", ({  })) + "\n");
         give_up();
         return;
     }
@@ -447,7 +447,7 @@ private void menu_choice(string s) {
     }
     if (member(({ "new", "create", "n" }), verb) >= 0) {
         if (sizeof(list) >= ACCT->query_max()) {
-            write("Every place in the hall is taken. Retire someone first.\n");
+            write("/daemon/message_d"->text("login_every_place_in_the", ({  })) + "\n");
             show_menu();
             return;
         }
@@ -459,9 +459,9 @@ private void menu_choice(string s) {
         who = who_is(rest);
         info = who ? glance(who) : 0;
         if (!who)
-            write("Nobody here by that name.\n");
+            write("/daemon/message_d"->text("login_nobody_here_by_that", ({  })) + "\n");
         else if (!info)
-            write(capitalize(who) + " has not set out yet and has no story.\n");
+            write("/daemon/message_d"->text("login_has_not_set_out", ({ capitalize(who) })) + "\n");
         else
             write(capitalize(who) + " is a level " + info["level"] + " " + info["race"] + " " + info["class"] + ".\n");
         write("> ");
@@ -524,7 +524,7 @@ private void acct_new_name(string s) {
         return;
     }
     if (sizeof(ACCT->chars_of(acct)) >= ACCT->query_max()) {
-        write("The account is full.\n");
+        write("/daemon/message_d"->text("login_the_account_is_full", ({  })) + "\n");
         show_menu();
         return;
     }
@@ -539,7 +539,7 @@ private void ask_people() {
     mapping all = temp->query_races();
     destruct(temp);
     peoples = sort_array(keys(all), 1);
-    write("\nChoose a people. The choice is permanent.\n");
+    write("/daemon/message_d"->text("login_nchoose_a_people_the", ({  })) + "\n");
     for (int i = 0; i < sizeof(peoples); i += 1)
         write(sprintf("  %d. %-9s %s\n", i + 1, all[peoples[i]][5], all[peoples[i]][2]));
     write("Number (or c to cancel): ");
@@ -569,7 +569,7 @@ private void ask_class() {
     mapping races = temp->query_races();
     destruct(temp);
     paths = races[people][4];
-    write("\nChoose a class. The choice is permanent.\n");
+    write("/daemon/message_d"->text("login_nchoose_a_class_the", ({  })) + "\n");
     for (int i = 0; i < sizeof(paths); i += 1)
         write(sprintf("  %d. %-12s %s\n", i + 1, all[paths[i]][5], all[paths[i]][4]));
     write("Number (or b to go back): ");
@@ -589,7 +589,7 @@ private void get_path(string s) {
         return;
     }
     if (!ACCT->add_char(acct, fresh)) {
-        write("The account is full.\n");
+        write("/daemon/message_d"->text("login_the_account_is_full", ({  })) + "\n");
         show_menu();
         return;
     }
@@ -602,17 +602,17 @@ private void acct_delete(string s) {
     string who = pick >= 1 && pick <= sizeof(list) ? list[pick - 1] : 0;
     pick = 0;
     if (!who || lower_case(s) != who) {
-        write("Not deleted.\n");
+        write("/daemon/message_d"->text("login_not_deleted", ({  })) + "\n");
         show_menu();
         return;
     }
     if (find_player(who)) {
-        write(capitalize(who) + " is still in the world. Try again in a moment.\n");
+        write("/daemon/message_d"->text("login_is_still_in_the", ({ capitalize(who) })) + "\n");
         show_menu();
         return;
     }
     ACCT->drop_char(acct, who);
-    write(capitalize(who) + " is retired and its place is free. The name stays taken; an admin can bring the character back.\n");
+    write("/daemon/message_d"->text("login_is_retired_and_its", ({ capitalize(who) })) + "\n");
     show_menu();
 }
 
@@ -691,7 +691,7 @@ private void get_reset_code(string s) {
     }
     tries++;
     if (tries >= 3) {
-        write("That isn't the code.\n");
+        write("/daemon/message_d"->text("login_that_isn_t_the", ({  })) + "\n");
         give_up();
         return;
     }
@@ -705,21 +705,21 @@ private void set_new_password(string hash) {
         ACCT->set_hash(name, hash);
         acct = name;
         resetting = 0;
-        write("Password changed.\n");
+        write("/daemon/message_d"->text("login_password_changed", ({  })) + "\n");
         show_menu();
         return;
     }
     old = find_player(name);
     // save the old session first, or it would write the old password back
     if (old) {
-        tell_object(old, "Your password was reset.\n");
+        tell_object(old, "/daemon/message_d"->text("login_your_password_was_reset", ({  })) + "\n");
         old->hand_over();
     }
     player->load(name);
     player->set_password(hash);
     player->save_me();
     ACCOUNTS->clear_temporary(name);
-    write("Password changed.\n");
+    write("/daemon/message_d"->text("login_password_changed", ({  })) + "\n");
     enter();
 }
 
@@ -728,7 +728,7 @@ private void set_new_password(string hash) {
 private void start_sign_in(string provider) {
     string url = auth_start(provider);
     if (!url) {
-        write("Sign-in is busy. Try again shortly.\n");
+        write("/daemon/message_d"->text("login_sign_in_is_busy", ({  })) + "\n");
         ask_name();
         return;
     }
@@ -742,7 +742,7 @@ private void get_code(string s) {
     mixed result = auth_confirm(s);
     string who;
     if (result == -1) {
-        write("That sign-in was cancelled.\n");
+        write("/daemon/message_d"->text("login_that_sign_in_was", ({  })) + "\n");
         ask_name();
         return;
     }
@@ -794,7 +794,7 @@ private void signed_in(string who) {
     }
     open_player(who);
     if (!player->load(who)) {
-        write("That character no longer exists.\n");
+        write("/daemon/message_d"->text("login_that_character_no_longer", ({  })) + "\n");
         give_up();
         return;
     }
@@ -836,7 +836,7 @@ private void finish_sign_up() {
 // -----
 
 private void expire() {
-    write("\nLogin took too long.\n");
+    write("/daemon/message_d"->text("login_nlogin_took_too_long", ({  })) + "\n");
     give_up();
 }
 
@@ -852,7 +852,7 @@ private void enter() {
     if (old) {
         // the character is still in the world: give it this connection
         if (interactive(old)) {
-            tell_object(old, "You logged in from somewhere else.\n");
+            tell_object(old, "/daemon/message_d"->text("login_you_logged_in_from", ({  })) + "\n");
             exec(player, old);      // closed along with the spare object
         }
         destruct(player);

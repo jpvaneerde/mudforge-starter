@@ -181,7 +181,7 @@ void enter_game() {
         move_object("/obj/rules"->query_race_start(query_race()));
     }
     say(capitalize(name) + " arrives.\n");
-    write("Type 'help' for commands.\n");
+    write("/daemon/message_d"->text("player_type_help_for_commands", ({  })) + "\n");
     look(0);
     "/daemon/housing_d"->login(this_object());
     "/daemon/mail_d"->login(this_object());
@@ -347,12 +347,12 @@ private int prompt_cmd(string arg) {
 private int where_cmd(string arg) {
     string text;
     if (!arg)
-        return notify_fail("Where is what? Try 'where northwatch'.\n");
+        return notify_fail("/daemon/message_d"->text("player_where_is_what_try", ({  })) + "\n");
     arg = lower_case(arg);
     sscanf(arg, "is %s", arg);
     text = "/daemon/qol_d"->directions_from(environment(), arg);
     if (!text)
-        return notify_fail("You have not heard of any place like that.\n");
+        return notify_fail("/daemon/message_d"->text("player_you_have_not_heard", ({  })) + "\n");
     write(text + "\n");
     return 1;
 }
@@ -372,7 +372,7 @@ private int look(string arg) {
     object ob;
     string rest;
     if (position == "sleeping" && (query_verb() == "look" || query_verb() == "l")) {
-        write("You are asleep, dreaming. 'wake' to get up.\n");
+        write("/daemon/message_d"->text("player_you_are_asleep_dreaming", ({  })) + "\n");
         return 1;
     }
     if (arg) {
@@ -387,7 +387,7 @@ private int look(string arg) {
             return 1;
         }
         if (!ob)
-            return notify_fail("You don't see that.\n");
+            return notify_fail("/daemon/message_d"->text("player_you_don_t_see", ({  })) + "\n");
         write(ob->long());
         if (ob->is_container())
             foreach (object item in all_inventory(ob))
@@ -421,48 +421,48 @@ private int door_cmd(string arg) {
     if (!arg || sscanf(arg, "%s door", dir) < 1)
         dir = arg;
     if (!dir)
-        return notify_fail(capitalize(verb) + " which way? (" + verb + " north)\n");
+        return notify_fail("/daemon/message_d"->text("player_which_way_north", ({ capitalize(verb), verb })) + "\n");
     dir = lower_case(dir);
     if (full[dir])
         dir = full[dir];
     state = room->query_door(dir);
     if (!state)
-        return notify_fail("There is no door to the " + dir + ".\n");
+        return notify_fail("/daemon/message_d"->text("player_there_is_no_door", ({ dir })) + "\n");
     key = room->query_door_key(dir);
     was = state;
     switch (verb) {
     case "open":
         if (state == "locked")
-            return notify_fail("It is locked.\n");
+            return notify_fail("/daemon/message_d"->text("player_it_is_locked", ({  })) + "\n");
         if (state == "open")
-            return notify_fail("It is already open.\n");
+            return notify_fail("/daemon/message_d"->text("player_it_is_already_open", ({  })) + "\n");
         state = "open";
         break;
     case "close":
         if (state != "open")
-            return notify_fail("It is already shut.\n");
+            return notify_fail("/daemon/message_d"->text("player_it_is_already_shut", ({  })) + "\n");
         state = "closed";
         break;
     case "lock":
         if (!key)
-            return notify_fail("This door has no lock.\n");
+            return notify_fail("/daemon/message_d"->text("player_this_door_has_no", ({  })) + "\n");
         if (state == "open")
-            return notify_fail("Close it first.\n");
+            return notify_fail("/daemon/message_d"->text("player_close_it_first", ({  })) + "\n");
         if (state == "locked")
-            return notify_fail("It is already locked.\n");
+            return notify_fail("/daemon/message_d"->text("player_it_is_already_locked", ({  })) + "\n");
         if (!has_key(key))
-            return notify_fail("You have no key that fits.\n");
+            return notify_fail("/daemon/message_d"->text("player_you_have_no_key", ({  })) + "\n");
         state = "locked";
         break;
     default:
         if (state != "locked")
-            return notify_fail("It is not locked.\n");
+            return notify_fail("/daemon/message_d"->text("player_it_is_not_locked", ({  })) + "\n");
         if (!has_key(key))
-            return notify_fail("You have no key that fits.\n");
+            return notify_fail("/daemon/message_d"->text("player_you_have_no_key", ({  })) + "\n");
         state = "closed";
     }
     room->set_door(dir, state);
-    write("You " + verb + " the " + dir + " door.\n");
+    write("/daemon/message_d"->text("player_you_the_door", ({ verb, dir })) + "\n");
     say(capitalize(name) + " " + verb + "s the " + dir + " door.\n");
     return 1;
 }
@@ -472,27 +472,27 @@ private int go(string arg) {
     string dir = query_verb();
     string path;
     if (position == "sleeping")
-        return notify_fail("You are asleep. 'wake' first.\n");
+        return notify_fail("/daemon/message_d"->text("skill_you_are_asleep_wake", ({  })) + "\n");
     if (position == "resting") {
         position = "standing";
-        write("You get up.\n");
+        write("/daemon/message_d"->text("player_you_get_up", ({  })) + "\n");
     }
     if (full[dir])
         dir = full[dir];
     path = environment()->query_exit(dir);
     if (!path)
-        return notify_fail("You can't go that way.\n");
+        return notify_fail("/daemon/message_d"->text("player_you_can_t_go", ({  })) + "\n");
     if (environment()->gate_block(dir, this_object()))
         return notify_fail(environment()->gate_block(dir, this_object()) + "\n");
     if (environment()->door_shut(dir))
-        return notify_fail("The " + dir + " door is " + environment()->query_door(dir) + ".\n");
+        return notify_fail("/daemon/message_d"->text("player_the_door_is", ({ dir, environment()->query_door(dir) })) + "\n");
     if (attacker && environment(attacker) == environment() && random(3) == 0) {
-        write("You fail to get away!\n");
+        write("/daemon/message_d"->text("player_you_fail_to_get", ({  })) + "\n");
         return 1;
     }
     // open country takes time to cross: the ground you step onto sets the pace
     if (time() < next_step) {
-        write("You are still on your way.\n");
+        write("/daemon/message_d"->text("player_you_are_still_on", ({  })) + "\n");
         return 1;
     }
     attacker = 0;
@@ -624,7 +624,7 @@ void receive(object item) {
         return;
     }
     move_object(item, environment());
-    write("You have no room for it, so it lies at your feet.\n");
+    write("/daemon/message_d"->text("player_you_have_no_room", ({  })) + "\n");
 }
 
 // ----- helpers for the game's own daemons (trading, auctions, mail); never callable from a wizard's code -----
@@ -816,21 +816,21 @@ private int gather(string arg) {
     string what, *names;
     object where, item;
     if (!here || !sizeof(keys(here)))
-        return notify_fail("There is nothing to gather here.\n");
+        return notify_fail("/daemon/message_d"->text("player_there_is_nothing_to", ({  })) + "\n");
     if (fell_at || hp <= 0)
-        return notify_fail("You can't do that now.\n");
+        return notify_fail("/daemon/message_d"->text("skill_you_can_t_do", ({  })) + "\n");
     if (attacker)
-        return notify_fail("Not in the middle of a fight.\n");
+        return notify_fail("/daemon/message_d"->text("player_not_in_the_middle", ({  })) + "\n");
     if (gathered_at + 20 > time())
-        return notify_fail("You have only just looked. Give it a moment.\n");
+        return notify_fail("/daemon/message_d"->text("player_you_have_only_just", ({  })) + "\n");
     names = keys(here);
     what = arg && member_array(arg, names) >= 0 ? arg : names[0];
     where = room_for(load_object(here[what][0]));
     if (!where)
-        return notify_fail("You have no room to carry more. A bag helps.\n");
+        return notify_fail("/daemon/message_d"->text("player_you_have_no_room2", ({  })) + "\n");
     gathered_at = time();
     if (random(100) < 35) {
-        write("You search for a while and find nothing worth taking.\n");
+        write("/daemon/message_d"->text("player_you_search_for_a", ({  })) + "\n");
         return 1;
     }
     item = clone_object(here[what][0]);
@@ -840,7 +840,7 @@ private int gather(string arg) {
     if ("/daemon/profession_d"->bonus_finds(name) && (where = room_for(load_object(here[what][0])))) {
         item = clone_object(here[what][0]);
         move_object(item, where);
-        write("A keen eye finds another: " + item->short() + ".\n");
+        write("/daemon/message_d"->text("player_a_keen_eye_finds", ({ item->short() })) + "\n");
     }
     say(capitalize(name) + " searches the ground for something.\n");
     return 1;
@@ -848,7 +848,7 @@ private int gather(string arg) {
 
 private int craft(string arg) {
     if (!arg)
-        return notify_fail("Craft what? Type 'recipes'.\n");
+        return notify_fail("/daemon/message_d"->text("player_craft_what_type_recipes", ({  })) + "\n");
     write("/daemon/craft_d"->craft(this_object(), arg));
     return 1;
 }
@@ -874,27 +874,27 @@ int can_wield(object ob) {
 int take_from(object ob, string what) {
     int n;
     if (!ob)
-        return notify_fail("There is no " + what + " here.\n");
+        return notify_fail("/daemon/message_d"->text("player_there_is_no_here", ({ what })) + "\n");
     if (ob->is_fixed() || living(ob) && ob->query_hp() > 0 && !ob->query_damage())
-        return notify_fail("You can't take that.\n");
+        return notify_fail("/daemon/message_d"->text("player_you_can_t_take", ({  })) + "\n");
     // gold goes straight into the purse
     if (ob->query_money() && file_name(ob)[0..10] == "/std/money#" && query_maker(ob) == "root") {
         n = ob->query_money();
         if (!receive_gold(n))
-            return notify_fail("Your purse can't take that much.\n");
+            return notify_fail("/daemon/message_d"->text("player_your_purse_can_t", ({  })) + "\n");
         destruct(ob);
-        write("You pick up " + n + " gold.\n");
+        write("/daemon/message_d"->text("player_you_pick_up_gold", ({ n })) + "\n");
         say(capitalize(name) + " picks up some gold.\n");
         return 1;
     }
     if (is_bag(ob) && my_bag())
-        return notify_fail("You already carry a bag.\n");
+        return notify_fail("/daemon/message_d"->text("player_you_already_carry_a", ({  })) + "\n");
     if (!is_bag(ob) && hands_free() < 1)
         return notify_fail("Your hands are full." + (my_bag() ? " Put it straight in your bag: put " + what + " in bag.\n" : "\n"));
     move_object(ob, this_object());
     ob->stop_rot();
     hint("hands", "You have two hands. A bag takes none: buy one at the inn, then 'put X in bag'. See 'help items'.");
-    write("You take " + ob->short() + ".\n");
+    write("/daemon/message_d"->text("player_you_take", ({ ob->short() })) + "\n");
     say(capitalize(name) + " takes " + ob->short() + ".\n");
     return 1;
 }
@@ -904,13 +904,13 @@ private int get(string arg) {
     string what, where;
     object box;
     if (!arg)
-        return notify_fail("Get what?\n");
+        return notify_fail("/daemon/message_d"->text("player_get_what", ({  })) + "\n");
     if (sscanf(arg, "%s from %s", what, where) == 2) {
         box = present(where, this_object());
         if (!box)
             box = present(where, environment());
         if (!box || !box->is_container() || living(box) && !box->query_damage())
-            return notify_fail("You can't get things from that.\n");
+            return notify_fail("/daemon/message_d"->text("player_you_can_t_get", ({  })) + "\n");
         return take_from(present(what, box), what);
     }
     return take_from(present(arg, environment()), arg);
@@ -930,9 +930,9 @@ private int drop(string arg) {
     if (arg)
         ob = find_mine(arg);
     if (!ob)
-        return notify_fail("Drop what?\n");
+        return notify_fail("/daemon/message_d"->text("player_drop_what", ({  })) + "\n");
     set_down(ob, "/obj/rules"->query_litter_minutes());
-    write("You drop " + ob->short() + ".\n");
+    write("/daemon/message_d"->text("player_you_drop", ({ ob->short() })) + "\n");
     return 1;
 }
 
@@ -941,7 +941,7 @@ private int put(string arg) {
     object ob, box;
     int from_floor;
     if (!arg || sscanf(arg, "%s in %s", what, where) != 2)
-        return notify_fail("Put what in what?\n");
+        return notify_fail("/daemon/message_d"->text("player_put_what_in_what", ({  })) + "\n");
     ob = find_mine(what);
     box = present(where, this_object());
     if (!box)
@@ -954,20 +954,20 @@ private int put(string arg) {
         from_floor = ob != 0;
     }
     if (!ob || !box || ob == box || !box->is_container() || living(box) && !box->query_damage())
-        return notify_fail("You can't do that.\n");
+        return notify_fail("/daemon/message_d"->text("player_you_can_t_do", ({  })) + "\n");
     if (ob->query_unique())
-        return notify_fail("That refuses to be shut away.\n");
+        return notify_fail("/daemon/message_d"->text("player_that_refuses_to_be", ({  })) + "\n");
     if (box->query_capacity() && sizeof(all_inventory(box)) >= box->query_capacity())
-        return notify_fail(capitalize(box->short()) + " is full.\n");
+        return notify_fail("/daemon/message_d"->text("player_is_full", ({ capitalize(box->short()) })) + "\n");
     if (box->query_capacity() && ob->is_container())
-        return notify_fail("That won't fit in " + box->short() + ".\n");
+        return notify_fail("/daemon/message_d"->text("player_that_won_t_fit", ({ box->short() })) + "\n");
     unequip(ob);
     move_object(ob, box);
     ob->stop_rot();
     // a box that isn't yours is no safer than the floor
     if (environment(box) != this_object())
         ob->lie(60 * "/obj/rules"->query_litter_minutes());
-    write("You put " + ob->short() + " in " + box->short() + ".\n");
+    write("/daemon/message_d"->text("player_you_put_in", ({ ob->short(), box->short() })) + "\n");
     return 1;
 }
 
@@ -976,7 +976,7 @@ private int put(string arg) {
 private int no_inn() {
     if (environment()->is_inn())
         return 0;
-    notify_fail("The lockers are at the inn, up the stairs from the square.\n");
+    notify_fail("/daemon/message_d"->text("player_the_lockers_are_at", ({  })) + "\n");
     return 1;
 }
 
@@ -1012,18 +1012,18 @@ private int store(string arg) {
     if (arg)
         ob = find_mine(arg);
     if (!ob)
-        return notify_fail("Store what?\n");
+        return notify_fail("/daemon/message_d"->text("player_store_what", ({  })) + "\n");
     if (has_unique(ob))
-        return notify_fail("The innkeeper won't take that. There is only one of it.\n");
+        return notify_fail("/daemon/message_d"->text("player_the_innkeeper_won_t", ({  })) + "\n");
     if (sizeof(locker) >= "/obj/rules"->query_locker_slots())
-        return notify_fail("Your locker is full (" + sizeof(locker) + " things). Take something out first.\n");
+        return notify_fail("/daemon/message_d"->text("player_your_locker_is_full", ({ sizeof(locker) })) + "\n");
     fee = 0;       // lockers are free
     unequip(ob);
     entry = record(ob, 0);
     entry["name"] = ob->short();
     locker += ({ entry });
     gold -= fee;
-    write("You lock away " + ob->short() + ".\n");
+    write("/daemon/message_d"->text("player_you_lock_away", ({ ob->short() })) + "\n");
     scrap(ob);
     save_me();
     return 1;
@@ -1036,19 +1036,19 @@ private int retrieve(string arg) {
     if (no_inn())
         return 0;
     if (!arg)
-        return notify_fail("Retrieve what?\n");
+        return notify_fail("/daemon/message_d"->text("player_retrieve_what", ({  })) + "\n");
     foreach (mapping entry in locker)
         if (!found && strsrch(entry["name"], arg) >= 0)
             found = entry;
         else
             rest += ({ entry });
     if (!found)
-        return notify_fail("That isn't in your locker.\n");
+        return notify_fail("/daemon/message_d"->text("player_that_isn_t_in", ({  })) + "\n");
     where = room_for(load_object(found["path"]));
     if (!where)
         return notify_fail(is_bag(load_object(found["path"])) ? "You already carry a bag.\n" : "Your hands are full and there is no room in a bag.\n");
     if (!rebuild(found, where))
-        return notify_fail("The lock is stuck. Ask a wizard.\n");
+        return notify_fail("/daemon/message_d"->text("player_the_lock_is_stuck", ({  })) + "\n");
     locker = rest;
     save_me();
     write("You take " + found["name"] + " from your locker.\n");
@@ -1092,19 +1092,19 @@ private int kill(string arg) {
     if (arg)
         target = present(arg, environment());
     if (!target || !living(target) || target == this_object())
-        return notify_fail("Kill what?\n");
+        return notify_fail("/daemon/message_d"->text("player_kill_what", ({  })) + "\n");
     if (target->is_player() && !pvp_with(target))
         return notify_fail(peaceful() ? "Fighting is not allowed here.\n" : "Fighting another player needs 'pvp on' from both of you.\n");
     if (hp <= 0)
-        return notify_fail("You can't do that now.\n");
+        return notify_fail("/daemon/message_d"->text("skill_you_can_t_do", ({  })) + "\n");
     if (peaceful())
-        return notify_fail("Fighting is not allowed here.\n");
+        return notify_fail("/daemon/message_d"->text("skill_fighting_is_not_allowed", ({  })) + "\n");
     if (position == "sleeping")
-        return notify_fail("You are asleep. 'wake' first.\n");
+        return notify_fail("/daemon/message_d"->text("skill_you_are_asleep_wake", ({  })) + "\n");
     position = "standing";
     remove_effect("sneak");
     hint("fight", "'skills' lists what your class can do in a fight, and 'flee' (if you have it) gets you out. Potions: 'help potions'.");
-    write("You attack " + target->short() + "!\n");
+    write("/daemon/message_d"->text("player_you_attack", ({ target->short() })) + "\n");
     attack(target);
     return 1;
 }
@@ -1114,12 +1114,12 @@ private int ask(string arg) {
     string who, topic;
     object npc;
     if (!arg)
-        return notify_fail("Ask whom? Try: ask monk about quest\n");
+        return notify_fail("/daemon/message_d"->text("player_ask_whom_try_ask", ({  })) + "\n");
     if (sscanf(arg, "%s about %s", who, topic) != 2)
         who = arg;
     npc = present(who, environment());
     if (!npc || !living(npc) || npc->is_player() || !npc->query_topics())
-        return notify_fail("There is no one like that here to ask.\n");
+        return notify_fail("/daemon/message_d"->text("player_there_is_no_one", ({  })) + "\n");
     if (!topic) {
         string *list = npc->query_topics();
         write(capitalize(npc->short()) + (sizeof(list) ? " might talk about: " + implode(list, ", ") + ".\n" : " has little to say.\n"));
@@ -1135,12 +1135,12 @@ private int ask(string arg) {
 private int pvp(string arg) {
     if (arg == "on") {
         set_prop("pvp", 1);
-        write("PvP is on. Other players who have it on may fight you, and you them, outside safe rooms.\n");
+        write("/daemon/message_d"->text("player_pvp_is_on_other", ({  })) + "\n");
     } else if (arg == "off") {
         if (query_pvp_until() > time())
-            return notify_fail("You are in a fight with another player. Wait a minute after the last blow.\n");
+            return notify_fail("/daemon/message_d"->text("player_you_are_in_a", ({  })) + "\n");
         remove_prop("pvp");
-        write("PvP is off.\n");
+        write("/daemon/message_d"->text("player_pvp_is_off", ({  })) + "\n");
     } else
         write("PvP is " + (query_prop("pvp") ? "on" : "off") + ". Use 'pvp on' or 'pvp off'.\n");
     return 1;
@@ -1155,9 +1155,9 @@ private int assess(string arg) {
     if (arg)
         target = present(arg, environment());
     if (!target || !living(target) || target == this_object())
-        return notify_fail("Assess what?\n");
+        return notify_fail("/daemon/message_d"->text("player_assess_what", ({  })) + "\n");
     if (target->query_hp() <= 0)
-        return notify_fail("It is not much of a threat.\n");
+        return notify_fail("/daemon/message_d"->text("player_it_is_not_much", ({  })) + "\n");
     my_armour = query_armour();
     their_armour = target->query_armour();
     runs = 40;
@@ -1205,11 +1205,11 @@ private int assess(string arg) {
     foreach (string type in target->query_damage_types()) {
         int r = target->query_resist(type);
         if (r >= 50)
-            write("It barely feels " + type + ".\n");
+            write("/daemon/message_d"->text("player_it_barely_feels", ({ type })) + "\n");
         else if (r > 0)
-            write("It resists " + type + ".\n");
+            write("/daemon/message_d"->text("player_it_resists", ({ type })) + "\n");
         else if (r < 0)
-            write("It is weak to " + type + ".\n");
+            write("/daemon/message_d"->text("player_it_is_weak_to", ({ type })) + "\n");
     }
     return 1;
 }
@@ -1323,8 +1323,8 @@ private int say_cmd(string arg) {
     if (hushed())
         return 1;
     if (!arg)
-        return notify_fail("Say what?\n");
-    write("You say: " + arg + "\n");
+        return notify_fail("/daemon/message_d"->text("player_say_what", ({  })) + "\n");
+    write("/daemon/message_d"->text("player_you_say", ({ arg })) + "\n");
     say(capitalize(name) + " says: " + arg + "\n");
     return 1;
 }
@@ -1339,14 +1339,14 @@ private int tell_cmd(string arg) {
     if (target && target->query_invisible() && !is_wizard() && !"/daemon/mod_d"->is_staff(name))
         target = 0;
     if (!target)
-        return notify_fail("Tell which player what?\n");
+        return notify_fail("/daemon/message_d"->text("player_tell_which_player_what", ({  })) + "\n");
     if (!interactive(target))
-        return notify_fail("They have lost their connection.\n");
+        return notify_fail("/daemon/message_d"->text("player_they_have_lost_their", ({  })) + "\n");
     if (target->ignores(name))
-        return notify_fail(capitalize(target->query_name()) + " is not listening to you.\n");
+        return notify_fail("/daemon/message_d"->text("player_is_not_listening_to", ({ capitalize(target->query_name()) })) + "\n");
     tell_object(target, style(capitalize(name) + " tells you:", "bold yellow") + " " + text + "\n");
     target->set_reply_to(name);
-    write("Sent.\n");
+    write("/daemon/message_d"->text("player_sent", ({  })) + "\n");
     return 1;
 }
 
@@ -1387,7 +1387,7 @@ void tutorial_done(int finished) {
     if (finished && !query_prop("tutorial_reward")) {
         set_prop("tutorial_reward", 1);
         receive_gold(20);
-        write("The gatekeeper tosses you 20 gold for the road. Welcome to the village!\n");
+        write("/daemon/message_d"->text("player_the_gatekeeper_tosses_you", ({  })) + "\n");
         "/obj/chat"->announce("newbie", capitalize(name) + " has just arrived in the village. Say hello!");
     }
     say(capitalize(name) + " leaves for the village.\n");
@@ -1410,7 +1410,7 @@ private void hint(string key, string text) {
 private int hints(string arg) {
     if (arg == "off" || arg == "on") {
         set_prop("hints", arg);
-        write("Hints are " + arg + ".\n");
+        write("/daemon/message_d"->text("player_hints_are", ({ arg })) + "\n");
     } else
         write("Hints are " + (query_prop("hints") == "off" ? "off" : "on") + ". Use 'hints on' or 'hints off'.\n");
     return 1;
@@ -1435,7 +1435,7 @@ void leave() { if (trusted()) log_out(0); }
 void hand_over() { if (trusted()) log_out(1); }
 
 private int quit(string arg) {
-    write("Goodbye.\n");
+    write("/daemon/message_d"->text("player_goodbye", ({  })) + "\n");
     leave();
     return 1;
 }
@@ -1505,7 +1505,7 @@ void reconnect() {
     remove_call_out("link_expired");
     set_colour(!colour_off);
     say(capitalize(name) + " is back.\n");
-    write("You pick up where you left off.\n");
+    write("/daemon/message_d"->text("player_you_pick_up_where", ({  })) + "\n");
     look(0);
 }
 
@@ -1640,9 +1640,9 @@ private int wear_cmd(string arg) {
         }
     }
     if (!ob || !ob->query_slot())
-        return notify_fail("Wear what?\n");
+        return notify_fail("/daemon/message_d"->text("player_wear_what", ({  })) + "\n");
     worn[ob->query_slot()] = ob;
-    write("You wear " + ob->short() + ".\n");
+    write("/daemon/message_d"->text("player_you_wear", ({ ob->short() })) + "\n");
     return 1;
 }
 
@@ -1651,9 +1651,9 @@ private int remove_cmd(string arg) {
     if (arg)
         ob = present(arg, this_object());
     if (!ob || !is_equipped(ob))
-        return notify_fail("Remove what?\n");
+        return notify_fail("/daemon/message_d"->text("player_remove_what", ({  })) + "\n");
     unequip(ob);
-    write("You remove " + ob->short() + ".\n");
+    write("/daemon/message_d"->text("player_you_remove", ({ ob->short() })) + "\n");
     return 1;
 }
 
@@ -1676,24 +1676,24 @@ private int give_cmd(string arg) {
     string what, who;
     object ob, target, where;
     if (!arg || sscanf(arg, "%s to %s", what, who) != 2)
-        return notify_fail("Give what to whom?\n");
+        return notify_fail("/daemon/message_d"->text("player_give_what_to_whom", ({  })) + "\n");
     ob = find_mine(what);
     target = present(who, environment());
     if (!ob || !target || target == this_object() || !living(target))
-        return notify_fail("You can't do that.\n");
+        return notify_fail("/daemon/message_d"->text("player_you_can_t_do", ({  })) + "\n");
     if (ob->query_unique() && !target->is_player())
-        return notify_fail("They don't want that.\n");
+        return notify_fail("/daemon/message_d"->text("player_they_don_t_want", ({  })) + "\n");
     if (target->is_player()) {
         where = target->hold_place(ob);
         if (!where)
-            return notify_fail(capitalize(target->query_name()) + " has no room for that.\n");
+            return notify_fail("/daemon/message_d"->text("player_has_no_room_for", ({ capitalize(target->query_name()) })) + "\n");
     } else
         where = target;
     unequip(ob);
     move_object(ob, where);
     ob->stop_rot();
-    write("You give " + ob->short() + " to " + target->short() + ".\n");
-    tell_object(target, capitalize(name) + " gives you " + ob->short() + ".\n");
+    write("/daemon/message_d"->text("player_you_give_to", ({ ob->short(), target->short() })) + "\n");
+    tell_object(target, "/daemon/message_d"->text("player_gives_you", ({ capitalize(name), ob->short() })) + "\n");
     "/daemon/event_d"->emit("give", environment(), this_object(), target, ob);
     return 1;
 }
@@ -1712,7 +1712,7 @@ private int time_cmd(string arg) {
 private int unwield_cmd(string arg) {
     object ob = weapon;
     if (!ob || environment(ob) != this_object() || arg && !ob->id(arg))
-        return notify_fail("You are not wielding that.\n");
+        return notify_fail("/daemon/message_d"->text("player_you_are_not_wielding", ({  })) + "\n");
     unequip(ob);
     write("You stop wielding " + ob->short() + ". " + (hands_free() > 0 ? sprintf("You have %d of 2 hands free.\n", hands_free()) : "\n"));
     return 1;
@@ -1728,9 +1728,9 @@ private int shop_price(object item) {
 
 private int list_cmd(string arg) {
     if (!environment()->is_shop())
-        return notify_fail("There is no shop here.\n");
+        return notify_fail("/daemon/message_d"->text("player_there_is_no_shop", ({  })) + "\n");
     if ("/daemon/faction_d"->points(name, "village") <= -600)
-        return notify_fail("The shopkeeper turns their back. The village will not trade with you until you have made amends.\n");
+        return notify_fail("/daemon/message_d"->text("player_the_shopkeeper_turns_their", ({  })) + "\n");
     foreach (string path in environment()->query_stock()) {
         object item = load_object(path);
         write(sprintf("%d gold: %s\n", shop_price(item), item->short()));
@@ -1741,13 +1741,13 @@ private int list_cmd(string arg) {
 private int buy_cmd(string arg) {
     object where;
     if (!environment()->is_shop())
-        return notify_fail("There is no shop here.\n");
+        return notify_fail("/daemon/message_d"->text("player_there_is_no_shop", ({  })) + "\n");
     foreach (string path in environment()->query_stock()) {
         object item = load_object(path);
         if (!arg || !item->id(arg))
             continue;
         if (gold < shop_price(item)) {
-            write("You can't afford that.\n");
+            write("/daemon/message_d"->text("player_you_can_t_afford", ({  })) + "\n");
             return 1;
         }
         where = room_for(item);
@@ -1763,36 +1763,36 @@ private int buy_cmd(string arg) {
         save_me();
         return 1;
     }
-    return notify_fail("That isn't for sale.\n");
+    return notify_fail("/daemon/message_d"->text("player_that_isn_t_for", ({  })) + "\n");
 }
 
 private int sell_cmd(string arg) {
     object ob;
     int price;
     if (!environment()->is_shop())
-        return notify_fail("There is no shop here.\n");
+        return notify_fail("/daemon/message_d"->text("player_there_is_no_shop", ({  })) + "\n");
     if (arg)
         ob = find_mine(arg);
     if (!ob)
-        return notify_fail("Sell what?\n");
+        return notify_fail("/daemon/message_d"->text("player_sell_what", ({  })) + "\n");
     price = ob->query_value() * "/obj/rules"->tune("sell_percent", 50) / 100;
     // the trader pays at most what the dearest thing in the game is worth
     if (price > "/obj/rules"->days(30))
         price = "/obj/rules"->days(30);
     if (made_by_wizard(ob)) {
-        write("The trader won't buy that: it was made by a wizard.\n");
+        write("/daemon/message_d"->text("player_the_trader_won_t", ({  })) + "\n");
         return 1;
     }
     if (price <= 0 || sizeof(all_inventory(ob))) {
-        write("The trader won't buy that.\n");
+        write("/daemon/message_d"->text("player_the_trader_won_t2", ({  })) + "\n");
         return 1;
     }
     if (is_equipped(ob)) {
-        write("Remove it or wield something else first.\n");
+        write("/daemon/message_d"->text("player_remove_it_or_wield", ({  })) + "\n");
         return 1;
     }
     gold += price;
-    write("You sell " + ob->short() + " for " + price + " gold.\n");
+    write("/daemon/message_d"->text("player_you_sell_for_gold", ({ ob->short(), price })) + "\n");
     destruct(ob);
     save_me();
     return 1;
@@ -1824,7 +1824,7 @@ private int quests_cmd(string arg) {
     if (sizeof(done))
         write("Finished: " + implode(done, ", ") + "\n");
     else if (!notices && !sizeof(keys(quests)) && story == "")
-        write("No quests. Look for the notice board.\n");
+        write("/daemon/message_d"->text("player_no_quests_look_for", ({  })) + "\n");
     return 1;
 }
 
@@ -1834,7 +1834,7 @@ private int accept_cmd(string id) {
     if (notices && id)
         offer = notices->offers()[id];
     if (!offer || quests[id] || member(done, id) >= 0)
-        return notify_fail("There is no such quest to accept here.\n");
+        return notify_fail("/daemon/message_d"->text("player_there_is_no_such", ({  })) + "\n");
     offer["have"] = 0;
     quests[id] = offer;
     write("Accepted: " + offer["title"] + ".\n");
@@ -1843,9 +1843,9 @@ private int accept_cmd(string id) {
 
 private int abandon_cmd(string id) {
     if (!id || !quests[id])
-        return notify_fail("Abandon which quest?\n");
+        return notify_fail("/daemon/message_d"->text("player_abandon_which_quest", ({  })) + "\n");
     m_delete(quests, id);
-    write("Abandoned.\n");
+    write("/daemon/message_d"->text("player_abandoned", ({  })) + "\n");
     return 1;
 }
 
@@ -1853,38 +1853,38 @@ private int abandon_cmd(string id) {
 
 private int invite_cmd(string who) {
     if (!who)
-        return notify_fail("Invite whom?\n");
+        return notify_fail("/daemon/message_d"->text("player_invite_whom", ({  })) + "\n");
     write("/obj/party"->invite(lower_case(who)));
     return 1;
 }
 
 private int join_cmd(string who) {
     if (!who)
-        return notify_fail("Join whom?\n");
+        return notify_fail("/daemon/message_d"->text("player_join_whom", ({  })) + "\n");
     write("/obj/party"->join(lower_case(who)));
     return 1;
 }
 
 private int kick_cmd(string who) {
     if (!who)
-        return notify_fail("Kick whom?\n");
+        return notify_fail("/daemon/message_d"->text("player_kick_whom", ({  })) + "\n");
     write("/obj/party"->kick(lower_case(who)));
     return 1;
 }
 
 private int party_leave(string arg) {
     if (!"/obj/party"->query_leader(name))
-        return notify_fail("You are not in a party.\n");
+        return notify_fail("/daemon/message_d"->text("player_you_are_not_in", ({  })) + "\n");
     following = 0;
     "/obj/party"->leave_party();
-    write("You leave the party.\n");
+    write("/daemon/message_d"->text("player_you_leave_the_party", ({  })) + "\n");
     return 1;
 }
 
 private int party_cmd(string arg) {
     object *group = "/obj/party"->members_of(name);
     if (!sizeof(group))
-        return notify_fail("You are not in a party. Use: invite <name>\n");
+        return notify_fail("/daemon/message_d"->text("player_you_are_not_in2", ({  })) + "\n");
     foreach (object who in group) {
         string mark = "/obj/party"->query_leader(name) == who->query_name() ? " (leader)" : "";
         string where = who->query_hp() > 0 ? environment(who)->short() : "fallen";
@@ -1900,9 +1900,9 @@ private int party_say(string text) {
     if (hushed())
         return 1;
     if (!sizeof(group))
-        return notify_fail("You are not in a party.\n");
+        return notify_fail("/daemon/message_d"->text("player_you_are_not_in", ({  })) + "\n");
     if (!text)
-        return notify_fail("Say what?\n");
+        return notify_fail("/daemon/message_d"->text("player_say_what", ({  })) + "\n");
     foreach (object who in group)
         tell_object(who, style("[party]", "bold green") + " " + capitalize(name) + ": " + text + "\n");
     return 1;
@@ -1912,17 +1912,17 @@ private int follow_cmd(string who) {
     object target;
     if (!who) {
         following = 0;
-        write("You stop following.\n");
+        write("/daemon/message_d"->text("player_you_stop_following", ({  })) + "\n");
         return 1;
     }
     target = present(lower_case(who), environment());
     if (!target || target == this_object() || !interactive(target))
-        return notify_fail("They are not here.\n");
+        return notify_fail("/daemon/message_d"->text("player_they_are_not_here", ({  })) + "\n");
     if (member("/obj/party"->members_of(name), target) < 0)
-        return notify_fail("You can only follow someone in your party.\n");
+        return notify_fail("/daemon/message_d"->text("player_you_can_only_follow", ({  })) + "\n");
     following = target;
-    write("You now follow " + capitalize(target->query_name()) + ".\n");
-    tell_object(target, capitalize(name) + " starts following you.\n");
+    write("/daemon/message_d"->text("player_you_now_follow", ({ capitalize(target->query_name()) })) + "\n");
+    tell_object(target, "/daemon/message_d"->text("player_starts_following_you", ({ capitalize(name) })) + "\n");
     return 1;
 }
 
@@ -1948,25 +1948,25 @@ private int hushed() {
     int seconds = "/obj/chat"->muted_for(name);
     if (!seconds)
         return 0;
-    write("You are muted for another " + left(seconds) + ".\n");
+    write("/daemon/message_d"->text("player_you_are_muted_for", ({ left(seconds) })) + "\n");
     return 1;
 }
 
 private int chat_cmd(string text) {
     if (text == "off" || text == "on") {
         chat_off = text == "off";
-        write("World chat is " + text + ".\n");
+        write("/daemon/message_d"->text("player_world_chat_is", ({ text })) + "\n");
         save_me();
         return 1;
     }
     if (!text)
-        return notify_fail("Chat what? Type: chat <message>\n");
+        return notify_fail("/daemon/message_d"->text("player_chat_what_type_chat", ({  })) + "\n");
     if (chat_off)
-        return notify_fail("World chat is off. Type: chat on\n");
+        return notify_fail("/daemon/message_d"->text("player_world_chat_is_off", ({  })) + "\n");
     if (hushed())
         return 1;
     if (time() - chatted < 2)
-        return notify_fail("Slow down a moment.\n");
+        return notify_fail("/daemon/message_d"->text("player_slow_down_a_moment", ({  })) + "\n");
     chatted = time();
     "/obj/chat"->post(text);
     return 1;
@@ -1993,10 +1993,10 @@ private int history_cmd(string arg) {
     if (arg && sscanf(arg, "%d", n) != 1)
         n = 0;
     if (n < 1)
-        return notify_fail("Usage: history [chat|newbie|market|ooc] [how many]\n");
+        return notify_fail("/daemon/message_d"->text("player_usage_history_chat_newbie", ({  })) + "\n");
     found = "/obj/chat"->query_lines(n, channel);
     if (!sizeof(found))
-        write("Nothing has been said yet.\n");
+        write("/daemon/message_d"->text("player_nothing_has_been_said", ({  })) + "\n");
     foreach (mixed *line in found)
         write(sprintf("  %s - %s: %s\n", ago(time() - line[0]), capitalize(line[1]), line[2]));
     return 1;
@@ -2018,16 +2018,16 @@ private int account_cmd(string arg) {
     string *linked = "/obj/accounts"->providers_of(acct_key());
     if (arg && sscanf(arg, "convert %s", arg) == 1) {
         if (owner)
-            return notify_fail("This character is already in the account " + capitalize(owner) + ".\n");
+            return notify_fail("/daemon/message_d"->text("player_this_character_is_already", ({ capitalize(owner) })) + "\n");
         arg = lower_case(arg);
         if (!"/daemon/acct_d"->convert(name, arg, password_hash))
-            return notify_fail("That account name can't be used. Use 3-16 letters that nobody else has.\n");
-        write("Done. Next time log in as " + capitalize(arg) + " with your present password and pick " + capitalize(name) + " from the list.\n");
+            return notify_fail("/daemon/message_d"->text("player_that_account_name_can", ({  })) + "\n");
+        write("/daemon/message_d"->text("player_done_next_time_log", ({ capitalize(arg), capitalize(name) })) + "\n");
         return 1;
     }
     write("Character: " + capitalize(name) + (owner ? " (account " + capitalize(owner) + ")" : "") + "\n");
     if (!owner)
-        write("To put this character in an account that holds up to 5: account convert <account name>\n");
+        write("/daemon/message_d"->text("player_to_put_this_character", ({  })) + "\n");
     write("Email: " + (email ? email + ("/obj/accounts"->is_verified(acct_key()) ? " (verified)" : " (not verified)") : "none") + "\n");
     write("Linked: " + (sizeof(linked) ? implode(linked, ", ") : "nothing") + "\n");
     return 1;
@@ -2064,8 +2064,8 @@ private int link_cmd(string arg) {
 
 private int unlink_cmd(string provider) {
     if (!provider || !"/obj/accounts"->unlink(acct_key(), lower_case(provider)))
-        return notify_fail("That isn't linked.\n");
-    write("Unlinked. You can still log in with your password.\n");
+        return notify_fail("/daemon/message_d"->text("player_that_isn_t_linked", ({  })) + "\n");
+    write("/daemon/message_d"->text("player_unlinked_you_can_still", ({  })) + "\n");
     return 1;
 }
 
@@ -2073,7 +2073,7 @@ private int unlink_cmd(string provider) {
 private int email_cmd(string address) {
     address = "/obj/accounts"->clean_email(address);
     if (!address)
-        return notify_fail("Usage: email <address>\n");
+        return notify_fail("/daemon/message_d"->text("login_usage_email_address", ({  })) + "\n");
     new_email = address;
     write("Your password: ");
     input_to("email_password", 1);
@@ -2110,24 +2110,24 @@ private void send_code(string address) {
 private int verify_cmd(string code) {
     mixed address;
     if (!mail_enabled())
-        return notify_fail("This game doesn't send mail.\n");
+        return notify_fail("/daemon/message_d"->text("login_this_game_doesn_t", ({  })) + "\n");
     if (code) {
         address = mail_check("confirm", acct_key(), code);
         if (address == 0)
-            write("That isn't the code.\n");
+            write("/daemon/message_d"->text("login_that_isn_t_the", ({  })) + "\n");
         else if (address == -1)
-            write("No code is waiting. Type verify, or email <address>, to get one.\n");
+            write("/daemon/message_d"->text("login_no_code_is_waiting", ({  })) + "\n");
         else if ("/obj/accounts"->set_email(acct_key(), address, 1))
-            write(address + " is confirmed.\n");
+            write("/daemon/message_d"->text("login_is_confirmed", ({ address })) + "\n");
         else
-            write("That address can't be used.\n");
+            write("/daemon/message_d"->text("login_that_address_can_t", ({  })) + "\n");
         return 1;
     }
     address = "/obj/accounts"->email_of(acct_key());
     if (!address)
-        return notify_fail("Set an address first: email <address>\n");
+        return notify_fail("/daemon/message_d"->text("login_set_an_address_first", ({  })) + "\n");
     if ("/obj/accounts"->is_verified(acct_key()))
-        write(address + " is already confirmed.\n");
+        write("/daemon/message_d"->text("login_is_already_confirmed", ({ address })) + "\n");
     else
         send_code(address);
     return 1;
@@ -2142,7 +2142,7 @@ void client_ready() {
     if (!reader_set && c["screen_reader"] && !reader_mode) {
         reader_mode = 1;
         set_colour(0);
-        write("Your client reports a screen reader: colours and drawings are off, and maps are described in words. 'screenreader off' changes it.\n");
+        write("/daemon/message_d"->text("player_your_client_reports_a", ({  })) + "\n");
     }
 }
 
@@ -2152,27 +2152,27 @@ int query_reader_mode() { return reader_mode; }
 private int rest_cmd(string arg) {
     string verb = query_verb();
     if (hp <= 0)
-        return notify_fail("You can't do that now.\n");
+        return notify_fail("/daemon/message_d"->text("skill_you_can_t_do", ({  })) + "\n");
     if (verb == "stand" || verb == "wake") {
         if (position == "standing")
-            return notify_fail("You are already up.\n");
+            return notify_fail("/daemon/message_d"->text("player_you_are_already_up", ({  })) + "\n");
         write(position == "sleeping" ? "You wake and get up.\n" : "You get up.\n");
         say(capitalize(name) + " gets up.\n");
         position = "standing";
         return 1;
     }
     if (attacker && environment(attacker) == environment())
-        return notify_fail("Not while you are fighting!\n");
+        return notify_fail("/daemon/message_d"->text("player_not_while_you_are", ({  })) + "\n");
     if (verb == "rest") {
         if (position == "resting")
-            return notify_fail("You are already resting.\n");
+            return notify_fail("/daemon/message_d"->text("player_you_are_already_resting", ({  })) + "\n");
         position = "resting";
-        write("You sit down and rest. You recover twice as fast; moving gets you up.\n");
+        write("/daemon/message_d"->text("player_you_sit_down_and", ({  })) + "\n");
         say(capitalize(name) + " sits down to rest.\n");
         return 1;
     }
     if (position == "sleeping")
-        return notify_fail("You are already asleep.\n");
+        return notify_fail("/daemon/message_d"->text("player_you_are_already_asleep", ({  })) + "\n");
     position = "sleeping";
     write("You lie down and fall asleep. You recover " + (environment()->query_prop("inn") || environment()->is_home() ? "four" : "three") +
         " times as fast, but anything that finds you catches you off guard. 'wake' gets you up.\n");
@@ -2190,7 +2190,7 @@ private int wimpy_cmd(string arg) {
     if (arg == "off")
         n = 0;
     else if (sscanf(arg, "%d", n) != 1 || n < 0 || n > 50)
-        return notify_fail("Usage: wimpy <0-50> or wimpy off\n");
+        return notify_fail("/daemon/message_d"->text("player_usage_wimpy_or_wimpy", ({  })) + "\n");
     wimpy = n;
     write(n ? "You will flee on your own below " + n + "% of your health (once every 10 seconds).\n" : "Wimpy off.\n");
     return 1;
@@ -2202,9 +2202,9 @@ void set_reply_to(string who) { if (trusted()) reply_to = who; }
 
 private int reply_cmd(string arg) {
     if (!reply_to)
-        return notify_fail("Nobody has told you anything yet.\n");
+        return notify_fail("/daemon/message_d"->text("player_nobody_has_told_you", ({  })) + "\n");
     if (!arg)
-        return notify_fail("Reply what?\n");
+        return notify_fail("/daemon/message_d"->text("player_reply_what", ({  })) + "\n");
     return tell_cmd(reply_to + " " + arg);
 }
 
@@ -2214,17 +2214,17 @@ private int channel_cmd(string text) {
         channels_off = (channels_off || ({ })) - ({ channel });
         if (text == "off")
             channels_off += ({ channel });
-        write("The " + channel + " channel is " + text + ".\n");
+        write("/daemon/message_d"->text("player_the_channel_is", ({ channel, text })) + "\n");
         return 1;
     }
     if (!text)
-        return notify_fail(capitalize(channel) + " what? Type: " + channel + " <message>, or " + channel + " on|off\n");
+        return notify_fail("/daemon/message_d"->text("player_what_type_message_or", ({ capitalize(channel), channel, channel })) + "\n");
     if (!query_listening(channel))
-        return notify_fail("The " + channel + " channel is off. Type: " + channel + " on\n");
+        return notify_fail("/daemon/message_d"->text("player_the_channel_is_off", ({ channel, channel })) + "\n");
     if (hushed())
         return 1;
     if (time() - chatted < 2)
-        return notify_fail("Slow down a moment.\n");
+        return notify_fail("/daemon/message_d"->text("player_slow_down_a_moment", ({  })) + "\n");
     chatted = time();
     "/obj/chat"->post(text, channel);
     return 1;
@@ -2234,7 +2234,7 @@ private int channels_cmd(string arg) {
     string out = "Channels (type the name and a message to talk, or the name and on/off):\n";
     foreach (string c in "/obj/chat"->query_channels())
         out += sprintf("  %-8s %s\n", c, query_listening(c) ? "on" : "off");
-    write(out + "'history <channel>' shows what was said.\n");
+    write("/daemon/message_d"->text("player_history_channel_shows_what", ({ out })) + "\n");
     return 1;
 }
 
@@ -2247,7 +2247,7 @@ int unknown_command(string verb, string arg) {
     if (!text)
         return 0;
     if (position == "sleeping") {
-        write("You are asleep.\n");
+        write("/daemon/message_d"->text("player_you_are_asleep", ({  })) + "\n");
         return 1;
     }
     write(text);
@@ -2270,7 +2270,7 @@ private int finger_cmd(string arg) {
     mapping b;
     string clan, out;
     if (!who || !"/daemon/mail_d"->exists(who))
-        return notify_fail("Finger whom? There is no such player.\n");
+        return notify_fail("/daemon/message_d"->text("player_finger_whom_there_is", ({  })) + "\n");
     p = find_player(who);
     b = "/daemon/achievement_d"->board_of(who);
     out = capitalize(who);
@@ -2306,7 +2306,7 @@ private int client_cmd(string arg) {
     mapping c = query_client(this_object());
     string out = "";
     if (!sizeof(c)) {
-        write("Your client has told the game nothing about itself (no window size or terminal type).\n");
+        write("/daemon/message_d"->text("player_your_client_has_told", ({  })) + "\n");
         return 1;
     }
     foreach (string k in sort_array(keys(c), 1))

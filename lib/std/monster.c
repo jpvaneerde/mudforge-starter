@@ -315,7 +315,7 @@ void pounce(object who) {
     if (state == "sleep")
         return;
     if (objectp(who) && who->is_player() && "/daemon/faction_d"->friendly(who->query_name(), kind)) {
-        tell_object(who, capitalize(short()) + " knows you for a friend of its people and lets you be.\n");
+        tell_object(who, "/daemon/message_d"->text("monster_knows_you_for_a", ({ capitalize(short()) })) + "\n");
         return;
     }
     // in fog, outdoors, a creature often loses sight of you before it strikes

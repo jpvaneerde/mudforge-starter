@@ -11,11 +11,22 @@ void create() {
     }
 }
 
-// the text of a message, with its parts filled in
+// the text of a message, with its parts filled in. One pass, so a part that happens to contain "%1" (a chat line, say) stays as typed.
 string text(string key, mixed *args) {
-    string out = texts[key] || key;
-    int n;
-    for (n = sizeof(args); n >= 1; n -= 1)
-        out = implode(explode(out, "%" + n), "" + args[n - 1]);
+    string *pieces = explode(texts[key] || key, "%");
+    string out = pieces[0];
+    int i;
+    for (i = 1; i < sizeof(pieces); i += 1) {
+        string piece = pieces[i];
+        int n = 0, used = 0;
+        while (used < strlen(piece) && used < 2 && piece[used] >= '0' && piece[used] <= '9') {
+            n = n * 10 + piece[used] - '0';
+            used += 1;
+        }
+        if (used && n >= 1 && n <= sizeof(args))
+            out += "" + args[n - 1] + piece[used..];
+        else
+            out += "%" + piece;
+    }
     return out;
 }

@@ -59,9 +59,9 @@ private int demote_cmd(string who) {
     if (!is_admin())
         return 0;
     if (!who || !(target = find_player(lower_case(who))))
-        return notify_fail("Demote which online wizard?\n");
+        return notify_fail("/daemon/message_d"->text("wizard_demote_which_online_wizard", ({  })) + "\n");
     if (target == this_object())
-        return notify_fail("You are the administrator.\n");
+        return notify_fail("/daemon/message_d"->text("wizard_you_are_the_administrator", ({  })) + "\n");
     "/daemon/mod_d"->audit(name, "demote", who);
     target->lose_wizard();
     return 1;
@@ -99,7 +99,7 @@ private string path_of(string arg) {
     if (strsrch(arg, "..") != -1)
         return 0;
     if (name != query_admin() && strsrch(arg, OWN) != 0) {
-        write("You can only use files under " + OWN + "\n");
+        write("/daemon/message_d"->text("wizard_you_can_only_use", ({ OWN })) + "\n");
         return 0;
     }
     return arg;
@@ -112,7 +112,7 @@ private int clone_cmd(string arg) {
     if (!is_wizard())
         return 0;
     if (builder && name != query_admin())
-        return notify_fail("Builders use the online editors: dig, describe, addmob, additem, medit, oedit.\n");
+        return notify_fail("/daemon/message_d"->text("wizard_builders_use_the_online", ({  })) + "\n");
     path = path_of(arg);
     if (!path)
         return 1;
@@ -123,7 +123,7 @@ private int clone_cmd(string arg) {
     }
     if (ob) {
         move_object(ob, environment());
-        write("Cloned " + file_name(ob) + "\n");
+        write("/daemon/message_d"->text("wizard_cloned", ({ file_name(ob) })) + "\n");
     }
     return 1;
 }
@@ -134,7 +134,7 @@ private int update_cmd(string arg) {
     if (!is_wizard())
         return 0;
     if (builder && name != query_admin())
-        return notify_fail("Builders use the online editors: dig, describe, addmob, additem, medit, oedit.\n");
+        return notify_fail("/daemon/message_d"->text("wizard_builders_use_the_online", ({  })) + "\n");
     path = path_of(arg);
     if (!path)
         return 1;
@@ -150,7 +150,7 @@ private int tinkers_cmd(string arg) {
         return 0;
     if (arg == "move") {
         if (!is_admin())
-            return notify_fail("Only the administrator can move the bands.\n");
+            return notify_fail("/daemon/message_d"->text("wizard_only_the_administrator_can", ({  })) + "\n");
         "/daemon/mod_d"->audit(name, "tinkers", "move");
         "/daemon/tinker_d"->move_all();
     }
@@ -170,12 +170,12 @@ private int goto_cmd(string path) {
     if (!is_wizard())
         return 0;
     if (!path)
-        return notify_fail("Go to which room?\n");
+        return notify_fail("/daemon/message_d"->text("wizard_go_to_which_room", ({  })) + "\n");
     // the administrator can also go to a player: goto <name>
     if (is_admin() && strsrch(path, "/") < 0) {
         object who = find_player(lower_case(path));
         if (!who || !environment(who))
-            return notify_fail("There is no player " + path + " in the game.\n");
+            return notify_fail("/daemon/message_d"->text("wizard_there_is_no_player", ({ path })) + "\n");
         "/daemon/mod_d"->audit(name, "goto", path);
         move_object(environment(who));
         command_look();
@@ -184,7 +184,7 @@ private int goto_cmd(string path) {
     if (strsrch(path, "/") != 0)
         return notify_fail("Give a room's path, such as /area/demo/room/inn" + (is_admin() ? ", or a player's name" : "") + ".\n");
     if (catch(move_object(path))) {
-        write("There is no room " + path + ".\n");
+        write("/daemon/message_d"->text("wizard_there_is_no_room", ({ path })) + "\n");
         return 1;
     }
     command_look();
@@ -223,7 +223,7 @@ private int mkdir_cmd(string arg) {
     if (!is_wizard())
         return 0;
     if (builder && name != query_admin())
-        return notify_fail("Builders use the online editors: dig, describe, addmob, additem, medit, oedit.\n");
+        return notify_fail("/daemon/message_d"->text("wizard_builders_use_the_online", ({  })) + "\n");
     path = path_of(arg);
     if (path && arg)
         write(mkdir(path) ? "Created.\n" : "Could not create it.\n");
@@ -235,7 +235,7 @@ private int rm_cmd(string arg) {
     if (!is_wizard())
         return 0;
     if (builder && name != query_admin())
-        return notify_fail("Builders use the online editors: dig, describe, addmob, additem, medit, oedit.\n");
+        return notify_fail("/daemon/message_d"->text("wizard_builders_use_the_online", ({  })) + "\n");
     path = path_of(arg);
     if (path && arg)
         write(rm(path) ? "Removed.\n" : "Could not remove it.\n");
@@ -258,13 +258,13 @@ private int shutdown_cmd(string arg) {
     }
     if (arg && arg != "now") {
         if (sscanf(arg, "%d %s", seconds, why) < 1)
-            return notify_fail("Usage: shutdown [now | cancel | <seconds> [reason]]\n");
+            return notify_fail("/daemon/message_d"->text("wizard_usage_shutdown_now_cancel", ({  })) + "\n");
         if (!daemon->start(seconds, why))
-            return notify_fail("Give a number of seconds from 1 to 3600.\n");
-        write("The game restarts in " + seconds + " seconds. 'shutdown cancel' calls it off.\n");
+            return notify_fail("/daemon/message_d"->text("wizard_give_a_number_of", ({  })) + "\n");
+        write("/daemon/message_d"->text("wizard_the_game_restarts_in", ({ seconds })) + "\n");
         return 1;
     }
-    write("Shutting down.\n");
+    write("/daemon/message_d"->text("wizard_shutting_down", ({  })) + "\n");
     shutdown();
     return 1;
 }
@@ -335,15 +335,15 @@ private int invis_cmd(string arg) {
         return 0;
     if (query_verb() == "invis") {
         if (invisible)
-            return notify_fail("You are already invisible.\n");
+            return notify_fail("/daemon/message_d"->text("wizard_you_are_already_invisible", ({  })) + "\n");
         invisible = 1;
         "/daemon/mod_d"->audit(name, "invis", "");
-        write("You are invisible. Players can't see you in rooms, in 'who' or by name. 'vis' shows you again.\n");
+        write("/daemon/message_d"->text("wizard_you_are_invisible_players", ({  })) + "\n");
     } else {
         if (!invisible)
-            return notify_fail("You are not invisible.\n");
+            return notify_fail("/daemon/message_d"->text("wizard_you_are_not_invisible", ({  })) + "\n");
         invisible = 0;
-        write("You are visible again.\n");
+        write("/daemon/message_d"->text("wizard_you_are_visible_again", ({  })) + "\n");
     }
     return 1;
 }
@@ -358,11 +358,11 @@ private int promote_cmd(string arg) {
     if (arg && sscanf(arg, "%s %s", who, rank) != 2)
         who = arg;
     if (rank != "wizard" && rank != "builder")
-        return notify_fail("Usage: promote <player> [builder|wizard]\n");
+        return notify_fail("/daemon/message_d"->text("wizard_usage_promote_player_builder", ({  })) + "\n");
     if (who)
         target = find_player(lower_case(who));
     if (!target)
-        return notify_fail("Promote which online player?\n");
+        return notify_fail("/daemon/message_d"->text("wizard_promote_which_online_player", ({  })) + "\n");
     target->make_wizard(rank);
     return 1;
 }
@@ -375,10 +375,10 @@ private int ed_cmd(string arg) {
     if (!is_wizard())
         return 0;
     if (builder && name != query_admin())
-        return notify_fail("Builders use the online editors: dig, describe, addmob, additem, medit, oedit.\n");
+        return notify_fail("/daemon/message_d"->text("wizard_builders_use_the_online", ({  })) + "\n");
     path = path_of(arg);
     if (!path || !arg)
-        return notify_fail("Edit which file?\n");
+        return notify_fail("/daemon/message_d"->text("wizard_edit_which_file", ({  })) + "\n");
     ed_file = path;
     text = read_file(path);
     ed_lines = text ? explode(text, "\n") : ({ });
@@ -415,7 +415,7 @@ private void ed_command(string line) {
     case "i":
     case "c":
         if (n < 1 || n > sizeof(ed_lines)) {
-            write("No such line.\n");
+            write("/daemon/message_d"->text("wizard_no_such_line", ({  })) + "\n");
             break;
         }
         ed_at = n - 1;
@@ -427,7 +427,7 @@ private void ed_command(string line) {
         return;
     case "d":
         if (n < 1 || n > sizeof(ed_lines)) {
-            write("No such line.\n");
+            write("/daemon/message_d"->text("wizard_no_such_line", ({  })) + "\n");
             break;
         }
         // arrays are rebuilt by position, because - would drop every equal line
@@ -437,23 +437,23 @@ private void ed_command(string line) {
     case "w":
         if (write_file(ed_file, implode(ed_lines, "\n") + "\n", 1)) {
             ed_dirty = 0;
-            write("Saved.\n");
+            write("/daemon/message_d"->text("wizard_saved", ({  })) + "\n");
         } else {
-            write("Could not save.\n");
+            write("/daemon/message_d"->text("wizard_could_not_save", ({  })) + "\n");
         }
         break;
     case "q":
         if (ed_dirty) {
-            write("Unsaved changes: w to save, Q to discard.\n");
+            write("/daemon/message_d"->text("wizard_unsaved_changes_w_to", ({  })) + "\n");
             break;
         }
-        write("Left the editor.\n");
+        write("/daemon/message_d"->text("wizard_left_the_editor", ({  })) + "\n");
         return;
     case "Q":
-        write("Left the editor.\n");
+        write("/daemon/message_d"->text("wizard_left_the_editor", ({  })) + "\n");
         return;
     default:
-        write("Unknown. h for help.\n");
+        write("/daemon/message_d"->text("wizard_unknown_h_for_help", ({  })) + "\n");
     }
     write(":");
     input_to("ed_command");
@@ -476,7 +476,7 @@ private int dig_cmd(string arg) {
     if (!is_wizard())
         return 0;
     if (!arg || sscanf(arg, "%s %s", dir, title) != 2)
-        return notify_fail("Usage: dig <direction> <room name>\n");
+        return notify_fail("/daemon/message_d"->text("wizard_usage_dig_direction_room", ({  })) + "\n");
     write("/obj/builder"->dig(dir, title));
     return 1;
 }
@@ -485,7 +485,7 @@ private int describe_cmd(string text) {
     if (!is_wizard())
         return 0;
     if (!text)
-        return notify_fail("Describe this room as what?\n");
+        return notify_fail("/daemon/message_d"->text("wizard_describe_this_room_as", ({  })) + "\n");
     write("/obj/builder"->describe(text));
     return 1;
 }
@@ -533,9 +533,9 @@ private int advance_cmd(string arg) {
         return 0;
     "/daemon/mod_d"->audit(name, "advance", arg);
     if (!arg || sscanf(arg, "%s %d", who, n) != 2 || !(target = find_player(who)))
-        return notify_fail("Usage: advance <player> <level>\n");
+        return notify_fail("/daemon/message_d"->text("wizard_usage_advance_player_level", ({  })) + "\n");
     target->set_level(n);
-    write("Done.\n");
+    write("/daemon/message_d"->text("wizard_done", ({  })) + "\n");
     return 1;
 }
 
@@ -546,7 +546,7 @@ private int setclass_cmd(string arg) {
         return 0;
     "/daemon/mod_d"->audit(name, "setclass", arg);
     if (!arg || sscanf(arg, "%s %s", who, id) != 2 || !(target = find_player(who)))
-        return notify_fail("Usage: setclass <player> <class>\n");
+        return notify_fail("/daemon/message_d"->text("wizard_usage_setclass_player_class", ({  })) + "\n");
     target->set_profession(id);
     return 1;
 }
@@ -560,9 +560,9 @@ private int threat_cmd(string arg) {
     if (arg)
         target = present(arg, environment());
     if (!target || !target->query_kind())
-        return notify_fail("Show the threat of which monster?\n");
+        return notify_fail("/daemon/message_d"->text("wizard_show_the_threat_of", ({  })) + "\n");
     table = target->query_threat();
-    write("Mode: " + target->query_aggro() + "\n");
+    write("/daemon/message_d"->text("wizard_mode", ({ target->query_aggro() })) + "\n");
     foreach (string id in keys(table))
         write(sprintf("  %s: %d%s\n", id, table[id], target->query_attacker() == find_player(id) ? " <- target" : ""));
     return 1;
@@ -577,9 +577,9 @@ private int aggro_cmd(string arg) {
     if (arg && sscanf(arg, "%s %s", what, mode) == 2)
         target = present(what, environment());
     if (!target || !target->query_kind() || member(({ "threat", "first", "weakest", "random", "off", "default" }), mode) < 0)
-        return notify_fail("Usage: aggro <monster> threat|first|weakest|random|off|default\n");
+        return notify_fail("/daemon/message_d"->text("wizard_usage_aggro_monster_threat", ({  })) + "\n");
     target->set_aggro(mode);
-    write(capitalize(target->short()) + " now uses: " + target->query_aggro() + "\n");
+    write("/daemon/message_d"->text("wizard_now_uses", ({ capitalize(target->short()), target->query_aggro() })) + "\n");
     return 1;
 }
 
@@ -592,12 +592,12 @@ private int mute_cmd(string arg) {
         return 0;
     "/daemon/mod_d"->audit(name, "mute", arg);
     if (!arg || sscanf(arg, "%s %d", who, hours) != 2 || hours < 1 || hours > 8760)
-        return notify_fail("Usage: mute <player> <hours, 1 to 8760>\n");
+        return notify_fail("/daemon/message_d"->text("wizard_usage_mute_player_hours", ({  })) + "\n");
     who = lower_case(who);
     if (who == name || who == query_admin() || !sizeof(regexp(({ who }), "^[a-z]+$")) || !find_player(who) && !read_file("/data/players/" + who + ".o"))
-        return notify_fail("There is no such player to mute.\n");
+        return notify_fail("/daemon/message_d"->text("wizard_there_is_no_such", ({  })) + "\n");
     "/obj/chat"->set_mute(who, hours);
-    write(capitalize(who) + " is muted for " + hours + " h.\n");
+    write("/daemon/message_d"->text("wizard_is_muted_for_h", ({ capitalize(who), hours })) + "\n");
     if (find_player(who))
         tell_object(find_player(who), "You have been muted for " + hours + " h.\n");
     return 1;
@@ -610,10 +610,10 @@ private int resetpw_cmd(string who) {
         return 0;
     "/daemon/mod_d"->audit(name, "resetpw", who);
     if (!who)
-        return notify_fail("Usage: resetpw <player>\n");
+        return notify_fail("/daemon/message_d"->text("wizard_usage_resetpw_player", ({  })) + "\n");
     who = lower_case(who);
     if (who == name || !sizeof(regexp(({ who }), "^[a-z]+$")) || !find_player(who) && !read_file("/data/players/" + who + ".o") && !"/daemon/acct_d"->admin_chars_of(who))
-        return notify_fail("There is no such player or account to reset.\n");
+        return notify_fail("/daemon/message_d"->text("wizard_there_is_no_such2", ({  })) + "\n");
     reset_who = who;
     write("Temporary password for " + (!"/daemon/acct_d"->admin_chars_of(who) ? "" : "account ") + capitalize(who) + " (8 or more characters): ");
     input_to("reset_entered", 1);
@@ -622,7 +622,7 @@ private int resetpw_cmd(string who) {
 
 private void reset_entered(string password) {
     if (strlen(password) < 8) {
-        write("Too short. Nothing changed.\n");
+        write("/daemon/message_d"->text("wizard_too_short_nothing_changed", ({  })) + "\n");
         return;
     }
     hash_password(password, "reset_hashed");
@@ -642,7 +642,7 @@ void reset_hashed(mixed hash) {
         foreach (string c in chars) {
             target = find_player(c);
             if (target) {
-                tell_object(target, "Your account password was reset by the admin.\n");
+                tell_object(target, "/daemon/message_d"->text("wizard_your_account_password_was", ({  })) + "\n");
                 target->leave();
             }
         }
@@ -655,7 +655,7 @@ void reset_hashed(mixed hash) {
     // whoever is using the character now is logged out
     target = find_player(reset_who);
     if (target) {
-        tell_object(target, "Your password was reset by the admin.\n");
+        tell_object(target, "/daemon/message_d"->text("wizard_your_password_was_reset", ({  })) + "\n");
         target->leave();
     }
     tell_object(this_object(), capitalize(reset_who) + " must log in with that password and then choose a new one.\n");
@@ -670,17 +670,17 @@ private int lockerof_cmd(string who) {
         return 0;
     "/daemon/mod_d"->audit(name, "lockerof", who);
     if (!who)
-        return notify_fail("Usage: lockerof <player>\n");
+        return notify_fail("/daemon/message_d"->text("wizard_usage_lockerof_player", ({  })) + "\n");
     who = lower_case(who);
     if (!sizeof(regexp(({ who }), "^[a-z]+$")))
-        return notify_fail("There is no such player.\n");
+        return notify_fail("/daemon/message_d"->text("wizard_there_is_no_such3", ({  })) + "\n");
     if (find_player(who))
         names = find_player(who)->query_locker_names();
     else {
         view = clone_object("/obj/lockerview");
         if (!view->load(who)) {
             destruct(view);
-            return notify_fail("There is no such player.\n");
+            return notify_fail("/daemon/message_d"->text("wizard_there_is_no_such3", ({  })) + "\n");
         }
         names = view->names();
         destruct(view);
@@ -696,10 +696,10 @@ private int unmute_cmd(string who) {
         return 0;
     "/daemon/mod_d"->audit(name, "unmute", who);
     if (!who || !"/obj/chat"->muted_for(lower_case(who)))
-        return notify_fail("That player is not muted.\n");
+        return notify_fail("/daemon/message_d"->text("wizard_that_player_is_not", ({  })) + "\n");
     who = lower_case(who);
     "/obj/chat"->set_mute(who, 0);
-    write(capitalize(who) + " can speak again.\n");
+    write("/daemon/message_d"->text("wizard_can_speak_again", ({ capitalize(who) })) + "\n");
     if (find_player(who))
         tell_object(find_player(who), "You can speak again.\n");
     return 1;
@@ -711,7 +711,7 @@ private int mutes_cmd(string arg) {
         return 0;
     names = "/obj/chat"->query_muted();
     if (!sizeof(names))
-        write("Nobody is muted.\n");
+        write("/daemon/message_d"->text("wizard_nobody_is_muted", ({  })) + "\n");
     foreach (string who in names)
         write(sprintf("  %s: %d min left\n", capitalize(who), ("/obj/chat"->muted_for(who) + 59) / 60));
     return 1;

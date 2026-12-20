@@ -68,11 +68,11 @@ void speak(object who, string text) {
         return;
     id = member_of[who->query_name()];
     if (!id) {
-        tell_object(who, "You are not in a clan.\n");
+        tell_object(who, "/daemon/message_d"->text("clan_you_are_not_in", ({  })) + "\n");
         return;
     }
     if (!text || text == "") {
-        tell_object(who, "Say what to your clan?\n");
+        tell_object(who, "/daemon/message_d"->text("clan_say_what_to_your", ({  })) + "\n");
         return;
     }
     tell_clan(id, capitalize(who->query_name()) + ": " + text);

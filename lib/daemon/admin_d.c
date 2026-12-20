@@ -167,7 +167,7 @@ private string setgold(object who, string arg) {
     else if (diff < 0)
         p->pay(-diff);
     "/daemon/mod_d"->audit(who->query_name(), "setgold", t + " " + n);
-    tell_object(p, "Your purse has been adjusted by the staff.\n");
+    tell_object(p, "/daemon/message_d"->text("admin_your_purse_has_been", ({  })) + "\n");
     return capitalize(t) + " now has " + p->query_gold() + " gold.\n";
 }
 
@@ -192,7 +192,7 @@ private string giveitem(object who, string arg) {
     }
     p->receive(item);
     "/daemon/mod_d"->audit(who->query_name(), "giveitem", t + " " + path);
-    tell_object(p, "The staff give you " + item->short() + ".\n");
+    tell_object(p, "/daemon/message_d"->text("admin_the_staff_give_you", ({ item->short() })) + "\n");
     return "Gave " + item->short() + " to " + capitalize(t) + ".\n";
 }
 
@@ -216,7 +216,7 @@ private string takeitem(object who, string arg) {
         if (ob->id(thing)) {
             "/daemon/mod_d"->audit(who->query_name(), "takeitem", t + " " + s);
             destroy(ob);
-            tell_object(p, "The staff take " + s + " from you.\n");
+            tell_object(p, "/daemon/message_d"->text("admin_the_staff_take_from", ({ s })) + "\n");
             return "Removed " + s + " from " + capitalize(t) + ".\n";
         }
     }

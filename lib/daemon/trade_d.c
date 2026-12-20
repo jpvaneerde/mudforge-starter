@@ -195,10 +195,10 @@ string command(object who, string arg) {
                "gold": ([ target->query_name(): 0, name: 0 ]), "ok": ([ target->query_name(): 0, name: 0 ]), "at": time() ]);
         deals[name] = d;
         deals[target->query_name()] = d;
-        tell_object(target, capitalize(name) + " agrees to trade. 'trade add <thing>', 'trade gold <n>', 'trade accept'.\n");
+        tell_object(target, "/daemon/message_d"->text("trade_agrees_to_trade_trade", ({ capitalize(name) })) + "\n");
         return "You start trading with " + capitalize(target->query_name()) + ". 'trade add <thing>', 'trade gold <n>', 'trade accept'.\n";
     }
     asks[name] = ([ "to": target->query_name(), "at": time() ]);
-    tell_object(target, capitalize(name) + " asks to trade. Type: trade " + name + "\n");
+    tell_object(target, "/daemon/message_d"->text("trade_asks_to_trade_type", ({ capitalize(name), name })) + "\n");
     return "You ask " + capitalize(target->query_name()) + " to trade.\n";
 }
