@@ -128,7 +128,7 @@ private int class_cmd(string arg) {
     if (profession)
         return notify_fail("You are already " + a_class(profession) + ".\n");
     if (!all[id] || hp <= 0)
-        return notify_fail("There is no such class.\n");
+        return notify_fail("/daemon/message_d"->text("skill_there_is_no_such", ({  })) + "\n");
     if (member(query_races()[query_race()][4], id) < 0)
         return notify_fail("The " + query_races()[query_race()][5] + " do not follow that path. 'classes' shows yours.\n");
     profession = id;
@@ -152,9 +152,9 @@ private int race_cmd(string arg) {
         return 1;
     }
     if (race)
-        return notify_fail("You are already " + all[race][5] + ".\n");
+        return notify_fail("/daemon/message_d"->text("skill_you_are_already", ({ all[race][5] })) + "\n");
     if (!all[id])
-        return notify_fail("There is no such people. 'races' lists them.\n");
+        return notify_fail("/daemon/message_d"->text("skill_there_is_no_such2", ({  })) + "\n");
     if (profession && member(all[id][4], profession) < 0)
         return notify_fail("The " + all[id][5] + " do not follow the path of the " + class_name(profession) + ".\n");
     race = id;
@@ -169,7 +169,7 @@ private int discipline_cmd(string arg) {
     int need = "/obj/rules"->tune("discipline_level", 10);
     string list = "";
     if (!"/daemon/class_d"->has_tag(profession, "discipline"))
-        return notify_fail("Your class does not follow a discipline.\n");
+        return notify_fail("/daemon/message_d"->text("skill_your_class_does_not", ({  })) + "\n");
     foreach (string id in all)
         list += (list == "" ? "" : "\n") + "  " + id + ": " + "/daemon/class_d"->query_discipline_text(id);
     if (!arg) {
@@ -177,9 +177,9 @@ private int discipline_cmd(string arg) {
         return 1;
     }
     if (discipline)
-        return notify_fail("You already follow the " + discipline + " discipline.\n");
+        return notify_fail("/daemon/message_d"->text("skill_you_already_follow_the", ({ discipline })) + "\n");
     if (level < need)
-        return notify_fail("You need level " + need + " to choose a discipline.\n");
+        return notify_fail("/daemon/message_d"->text("skill_you_need_level_to", ({ need })) + "\n");
     arg = lower_case(arg);
     if (member(all, arg) < 0)
         return notify_fail("discipline " + implode(all, "|") + "\n");
@@ -195,9 +195,9 @@ private int attr_cmd(string arg) {
         if (!arg || member(query_attributes(), a = lower_case(arg)) < 0)
             return notify_fail("Train which? " + implode(query_attributes(), ", ") + ".\n");
         if (!attr_points_left())
-            return notify_fail("You have no points to spend. You earn one at each new level.\n");
+            return notify_fail("/daemon/message_d"->text("skill_you_have_no_points", ({  })) + "\n");
         if (trained[a] >= 10)
-            return notify_fail("You can't train " + a + " any further.\n");
+            return notify_fail("/daemon/message_d"->text("skill_you_can_t_train", ({ a })) + "\n");
         trained[a] += 1;
         set_stats();
         write("Your " + a + " rises to " + query_attr(a) + ".\n");
@@ -212,7 +212,7 @@ private int attr_cmd(string arg) {
 private int skills_cmd(string arg) {
     mapping all = skill_table();
     if (!profession)
-        return notify_fail("Choose a class first: class <name>\n");
+        return notify_fail("/daemon/message_d"->text("skill_choose_a_class_first", ({  })) + "\n");
     for (int need = 1; need <= "/obj/rules"->query_max_level(); need += 1)
         foreach (string id in sort_array(keys(all), 1))
             if (all[id][1] == need && member(all[id][0], profession) >= 0)
@@ -289,7 +289,7 @@ private void hit(object target, int damage, string how) {
     if (query_effect("hex"))
         damage = damage * (100 - query_effect("hex")) / 100;
     damage = path_bonus(how, damage);
-    me(sprintf("Your %s hits %s for %d.\n", how, target->short(), damage));
+    me("/daemon/message_d"->text("skill_hit", ({ how, target->short(), damage })) + "\n");
     target->take_hit(damage, this_object(), damage_kind(how));
 }
 
@@ -298,7 +298,7 @@ private void afflict(object target, string what, int duration, int strength) {
         return;
     target->add_effect(what, duration, strength, this_object());
     target->credit(this_object());
-    me(sprintf("%s: %s.\n", capitalize(target->short()), what));
+    me("/daemon/message_d"->text("skill_afflict", ({ capitalize(target->short()), what })) + "\n");
 }
 
 private void helped(object who, int amount) {
@@ -332,71 +332,79 @@ private int use_skill(string arg) {
     mixed fx;
     object target;
     if (hp <= 0)
-        return notify_fail("You can't do that now.\n");
+        return notify_fail("/daemon/message_d"->text("skill_you_can_t_do", ({  })) + "\n");
     if (!profession)
-        return notify_fail("Choose a class first: class <name>\n");
+        return notify_fail("/daemon/message_d"->text("skill_choose_a_class_first", ({  })) + "\n");
     if (member(info[0], profession) < 0)
-        return notify_fail("A " + profession + " can't " + skill + ".\n");
+        return notify_fail("/daemon/message_d"->text("skill_a_can_t", ({ profession, skill })) + "\n");
     if (level < info[1])
-        return notify_fail("You need level " + info[1] + " for " + skill + ".\n");
+        return notify_fail("/daemon/message_d"->text("skill_you_need_level_for", ({ info[1], skill })) + "\n");
     if (is_magic(skill) && !magic_allowed())
-        return notify_fail("Magic does not work here.\n");
+        return notify_fail("/daemon/message_d"->text("skill_magic_does_not_work", ({  })) + "\n");
     if (ready[skill] > time())
-        return notify_fail("You can't use " + skill + " again yet.\n");
+        return notify_fail("/daemon/message_d"->text("skill_you_can_t_use", ({ skill })) + "\n");
     if (mana < cost_of(skill))
-        return notify_fail("Not enough mana.\n");
+        return notify_fail("/daemon/message_d"->text("skill_not_enough_mana", ({  })) + "\n");
     if (query_effect("stun"))
-        return notify_fail("You are stunned.\n");
+        return notify_fail("/daemon/message_d"->text("skill_you_are_stunned", ({  })) + "\n");
     if (position == "sleeping")
-        return notify_fail("You are asleep. 'wake' first.\n");
+        return notify_fail("/daemon/message_d"->text("skill_you_are_asleep_wake", ({  })) + "\n");
     if (position == "resting")
         position = "standing";
     if (query_effect("silence") && is_magic(skill))
-        return notify_fail("You are silenced.\n");
+        return notify_fail("/daemon/message_d"->text("skill_you_are_silenced", ({  })) + "\n");
 
     // check the target before anything is spent
     fx = "/daemon/class_d"->query_effect_steps(skill);
-    if (fx && fx[0] == "area") {
+    if (fx && fx[0] == "ally") {
+        target = ally(arg);
+        if (!target)
+            return notify_fail("/daemon/message_d"->text("skill_there_is_no_such3", ({  })) + "\n");
+    } else if (fx && fx[0] == "self")
+        target = this_object();
+    else if (fx && fx[0] == "party")
+        target = 0;
+    else if (fx && fx[0] == "area") {
         if (peaceful())
-            return notify_fail("Fighting is not allowed here.\n");
+            return notify_fail("/daemon/message_d"->text("skill_fighting_is_not_allowed", ({  })) + "\n");
         if (!sizeof(foes_here()))
-            return notify_fail("There is nothing here to hit.\n");
+            return notify_fail("/daemon/message_d"->text("skill_there_is_nothing_here", ({  })) + "\n");
     } else
     switch (skill) {
     case "heal": case "shield": case "bless": case "foresee": case "mend": case "warding": case "cleanse":
         target = ally(arg);
         if (!target)
-            return notify_fail("There is no such ally here.\n");
+            return notify_fail("/daemon/message_d"->text("skill_there_is_no_such3", ({  })) + "\n");
         break;
     case "guard":
         target = arg ? ally(arg) : 0;
         if (!target || target == this_object())
-            return notify_fail("Guard whom? guard <ally>\n");
+            return notify_fail("/daemon/message_d"->text("skill_guard_whom_guard_ally", ({  })) + "\n");
         break;
     case "revive":
         if (arg)
             target = find_player(lower_case(arg));
         if (!target || target->query_fell() != file_name(environment()))
-            return notify_fail("Nobody by that name has fallen here.\n");
+            return notify_fail("/daemon/message_d"->text("skill_nobody_by_that_name", ({  })) + "\n");
         break;
     case "block":
         if (!worn["shield"] || environment(worn["shield"]) != this_object())
-            return notify_fail("You need to wear a shield.\n");
+            return notify_fail("/daemon/message_d"->text("skill_you_need_to_wear", ({  })) + "\n");
         break;
     case "parry": case "riposte":
         if (!weapon || environment(weapon) != this_object())
-            return notify_fail("You need to wield a weapon.\n");
+            return notify_fail("/daemon/message_d"->text("skill_you_need_to_wield", ({  })) + "\n");
         break;
     case "flee": case "vanish":
         if (!sizeof(keys(environment()->query_exits())))
-            return notify_fail("There is nowhere to run.\n");
+            return notify_fail("/daemon/message_d"->text("skill_there_is_nowhere_to", ({  })) + "\n");
         break;
     case "whirlwind": case "cleave": case "inferno": case "sunburst": case "storm": case "requiem":
     case "radiance": case "discord": case "dazzle": case "howl": case "volley":
         if (peaceful())
-            return notify_fail("Fighting is not allowed here.\n");
+            return notify_fail("/daemon/message_d"->text("skill_fighting_is_not_allowed", ({  })) + "\n");
         if (!sizeof(foes_here()))
-            return notify_fail("There is nothing here to hit.\n");
+            return notify_fail("/daemon/message_d"->text("skill_there_is_nothing_here", ({  })) + "\n");
         break;
     case "dodge": case "sneak": case "wall": case "aegis": case "steadfast": case "unbreakable": case "rally":
     case "focus": case "bond": case "herblore": case "dreamwalk": case "courage": case "soothe": case "ballad":
@@ -404,23 +412,70 @@ private int use_skill(string arg) {
         break;
     default:
         if (peaceful())
-            return notify_fail("Fighting is not allowed here.\n");
+            return notify_fail("/daemon/message_d"->text("skill_fighting_is_not_allowed", ({  })) + "\n");
         target = foe(arg);
         if (!target)
-            return notify_fail("Use " + skill + " on what?\n");
+            return notify_fail("/daemon/message_d"->text("skill_use_on_what", ({ skill })) + "\n");
         if (skill == "execute" && target->query_hp() * 10 > target->query_max_hp() * 3)
-            return notify_fail("It isn't hurt enough to finish off.\n");
+            return notify_fail("/daemon/message_d"->text("skill_it_isn_t_hurt", ({  })) + "\n");
         if (skill == "charge" && attacker && environment(attacker) == environment())
-            return notify_fail("You are already fighting.\n");
+            return notify_fail("/daemon/message_d"->text("skill_you_are_already_fighting", ({  })) + "\n");
         if (skill == "backstab" && !query_effect("sneak") && target->query_attacker() == this_object())
-            return notify_fail("It is watching you too closely.\n");
+            return notify_fail("/daemon/message_d"->text("skill_it_is_watching_you", ({  })) + "\n");
         if (skill == "assassinate" && !query_effect("sneak"))
-            return notify_fail("You must strike from hiding.\n");
+            return notify_fail("/daemon/message_d"->text("skill_you_must_strike_from", ({  })) + "\n");
         if (skill == "shieldbash" && (!worn["shield"] || environment(worn["shield"]) != this_object()))
-            return notify_fail("You need to wear a shield.\n");
+            return notify_fail("/daemon/message_d"->text("skill_you_need_to_wear", ({  })) + "\n");
     }
 
     return perform(skill, target);
+}
+
+private int has_step(mixed steps, string word) {
+    foreach (string *st in steps)
+        if (st[0] == word)
+            return 1;
+    return 0;
+}
+
+private string say_words(string *words, object who) {
+    string text = implode(words, " ");
+    text = implode(explode(text, "%t"), who == this_object() ? "you" : who->short());
+    text = implode(explode(text, "%r"), who == this_object() ? "yourself" : who->short());
+    return implode(explode(text, "%c"), capitalize(short()));
+}
+
+// the steps of a support skill (ally, self or party) listed in /etc/skill_effects.txt, on one who
+private void run_support(mixed steps, object who) {
+    int got = 0;
+    int mine = who == this_object();
+    foreach (string *st in steps) {
+        string w = st[0];
+        if (w == "restore") {
+            got = who->query_hp();
+            who->restore_health(path_bonus(current_skill, to_int(st[1]) + to_int(st[2]) * level));
+            got = who->query_hp() - got;
+        } else if (w == "buff")
+            who->add_effect(st[1], to_int(st[2]), path_bonus(current_skill, to_int(st[3]) + to_int(st[4]) * level), this_object());
+        else if (w == "buffdiv")
+            who->add_effect(st[1], to_int(st[2]), path_bonus(current_skill, to_int(st[3]) + level / to_int(st[4])), this_object());
+        else if (w == "cleanse") {
+            foreach (string bad in ({ "poison", "bleed", "burn", "slow", "silence" }))
+                who->remove_effect(bad);
+        } else if (w == "msg") {
+            if (!mine || !has_step(steps, "msgself"))
+                me(say_words(st[1..], who) + "\n");
+        } else if (w == "msgself") {
+            if (mine)
+                me(say_words(st[1..], who) + "\n");
+        } else if (w == "tell")
+            tell_object(who, say_words(st[1..], who) + "\n");
+        else if (w == "telloth") {
+            if (!mine)
+                tell_object(who, say_words(st[1..], who) + "\n");
+        } else if (w == "helped")
+            helped(who, st[1] == "actual" ? got : to_int(st[1]) + to_int(st[2]) * level);
+    }
 }
 
 // the steps of a skill listed in /etc/skill_effects.txt, on one target
@@ -447,32 +502,25 @@ private int perform(string skill, object target) {
     mixed fx;
     int count;
     if (!this_object()->is_player())
-        tell_room(environment(), sprintf("%s uses %s!\n", capitalize(short()), skill), this_object());
+        tell_room(environment(), "/daemon/message_d"->text("skill_monster_uses", ({ capitalize(short()), skill })) + "\n", this_object());
     current_skill = skill;
     mana -= cost_of(skill);
     ready[skill] = time() + info[3] * (100 + perk("cooldown", skill)) / 100;   // perks of kind "cooldown", in percent
     set_heart_beat(1);
 
+    fx = "/daemon/class_d"->query_effect_steps(skill);
+    if (fx && (fx[0] == "ally" || fx[0] == "self")) {
+        run_support(fx[1], target);
+        return 1;
+    }
+    if (fx && fx[0] == "party") {
+        foreach (object who in all_inventory(environment()))
+            if (same_side(who) && who->query_hp() > 0)
+                run_support(fx[1], who);
+        return 1;
+    }
+
     switch (skill) {
-    case "heal":
-        count = target->query_hp();
-        target->restore_health(path_bonus("heal", 12 + level * 2));
-        count = target->query_hp() - count;
-        me(sprintf("You heal %s.\n", target == this_object() ? "yourself" : target->short()));
-        if (target != this_object())
-            tell_object(target, capitalize(short()) + " heals you.\n");
-        helped(target, count);
-        return 1;
-    case "shield":
-        target->add_effect("ward", 15, path_bonus("shield", 10 + level * 3), this_object());
-        me("A shimmering shield surrounds " + (target == this_object() ? "you" : target->short()) + ".\n");
-        helped(target, 10 + level * 3);
-        return 1;
-    case "bless":
-        target->add_effect("bless", 15, 2 + level / 2, this_object());
-        me("Strength flows into " + (target == this_object() ? "you" : target->short()) + ".\n");
-        helped(target, 10 + level * 3);
-        return 1;
     case "revive":
         target->revive();
         me("You revive " + target->short() + ".\n");
@@ -498,59 +546,20 @@ private int perform(string skill, object target) {
         add_effect("parry", 5, 2, this_object());
         me("You are ready to riposte.\n");
         return 1;
-    case "foresee":
-        target->add_effect("foresee", 20, 1, this_object());
-        me(target == this_object() ? "You feel the next blow before it falls.\n" : "You warn " + target->short() + " of the next blow.\n");
-        if (target != this_object())
-            tell_object(target, "A feeling of warning settles on you.\n");
-        helped(target, 10 + level * 2);
-        return 1;
-    case "mend":
-        target->add_effect("regen", 8, 2 + level / 2, this_object());
-        me(target == this_object() ? "A slow warmth begins to mend you.\n" : "You begin to mend " + target->short() + ".\n");
-        helped(target, 10 + level * 2);
-        return 1;
-    case "warding":
-        target->add_effect("warding", 15, 40, this_object());
-        me("A ward settles over " + (target == this_object() ? "you" : target->short()) + ".\n");
-        helped(target, 10 + level * 2);
-        return 1;
-    case "cleanse":
-        foreach (string bad in ({ "poison", "bleed", "burn", "slow", "silence" }))
-            target->remove_effect(bad);
-        me("You wash the hurts from " + (target == this_object() ? "yourself" : target->short()) + ".\n");
-        helped(target, 10 + level * 2);
-        return 1;
     case "guard":
         target->add_effect("guarded", 10, 1, this_object());
         me("You step in front of " + target->short() + ".\n");
         tell_object(target, capitalize(short()) + " steps in front of you.\n");
         helped(target, 10 + level * 2);
         return 1;
-    case "aegis":
-        add_effect("ward", 15, 12 + level * 3, this_object());
-        me("A shield of air gathers around you.\n");
-        return 1;
     case "rally":
         count = hp;
         restore_health(10 + max_hp / 5);
         me("You draw on your reserves and recover " + (hp - count) + " health.\n");
         return 1;
-    case "steadfast":
-        add_effect("firm", 6, 40, this_object());
-        me("You plant your feet. Nothing will move you.\n");
-        return 1;
     case "unbreakable":
         add_effect("undying", 4, 1, this_object());
         me(style("You refuse to fall.", "bold") + "\n");
-        return 1;
-    case "focus":
-        add_effect("bless", 12, 3 + level / 3, this_object());
-        me("Your mind clears. Your blows grow sure.\n");
-        return 1;
-    case "bond":
-        add_effect("pack", 40, 1, this_object());
-        me("The wolves come out of the dark and run at your side.\n");
         return 1;
     case "herblore":
         me("Herb-lore is passive: your potions heal you more.\n");
@@ -564,31 +573,6 @@ private int perform(string skill, object target) {
         return 1;
     case "track":
         me("/daemon/qol_d"->scan(this_object()) || "You sense nothing.\n");
-        return 1;
-    case "courage": case "soothe": case "ballad": case "march": case "anthem": case "renew": case "lifeweave":
-        foreach (object who in all_inventory(environment())) {
-            if (!same_side(who) || who->query_hp() <= 0)
-                continue;
-            switch (skill) {
-            case "courage": who->add_effect("bless", 15, 2 + level / 3, this_object()); break;
-            case "soothe":  who->add_effect("regen", 10, 3 + level / 2, this_object()); break;
-            case "ballad":  who->add_effect("ward", 15, 8 + level * 2, this_object()); break;
-            case "march":   who->add_effect("wall", 10, 2 + level / 5, this_object()); who->add_effect("bless", 12, 2 + level / 4, this_object()); break;
-            case "anthem":
-                who->restore_health(20 + level * 3);
-                who->add_effect("ward", 15, 10 + level * 2, this_object());
-                who->add_effect("bless", 15, 2 + level / 3, this_object());
-                break;
-            case "renew":   who->restore_health(path_bonus(skill, 10 + level * 2)); break;
-            case "lifeweave":
-                who->restore_health(path_bonus(skill, 20 + level * 4));
-                foreach (string bad in ({ "poison", "bleed", "burn", "slow", "silence" }))
-                    who->remove_effect(bad);
-                break;
-            }
-            tell_object(who, capitalize(short()) + (skill == "renew" || skill == "lifeweave" ? " restores you.\n" : " lifts you with " + (skill == "anthem" ? "an anthem" : "a song") + ".\n"));
-            helped(who, 10 + level * 2);
-        }
         return 1;
     case "flee":
         flee_away();

@@ -50,3 +50,9 @@ All of these are plain text files in `lib/etc/`; edit and restart (or `update /o
 2. Add a row to `skill_effects.txt`, for example `whiplash|foe|afflict slow 4 1 0; hit 3 2 2`.
 
 Skills that need a special rule (healing, shields, buffs, fleeing, multi-hit combos, "only from hiding") are still written in `lib/std/skills.c`.
+
+### Words and help
+
+- `messages.txt` holds the skill messages and errors (key, then text with `%1`, `%2` for the parts that change). Other messages are still in the code files; the same mechanism (`"/daemon/message_d"->text(key, ({ parts }))`) is there for moving more.
+- `help_commands.txt` (one command per line, TAB separated) and `help_topics.txt` make up the help system's command list and topic index. The topic texts are the files in `lib/help/`.
+- The support skills (heal, shield, bless, songs and so on) are in `skill_effects.txt` too: see the step list at the top of the file.

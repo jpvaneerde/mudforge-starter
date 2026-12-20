@@ -1,6 +1,7 @@
 # What an attack skill does. Skills not listed here are done in code (lib/std/skills.c).
-# skill|target|steps, steps separated by ;
-#   target: foe (the one you name) or area (every foe in the room)
+# skill|target|steps, steps separated by ;   (text in a step must not contain ; or |)
+#   target: foe (the one you name), area (every foe in the room), ally (you or a friend you name), self, or party (everyone on your side here)
+#   Attack steps:
 #   hit BASE PER_LEVEL RANDOM [xN EFFECT]   damage = BASE + PER_LEVEL * level + random(RANDOM); xN multiplies it if the target has EFFECT
 #   afflict EFFECT TURNS BASE DIVISOR       puts an effect on the target; strength = BASE + level / DIVISOR (DIVISOR 0: just BASE)
 #   calm                                    the target forgets you until you strike again
@@ -41,3 +42,30 @@ gale|foe|afflict stun 1 1 0; hit 6 2 4
 rend|foe|hit 25 5 10
 lullaby|foe|afflict stun 3 1 0; calm
 shatter|foe|hit 10 4 6 x2 slow
+#
+# Support steps (for ally, self and party skills; amounts get the bonus of a chosen discipline):
+#   restore BASE PER_LEVEL               heal that much
+#   buff EFFECT TURNS BASE PER_LEVEL     an effect with strength BASE + PER_LEVEL * level
+#   buffdiv EFFECT TURNS BASE DIVISOR    an effect with strength BASE + level / DIVISOR
+#   cleanse                              remove poison, bleed, burn, slow and silence
+#   msg TEXT / msgself TEXT              what you read (msgself replaces msg when you are the target); %t is the target or "you", %r the target or "yourself"
+#   tell TEXT / telloth TEXT             what the target reads (telloth: only when it is someone else); %c is your name
+#   helped BASE PER_LEVEL                monsters fighting your friend notice (helped actual: by the amount healed)
+heal|ally|restore 12 2; msg You heal %r.; telloth %c heals you.; helped actual
+shield|ally|buff ward 15 10 3; msg A shimmering shield surrounds %t.; helped 10 3
+bless|ally|buffdiv bless 15 2 2; msg Strength flows into %t.; helped 10 3
+foresee|ally|buff foresee 20 1 0; msg You warn %t of the next blow.; msgself You feel the next blow before it falls.; telloth A feeling of warning settles on you.; helped 10 2
+mend|ally|buffdiv regen 8 2 2; msg You begin to mend %t.; msgself A slow warmth begins to mend you.; helped 10 2
+warding|ally|buff warding 15 40 0; msg A ward settles over %t.; helped 10 2
+cleanse|ally|cleanse; msg You wash the hurts from %r.; helped 10 2
+aegis|self|buff ward 15 12 3; msg A shield of air gathers around you.
+steadfast|self|buff firm 6 40 0; msg You plant your feet. Nothing will move you.
+focus|self|buffdiv bless 12 3 3; msg Your mind clears. Your blows grow sure.
+bond|self|buff pack 40 1 0; msg The wolves come out of the dark and run at your side.
+courage|party|buffdiv bless 15 2 3; tell %c lifts you with a song.; helped 10 2
+soothe|party|buffdiv regen 10 3 2; tell %c lifts you with a song.; helped 10 2
+ballad|party|buff ward 15 8 2; tell %c lifts you with a song.; helped 10 2
+march|party|buffdiv wall 10 2 5; buffdiv bless 12 2 4; tell %c lifts you with a song.; helped 10 2
+anthem|party|restore 20 3; buff ward 15 10 2; buffdiv bless 15 2 3; tell %c lifts you with an anthem.; helped 10 2
+renew|party|restore 10 2; tell %c restores you.; helped 10 2
+lifeweave|party|restore 20 4; cleanse; tell %c restores you.; helped 10 2

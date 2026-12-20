@@ -1,0 +1,36 @@
+# What the game says to players. key|text, with %1, %2 ... for the parts that change; \n is a line break.
+# The game adds the final line break to error messages. Change the wording freely; keep the keys and the %numbers.
+skill_there_is_no_such|There is no such class.
+skill_you_are_already|You are already %1.
+skill_there_is_no_such2|There is no such people. 'races' lists them.
+skill_your_class_does_not|Your class does not follow a discipline.
+skill_you_already_follow_the|You already follow the %1 discipline.
+skill_you_need_level_to|You need level %1 to choose a discipline.
+skill_you_have_no_points|You have no points to spend. You earn one at each new level.
+skill_you_can_t_train|You can't train %1 any further.
+skill_choose_a_class_first|Choose a class first: class <name>
+skill_you_can_t_do|You can't do that now.
+skill_a_can_t|A %1 can't %2.
+skill_you_need_level_for|You need level %1 for %2.
+skill_magic_does_not_work|Magic does not work here.
+skill_you_can_t_use|You can't use %1 again yet.
+skill_not_enough_mana|Not enough mana.
+skill_you_are_stunned|You are stunned.
+skill_you_are_asleep_wake|You are asleep. 'wake' first.
+skill_you_are_silenced|You are silenced.
+skill_there_is_no_such3|There is no such ally here.
+skill_fighting_is_not_allowed|Fighting is not allowed here.
+skill_there_is_nothing_here|There is nothing here to hit.
+skill_guard_whom_guard_ally|Guard whom? guard <ally>
+skill_nobody_by_that_name|Nobody by that name has fallen here.
+skill_you_need_to_wear|You need to wear a shield.
+skill_you_need_to_wield|You need to wield a weapon.
+skill_there_is_nowhere_to|There is nowhere to run.
+skill_use_on_what|Use %1 on what?
+skill_it_isn_t_hurt|It isn't hurt enough to finish off.
+skill_you_are_already_fighting|You are already fighting.
+skill_it_is_watching_you|It is watching you too closely.
+skill_you_must_strike_from|You must strike from hiding.
+skill_hit|Your %1 hits %2 for %3.
+skill_afflict|%1: %2.
+skill_monster_uses|%1 uses %2!

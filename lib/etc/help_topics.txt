@@ -1,0 +1,8 @@
+# Help topics: category|topic files in /help, separated by commas. [staff] starts the categories only wizards see.
+Starting out|newbie,basics,items,account,client
+Fighting|combat,attributes,magic,potions,pvp,parties,classes
+Living there|world,shops,bank,lockers,crafting,market,housing
+People|social,channels,clans
+Going further|quests,progress,comfort
+[staff]
+Staff|wizard,building,builders,admin,modifiers
