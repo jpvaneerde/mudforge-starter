@@ -60,3 +60,8 @@ weather_delay_fog|1
 discipline_level|10    # the level a class with a discipline chooses it at
 discipline_word|discipline    # the command and the word used for it (a game may call it a path, an oath, an order)
 cleansed_effects|poison,bleed,burn,slow,silence    # what cleanse and lifeweave remove
+
+# ----- world rules -----
+fall_gold_percent|10    # the share of the purse a fall leaves where you lie
+shop_faction|village    # the faction whose standing sets shop prices ("none": prices do not depend on a faction)
+shop_refuse_points|-600    # shopkeepers refuse anyone this far down with that faction

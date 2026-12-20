@@ -49,8 +49,8 @@ lists which room shows what.
 ## Test
 
 `python3 tools/run_tests.py -j 2` runs every play test (each starts its own server on its own port). `python3 tools/check_rooms.py`
-loads every room and checks the exits. `tools/select_tests.py` picks the tests a change needs; CI uses it.
+loads every room and checks the exits, and `python3 tools/check_data.py` checks the data files (formats and cross-references) without starting a server. `tools/select_tests.py` picks the tests a change needs; CI uses it.
 
 ## Licence
 
-Add the licence of your choice before you publish.
+MIT, see `LICENSE`. Your game made from the starter may use any licence you like.

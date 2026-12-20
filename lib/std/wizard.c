@@ -161,7 +161,7 @@ private int tinkers_cmd(string arg) {
 private int wizhall_cmd(string arg) {
     if (!is_wizard())
         return 0;
-    move_object("/area/wizhall/room/hall");
+    move_object("/daemon/config_d"->get("staff_room") || "/obj/rules"->query_start_room());
     command_look();
     return 1;
 }
@@ -182,7 +182,7 @@ private int goto_cmd(string path) {
         return 1;
     }
     if (strsrch(path, "/") != 0)
-        return notify_fail("Give a room's path, such as /area/demo/room/inn" + (is_admin() ? ", or a player's name" : "") + ".\n");
+        return notify_fail("Give a room's path, such as " + "/obj/rules"->query_start_room() + (is_admin() ? ", or a player's name" : "") + ".\n");
     if (catch(move_object(path))) {
         write("/daemon/message_d"->text("wizard_there_is_no_room", ({ path })) + "\n");
         return 1;

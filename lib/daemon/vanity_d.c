@@ -34,20 +34,15 @@ private void load_all() {
 }
 
 void create() {
-    string text = read_file("/etc/vanity.txt");
-    if (text)
-        foreach (string line in explode(text, "\n")) {
-            string *f = explode(line, "|");
-            if (line == "" || line[0] == '#' || sizeof(f) < 3)
-                continue;
-            if (f[0] == "title")
-                titles[f[1]] = to_int(f[2]);
-            else if (f[0] == "colour") {
-                colours[f[1]] = f[2];
-                if (sizeof(f) > 3 && f[3] != "")
-                    colour_days[f[1]] = to_int(f[3]);
-            }
+    foreach (string *f in "/daemon/data_d"->table("/etc/vanity.txt")) {
+        if (f[0] == "title")
+            titles[f[1]] = to_int(f[2]);
+        else if (f[0] == "colour") {
+            colours[f[1]] = f[2];
+            if (sizeof(f) > 3 && f[3] != "")
+                colour_days[f[1]] = to_int(f[3]);
         }
+    }
     load_all();
 }
 

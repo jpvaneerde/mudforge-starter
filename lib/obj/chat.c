@@ -12,11 +12,8 @@ mapping muted = ([ ]);  // name : when the mute ends
 
 void create() {
     restore_object("/data/chat");
-    foreach (string line in explode(read_file("/etc/channels.txt") || "", "\n")) {
-        string *f = explode(line, "|");
-        if (sizeof(f) >= 3 && line[0] != '#')
-            channels[f[0]] = ({ f[1], f[2] });
-    }
+    foreach (string *f in "/daemon/data_d"->table("/etc/channels.txt"))
+        channels[f[0]] = ({ f[1], f[2] });
 }
 
 // seconds a player still has to stay quiet, or 0

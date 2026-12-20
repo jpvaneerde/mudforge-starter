@@ -160,7 +160,7 @@ void add_gate(string dir, string faction, int points, string why) { gates[dir] =
 string gate_block(string dir, object who) {
     mixed g = gates[dir];
     int have;
-    if (!g || !who->is_player() || who->is_wizard())
+    if (!g || !who->is_player() || who->is_wizard() || !"/daemon/config_d"->feature("factions"))
         return 0;
     have = "/daemon/faction_d"->points(who->query_name(), g[0]);
     if (have < g[1])

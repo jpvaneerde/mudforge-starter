@@ -27,3 +27,9 @@ int get_int(string key, int fallback) {
     string v = values[key];
     return v && v != "" ? to_int(v) : fallback;
 }
+
+// is a part of the game switched on? Everything is on unless /etc/game.txt says  feature_<name>|off  (or 0, no, false).
+int feature(string name) {
+    string v = values["feature_" + name];
+    return !v || (v != "off" && v != "0" && v != "no" && v != "false");
+}

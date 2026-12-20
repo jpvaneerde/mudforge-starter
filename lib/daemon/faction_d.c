@@ -30,13 +30,7 @@ private void load_all() {
 
 // /etc/factions.txt: "group|id|name" and "kind|monster kind|group|change|group|change..."
 private void read_config() {
-    string text = read_file("/etc/factions.txt");
-    if (!text)
-        return;
-    foreach (string line in explode(text, "\n")) {
-        string *f = explode(line, "|");
-        if (sizeof(f) < 3 || line[0] == '#')
-            continue;
+    foreach (string *f in "/daemon/data_d"->table("/etc/factions.txt")) {
         if (f[0] == "group")
             names[f[1]] = f[2];
         else if (f[0] == "kind") {
@@ -72,6 +66,8 @@ int friendly(string who, string kind) {
     return 0;
 }
 
+string query_name(string id) { return names[id] || id; }
+
 int points(string who, string faction) { return standing[who] ? standing[who][faction] : 0; }
 
 string level_name(int p) {
@@ -83,9 +79,22 @@ string level_name(int p) {
     return "Hated";
 }
 
-// what the village shops charge: friends pay up to 15% less, those the village dislikes up to 25% more
+// the faction whose standing sets the shop prices (shop_faction in /etc/rules.txt; "none" for no such link)
+string shop_faction() { return "/obj/rules"->tune_text("shop_faction", "village"); }
+
+// shopkeepers refuse to serve someone this far down with that faction (shop_refuse_points)
+int shop_refuses(string who) {
+    if (!"/daemon/config_d"->feature("factions") || shop_faction() == "none")
+        return 0;
+    return points(who, shop_faction()) <= "/obj/rules"->tune("shop_refuse_points", -600);
+}
+
+// what the shops charge: friends pay up to 15% less, those the faction dislikes up to 25% more
 int shop_percent(string who) {
-    int p = points(who, "village");
+    int p;
+    if (!"/daemon/config_d"->feature("factions") || shop_faction() == "none")
+        return 100;
+    p = points(who, shop_faction());
     if (p >= 1500) return 85;
     if (p >= 600) return 92;
     if (p >= 150) return 97;
@@ -128,5 +137,5 @@ string command(object who) {
     string out = "Reputation:\n";
     foreach (string f in sort_array(keys(names), 1))
         out += sprintf("  %-20s %-11s (%d)\n", names[f], level_name(points(name, f)), points(name, f));
-    return out + "The village shops charge you " + shop_percent(name) + "% of the listed price.\n";
+    return out + "/daemon/message_d"->text("faction_shop_line", ({ shop_percent(name) })) + "\n";
 }

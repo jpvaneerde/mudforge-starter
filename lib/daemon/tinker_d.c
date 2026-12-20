@@ -14,6 +14,8 @@ nosave mapping fresh = ([ ]);   // id : ([ "name", "seed" ]), from /etc/tinkers.
 private void save() { save_object("/data/tinkers"); }
 
 string *query_wares() {
+    if (!"/daemon/config_d"->feature("tinkers"))
+        return ({ });
     return "/daemon/config_d"->get_list("tinker_wares");
 }
 
@@ -139,13 +141,8 @@ void tick() {
 }
 
 void create() {
-    string text = read_file("/etc/tinkers.txt");
-    if (text)
-        foreach (string line in explode(text, "\n")) {
-            string *f = explode(line, "|");
-            if (sizeof(f) >= 3 && line[0] != '#')
-                fresh[f[0]] = ([ "name": f[1], "seed": f[2] ]);
-        }
+    foreach (string *f in "/daemon/data_d"->table("/etc/tinkers.txt"))
+        fresh[f[0]] = ([ "name": f[1], "seed": f[2] ]);
     restore_object("/data/tinkers");
     if (!mapp(bands))
         bands = ([ ]);
@@ -153,11 +150,14 @@ void create() {
     foreach (string id in keys(fresh))
         if (!member(bands, id))
             bands[id] = ([ "name": fresh[id]["name"], "seed": fresh[id]["seed"], "x": 0, "y": 0, "x2": 0, "y2": 0, "day": 0 ]);
-    call_out("tick", 1);
+    if ("/daemon/config_d"->feature("tinkers"))
+        call_out("tick", 1);
 }
 
 // who is camped on a square: ({ band name, "wares" or "mending" }), or 0
 mixed *query_at(int x, int y) {
+    if (!"/daemon/config_d"->feature("tinkers"))
+        return 0;
     foreach (string id in keys(bands)) {
         if (bands[id]["x"] == x && bands[id]["y"] == y)
             return ({ bands[id]["name"], "wares" });
@@ -169,6 +169,8 @@ mixed *query_at(int x, int y) {
 
 // the other half of a band's camp, as a compass word seen from the square
 string other_half(int x, int y) {
+    if (!"/daemon/config_d"->feature("tinkers"))
+        return 0;
     foreach (string id in keys(bands)) {
         if (bands[id]["x"] == x && bands[id]["y"] == y)
             return "/daemon/map_d"->compass(bands[id]["x2"] - x, bands[id]["y2"] - y);
@@ -180,6 +182,8 @@ string other_half(int x, int y) {
 
 // smoke on the horizon: a camp within three squares
 string smoke_near(int x, int y) {
+    if (!"/daemon/config_d"->feature("tinkers"))
+        return "";
     string out = "";
     foreach (string id in keys(bands)) {
         int dx = bands[id]["x"] - x, dy = bands[id]["y"] - y;

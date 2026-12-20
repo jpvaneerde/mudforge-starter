@@ -14,7 +14,7 @@ WEIGHT = {'test_accounts.py': 84, 'test_admin.py': 56, 'test_attributes.py': 8, 
 
 # content and docs: the room check is enough
 NONE = [r"^lib/area/", r"^lib/room/[^/]*\.c$", r"\.md$", r"^docs/", r"^client/", r"^deploy/", r"^\.gitignore$",
-        r"^tools/(pack_content|wipe_characters|balance_sim|make_mudlet_package|check_rooms)\.", r"^tools/areas/"]
+        r"^tools/(pack_content|wipe_characters|balance_sim|make_mudlet_package|check_rooms|check_data)\.", r"^tools/areas/"]
 # (pattern, tests that cover it)
 RULES = [
     (r"^lib/obj/rules\.c$", ["test_classes.py", "test_scaling.py", "test_basics.py", "test_attributes.py"]),

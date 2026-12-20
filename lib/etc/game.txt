@@ -5,6 +5,9 @@
 # shown at login and in the server's status
 name|MudForge Starter
 
+# where staff go with "wizhall" (a room in your game, or leave it out to use the start room)
+staff_room|/area/wizhall/room/hall
+
 # where new characters begin (the tutorial), and where everyone goes after it
 tutorial_room|/area/tutorial/room/waking
 start_room|/area/demo/room/village_square
@@ -29,3 +32,21 @@ pet_kinds|cat,dog,fox,owl,rabbit
 # the Hall of Faces at sign-in: where your characters stand, and what they are doing
 hall_spots|by the door,beside the fountain,under the lamp,near the window,at the foot of the stair
 hall_poses|waits,stands,lingers,watches the room,stretches
+
+# ----- parts of the game you can switch off -----
+# Everything is on unless it says off here. A system that is off has no commands and no effect on play; its data files
+# can stay. Systems: bank housing clans vanity trade mail auction ascend smith factions achievements crafting tinkers quests
+feature_bank|on
+feature_housing|on
+feature_clans|on
+feature_vanity|on
+feature_trade|on
+feature_mail|on
+feature_auction|on
+feature_ascend|on
+feature_smith|on
+feature_factions|on
+feature_achievements|on
+feature_crafting|on
+feature_tinkers|on
+feature_quests|on

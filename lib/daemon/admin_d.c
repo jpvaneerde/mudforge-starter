@@ -62,7 +62,8 @@ private string stat(object who, string arg) {
         out += "Clan: " + "/daemon/clan_d"->clan_title(clan) + (t == "/daemon/clan_d"->leader_of(clan) ? " (leader)" : "") + "\n";
     if (house)
         out += "Home: " + house + "\n";
-    out += sprintf("Standing with the villagers: %d (%s)\n", "/daemon/faction_d"->points(t, "village"), "/daemon/faction_d"->level_name("/daemon/faction_d"->points(t, "village")));
+    if ("/daemon/faction_d"->shop_faction() != "none")
+        out += sprintf("Standing with %s: %d (%s)\n", "/daemon/faction_d"->query_name("/daemon/faction_d"->shop_faction()), "/daemon/faction_d"->points(t, "/daemon/faction_d"->shop_faction()), "/daemon/faction_d"->level_name("/daemon/faction_d"->points(t, "/daemon/faction_d"->shop_faction())));
     out += sprintf("Mail waiting: %d unread\n", "/daemon/mail_d"->unread(t));
     if ("/daemon/mod_d"->banned(t))
         out += "BANNED: " + "/daemon/mod_d"->banned(t);
@@ -182,7 +183,7 @@ private string giveitem(object who, string arg) {
     if (!p)
         return "That player must be online.\n";
     if (strsrch(path, "/area/") != 0 || strsrch(path, "..") >= 0 || strsrch(path, "#") >= 0)
-        return "Item paths are under /area/, for instance /area/demo/item/leather_cap\n";
+        return "Item paths are under /area/.\n";
     err = catch(item = clone_object(path));
     if (err || !objectp(item))
         return "Can't make that: " + (stringp(err) ? err : "no such item") + "\n";

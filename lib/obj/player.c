@@ -148,7 +148,8 @@ void save_me() {
         if (!ob->query_unique())
             carried += ({ record(ob, 0) });
     save_object("/data/players/" + name);
-    "/daemon/achievement_d"->note(this_object());
+    if ("/daemon/config_d"->feature("achievements"))
+        "/daemon/achievement_d"->note(this_object());
 }
 
 void enter_game() {
@@ -183,8 +184,10 @@ void enter_game() {
     say(capitalize(name) + " arrives.\n");
     write("/daemon/message_d"->text("player_type_help_for_commands", ({  })) + "\n");
     look(0);
-    "/daemon/housing_d"->login(this_object());
-    "/daemon/mail_d"->login(this_object());
+    if ("/daemon/config_d"->feature("housing"))
+        "/daemon/housing_d"->login(this_object());
+    if ("/daemon/config_d"->feature("mail"))
+        "/daemon/mail_d"->login(this_object());
     hint("welcome", "Walk with n, s, e, w. 'look' shows the room, 'help basics' the rest. Before a fight, 'assess <thing>' tells you the odds.");
 }
 
@@ -207,29 +210,14 @@ void commands() {
     add_action("kill", "kill");
     add_action("pvp", "pvp");
     add_action("ask", "ask");
-    add_action("gather", "gather");
+    if ("/daemon/config_d"->feature("crafting"))
+        add_action("gather", "gather");
+    foreach (string verb in "/daemon/command_d"->verbs())
+        if ("/daemon/config_d"->feature("/daemon/command_d"->row(verb)[0]))
+            add_action("system_cmd", verb);
     add_action("hints", "hints");
-    add_action("house", "house");
-    add_action("home", "home");
-    add_action("home", "hall");
-    add_action("guest", "visit");
-    add_action("guest", "allow");
-    add_action("guest", "disallow");
-    add_action("guest", "guests");
-    add_action("clan", "clan");
-    add_action("cc", "cc");
-    add_action("pet", "pet");
-    add_action("vanity", "vanity");
-    add_action("trade", "trade");
-    add_action("mail", "mail");
-    add_action("auction", "auction");
-    add_action("ascend", "ascend");
     add_action("client_cmd", "client");
     add_action("commands_cmd", "commands");
-    add_action("bank_cmd", "balance");
-    add_action("bank_cmd", "deposit");
-    add_action("bank_cmd", "withdraw");
-    add_action("bank_cmd", "transfer");
     add_action("channel_cmd", "newbie");
     add_action("channel_cmd", "market");
     add_action("channel_cmd", "ooc");
@@ -252,7 +240,6 @@ void commands() {
     add_action("assess", "consider");
     add_action("assess", "con");
     add_action("screenreader_cmd", "screenreader");
-    add_action("professions", "professions");
     add_action("qol", "map");
     add_action("where_cmd", "where");
     add_action("where_cmd", "whereis");
@@ -262,13 +249,6 @@ void commands() {
     add_action("prompt_cmd", "prompt");
     add_action("report_cmd", "report");
     add_action("afk_cmd", "afk");
-    add_action("smith", "repair");
-    add_action("smith", "enchant");
-    add_action("reputation", "reputation");
-    add_action("achievements", "achievements");
-    add_action("top", "top");
-    add_action("craft", "craft");
-    add_action("recipes", "recipes");
     add_action("assess", "assess");
     add_action("unwield_cmd", "unwield");
     add_action("give_cmd", "give");
@@ -286,8 +266,11 @@ void commands() {
     add_action("history_cmd", "history");
     add_action("party_say", "psay");
     add_action("party_say", "p");
-    foreach (string verb in ({ "score", "wear", "list", "buy", "sell", "quests", "accept", "abandon" }))
+    foreach (string verb in ({ "score", "wear", "list", "buy", "sell" }))
         add_action(verb + "_cmd", verb);
+    if ("/daemon/config_d"->feature("quests"))
+        foreach (string verb in ({ "quests", "accept", "abandon" }))
+            add_action(verb + "_cmd", verb);
     add_action("remove_cmd", "remove");
     add_action("say_cmd", "say");
     add_action("tell_cmd", "tell");
@@ -710,95 +693,34 @@ private void settle() {
     save_me();
 }
 
-private int house(string arg) {
-    string text = "/daemon/housing_d"->command(this_object(), arg);
-    if (text)
-        write(text);
-    settle();
+// every command listed in /etc/commands.txt: call the system's daemon with the arguments the row asks for and show what it returns
+private int system_cmd(string arg) {
+    string verb = query_verb();
+    mixed *row = "/daemon/command_d"->row(verb);
+    mixed out;
+    mixed *args = ({ });
+    if (!row)
+        return 0;
+    for (int i = 0; i < strlen(row[3]); i += 1)
+        switch (row[3][i]) {
+        case 'w': args += ({ this_object() }); break;
+        case 'v': args += ({ verb }); break;
+        case 'a': args += ({ arg }); break;
+        case 'h': args += ({ verb == "hall" ? "hall" : "house" }); break;
+        }
+    switch (sizeof(args)) {
+    case 1: out = call_other(row[1], row[2], args[0]); break;
+    case 2: out = call_other(row[1], row[2], args[0], args[1]); break;
+    default: out = call_other(row[1], row[2], args[0], args[1], args[2]);
+    }
+    if (stringp(out))
+        write(out);
+    if (row[4] == "settle")
+        settle();
     return 1;
 }
 
-private int guest(string arg) {
-    string text;
-    text = "/daemon/housing_d"->guest_command(this_object(), query_verb(), arg);
-    if (text)
-        write(text);
-    return 1;
-}
 
-private int home(string arg) {
-    string text = "/daemon/housing_d"->home_command(this_object(), query_verb() == "hall" ? "hall" : "house");
-    if (text)
-        write(text);
-    settle();
-    return 1;
-}
-
-private int clan(string arg) {
-    string text = "/daemon/clan_d"->command(this_object(), arg);
-    if (text)
-        write(text);
-    settle();
-    return 1;
-}
-
-private int cc(string arg) {
-    "/daemon/clan_d"->speak(this_object(), arg);
-    return 1;
-}
-
-private int pet(string arg) {
-    string text = "/daemon/housing_d"->pet_command(this_object(), arg);
-    if (text)
-        write(text);
-    settle();
-    return 1;
-}
-
-private int professions(string arg) { write("/daemon/profession_d"->command(this_object())); return 1; }
-
-private int ascend(string arg) { write("/daemon/legacy_d"->command(this_object(), arg)); settle(); return 1; }
-
-private int smith(string arg) {
-    write("/daemon/smith_d"->command(this_object(), query_verb(), arg));
-    settle();
-    return 1;
-}
-
-private int reputation(string arg) { write("/daemon/faction_d"->command(this_object())); return 1; }
-private int achievements(string arg) { write("/daemon/achievement_d"->command(this_object(), arg)); return 1; }
-private int top(string arg) { write("/daemon/achievement_d"->top(arg)); return 1; }
-
-private int trade(string arg) {
-    string text = "/daemon/trade_d"->command(this_object(), arg);
-    if (text)
-        write(text);
-    settle();
-    return 1;
-}
-
-private int mail(string arg) {
-    string text = "/daemon/mail_d"->command(this_object(), arg);
-    if (text)
-        write(text);
-    return 1;
-}
-
-private int auction(string arg) {
-    string text = "/daemon/auction_d"->command(this_object(), arg);
-    if (text)
-        write(text);
-    settle();
-    return 1;
-}
-
-private int vanity(string arg) {
-    string text = "/daemon/vanity_d"->command(this_object(), arg);
-    if (text)
-        write(text);
-    settle();
-    return 1;
-}
 
 // takes gold for a service; the game's own code only
 int pay(int amount) {
@@ -843,18 +765,6 @@ private int gather(string arg) {
         write("/daemon/message_d"->text("player_a_keen_eye_finds", ({ item->short() })) + "\n");
     }
     say(capitalize(name) + " searches the ground for something.\n");
-    return 1;
-}
-
-private int craft(string arg) {
-    if (!arg)
-        return notify_fail("/daemon/message_d"->text("player_craft_what_type_recipes", ({  })) + "\n");
-    write("/daemon/craft_d"->craft(this_object(), arg));
-    return 1;
-}
-
-private int recipes(string arg) {
-    write("/daemon/craft_d"->list_for(this_object()));
     return 1;
 }
 
@@ -1249,9 +1159,9 @@ private void leave_gear() {
     tell_room(room, capitalize(name) + "'s gear spills to the ground.\n", this_object());
 }
 
-// a fall leaves a tenth of the purse where you lie (at most a play day's worth); the bank keeps the rest safe
+// a fall leaves a share of the purse (fall_gold_percent in /etc/rules.txt) where you lie (at most a play day's worth); the bank keeps the rest safe
 private void drop_gold() {
-    int n = gold / 10;
+    int n = gold * "/obj/rules"->tune("fall_gold_percent", 10) / 100;
     object pile;
     if (n > "/obj/rules"->days(1))
         n = "/obj/rules"->days(1);
@@ -1268,7 +1178,7 @@ private void drop_gold() {
 void die(object killer) {
     if (fell_at || hp > 0)
         return;
-    tell_object(this_object(), style("You fall, senseless.", "bold red") + " Type 'release' to wake in your home village.\n");
+    tell_object(this_object(), style("You fall, senseless.", "bold red") + " " + "/daemon/message_d"->text("player_release_hint", ({  })) + "\n");
     hint("fall", "Your gear stays where you fell. Walk back and 'get' it. 'assess' before you fight to avoid this.");
     tell_room(environment(), capitalize(name) + " falls!\n", this_object());
     attacker = 0;
@@ -1360,7 +1270,7 @@ private int memory(string arg) {
 private int who(string arg) {
     foreach (object ob in users())
         if (ob->short() && (!ob->query_invisible() || is_wizard() || "/daemon/mod_d"->is_staff(name)))
-            write("  " + "/daemon/vanity_d"->display(ob) + (ob->query_invisible() ? " (invisible)" : "") + "\n");
+            write("  " + ("/daemon/config_d"->feature("vanity") ? "/daemon/vanity_d"->display(ob) : capitalize(ob->query_name())) + (ob->query_invisible() ? " (invisible)" : "") + "\n");
     return 1;
 }
 
@@ -1388,9 +1298,9 @@ void tutorial_done(int finished) {
         set_prop("tutorial_reward", 1);
         receive_gold(20);
         write("/daemon/message_d"->text("player_the_gatekeeper_tosses_you", ({  })) + "\n");
-        "/obj/chat"->announce("newbie", capitalize(name) + " has just arrived in the village. Say hello!");
+        "/obj/chat"->announce("newbie", "/daemon/message_d"->text("world_arrived", ({ capitalize(name) })));
     }
-    say(capitalize(name) + " leaves for the village.\n");
+    say("/daemon/message_d"->text("world_leaves", ({ capitalize(name) })) + "\n");
     move_object("/obj/rules"->query_race_start(query_race()));
     say(capitalize(name) + " arrives from the gate.\n");
     look(0);
@@ -1729,7 +1639,7 @@ private int shop_price(object item) {
 private int list_cmd(string arg) {
     if (!environment()->is_shop())
         return notify_fail("/daemon/message_d"->text("player_there_is_no_shop", ({  })) + "\n");
-    if ("/daemon/faction_d"->points(name, "village") <= -600)
+    if ("/daemon/faction_d"->shop_refuses(name))
         return notify_fail("/daemon/message_d"->text("player_the_shopkeeper_turns_their", ({  })) + "\n");
     foreach (string path in environment()->query_stock()) {
         object item = load_object(path);
@@ -2294,11 +2204,6 @@ private int finger_cmd(string arg) {
     if ("/daemon/mod_d"->is_staff(who))
         out += who == query_admin() ? "The administrator.\n" : "A helper on the staff.\n";
     write(out);
-    return 1;
-}
-
-private int bank_cmd(string arg) {
-    write("/daemon/bank_d"->command(this_object(), query_verb(), arg));
     return 1;
 }
 

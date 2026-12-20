@@ -57,7 +57,7 @@ void check_exits() {
     mapping back = ([ "north": "south", "south": "north", "east": "west", "west": "east", "up": "down", "down": "up", "in": "out", "out": "in", "ship": "dock", "dock": "ship", "ashore": "ship" ]);
     // new characters begin in the tutorial, which leads one way into the village
     mapping seen = ([ START: 1, "/obj/rules"->query_tutorial_room(): 1 ]);
-    string *todo = ({ START, "/obj/rules"->query_tutorial_room(), "/area/wizhall/room/hall" }) + "/daemon/map_d"->query_entry_rooms();
+    string *todo = ({ START, "/obj/rules"->query_tutorial_room(), "/daemon/config_d"->get("staff_room") || START }) + "/daemon/map_d"->query_entry_rooms();
     foreach (string path in rooms) {
         object room;
         mapping exits;
@@ -101,5 +101,7 @@ void check_exits() {
     foreach (string path in rooms)
         if (!seen[path] && member(HIDDEN, path) < 0 && path[0..13] != "/area/demo/roo")
             problem(path + " cannot be reached from " + START + " or the tutorial");
+    foreach (string text in "/daemon/data_d"->query_problems())
+        problem("data file " + text);
     tell_object(who, sprintf("roomcheck done: %d rooms, %d problems\n", sizeof(rooms), problems));
 }

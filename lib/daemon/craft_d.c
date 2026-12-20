@@ -9,14 +9,8 @@ int fee_of(mapping r) { return "/obj/rules"->days_pm(r["fee"]); }
 mapping recipes = ([ ]);    // name : ([ "lvl", "needs", "fee", "at", "makes" ]), from /etc/recipes.txt
 
 void create() {
-    string text = read_file("/etc/recipes.txt");
-    if (!text)
-        return;
-    foreach (string line in explode(text, "\n")) {
-        string *f = explode(line, "|");
+    foreach (string *f in "/daemon/data_d"->table("/etc/recipes.txt")) {
         mapping needs = ([ ]);
-        if (sizeof(f) < 6 || line[0] == '#')
-            continue;
         foreach (string part in explode(f[2], ",")) {
             string *kv = explode(part, "=");
             if (sizeof(kv) == 2)
@@ -73,7 +67,9 @@ string craft(object who, string name) {
     object room = environment(who);
     if (!trusted() || !objectp(who) || !who->is_player())
         return 0;
-    name = name ? lower_case(name) : "";
+    if (!name)
+        return "/daemon/message_d"->text("craft_usage", ({ })) + "\n";
+    name = lower_case(name);
     if (!recipes[name]) {
         // a prefix is good enough: "craft mana"
         foreach (string known in keys(recipes))
