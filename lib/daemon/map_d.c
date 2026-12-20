@@ -113,11 +113,14 @@ int passable(int x, int y) {
 // seconds a step onto this ground takes
 int step_delay(int x, int y) {
     string t = query_terrain(x, y);
+    // step_road, step_plain, step_forest and step_other in /etc/rules.txt
     if (t == "=" || t == "#")
-        return 1;
-    if (t == "." || t == "f")
-        return t == "f" ? 3 : 2;
-    return 3;
+        return "/obj/rules"->tune("step_road", 1);
+    if (t == ".")
+        return "/obj/rules"->tune("step_plain", 2);
+    if (t == "f")
+        return "/obj/rules"->tune("step_forest", 3);
+    return "/obj/rules"->tune("step_other", 3);
 }
 
 mixed *query_place(int x, int y) { return places[x + "_" + y]; }

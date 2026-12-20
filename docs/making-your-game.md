@@ -28,3 +28,17 @@ The starter is a working game. The quickest way to your own is to change it a pi
 
 Things still written in code, not in data: what each skill does (`lib/std/skills.c`), the three disciplines, and the monster-kind names factions react to.
 A new kind of perk is one line in the code that reads it: ask `perk("kind", skill)` for a skill (or `perk_plain("key")` for a plain key) where the number matters.
+
+
+## Tuning without code
+
+All of these are plain text files in `lib/etc/`; edit and restart (or `update /obj/rules` in game).
+
+| File | What it sets |
+|---|---|
+| `game.txt` | game name, start and tutorial rooms, raid rooms, weather list, day length, tinker wares |
+| `rules.txt` | pacing and price numbers: spawn chances, step times per terrain and weather, death XP loss, sell price, discipline level, and every default in `rules.c` by name |
+| `professions.txt`, `races.txt`, `skills.txt` | classes, peoples, skills, with perks and tags |
+| `disciplines.txt` | the permanent choice a "discipline" class makes (perks such as `amount:healing=25`) |
+| `tinkers.txt`, `factions.txt`, `recipes.txt` | wandering traders, factions, crafting |
+| `vanity.txt`, `achievements.txt` | boutique titles and colours, achievements |

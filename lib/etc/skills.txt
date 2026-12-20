@@ -42,15 +42,15 @@ inferno|mage|10|16|20|fire on every monster here|
 shatter|mage|15|14|10|ice that hits a slowed foe twice as hard|water
 rend|mage|20|25|20|a single stroke of pure lightning|
 sunburst|mage|25|40|90|a sun's worth of fire on every monster here|
-heal|healer|1|10|10|heal yourself or an ally|water
+heal|healer|1|10|10|heal yourself or an ally|water,healing
 shield|healer|2|8|15|absorb damage for yourself or an ally|
-smite|healer|2|6|8|holy light; the undead fear it|
+smite|healer|2|6|8|holy light; the undead fear it|holy
 bless|healer|3|8|20|more strength for yourself or an ally|
 revive|healer|5|20|30|raise a fallen player where they fell|
 cleanse|healer|7|6|10|wash poison, fire, bleeding and slowing from you or an ally|
-renew|healer|14|18|20|heal everyone here|
-radiance|healer|20|20|25|holy light on every monster here|
-lifeweave|healer|25|40|120|a great healing for everyone here, and a cleansing|
+renew|healer|14|18|20|heal everyone here|healing
+radiance|healer|20|20|25|holy light on every monster here|holy
+lifeweave|healer|25|40|120|a great healing for everyone here, and a cleansing|healing
 foresee|seer|1|5|16|see the next blow coming and step aside: foresee [ally]|
 thorn|seer|1|4|6|a creeping poison that wears a foe down|
 hex|seer|3|6|15|a foe deals 25% less damage for a while|

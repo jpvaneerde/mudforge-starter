@@ -25,6 +25,9 @@ mapping aliases = ([ ]);         // another name : id
 mapping race_perks = ([ ]);       // people : ([ key : number ])
 mapping class_perks = ([ ]);
 mapping skill_tags = ([ ]);       // skill : ({ tag, ... })
+mapping disciplines = ([ ]);     // id : ({ name, what it does }), from /etc/disciplines.txt
+mapping discipline_perks = ([ ]);
+string *discipline_order = ({ });
 mapping starts = ([ ]);          // people : start room
 string *order = ({ });           // the classes in the order the file lists them
 
@@ -55,6 +58,14 @@ private mapping pairs(string text) {
 }
 
 void create() {
+    foreach (string line in lines_of("/etc/disciplines.txt")) {
+        string *f = explode(line, "|");
+        if (sizeof(f) < 4)
+            continue;
+        disciplines[f[0]] = ({ f[1], f[2] });
+        discipline_perks[f[0]] = pairs(f[3]);
+        discipline_order += ({ f[0] });
+    }
     foreach (string line in lines_of("/etc/professions.txt")) {
         string *f = explode(line, "|");
         if (sizeof(f) < 12)
@@ -102,6 +113,10 @@ mapping query_skills() {
 }
 
 string *query_skill_tags(string skill) { return skill_tags[skill] ? skill_tags[skill] + ({ }) : ({ }); }
+
+string *query_disciplines() { return discipline_order + ({ }); }
+string query_discipline_text(string id) { return disciplines[id] ? disciplines[id][1] : 0; }
+int discipline_perk(string id, string key) { return id && discipline_perks[id] ? discipline_perks[id][key] : 0; }
 
 int perk_value(string race, string class, string key) {
     int total;

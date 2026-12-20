@@ -301,6 +301,7 @@ try:
     ok("healing builds threat")
     rules = open(tmp + "/lib/obj/rules.c").read()
     open(tmp + "/lib/obj/rules.c", "w").write(rules.replace('aggro = "threat"', 'aggro = "first"'))
+    _p = tmp + "/lib/etc/rules.txt"; open(_p, "w").write(open(_p).read().replace("aggro|threat", "aggro|first"))
     a.cmd("update /obj/rules", "Updated"); a.cmd("threat dummy", "Mode: first"); ok("settings change while running")
     open(tmp + "/lib/obj/rules.c", "w").write(rules)
     a.cmd("update /obj/rules", "Updated"); a.cmd("threat dummy", "Mode: threat")

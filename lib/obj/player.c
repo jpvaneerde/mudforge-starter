@@ -1224,7 +1224,7 @@ private void lose_experience() {
         xp = xp_cap();
     if (level < 2)
         return;
-    loss = ("/obj/rules"->xp_for(level) - "/obj/rules"->xp_for(level - 1)) / 2;
+    loss = ("/obj/rules"->xp_for(level) - "/obj/rules"->xp_for(level - 1)) * "/obj/rules"->tune("death_xp_loss_percent", 50) / 100;
     if (loss > xp)
         loss = xp;
     xp -= loss;
@@ -1775,7 +1775,7 @@ private int sell_cmd(string arg) {
         ob = find_mine(arg);
     if (!ob)
         return notify_fail("Sell what?\n");
-    price = ob->query_value() / 2;
+    price = ob->query_value() * "/obj/rules"->tune("sell_percent", 50) / 100;
     // the trader pays at most what the dearest thing in the game is worth
     if (price > "/obj/rules"->days(30))
         price = "/obj/rules"->days(30);

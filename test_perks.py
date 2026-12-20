@@ -5,7 +5,8 @@ _rp=tmp+"/lib/obj/rules.c"; _t=open(_rp).read(); open(_rp,"w").write(_t.replace(
 env=dict(os.environ,MUD_BIND="127.0.0.1:5130",MUD_LIB=tmp+"/lib",MUD_LEGACY_LOGIN="1",MUD_ADMIN="boss")
 # give the humans some perks, and the mage class one: the data files alone decide what they do
 _f=tmp+"/lib/etc/races.txt"; _r=open(_f).read(); open(_f,"w").write(_r.replace("|xp=5|","|xp=5,cost:water=-50,cost:bash=100,cooldown:flee=100,power:calm=1|"))
-_f=tmp+"/lib/etc/professions.txt"; _r=open(_f).read(); open(_f,"w").write(_r.replace("|mage|","|mage|",1))
+open(tmp+"/lib/etc/rules.txt","a").write("\ndiscipline_level|1\n")      # a number in rules.txt changes the game
+open(tmp+"/lib/etc/disciplines.txt","a").write("swift|swift|test discipline|amount:smite=10\n")   # and a new discipline needs no code
 p=subprocess.Popen([os.environ.get("MUD_BIN","target/release/mudforge")],env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True); p.stdout.readline()
 failed=[]
 def check(what, ok):
@@ -39,6 +40,10 @@ try:
     check("a perk by skill name: cost:bash=100 doubles bash (4 mana)", cost(g.send("skills",1),"bash")==8)
     k=C("sgrd"); k.send("race stonekin"); k.send("class guardian")
     check("another people does not get the human perks", cost(k.send("skills",1),"bash")==4)
+    h=C("hheal"); h.send("race human"); h.send("class healer")
+    out=h.send("discipline",1)
+    check("rules.txt: discipline_level|1 lets a level 1 healer choose; disciplines.txt lists a new one", "swift: test discipline" in out and "mending:" in out)
+    check("a discipline from the data file can be taken", "take the swift discipline" in h.send("discipline swift"))
 finally:
     p.terminate()
 print("PASS" if not failed else "FAILED:",failed)

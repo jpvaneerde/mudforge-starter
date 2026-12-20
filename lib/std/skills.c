@@ -3,7 +3,7 @@ inherit "std/living";
 
 string profession;              // one of the classes in /etc/professions.txt
 string race;                    // one of the peoples in /etc/races.txt (empty: human, and still free to choose)
-string discipline;              // a class with the "discipline" tag picks one once, from level 10: mending, radiant or warding
+string discipline;              // a class with the "discipline" tag picks one once (see /etc/disciplines.txt)
 // ---------- attributes ----------
 // Might (blows), Agility (slipping aside), Vigor (health), Intellect (mana), Spirit (healing and recovery).
 // Everyone starts at 10, plus what their people and class give; each level after the first earns one point to
@@ -163,21 +163,26 @@ private int race_cmd(string arg) {
     return 1;
 }
 
-// a discipline, chosen once by a class with the "discipline" tag: mending (healing +25%), radiant (holy light +20%), warding (shields +40%)
+// a discipline, chosen once by a class with the "discipline" tag; they are listed in /etc/disciplines.txt
 private int discipline_cmd(string arg) {
+    string *all = "/daemon/class_d"->query_disciplines();
+    int need = "/obj/rules"->tune("discipline_level", 10);
+    string list = "";
     if (!"/daemon/class_d"->has_tag(profession, "discipline"))
         return notify_fail("Your class does not follow a discipline.\n");
+    foreach (string id in all)
+        list += (list == "" ? "" : "\n") + "  " + id + ": " + "/daemon/class_d"->query_discipline_text(id);
     if (!arg) {
-        write(discipline ? "You follow the " + discipline + " discipline.\n" : "Choose with: discipline mending|radiant|warding (from level 10, permanent). Mending: healing +25%. Radiant: smite and radiance +20%. Warding: shields +40%.\n");
+        write(discipline ? "You follow the " + discipline + " discipline.\n" : "Choose with: discipline <name> (from level " + need + ", permanent):\n" + list + "\n");
         return 1;
     }
     if (discipline)
         return notify_fail("You already follow the " + discipline + " discipline.\n");
-    if (level < 10)
-        return notify_fail("You need level 10 to choose a discipline.\n");
+    if (level < need)
+        return notify_fail("You need level " + need + " to choose a discipline.\n");
     arg = lower_case(arg);
-    if (member(({ "mending", "radiant", "warding" }), arg) < 0)
-        return notify_fail("discipline mending|radiant|warding\n");
+    if (member(all, arg) < 0)
+        return notify_fail("discipline " + implode(all, "|") + "\n");
     discipline = arg;
     write("You take the " + arg + " discipline.\n");
     return 1;
@@ -235,15 +240,12 @@ private int cost_of(string skill) {
     return cost < 1 ? 1 : cost;
 }
 
-// a few skills are stronger on a chosen discipline
+// skills are stronger with a chosen discipline: perks of kind "amount" (percent), see /etc/disciplines.txt
 private int path_bonus(string skill, int amount) {
-    if (discipline == "mending" && member(({ "heal", "renew", "lifeweave" }), skill) >= 0)
-        return amount * 125 / 100;
-    if (discipline == "radiant" && member(({ "smite", "radiance" }), skill) >= 0)
-        return amount * 120 / 100;
-    if (discipline == "warding" && skill == "shield")
-        return amount * 140 / 100;
-    return amount;
+    int pct = perk("amount", skill);   // peoples and classes may give amount perks too
+    foreach (string tag in ({ skill }) + "/daemon/class_d"->query_skill_tags(skill))
+        pct += "/daemon/class_d"->discipline_perk(discipline, "amount:" + tag);
+    return amount * (100 + pct) / 100;
 }
 
 // ----- finding targets -----

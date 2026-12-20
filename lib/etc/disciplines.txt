@@ -1,0 +1,7 @@
+# A class with the "discipline" tag (see professions.txt) picks one of these once, at the level discipline_level in rules.txt.
+# id|name|what it does (shown to the player)|perks
+# Perks are the same key=number pairs as for peoples and classes (see docs/making-your-game.md): amount:<skill or tag>=25 makes
+# what the skill heals, shields or hurts for 25% more.
+mending|mending|healing +25%|amount:healing=25
+radiant|radiant|smite and radiance +20%|amount:holy=20
+warding|warding|shields +40%|amount:shield=40

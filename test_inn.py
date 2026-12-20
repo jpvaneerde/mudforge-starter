@@ -4,6 +4,13 @@ tmp=tempfile.mkdtemp(); shutil.copytree("lib",tmp+"/lib",ignore=shutil.ignore_pa
 # these tests start new characters in the village, not the tutorial
 _rp=tmp+"/lib" + "/obj/rules.c"; _t=open(_rp).read(); open(_rp, "w").write(_t.replace('string query_tutorial_room() { return "/daemon/config_d"->get("tutorial_room"); }', 'string query_tutorial_room() { return 0; }').replace("int locker_slots = 50;","int locker_slots = 10;"))
 assert "int locker_slots = 50;" in _t
+def _rt(**kw):   # rules.txt overrides the defaults in rules.c, so tests change the numbers there
+    import re as _re
+    _p=tmp+"/lib/etc/rules.txt"; _s=open(_p).read()
+    for _k,_v in kw.items():
+        _s,_n=_re.subn(r"^"+_k+r"\|\d+",_k+"|"+str(_v),_s,flags=_re.M); assert _n==1,_k
+    open(_p,"w").write(_s)
+_rt(locker_slots=10)
 open(tmp+"/lib/room/purse.c","w").write('''inherit "std/room";
 void create() { set_short("Purse"); }
 void init() { add_action("rich","rich"); add_action("hurt","hurt");  }

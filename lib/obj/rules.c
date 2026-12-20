@@ -50,6 +50,68 @@ int hall_slots = 20;                // things placed in a clan hall
 int pet_days = 30;
 int colour_days = 4;                // plain colours; special ones cost more (see vanity_d)
 
+// The numbers above are only defaults. /etc/rules.txt (key|value, with # for notes) overrides each one by name.
+mapping cfg = ([ ]);
+
+private int n(string key, int fallback) {
+    string v = cfg[key];
+    return v && v != "" ? to_int(v) : fallback;
+}
+
+// any other number or word in rules.txt, asked by name: "/obj/rules"->tune("spawn_default", 38)
+int tune(string key, int fallback) { return n(key, fallback); }
+string tune_text(string key, string fallback) { return cfg[key] && cfg[key] != "" ? cfg[key] : fallback; }
+
+void create() {
+    string text = read_file("/etc/rules.txt");
+    if (text)
+        foreach (string line in explode(text, "\n")) {
+            int at = strsrch(line, "|");
+            int hash;
+            string v;
+            if (line == "" || line[0] == '#' || at < 1)
+                continue;
+            v = line[at + 1..];
+            hash = strsrch(v, "#");
+            if (hash >= 0)
+                v = v[0..hash - 1];
+            while (strlen(v) && v[<1] == ' ')
+                v = v[0..<2];
+            cfg[line[0..at - 1]] = v;
+        }
+    if (cfg["aggro"] && cfg["aggro"] != "")
+        aggro = cfg["aggro"];
+    damage_threat = n("damage_threat", damage_threat);
+    heal_threat = n("heal_threat", heal_threat);
+    switch_margin = n("switch_margin", switch_margin);
+    taunt_bonus = n("taunt_bonus", taunt_bonus);
+    taunt_rounds = n("taunt_rounds", taunt_rounds);
+    litter_minutes = n("litter_minutes", litter_minutes);
+    death_minutes = n("death_minutes", death_minutes);
+    potion_cooldown = n("potion_cooldown", potion_cooldown);
+    locker_slots = n("locker_slots", locker_slots);
+    link_dead_minutes = n("link_dead_minutes", link_dead_minutes);
+    max_level = n("max_level", max_level);
+    design_max_level = n("design_max_level", design_max_level);
+    hours_to_max = n("hours_to_max", hours_to_max);
+    kills_per_hour = n("kills_per_hour", kills_per_hour);
+    play_hours_per_day = n("play_hours_per_day", play_hours_per_day);
+    gold_per_kill_per_level = n("gold_per_kill_per_level", gold_per_kill_per_level);
+    house_days = n("house_days", house_days);
+    house_rent_pm = n("house_rent_pm", house_rent_pm);
+    hall_days = n("hall_days", hall_days);
+    hall_rent_pm = n("hall_rent_pm", hall_rent_pm);
+    clan_days = n("clan_days", clan_days);
+    rent_days = n("rent_days", rent_days);
+    grace_days = n("grace_days", grace_days);
+    claim_days = n("claim_days", claim_days);
+    claim_fee_pm = n("claim_fee_pm", claim_fee_pm);
+    house_slots = n("house_slots", house_slots);
+    hall_slots = n("hall_slots", hall_slots);
+    pet_days = n("pet_days", pet_days);
+    colour_days = n("colour_days", colour_days);
+}
+
 // ----- scaling the world to the levelling settings -----
 // Monsters and items are written for a game that tops out at design_max_level. Change max_level and they follow:
 // a dragon written for the top level is still the top level, and a weapon keeps the same share of a fighter's damage.

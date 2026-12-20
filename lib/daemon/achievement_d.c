@@ -10,21 +10,7 @@ mapping board = ([ ]);      // player : ([ "level", "xp", "gold", "legacy", "at"
 
 // id : ({ title shown, stat or flag, needed, the free title it grants (or "") })
 nosave mapping sortkey = ([ ]);   // what a ranking sorts by, while it sorts
-mapping defs = ([
-    "first_blood": ({ "First Blood", "kills", 1, "" }),
-    "hunter":      ({ "Hunter", "kills", 100, "Hunter" }),
-    "monster_slayer": ({ "Monster Slayer", "kills", 1500, "Monster Slayer" }),
-    "explorer":    ({ "Explorer", "rooms", 15, "Explorer" }),
-    "survivor":    ({ "Down but not out", "deaths", 10, "Stubborn" }),
-    "apothecary":  ({ "Apothecary", "crafted", 25, "Apothecary" }),
-    "helper":      ({ "Helpful", "quests", 3, "Helper" }),
-    "trader":      ({ "Trader", "trades", 5, "Trader" }),
-    "homeowner":   ({ "Homeowner", "house", 1, "Homeowner" }),
-    "clan_founder": ({ "Clan founder", "clan", 1, "" }),
-    "level_10":    ({ "Level 10", "level10", 1, "" }),
-    "level_25":    ({ "Level 25", "level25", 1, "Veteran" }),
-    "ascended":    ({ "Ascended", "ascended", 1, "Ascended" }),
-]);
+mapping defs = ([ ]);   // from /etc/achievements.txt
 mapping done = ([ ]);       // player : ({ ids })
 
 private void save() {
@@ -64,6 +50,14 @@ private void load_all() {
 }
 
 void create() {
+    string text = read_file("/etc/achievements.txt");
+    if (text)
+        foreach (string line in explode(text, "\n")) {
+            string *f = explode(line, "|");
+            if (line == "" || line[0] == '#' || sizeof(f) < 5)
+                continue;
+            defs[f[0]] = ({ f[1], f[2], to_int(f[3]), f[4] });
+        }
     load_all();
     "/daemon/event_d"->listen("death", this_object());
     "/daemon/event_d"->listen("enter", this_object());

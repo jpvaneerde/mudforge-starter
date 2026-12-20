@@ -1,0 +1,18 @@
+# What the boutique sells. Prices are in play days (see /obj/rules.txt): a week or so of play to years of saving.
+# title|name|price
+# colour|name|style|price (blank: the plain colour price, colour_days in rules.txt)
+title|Wanderer|8
+title|Hearthkeeper|10
+title|Lorekeeper|14
+title|The Bold|30
+title|Slayer|90
+title|Dragonbane|240
+title|Wyrmlord|600
+colour|red|red|
+colour|green|green|
+colour|yellow|yellow|
+colour|blue|blue|
+colour|magenta|magenta|
+colour|cyan|cyan|
+colour|white|white|
+colour|gold|bold yellow|40

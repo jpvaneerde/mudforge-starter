@@ -1,0 +1,60 @@
+# The numbers of the game: pacing, prices, timers and fighting. key|value. Changes apply when the server starts, or
+# after "update /obj/rules" in game. Prices are in "play days": the gold an average day of play earns (see /obj/rules).
+
+# How monsters choose whom to hit, unless a monster sets its own: threat (the most threat), first (whoever struck first),
+# weakest (the fighter with the least health), random (a different fighter each round)
+aggro|threat
+
+damage_threat|100    # percent of damage done that becomes threat
+heal_threat|50    # percent of healing, shielding and blessing
+switch_margin|110    # a rival needs this percent of the target's threat to pull it
+taunt_bonus|20    # percent above the leader that a taunt puts you
+taunt_rounds|3    # rounds a taunted monster cannot change target
+litter_minutes|10    # dropped, looted or left behind at log out, and all unique things
+death_minutes|60    # gear lying where its owner fell
+potion_cooldown|50    # seconds before the next potion of the same kind: 25 rounds (a round is 2 seconds)
+locker_slots|50    # how many things the inn keeps for one player (one locker, the same at every inn)
+link_dead_minutes|10    # a character stays in the world this long after its connection drops
+max_level|25
+design_max_level|25    # the top level the shipped monsters and items were written for; they scale to max_level
+hours_to_max|730    # 2 hours a day for a year
+kills_per_hour|100    # fights against monsters of your own level, rests included
+play_hours_per_day|2
+gold_per_kill_per_level|2    # what a monster pays: this times its level (see std/foe)
+house_days|90    # buying a house
+house_rent_pm|1000    # rent per rent period, in thousandths of a play day
+hall_days|600    # a clan hall, paid from the clan treasury
+hall_rent_pm|4000
+clan_days|6    # founding a clan
+rent_days|7    # length of a rent period, in real days
+grace_days|14    # days overdue before eviction
+claim_days|30    # days an evicted home's things wait in the claim box
+claim_fee_pm|100    # per thing to claim it back, thousandths of a play day
+house_slots|8    # things placed in a house
+hall_slots|20    # things placed in a clan hall
+pet_days|30
+colour_days|4    # plain colours; special ones cost more (see vanity_d)
+
+# ----- fighting and dying -----
+death_xp_loss_percent|50    # a death costs this percent of what the current level took to reach
+sell_percent|50    # the trader buys things for this percent of their value
+
+# ----- the overland map -----
+# the chance (in percent) that a square holds wild things, by ground. Letters are those in /map/terrain.txt.
+clear_ground|=#    # these are kept clear
+danger_ground|BX    # these are crowded
+spawn_clear|0
+spawn_danger|70
+spawn_default|38
+quiet_radius|1    # squares around a named place where the country is quiet (0: nowhere)
+# seconds a step takes, by ground, and extra seconds in bad weather
+step_road|1
+step_plain|2
+step_forest|3
+step_other|3
+weather_delay_storm|2
+weather_delay_rain|1
+weather_delay_fog|1
+
+# ----- classes -----
+discipline_level|10    # the level a class with a discipline chooses it at

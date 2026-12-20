@@ -4,6 +4,13 @@ def run(max_level, port):
     tmp=tempfile.mkdtemp(); shutil.copytree("lib",tmp+"/lib",ignore=shutil.ignore_patterns("data"))
     r=open(tmp+"/lib/obj/rules.c").read(); r=r.replace("int max_level = 25;","int max_level = %d;"%max_level,1)
     open(tmp+"/lib/obj/rules.c","w").write(r)
+    def _rt(**kw):   # rules.txt overrides the defaults in rules.c, so tests change the numbers there
+        import re as _re
+        _p=tmp+"/lib/etc/rules.txt"; _s=open(_p).read()
+        for _k,_v in kw.items():
+            _s,_n=_re.subn(r"^"+_k+r"\|\d+",_k+"|"+str(_v),_s,flags=_re.M); assert _n==1,_k
+        open(_p,"w").write(_s)
+    _rt(max_level=max_level)
     open(tmp+"/lib/room/probe.c","w").write('''inherit "std/room";
 void create() { set_short("Probe"); set_long("."); }
 void init() { add_action("probe", "probe"); }

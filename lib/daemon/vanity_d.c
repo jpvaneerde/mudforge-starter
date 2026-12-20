@@ -8,10 +8,10 @@
 mapping owned = ([ ]);      // player : ([ "titles": ({ }), "colours": ({ }), "title": "", "colour": "" ])
 
 // title : price in play days (see /obj/rules): from a week of play to years of saving
-mapping titles = ([ "Wanderer": 8, "Hearthkeeper": 10, "Lorekeeper": 14, "The Bold": 30, "Slayer": 90, "Dragonbane": 240, "Wyrmlord": 600 ]);
-mapping colours = ([ "red": "red", "green": "green", "yellow": "yellow", "blue": "blue", "magenta": "magenta", "cyan": "cyan", "white": "white", "gold": "bold yellow" ]);
+mapping titles = ([ ]);     // title : price in play days, from /etc/vanity.txt
+mapping colours = ([ ]);    // colour name : style, from /etc/vanity.txt
 // colours: plain ones cost the base price, gold costs ten times as much
-mapping colour_days = ([ "gold": 40 ]);
+mapping colour_days = ([ ]);   // colour name : price in play days (the others cost the base price)
 
 private void save() {
     store_sync("vanity.owned", owned);
@@ -34,6 +34,20 @@ private void load_all() {
 }
 
 void create() {
+    string text = read_file("/etc/vanity.txt");
+    if (text)
+        foreach (string line in explode(text, "\n")) {
+            string *f = explode(line, "|");
+            if (line == "" || line[0] == '#' || sizeof(f) < 3)
+                continue;
+            if (f[0] == "title")
+                titles[f[1]] = to_int(f[2]);
+            else if (f[0] == "colour") {
+                colours[f[1]] = f[2];
+                if (sizeof(f) > 3 && f[3] != "")
+                    colour_days[f[1]] = to_int(f[3]);
+            }
+        }
     load_all();
 }
 

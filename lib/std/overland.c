@@ -18,7 +18,7 @@ int *query_square() { return ({ sx, sy }); }
 // storm, rain and fog all slow the going
 int query_travel_delay() {
     string w = "/daemon/time_d"->query_weather();
-    return "/daemon/map_d"->step_delay(sx, sy) + (w == "storm" ? 2 : w == "rain" || w == "fog" ? 1 : 0);
+    return "/daemon/map_d"->step_delay(sx, sy) + "/obj/rules"->tune("weather_delay_" + w, 0);
 }
 
 // a wandering band's camp here: a shop at the wagon, mending at the fire
@@ -182,17 +182,20 @@ void create() {
 // how many wild things belong to this square: the same squares are dangerous every time
 private int spawn_count(mixed *zone) {
     int chance;
-    if (ground_code == "=" || ground_code == "#")
-        chance = 0;   // the roads are kept clear
-    else if (ground_code == "B" || ground_code == "X")
-        chance = 70;
+    string clear = "/obj/rules"->tune_text("clear_ground", "=#");       // roads and fords are kept clear
+    string danger = "/obj/rules"->tune_text("danger_ground", "BX");    // poisoned ground is crowded
+    int quiet = "/obj/rules"->tune("quiet_radius", 1);                 // near a named place the country is quiet
+    if (strsrch(clear, ground_code) >= 0)
+        chance = "/obj/rules"->tune("spawn_clear", 0);
+    else if (strsrch(danger, ground_code) >= 0)
+        chance = "/obj/rules"->tune("spawn_danger", 70);
     else
-        chance = 38;
-    // near a named place the country is quiet
-    foreach (int dx in ({ -1, 0, 1 }))
-        foreach (int dy in ({ -1, 0, 1 }))
-            if ("/daemon/map_d"->query_place(sx + dx, sy + dy))
-                chance = 0;
+        chance = "/obj/rules"->tune("spawn_default", 38);
+    if (quiet > 0)
+        for (int dx = -quiet; dx <= quiet; dx += 1)
+            for (int dy = -quiet; dy <= quiet; dy += 1)
+                if ("/daemon/map_d"->query_place(sx + dx, sy + dy))
+                    chance = 0;
     if (roll(1) >= chance)
         return 0;
     return ground_code == "B" && roll(2) < 20 ? 2 : 1;

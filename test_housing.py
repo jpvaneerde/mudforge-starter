@@ -11,6 +11,13 @@ for a,b in (("house_days = 90","house_days = 2"),("house_rent_pm = 1000","house_
     assert a in r, a
     r=r.replace(a,b)
 open(tmp+"/lib/obj/rules.c","w").write(r)
+def _rt(**kw):   # rules.txt overrides the defaults in rules.c, so tests change the numbers there
+    import re as _re
+    _p=tmp+"/lib/etc/rules.txt"; _s=open(_p).read()
+    for _k,_v in kw.items():
+        _s,_n=_re.subn(r"^"+_k+r"\|\d+",_k+"|"+str(_v),_s,flags=_re.M); assert _n==1,_k
+    open(_p,"w").write(_s)
+_rt(house_days=2,house_rent_pm=250,hall_days=20,hall_rent_pm=1500,clan_days=5,pet_days=4,colour_days=4)
 # a test room that pays gold, and a lever to move rent due dates (the real timing is days)
 open(tmp+"/lib/room/purse.c","w").write('''inherit "std/room";
 void create() { set_short("Purse"); }
