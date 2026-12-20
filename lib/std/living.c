@@ -26,17 +26,7 @@ int wimpy;
 string *query_damage_types() { return ({ "physical", "fire", "cold", "lightning", "poison", "shadow", "holy" }); }
 
 // what kind of damage a skill, effect or weapon does
-string damage_kind(string how) {
-    switch (how) {
-    case "fireball": case "burn": case "fire": case "inferno": case "sunburst": return "fire";
-    case "frost": case "cold": case "ice": case "shatter": return "cold";
-    case "lightning": case "rend": case "storm": return "lightning";
-    case "poison": case "thorn": return "poison";
-    case "shadow": case "requiem": return "shadow";
-    case "smite": case "holy": case "radiance": return "holy";
-    }
-    return "physical";
-}
+string damage_kind(string how) { return "/daemon/class_d"->query_damage_kind(how); }   // /etc/damage_types.txt
 
 void set_resist(string type, int percent) { resists[type] = percent; }
 

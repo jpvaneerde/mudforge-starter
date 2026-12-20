@@ -290,8 +290,8 @@ void acct_checked(int ok) {
 }
 
 // the Hall of Faces: the account's characters stand about the room and you choose one
-private string *spots = ({ "by the door", "beside the fountain", "under the lamp", "near the window", "at the foot of the stair" });
-private string *poses = ({ "waits", "stands", "lingers", "watches the room", "stretches" });
+private string *spots = ({ "by the door" });   // from hall_spots and hall_poses in /etc/game.txt
+private string *poses = ({ "waits" });
 
 // a character's details, from a copy loaded for the purpose; 0 when it was never played
 private mapping glance(string who) {
@@ -305,6 +305,12 @@ private mapping glance(string who) {
 }
 
 private void show_menu() {
+    spots = "/daemon/config_d"->get_list("hall_spots");
+    poses = "/daemon/config_d"->get_list("hall_poses");
+    if (!sizeof(spots))
+        spots = ({ "here" });
+    if (!sizeof(poses))
+        poses = ({ "waits" });
     string *list = ACCT->chars_of(acct);
     mapping info;
     remove_call_out("expire");

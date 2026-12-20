@@ -29,6 +29,8 @@ mapping disciplines = ([ ]);     // id : ({ name, what it does }), from /etc/dis
 mapping discipline_perks = ([ ]);
 string *discipline_order = ({ });
 mapping effects = ([ ]);         // skill : ({ target, ({ step words }) ... }), from /etc/skill_effects.txt
+mapping natural = ([ ]);         // monster kind : ([ damage type : percent ]), from /etc/resistances.txt
+mapping damage_words = ([ ]);    // skill or word : damage type, from /etc/damage_types.txt
 mapping starts = ([ ]);          // people : start room
 string *order = ({ });           // the classes in the order the file lists them
 
@@ -67,6 +69,17 @@ private mapping pairs(string text) {
 }
 
 void create() {
+    foreach (string line in lines_of("/etc/resistances.txt")) {
+        string *f = explode(line, "|");
+        if (sizeof(f) >= 2)
+            natural[f[0]] = pairs(f[1]);
+    }
+    foreach (string line in lines_of("/etc/damage_types.txt")) {
+        string *f = explode(line, "|");
+        if (sizeof(f) >= 2)
+            foreach (string word in explode(f[1], ","))
+                damage_words[word] = f[0];
+    }
     foreach (string line in lines_of("/etc/skill_effects.txt")) {
         string *f = explode(line, "|");
         mixed steps = ({ });
@@ -132,6 +145,9 @@ mapping query_skills() {
 
 // the data steps of an attack skill, or 0: ({ target, ({ ({ "hit", "5", ... }), ... }) })
 mixed query_effect_steps(string skill) { return effects[skill]; }
+
+mapping query_natural_resists(string kind) { return natural[kind] ? natural[kind] + ([ ]) : ([ ]); }
+string query_damage_kind(string word) { return damage_words[word] || "physical"; }
 
 string *query_skill_tags(string skill) { return skill_tags[skill] ? skill_tags[skill] + ({ }) : ({ }); }
 

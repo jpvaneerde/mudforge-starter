@@ -18,4 +18,14 @@ weather|clear,clear,clear,cloudy,cloudy,rain,fog,storm
 seconds_per_hour|120
 
 # the wandering tinker bands live in /etc/tinkers.txt; this is what they sell (items under /area/demo/item/)
-tinker_wares|torch,lantern,bread,stew,ale,healing_potion,leather_bag,leather_cap
+tinker_wares|/area/demo/item/torch,/area/demo/item/lantern,/area/demo/item/bread,/area/demo/item/stew,/area/demo/item/ale,/area/demo/item/healing_potion,/area/demo/item/leather_bag,/area/demo/item/leather_cap
+
+# the inn's shelf: what every inn sells
+inn_wares|/area/demo/item/healing_potion,/area/demo/item/greater_healing_potion,/area/demo/item/mana_potion,/area/demo/item/greater_mana_potion,/area/demo/item/leather_bag,/area/demo/item/torch,/area/demo/item/lantern,/area/demo/item/bread,/area/demo/item/stew,/area/demo/item/ale
+
+# the pets the boutique sells
+pet_kinds|cat,dog,fox,owl,rabbit
+
+# the Hall of Faces at sign-in: where your characters stand, and what they are doing
+hall_spots|by the door,beside the fountain,under the lamp,near the window,at the foot of the stair
+hall_poses|waits,stands,lingers,watches the room,stretches

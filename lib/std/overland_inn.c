@@ -18,6 +18,6 @@ void create() {
     set_prop("no_combat", 1);
     set_prop("town", 1);
     add_exit("out", "/world/" + x + "_" + y);
-    foreach (string item in ({ "healing_potion", "greater_healing_potion", "mana_potion", "greater_mana_potion", "leather_bag", "torch", "lantern", "bread", "stew", "ale" }))
-        add_stock("/area/demo/item/" + item);
+    foreach (string item in "/daemon/config_d"->get_list("inn_wares"))
+        add_stock(item);
 }

@@ -311,11 +311,7 @@ private void helped(object who, int amount) {
     }
 }
 
-private int is_magic(string skill) {
-    return member(({ "fireball", "frost", "silence", "burn", "lightning", "heal", "shield", "bless", "smite", "stun",
-                     "aegis", "inferno", "shatter", "rend", "sunburst", "cleanse", "renew", "radiance", "lifeweave",
-                     "foresee", "thorn", "hex", "calm", "mend", "gale", "warding", "dreamwalk", "storm" }), skill) >= 0;
-}
+private int is_magic(string skill) { return member("/daemon/class_d"->query_skill_tags(skill), "magic") >= 0; }   // the "magic" tag in /etc/skills.txt
 
 // a room can forbid magic with set_prop("no_magic", 1)
 private int magic_allowed() {
@@ -461,7 +457,7 @@ private void run_support(mixed steps, object who) {
         else if (w == "buffdiv")
             who->add_effect(st[1], to_int(st[2]), path_bonus(current_skill, to_int(st[3]) + level / to_int(st[4])), this_object());
         else if (w == "cleanse") {
-            foreach (string bad in ({ "poison", "bleed", "burn", "slow", "silence" }))
+            foreach (string bad in explode("/obj/rules"->tune_text("cleansed_effects", "poison,bleed,burn,slow,silence"), ","))
                 who->remove_effect(bad);
         } else if (w == "msg") {
             if (!mine || !has_step(steps, "msgself"))

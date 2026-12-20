@@ -5,17 +5,19 @@
 mixed *lines = ({ });   // the chat channel: ({ time, name, text })
 mapping others = ([ ]); // the other channels : lines like the above
 
-// channel : ({ label, style })
-mapping channels = ([
-    "chat":   ({ "[chat]", "bold magenta" }),
-    "newbie": ({ "[newbie]", "bold green" }),
-    "market": ({ "[market]", "bold yellow" }),
-    "ooc":    ({ "[ooc]", "bold cyan" }),
-]);
+// channel : ({ label, style }), from /etc/channels.txt
+mapping channels = ([ ]);
 string *query_channels() { return sort_array(keys(channels), 1); }
 mapping muted = ([ ]);  // name : when the mute ends
 
-void create() { restore_object("/data/chat"); }
+void create() {
+    restore_object("/data/chat");
+    foreach (string line in explode(read_file("/etc/channels.txt") || "", "\n")) {
+        string *f = explode(line, "|");
+        if (sizeof(f) >= 3 && line[0] != '#')
+            channels[f[0]] = ({ f[1], f[2] });
+    }
+}
 
 // seconds a player still has to stay quiet, or 0
 int muted_for(string name) {

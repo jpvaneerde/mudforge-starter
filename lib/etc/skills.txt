@@ -1,4 +1,4 @@
-# skill|classes (* = all)|level|mana|cooldown seconds|what it does|tags (optional)
+# skill|classes (* = all)|level|mana|cooldown seconds|what it does|tags (optional; "magic" skills fail where magic does not work and when silenced)
 bash|guardian|1|4|6|a heavy blow|
 block|guardian|1|3|15|halve damage for a while; needs a shield|
 taunt|guardian|2|3|8|make a foe attack you|
@@ -31,36 +31,36 @@ track|rogue,ranger|7|2|10|sense what stirs in the next rooms|
 cheapshot|rogue|9|6|15|a dirty blow that stuns|
 vanish|rogue|12|10|90|slip out of a fight, unseen|
 assassinate|rogue|25|14|60|from hiding: one terrible blow|
-fireball|mage|1|8|6|a blast of fire|
-frost|mage|2|8|10|ice that hurts and slows|water
-silence|mage,healer,seer|3|6|15|stop a foe casting|
-aegis|mage|3|8|20|a shield of air that soaks up damage|
-burn|mage|4|8|10|set a foe alight|
-lightning|mage|5|14|12|jumps between monsters|
-stun|mage|7|8|20|stop a foe for two rounds|
-inferno|mage|10|16|20|fire on every monster here|
-shatter|mage|15|14|10|ice that hits a slowed foe twice as hard|water
-rend|mage|20|25|20|a single stroke of pure lightning|
-sunburst|mage|25|40|90|a sun's worth of fire on every monster here|
-heal|healer|1|10|10|heal yourself or an ally|water,healing
-shield|healer|2|8|15|absorb damage for yourself or an ally|
-smite|healer|2|6|8|holy light; the undead fear it|holy
-bless|healer|3|8|20|more strength for yourself or an ally|
+fireball|mage|1|8|6|a blast of fire|magic
+frost|mage|2|8|10|ice that hurts and slows|water,magic
+silence|mage,healer,seer|3|6|15|stop a foe casting|magic
+aegis|mage|3|8|20|a shield of air that soaks up damage|magic
+burn|mage|4|8|10|set a foe alight|magic
+lightning|mage|5|14|12|jumps between monsters|magic
+stun|mage|7|8|20|stop a foe for two rounds|magic
+inferno|mage|10|16|20|fire on every monster here|magic
+shatter|mage|15|14|10|ice that hits a slowed foe twice as hard|water,magic
+rend|mage|20|25|20|a single stroke of pure lightning|magic
+sunburst|mage|25|40|90|a sun's worth of fire on every monster here|magic
+heal|healer|1|10|10|heal yourself or an ally|water,healing,magic
+shield|healer|2|8|15|absorb damage for yourself or an ally|magic
+smite|healer|2|6|8|holy light; the undead fear it|holy,magic
+bless|healer|3|8|20|more strength for yourself or an ally|magic
 revive|healer|5|20|30|raise a fallen player where they fell|
-cleanse|healer|7|6|10|wash poison, fire, bleeding and slowing from you or an ally|
-renew|healer|14|18|20|heal everyone here|healing
-radiance|healer|20|20|25|holy light on every monster here|holy
-lifeweave|healer|25|40|120|a great healing for everyone here, and a cleansing|healing
-foresee|seer|1|5|16|see the next blow coming and step aside: foresee [ally]|
-thorn|seer|1|4|6|a creeping poison that wears a foe down|
-hex|seer|3|6|15|a foe deals 25% less damage for a while|
-calm|seer|5|6|20|a foe loses two rounds and forgets you until you strike again|
-mend|seer|4|6|15|a slow healing for you or an ally|water
+cleanse|healer|7|6|10|wash poison, fire, bleeding and slowing from you or an ally|magic
+renew|healer|14|18|20|heal everyone here|healing,magic
+radiance|healer|20|20|25|holy light on every monster here|holy,magic
+lifeweave|healer|25|40|120|a great healing for everyone here, and a cleansing|healing,magic
+foresee|seer|1|5|16|see the next blow coming and step aside: foresee [ally]|magic
+thorn|seer|1|4|6|a creeping poison that wears a foe down|magic
+hex|seer|3|6|15|a foe deals 25% less damage for a while|magic
+calm|seer|5|6|20|a foe loses two rounds and forgets you until you strike again|magic
+mend|seer|4|6|15|a slow healing for you or an ally|water,magic
 herblore|seer|9|0|0|passive: potions heal you 30% more|
-gale|seer|12|10|12|a wind that strikes and staggers a foe|water
-warding|seer|10|12|40|magic does 40% less damage to you or an ally for a while|
-dreamwalk|seer|20|15|300|slip out of any fight and wake in the square|
-storm|seer|25|35|90|lightning from a clear sky on every monster here|water
+gale|seer|12|10|12|a wind that strikes and staggers a foe|water,magic
+warding|seer|10|12|40|magic does 40% less damage to you or an ally for a while|magic
+dreamwalk|seer|20|15|300|slip out of any fight and wake in the square|magic
+storm|seer|25|35|90|lightning from a clear sky on every monster here|water,magic
 shoot|ranger|1|3|4|loose an arrow|
 snare|ranger|2|5|12|a trap that slows a foe|
 mark|ranger|5|4|12|mark a quarry: it takes 25% more damage from everyone|

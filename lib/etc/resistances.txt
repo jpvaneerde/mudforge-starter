@@ -1,0 +1,17 @@
+# What each wild kind shrugs off or fears: kind|damage type=percent,...  (positive resists that much, negative takes that much extra)
+viper|poison=75
+adder|poison=75
+scorpion|poison=75,physical=10
+lizard|physical=15,cold=-25
+crab|physical=20,lightning=-25
+bear|cold=25,physical=10
+wolf|cold=15
+boar|physical=10
+shade|shadow=75,physical=40,holy=-50
+lurker|shadow=25,cold=25,holy=-25
+hound|poison=25,fire=-10
+stalker|poison=50,fire=-25
+brute|physical=15,fire=-10
+skulker|shadow=25,holy=-25
+zealot|holy=25,shadow=-25
+gull|lightning=-15

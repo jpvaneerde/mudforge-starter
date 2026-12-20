@@ -1,0 +1,7 @@
+# The kind of damage a skill or blow does: type|skill or word,... Anything not listed does physical damage.
+fire|fireball,burn,fire,inferno,sunburst
+cold|frost,cold,ice,shatter
+lightning|lightning,rend,storm
+poison|poison,thorn
+shadow|shadow,requiem
+holy|smite,holy,radiance

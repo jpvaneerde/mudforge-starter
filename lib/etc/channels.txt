@@ -1,0 +1,5 @@
+# The chat channels: name|label|colour style (the order is the order in lists)
+chat|[chat]|bold magenta
+newbie|[newbie]|bold green
+market|[market]|bold yellow
+ooc|[ooc]|bold cyan

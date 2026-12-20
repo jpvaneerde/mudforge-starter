@@ -14,10 +14,7 @@ nosave mapping fresh = ([ ]);   // id : ([ "name", "seed" ]), from /etc/tinkers.
 private void save() { save_object("/data/tinkers"); }
 
 string *query_wares() {
-    string *out = ({ });
-    foreach (string item in "/daemon/config_d"->get_list("tinker_wares"))
-        out += ({ "/area/demo/item/" + item });
-    return out;
+    return "/daemon/config_d"->get_list("tinker_wares");
 }
 
 private int today() { return time() / DAY; }

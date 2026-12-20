@@ -59,3 +59,4 @@ weather_delay_fog|1
 # ----- classes -----
 discipline_level|10    # the level a class with a discipline chooses it at
 discipline_word|discipline    # the command and the word used for it (a game may call it a path, an oath, an order)
+cleansed_effects|poison,bleed,burn,slow,silence    # what cleanse and lifeweave remove

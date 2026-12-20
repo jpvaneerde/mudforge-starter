@@ -36,10 +36,12 @@ All of these are plain text files in `lib/etc/`; edit and restart (or `update /o
 
 | File | What it sets |
 |---|---|
-| `game.txt` | game name, start and tutorial rooms, raid rooms, weather list, day length, tinker wares |
+| `game.txt` | game name, start and tutorial rooms, raid rooms, weather list, day length, tinker and inn wares, the pets for sale, the sign-in hall's flavour |
 | `rules.txt` | pacing and price numbers: spawn chances, step times per terrain and weather, death XP loss, sell price, discipline level, and every default in `rules.c` by name |
 | `professions.txt`, `races.txt`, `skills.txt` | classes, peoples, skills, with perks and tags |
 | `skill_effects.txt` | what attack skills do: `hit` (damage from a base, a per-level step and a random part), `afflict` (stun, slow, poison, bleed...), `calm`, on one foe or every foe in the room |
+| `resistances.txt`, `damage_types.txt` | what each wild kind resists or fears, and which skills do fire, cold, holy and so on |
+| `channels.txt`, `socials.txt` | the chat channels and the emotes |
 | `disciplines.txt` | the permanent choice a "discipline" class makes (perks such as `amount:healing=25`) |
 | `tinkers.txt`, `factions.txt`, `recipes.txt` | wandering traders, factions, crafting |
 | `vanity.txt`, `achievements.txt` | boutique titles and colours, achievements |

@@ -494,7 +494,14 @@ string home_command(object who, string kind) {
 
 // ---------- pets ----------
 
-mapping kinds = ([ "cat": 1, "dog": 1, "fox": 1, "owl": 1, "rabbit": 1 ]);
+nosave mapping kinds = ([ ]);    // the pets on sale, from pet_kinds in /etc/game.txt
+
+private string pet_list() {
+    if (!sizeof(kinds))
+        foreach (string k in "/daemon/config_d"->get_list("pet_kinds"))
+            kinds[k] = 1;
+    return implode(sort_array(keys(kinds), 1), "|");
+}
 
 void call_pet(object who) {
     object pet;
@@ -529,14 +536,14 @@ string pet_command(object who, string arg) {
     switch (verb) {
     case "":
         return pet_of[name] ? "Your pet is " + pet_of[name]["name"] + " the " + pet_of[name]["kind"] + ". 'pet call' brings it, 'pet dismiss' sends it off.\n"
-            : "You have no pet. At the boutique: pet buy <cat|dog|fox|owl|rabbit> <name> (" + "/obj/rules"->query_pet_price() + " gold).\n";
+            : "You have no pet. At the boutique: pet buy <" + pet_list() + "> <name> (" + "/obj/rules"->query_pet_price() + " gold).\n";
     case "buy":
         if (!environment(who)->query_prop("boutique"))
             return "Pets are sold at the boutique.\n";
         if (pet_of[name])
             return "You already have a pet.\n";
-        if (!rest || sscanf(rest, "%s %s", kind, called) != 2 || !kinds[kind] || !sizeof(regexp(({ called }), "^[A-Za-z]{2,12}$")))
-            return "Usage: pet buy <cat|dog|fox|owl|rabbit> <name of 2 to 12 letters>\n";
+        if (!rest || sscanf(rest, "%s %s", kind, called) != 2 || !pet_list() || !kinds[kind] || !sizeof(regexp(({ called }), "^[A-Za-z]{2,12}$")))
+            return "Usage: pet buy <" + pet_list() + "> <name of 2 to 12 letters>\n";
         if (!who->pay("/obj/rules"->query_pet_price()))
             return "A pet costs " + "/obj/rules"->query_pet_price() + " gold.\n";
         pet_of[name] = ([ "kind": kind, "name": capitalize(called) ]);
