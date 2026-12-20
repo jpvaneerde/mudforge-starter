@@ -13,7 +13,7 @@ description = [[# MudForge
 
 The map draws itself as you walk, using the room data the MudForge server sends over GMCP.
 
-- Server: mud.jplay.cloud, port 4443, with a secure connection
+- Server: your.host, port 4443, with a secure connection
 - No `start mapping` needed: just move around
 - Mudlet's own interface shows the health and mana bars
 - A chat window in the top right shows world chat as it arrives
