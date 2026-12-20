@@ -28,8 +28,17 @@ mapping skill_tags = ([ ]);       // skill : ({ tag, ... })
 mapping disciplines = ([ ]);     // id : ({ name, what it does }), from /etc/disciplines.txt
 mapping discipline_perks = ([ ]);
 string *discipline_order = ({ });
+mapping effects = ([ ]);         // skill : ({ target, ({ step words }) ... }), from /etc/skill_effects.txt
 mapping starts = ([ ]);          // people : start room
 string *order = ({ });           // the classes in the order the file lists them
+
+private string trim_text(string s) {
+    while (strlen(s) && s[0] == ' ')
+        s = s[1..];
+    while (strlen(s) && s[<1] == ' ')
+        s = s[0..<2];
+    return s;
+}
 
 private string *lines_of(string file) {
     string text = read_file(file);
@@ -58,6 +67,15 @@ private mapping pairs(string text) {
 }
 
 void create() {
+    foreach (string line in lines_of("/etc/skill_effects.txt")) {
+        string *f = explode(line, "|");
+        mixed steps = ({ });
+        if (sizeof(f) < 3)
+            continue;
+        foreach (string step in explode(f[2], ";"))
+            steps += ({ explode(trim_text(step), " ") - ({ "" }) });
+        effects[f[0]] = ({ f[1], steps });
+    }
     foreach (string line in lines_of("/etc/disciplines.txt")) {
         string *f = explode(line, "|");
         if (sizeof(f) < 4)
@@ -111,6 +129,9 @@ mapping query_skills() {
         out[name] = ({ skills[name][0] + ({ }), skills[name][1], skills[name][2], skills[name][3], skills[name][4] });
     return out;
 }
+
+// the data steps of an attack skill, or 0: ({ target, ({ ({ "hit", "5", ... }), ... }) })
+mixed query_effect_steps(string skill) { return effects[skill]; }
 
 string *query_skill_tags(string skill) { return skill_tags[skill] ? skill_tags[skill] + ({ }) : ({ }); }
 

@@ -1,0 +1,43 @@
+# What an attack skill does. Skills not listed here are done in code (lib/std/skills.c).
+# skill|target|steps, steps separated by ;
+#   target: foe (the one you name) or area (every foe in the room)
+#   hit BASE PER_LEVEL RANDOM [xN EFFECT]   damage = BASE + PER_LEVEL * level + random(RANDOM); xN multiplies it if the target has EFFECT
+#   afflict EFFECT TURNS BASE DIVISOR       puts an effect on the target; strength = BASE + level / DIVISOR (DIVISOR 0: just BASE)
+#   calm                                    the target forgets you until you strike again
+inferno|area|hit 8 2 4
+sunburst|area|hit 20 5 0
+storm|area|hit 12 4 0
+requiem|area|hit 8 3 0
+radiance|area|hit 8 3 0
+volley|area|hit 5 2 0
+discord|area|afflict silence 6 1 0; hit 2 1 0
+dazzle|area|afflict slow 6 1 0
+howl|area|afflict slow 4 1 0; afflict stun 1 1 0
+bash|foe|hit 4 2 4
+execute|foe|hit 15 5 0
+charge|foe|afflict stun 1 1 0; hit 5 2 0
+fireball|foe|hit 10 3 8
+smite|foe|hit 8 3 6
+frost|foe|afflict slow 6 1 0; hit 5 2 0
+trip|foe|afflict stun 1 1 0; hit 2 1 0
+stun|foe|afflict stun 2 1 0
+silence|foe|afflict silence 6 1 0
+poison|foe|afflict poison 6 2 2
+bleed|foe|afflict bleed 4 3 2; hit 2 1 0
+burn|foe|afflict burn 3 4 2
+feint|foe|afflict exposed 4 40 0
+perfectcut|foe|hit 20 8 6
+cheapshot|foe|afflict stun 1 1 0; hit 2 2 0
+assassinate|foe|hit 15 6 6
+shieldbash|foe|afflict stun 1 1 0; hit 5 2 0
+shoot|foe|hit 3 3 3
+snare|foe|afflict slow 6 1 0; hit 2 1 0
+mark|foe|afflict exposed 10 25 0
+aimedshot|foe|hit 8 3 5
+jeer|foe|hit 2 3 3
+thorn|foe|afflict poison 8 3 2
+hex|foe|afflict hex 15 25 0
+gale|foe|afflict stun 1 1 0; hit 6 2 4
+rend|foe|hit 25 5 10
+lullaby|foe|afflict stun 3 1 0; calm
+shatter|foe|hit 10 4 6 x2 slow

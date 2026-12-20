@@ -324,9 +324,12 @@ private int magic_allowed() {
 
 // ----- using a skill -----
 
+private string current_skill;
+private void calm_down(object target);
 private int use_skill(string arg) {
     string skill = query_verb();
     mixed info = skill_table()[skill];
+    mixed fx;
     object target;
     if (hp <= 0)
         return notify_fail("You can't do that now.\n");
@@ -352,6 +355,13 @@ private int use_skill(string arg) {
         return notify_fail("You are silenced.\n");
 
     // check the target before anything is spent
+    fx = "/daemon/class_d"->query_effect_steps(skill);
+    if (fx && fx[0] == "area") {
+        if (peaceful())
+            return notify_fail("Fighting is not allowed here.\n");
+        if (!sizeof(foes_here()))
+            return notify_fail("There is nothing here to hit.\n");
+    } else
     switch (skill) {
     case "heal": case "shield": case "bless": case "foresee": case "mend": case "warding": case "cleanse":
         target = ally(arg);
@@ -413,12 +423,32 @@ private int use_skill(string arg) {
     return perform(skill, target);
 }
 
+// the steps of a skill listed in /etc/skill_effects.txt, on one target
+private void run_steps(mixed steps, object target) {
+    foreach (string *st in steps) {
+        if (st[0] == "hit") {
+            int amount = to_int(st[1]) + to_int(st[2]) * level;
+            if (to_int(st[3]) > 0)
+                amount += random(to_int(st[3]));
+            if (sizeof(st) > 5 && target->query_effect(st[5]))
+                amount = amount * to_int(st[4][1..]);
+            hit(target, amount, current_skill);
+        } else if (st[0] == "afflict") {
+            afflict(target, st[1], to_int(st[2]), to_int(st[3]) + (to_int(st[4]) ? level / to_int(st[4]) : 0));
+        } else if (st[0] == "calm") {
+            calm_down(target);
+        }
+    }
+}
+
 private int perform(string skill, object target) {
     mixed info = skill_table()[skill];
     object *others;
+    mixed fx;
     int count;
     if (!this_object()->is_player())
         tell_room(environment(), sprintf("%s uses %s!\n", capitalize(short()), skill), this_object());
+    current_skill = skill;
     mana -= cost_of(skill);
     ready[skill] = time() + info[3] * (100 + perk("cooldown", skill)) / 100;   // perks of kind "cooldown", in percent
     set_heart_beat(1);
@@ -581,6 +611,12 @@ private int perform(string skill, object target) {
         return 1;
     }
     others = foes_here();
+    fx = "/daemon/class_d"->query_effect_steps(skill);
+    if (fx && fx[0] == "area") {
+        foreach (object other in others)
+            run_steps(fx[1], other);
+        return 1;
+    }
     switch (skill) {
     case "cleave":
         count = 0;
@@ -590,45 +626,15 @@ private int perform(string skill, object target) {
                 count += 1;
             }
         return 1;
-    case "inferno":  foreach (object other in others) hit(other, 8 + level * 2 + random(4), skill); return 1;
-    case "sunburst": foreach (object other in others) hit(other, 20 + level * 5, skill); return 1;
-    case "storm":    foreach (object other in others) hit(other, 12 + level * 4, skill); return 1;
-    case "requiem":  foreach (object other in others) hit(other, 8 + level * 3, skill); return 1;
-    case "radiance": foreach (object other in others) hit(other, 8 + level * 3, skill); return 1;
-    case "volley":   foreach (object other in others) hit(other, 5 + level * 2, skill); return 1;
-    case "discord":
-        foreach (object other in others) {
-            afflict(other, "silence", 6, 1);
-            hit(other, 2 + level, skill);
-        }
-        return 1;
-    case "dazzle":
-        foreach (object other in others)
-            afflict(other, "slow", 6, 1);
-        return 1;
-    case "howl":
-        foreach (object other in others) {
-            afflict(other, "slow", 4, 1);
-            afflict(other, "stun", 1, 1);
-        }
-        return 1;
     }
     attack(target);
+    if (fx) {
+        run_steps(fx[1], target);
+        return 1;
+    }
     switch (skill) {
-    case "bash":      hit(target, 4 + level * 2 + random(4), skill); break;
     case "backstab":  hit(target, (count ? 10 : 5) + level * 3 + random(4), skill); break;
-    case "execute":   hit(target, 15 + level * 5, skill); break;
-    case "charge":    afflict(target, "stun", 1, 1); hit(target, 5 + level * 2, skill); break;
-    case "fireball":  hit(target, 10 + level * 3 + random(8), skill); break;
-    case "smite":     hit(target, 8 + level * 3 + random(6), skill); break;
-    case "frost":     afflict(target, "slow", 6, 1); hit(target, 5 + level * 2, skill); break;
-    case "trip":      afflict(target, "stun", 1, 1); hit(target, 2 + level, skill); break;
-    case "stun":      afflict(target, "stun", 2, 1); break;
     case "disarm":    afflict(target, "disarm", 8, 1); target->disarmed(); break;
-    case "silence":   afflict(target, "silence", 6, 1); break;
-    case "poison":    afflict(target, "poison", 6, 2 + level / 2); break;
-    case "bleed":     afflict(target, "bleed", 4, 3 + level / 2); hit(target, 2 + level, skill); break;
-    case "burn":      afflict(target, "burn", 3, 4 + level / 2); break;
     case "flurry":
         for (count = 0; count < 3; count += 1)
             hit(target, 1 + strike_damage() / 2, skill);
@@ -637,41 +643,19 @@ private int perform(string skill, object target) {
         count = (target->query_effect("stun") || target->query_effect("slow")) ? 150 : 100;
         hit(target, (6 + level * 3 + random(4)) * count / 100, skill);
         break;
-    case "feint":      afflict(target, "exposed", 4, 40); break;
     case "bladedance":
         for (count = 0; count < 4; count += 1)
             hit(target, 1 + strike_damage() / 2, skill);
         add_effect("dodge", 3, 1, this_object());
         break;
-    case "perfectcut": hit(target, 20 + level * 8 + random(6), skill); break;
-    case "cheapshot":  afflict(target, "stun", 1, 1); hit(target, 2 + level * 2, skill); break;
-    case "assassinate": hit(target, 15 + level * 6 + random(6), skill); break;
-    case "shieldbash": afflict(target, "stun", 1, 1); hit(target, 5 + level * 2, skill); break;
-    case "shoot":      hit(target, 3 + level * 3 + random(3), skill); break;
-    case "snare":      afflict(target, "slow", 6, 1); hit(target, 2 + level, skill); break;
-    case "mark":       afflict(target, "exposed", 10, 25); break;
-    case "aimedshot":  hit(target, 8 + level * 3 + random(5), skill); break;
     case "killshot":
         count = target->query_hp() * 100 < 35 * target->query_max_hp() ? 2 : 1;
         hit(target, (20 + level * 6) * count, skill);
         break;
-    case "jeer":       hit(target, 2 + level * 3 + random(3), skill); break;
-    case "lullaby":
-        afflict(target, "stun", 3, 1);
-        calm_down(target);
-        break;
-    case "thorn":      afflict(target, "poison", 8, 3 + level / 2); break;
-    case "hex":        afflict(target, "hex", 15, 25); break;
     case "calm":
         afflict(target, "stun", boost("calm", 2), 1);
         calm_down(target);
         break;
-    case "gale":       afflict(target, "stun", 1, 1); hit(target, 6 + level * 2 + random(4), skill); break;
-    case "shatter":
-        count = target->query_effect("slow") ? 2 : 1;
-        hit(target, (10 + level * 4 + random(6)) * count, skill);
-        break;
-    case "rend":       hit(target, 25 + level * 5 + random(10), skill); break;
     case "lightning":
         others = foes_here();
         hit(target, 10 + level * 3, skill);

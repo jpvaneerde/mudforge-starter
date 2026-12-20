@@ -39,6 +39,14 @@ All of these are plain text files in `lib/etc/`; edit and restart (or `update /o
 | `game.txt` | game name, start and tutorial rooms, raid rooms, weather list, day length, tinker wares |
 | `rules.txt` | pacing and price numbers: spawn chances, step times per terrain and weather, death XP loss, sell price, discipline level, and every default in `rules.c` by name |
 | `professions.txt`, `races.txt`, `skills.txt` | classes, peoples, skills, with perks and tags |
+| `skill_effects.txt` | what attack skills do: `hit` (damage from a base, a per-level step and a random part), `afflict` (stun, slow, poison, bleed...), `calm`, on one foe or every foe in the room |
 | `disciplines.txt` | the permanent choice a "discipline" class makes (perks such as `amount:healing=25`) |
 | `tinkers.txt`, `factions.txt`, `recipes.txt` | wandering traders, factions, crafting |
 | `vanity.txt`, `achievements.txt` | boutique titles and colours, achievements |
+
+### Adding an attack skill with no code
+
+1. Add a row to `skills.txt` (name, classes, level, mana, cooldown, description).
+2. Add a row to `skill_effects.txt`, for example `whiplash|foe|afflict slow 4 1 0; hit 3 2 2`.
+
+Skills that need a special rule (healing, shields, buffs, fleeing, multi-hit combos, "only from hiding") are still written in `lib/std/skills.c`.
