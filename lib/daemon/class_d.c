@@ -7,6 +7,12 @@
 //   query_skills()        skill : ({ classes, level, mana, cooldown, description })   (a fresh copy each time)
 //   query_attr_class(), query_attr_race()   id : ([ attribute : bonus ])
 //   query_threat(id), has_tag(id, tag), query_race_start(race), resolve(text)
+//   perk_value(race, class, key)   the sum of the perks a people and a class give for a key; query_skill_tags(skill)
+//
+// Perks ("perks" column of professions.txt and races.txt) are "key=number" pairs. A key is a kind, and for a skill a colon and
+// the skill or one of its tags (the last column of skills.txt): cost:water=-20 makes every skill tagged water 20% cheaper,
+// cooldown:flee=100 doubles the wait for flee, power:sneak=10 adds 10 to the strength a skill passes to boost(), and xp=5 gives
+// 5% more experience. /std/skills reads them through perk().
 
 mapping professions = ([ ]);
 mapping races = ([ ]);
@@ -16,6 +22,9 @@ mapping attr_race = ([ ]);
 mapping threat = ([ ]);
 mapping tags = ([ ]);            // id : ({ tag, ... })
 mapping aliases = ([ ]);         // another name : id
+mapping race_perks = ([ ]);       // people : ([ key : number ])
+mapping class_perks = ([ ]);
+mapping skill_tags = ([ ]);       // skill : ({ tag, ... })
 mapping starts = ([ ]);          // people : start room
 string *order = ({ });           // the classes in the order the file lists them
 
@@ -48,9 +57,10 @@ private mapping pairs(string text) {
 void create() {
     foreach (string line in lines_of("/etc/professions.txt")) {
         string *f = explode(line, "|");
-        if (sizeof(f) < 11)
+        if (sizeof(f) < 12)
             continue;
-        professions[f[0]] = ({ to_int(f[2]), to_int(f[3]), to_int(f[4]), to_int(f[5]), f[10], f[1] });
+        professions[f[0]] = ({ to_int(f[2]), to_int(f[3]), to_int(f[4]), to_int(f[5]), f[11], f[1] });
+        class_perks[f[0]] = pairs(f[10]);
         threat[f[0]] = to_int(f[6]);
         attr_class[f[0]] = pairs(f[7]);
         tags[f[0]] = list_of(f[8]);
@@ -60,9 +70,10 @@ void create() {
     }
     foreach (string line in lines_of("/etc/races.txt")) {
         string *f = explode(line, "|");
-        if (sizeof(f) < 9)
+        if (sizeof(f) < 10)
             continue;
-        races[f[0]] = ({ to_int(f[2]), to_int(f[3]), f[8], pairs(f[4]), list_of(f[5]), f[1] });
+        race_perks[f[0]] = pairs(f[8]);
+        races[f[0]] = ({ to_int(f[2]), to_int(f[3]), f[9], pairs(f[4]), list_of(f[5]), f[1] });
         attr_race[f[0]] = pairs(f[6]);
         if (f[7] != "")
             starts[f[0]] = f[7];
@@ -72,6 +83,7 @@ void create() {
         if (sizeof(f) < 6)
             continue;
         skills[f[0]] = ({ f[1] == "*" ? order : list_of(f[1]), to_int(f[2]), to_int(f[3]), to_int(f[4]), f[5] });
+        skill_tags[f[0]] = sizeof(f) > 6 ? list_of(f[6]) : ({ });
     }
 }
 
@@ -87,6 +99,17 @@ mapping query_skills() {
     foreach (string name in keys(skills))
         out[name] = ({ skills[name][0] + ({ }), skills[name][1], skills[name][2], skills[name][3], skills[name][4] });
     return out;
+}
+
+string *query_skill_tags(string skill) { return skill_tags[skill] ? skill_tags[skill] + ({ }) : ({ }); }
+
+int perk_value(string race, string class, string key) {
+    int total;
+    if (race_perks[race])
+        total += race_perks[race][key];
+    if (class_perks[class])
+        total += class_perks[class][key];
+    return total;
 }
 
 int query_threat(string id) { return id && threat[id] ? threat[id] : 100; }

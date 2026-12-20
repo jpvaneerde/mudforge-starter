@@ -25,7 +25,7 @@ you create with the name in `MUD_ADMIN` is the administrator. The web client is 
 | You want to change | Look here |
 |---|---|
 | The game's name, start and tutorial rooms, weather, the raid boss | `lib/etc/game.txt` |
-| Classes, peoples (races) and skills | `lib/etc/professions.txt`, `races.txt`, `skills.txt` |
+| Classes, peoples (races), skills and their perks (cheaper, quicker, stronger, more experience) | `lib/etc/professions.txt`, `races.txt`, `skills.txt` |
 | What a skill does when used | `lib/std/skills.c` (`perform`) |
 | Factions, crafting recipes, wandering bands | `lib/etc/factions.txt`, `recipes.txt`, `tinkers.txt` |
 | Levels, pacing, prices, rent, timers | `lib/obj/rules.c` |

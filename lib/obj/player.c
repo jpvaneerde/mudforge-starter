@@ -1541,8 +1541,7 @@ void reward(int experience, int money, string kind) {
     if (experience > most && !raid)
         experience = most;
     experience = experience * "/daemon/world_event_d"->festival_percent() / 100;
-    if (query_race() == "human")
-        experience = experience * 105 / 100;
+    experience = experience * (100 + perk_plain("xp")) / 100;   // perks of kind "xp", in percent
     if (experience < 1)
         experience = 1;
     if (experience > xp_cap() - xp)

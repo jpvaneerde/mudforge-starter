@@ -211,16 +211,28 @@ private int skills_cmd(string arg) {
     for (int need = 1; need <= "/obj/rules"->query_max_level(); need += 1)
         foreach (string id in sort_array(keys(all), 1))
             if (all[id][1] == need && member(all[id][0], profession) >= 0)
-                write(sprintf("%s %s (level %d, %d mana): %s\n", level >= need ? "*" : " ", id, need, all[id][2], all[id][4]));
+                write(sprintf("%s %s (level %d, %d mana): %s\n", level >= need ? "*" : " ", id, need, cost_of(id), all[id][4]));
     return 1;
 }
 
-// mana a skill costs this person: the Sea Folk have it easier with water
+// What this person's people and class give for a skill, summed: perks named "<kind>:<skill>" or "<kind>:<tag of the skill>"
+// (see /daemon/class_d). A kind with no skill, such as "xp", is asked with perk_plain().
+int perk(string kind, string skill) {
+    int total = "/daemon/class_d"->perk_value(query_race(), profession, kind + ":" + skill);
+    foreach (string tag in "/daemon/class_d"->query_skill_tags(skill))
+        total += "/daemon/class_d"->perk_value(query_race(), profession, kind + ":" + tag);
+    return total;
+}
+
+int perk_plain(string key) { return "/daemon/class_d"->perk_value(query_race(), profession, key); }
+
+// the strength a skill passes to its effect, plus the perks of kind "power" for it
+int boost(string skill, int base) { return base + perk("power", skill); }
+
+// mana a skill costs this person (perks of kind "cost", in percent)
 private int cost_of(string skill) {
-    int cost = skill_table()[skill][2];
-    if (query_race() == "seafolk" && member(({ "frost", "shatter", "gale", "storm", "mend", "heal" }), skill) >= 0)
-        cost = cost * 8 / 10;
-    return cost;
+    int cost = skill_table()[skill][2] * (100 + perk("cost", skill)) / 100;
+    return cost < 1 ? 1 : cost;
 }
 
 // a few skills are stronger on a chosen discipline
@@ -406,11 +418,7 @@ private int perform(string skill, object target) {
     if (!this_object()->is_player())
         tell_room(environment(), sprintf("%s uses %s!\n", capitalize(short()), skill), this_object());
     mana -= cost_of(skill);
-    ready[skill] = time() + info[3];
-    if (skill == "flee" && query_race() == "stonekin")
-        ready[skill] = time() + info[3] * 2;
-    if (skill == "flee" && query_race() == "tinker")
-        ready[skill] = time() + info[3] * 8 / 10;
+    ready[skill] = time() + info[3] * (100 + perk("cooldown", skill)) / 100;   // perks of kind "cooldown", in percent
     set_heart_beat(1);
 
     switch (skill) {
@@ -451,7 +459,7 @@ private int perform(string skill, object target) {
         return 1;
     case "sneak":
         attacker = 0;
-        add_effect("sneak", query_race() == "nomad" ? 25 : 15, 1, this_object());
+        add_effect("sneak", boost("sneak", 15), 1, this_object());
         me("You slip into the shadows.\n");
         return 1;
     case "riposte":
@@ -653,7 +661,7 @@ private int perform(string skill, object target) {
     case "thorn":      afflict(target, "poison", 8, 3 + level / 2); break;
     case "hex":        afflict(target, "hex", 15, 25); break;
     case "calm":
-        afflict(target, "stun", query_race() == "tinker" ? 3 : 2, 1);
+        afflict(target, "stun", boost("calm", 2), 1);
         calm_down(target);
         break;
     case "gale":       afflict(target, "stun", 1, 1); hit(target, 6 + level * 2 + random(4), skill); break;

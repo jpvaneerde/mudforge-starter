@@ -1,10 +1,10 @@
-# id|name|health|health per level|mana|mana per level|threat %|attribute bonuses|tags|aliases|description
+# id|name|health|health per level|mana|mana per level|threat %|attribute bonuses|tags|aliases|perks|description
 # tags: caster (counts for "silence" buffs), discipline (picks a discipline at level 10), potion_bonus (potions heal 30% more)
-guardian|Guardian|65|14|20|3|200|might=2,vigor=2||warrior|the sworn guard: takes the blows meant for others
-duelist|Duelist|55|12|25|4|100|agility=3,might=1|||a duellist who turns blows aside and strikes back
-rogue|Rogue|50|11|25|4|80|agility=2,intellect=1|||strikes from hiding and wears foes down
-mage|Mage|37|8|40|8|100|intellect=3,spirit=1|caster||a battle caster: fire, frost and lightning, but fragile
-healer|Healer|45|10|35|7|100|intellect=2,spirit=2|caster,discipline|cleric|a caster who heals, shields and revives
-seer|Seer|45|10|35|7|80|spirit=3,intellect=1|caster,potion_bonus||foretells blows, weakens foes and wears them down alone
-ranger|Ranger|55|12|25|4|80|vigor=2,agility=2|||a hunter with a bow and a bond to the beasts
-bard|Bard|46|11|35|6|100|spirit=1,agility=1,intellect=1|||a minstrel whose songs steady, soothe and confound
+guardian|Guardian|65|14|20|3|200|might=2,vigor=2||warrior||the sworn guard: takes the blows meant for others
+duelist|Duelist|55|12|25|4|100|agility=3,might=1||||a duellist who turns blows aside and strikes back
+rogue|Rogue|50|11|25|4|80|agility=2,intellect=1||||strikes from hiding and wears foes down
+mage|Mage|37|8|40|8|100|intellect=3,spirit=1|caster|||a battle caster: fire, frost and lightning, but fragile
+healer|Healer|45|10|35|7|100|intellect=2,spirit=2|caster,discipline|cleric||a caster who heals, shields and revives
+seer|Seer|45|10|35|7|80|spirit=3,intellect=1|caster,potion_bonus|||foretells blows, weakens foes and wears them down alone
+ranger|Ranger|55|12|25|4|80|vigor=2,agility=2||||a hunter with a bow and a bond to the beasts
+bard|Bard|46|11|35|6|100|spirit=1,agility=1,intellect=1||||a minstrel whose songs steady, soothe and confound
