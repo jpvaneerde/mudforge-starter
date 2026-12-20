@@ -84,7 +84,7 @@ void skill_commands() {
     add_action("class_cmd", "classes");
     add_action("race_cmd", "race");
     add_action("race_cmd", "races");
-    add_action("discipline_cmd", "discipline");
+    add_action("discipline_cmd", "/obj/rules"->tune_text("discipline_word", "discipline"));
 }
 
 // health and mana that go with the class, race and level
@@ -168,12 +168,13 @@ private int discipline_cmd(string arg) {
     string *all = "/daemon/class_d"->query_disciplines();
     int need = "/obj/rules"->tune("discipline_level", 10);
     string list = "";
+    string word = "/obj/rules"->tune_text("discipline_word", "discipline");
     if (!"/daemon/class_d"->has_tag(profession, "discipline"))
         return notify_fail("/daemon/message_d"->text("skill_your_class_does_not", ({  })) + "\n");
     foreach (string id in all)
         list += (list == "" ? "" : "\n") + "  " + id + ": " + "/daemon/class_d"->query_discipline_text(id);
     if (!arg) {
-        write(discipline ? "You follow the " + discipline + " discipline.\n" : "Choose with: discipline <name> (from level " + need + ", permanent):\n" + list + "\n");
+        write(discipline ? "You follow the " + discipline + " " + word + ".\n" : "Choose with: " + word + " <name> (from level " + need + ", permanent):\n" + list + "\n");
         return 1;
     }
     if (discipline)
@@ -182,9 +183,9 @@ private int discipline_cmd(string arg) {
         return notify_fail("/daemon/message_d"->text("skill_you_need_level_to", ({ need })) + "\n");
     arg = lower_case(arg);
     if (member(all, arg) < 0)
-        return notify_fail("discipline " + implode(all, "|") + "\n");
+        return notify_fail(word + " " + implode(all, "|") + "\n");
     discipline = arg;
-    write("You take the " + arg + " discipline.\n");
+    write("You take the " + arg + " " + word + ".\n");
     return 1;
 }
 
