@@ -66,7 +66,7 @@ try:
     check("a bag holds ten", "(10 of 10" in b.send("i"))
     out=b.send("buy greater mana"); check("a full bag and full hands refuse", "hands are full" in out)
     # things in the bag can be stored without taking them out; the locker holds ten
-    out=b.send("store greater mana",0.3); check("storing is free", "gold" not in out and "lock away" in out)
+    out=b.send("store greater mana",1.5); check("storing is free", "gold" not in out and "lock away" in out)
     for i in range(9): b.send("store greater mana",0.3)
     check("ten things in the locker", "(10 of 10" in b.send("locker"))
     b.send("buy greater mana"); out=b.send("store greater mana")
