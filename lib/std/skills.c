@@ -109,8 +109,8 @@ void set_stats() {
         profession = class_id(profession);
     stats = query_professions()[profession];
     folk = query_races()[query_race()];
-    max_hp = stats ? stats[0] + (level - 1) * stats[1] : 50 + (level - 1) * 10;
-    max_mana = stats ? stats[2] + (level - 1) * stats[3] : 20 + (level - 1) * 5;
+    max_hp = "/daemon/pool_d"->base_max(this_object(), "health", stats ? stats[0] + (level - 1) * stats[1] : 50 + (level - 1) * 10);
+    max_mana = "/daemon/pool_d"->base_max(this_object(), "mana", stats ? stats[2] + (level - 1) * stats[3] : 20 + (level - 1) * 5);
     // what the attributes add to health and mana is in rules.txt (attr_hp_percent, attr_mana_percent)
     max_hp = max_hp * "/daemon/body_d"->figure(this_object(), "attr_hp_percent", "100") / 100;
     max_mana = max_mana * "/daemon/body_d"->figure(this_object(), "attr_mana_percent", "100") / 100;
@@ -125,6 +125,21 @@ void set_stats() {
     }
     hp = max_hp;
     mana = max_mana;
+    fill_pools();
+}
+
+// "55/55 hp 22/22 mp" for the prompt, or "health 55/55, mana 22/22" in words
+string pool_text(int short_form) {
+    string *parts = ({ });
+    foreach (string id in "/daemon/pool_d"->query_ids()) {
+        if (!query_max_pool(id))
+            continue;
+        if (short_form)
+            parts += ({ query_pool(id) + "/" + query_max_pool(id) + " " + "/daemon/pool_d"->query_short(id) });
+        else
+            parts += ({ "/daemon/pool_d"->query_name(id) + " " + query_pool(id) + "/" + query_max_pool(id) });
+    }
+    return implode(parts, short_form ? " " : ", ");
 }
 
 private int class_cmd(string arg) {
@@ -228,7 +243,7 @@ private int skills_cmd(string arg) {
     for (int need = 1; need <= "/obj/rules"->query_max_level(); need += 1)
         foreach (string id in sort_array(keys(all), 1))
             if (all[id][1] == need && member(all[id][0], profession) >= 0)
-                write(sprintf("%s %s (level %d, %d mana): %s\n", level >= need ? "*" : " ", id, need, cost_of(id), all[id][4]));
+                write(sprintf("%s %s (level %d, %d %s): %s\n", level >= need ? "*" : " ", id, need, cost_of(id), "/daemon/pool_d"->query_name(all[id][5]), all[id][4]));
     return 1;
 }
 
@@ -345,6 +360,10 @@ private int figure(string text, object subject) {
         vars["strike"] = strike_damage();
     foreach (string a in query_attributes())
         vars[a] = query_attr(a);
+    foreach (string id in "/daemon/pool_d"->query_others()) {
+        vars[id] = query_pool(id);
+        vars["max_" + id] = query_max_pool(id);
+    }
     if (subject && living(subject)) {
         vars["t_hp"] = subject->query_hp();
         vars["t_max_hp"] = subject->query_max_hp();
@@ -449,8 +468,8 @@ private int use_skill(string arg) {
         return notify_fail("/daemon/message_d"->text("skill_magic_does_not_work", ({  })) + "\n");
     if (ready[skill] > time())
         return notify_fail("/daemon/message_d"->text("skill_you_can_t_use", ({ skill })) + "\n");
-    if (mana < cost_of(skill))
-        return notify_fail("/daemon/message_d"->text("skill_not_enough_mana", ({  })) + "\n");
+    if (query_pool(info[5]) < cost_of(skill))
+        return notify_fail("/daemon/message_d"->text(info[5] == "mana" ? "skill_not_enough_mana" : "skill_not_enough_pool", ({ "/daemon/pool_d"->query_name(info[5]) })) + "\n");
     if (has_effect_kind("skip"))
         return notify_fail("/daemon/message_d"->text("skill_you_are_stunned", ({  })) + "\n");
     if (position == "sleeping")
@@ -527,7 +546,9 @@ private void run_steps(mixed steps, object who) {
             last_got = who->query_hp();
             who->restore_health(path_bonus(current_skill, figure(formula_of(st, 1), who)));
             last_got = who->query_hp() - last_got;
-        } else if (w == "buff")
+        } else if (w == "pool")
+            who->change_pool(st[1], figure(formula_of(st, 2), who));
+        else if (w == "buff")
             who->add_effect(st[1], to_int(st[2]), path_bonus(current_skill, to_int(st[3]) + to_int(st[4]) * level), this_object());
         else if (w == "buffdiv")
             who->add_effect(st[1], to_int(st[2]), path_bonus(current_skill, to_int(st[3]) + level / to_int(st[4])), this_object());
@@ -577,7 +598,7 @@ private int perform(string skill, object target) {
     if (!this_object()->is_player())
         tell_room(environment(), "/daemon/message_d"->text("skill_monster_uses", ({ capitalize(short()), skill })) + "\n", this_object());
     current_skill = skill;
-    mana -= cost_of(skill);
+    change_pool(info[5], -cost_of(skill));
     ready[skill] = time() + info[3] * (100 + perk("cooldown", skill)) / 100;   // perks of kind "cooldown", in percent
     set_heart_beat(1);
     last_got = 0;
@@ -663,7 +684,7 @@ int npc_turn() {
     if (this_object()->is_player() || !profession || !is_foe(target) || random(2))
         return 0;
     foreach (string id in keys(all)) {
-        if (member(all[id][0], profession) < 0 || level < all[id][1] || all[id][1] > 10 || ready[id] > time() || mana < all[id][2])
+        if (member(all[id][0], profession) < 0 || level < all[id][1] || all[id][1] > 10 || ready[id] > time() || query_pool(all[id][5]) < all[id][2])
             continue;
         if (is_magic(id) && (has_effect_kind("no_magic") || !magic_allowed()))
             continue;

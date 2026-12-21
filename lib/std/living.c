@@ -21,6 +21,8 @@ nosave string natural_type;      // what its own blows do, without a weapon (mon
 nosave string position = "standing";
 // players: flee on their own when health falls below this percent (0 = never)
 int wimpy;
+// what is left in the pools beyond health and mana (see /etc/pools.txt)
+mapping pool = ([ ]);
 
 // ---------- damage types ----------
 // physical blows are stopped by armour; the rest by resistance alone.
@@ -181,6 +183,65 @@ int potion_wait(string kind) {
 
 void potion_used(string kind, int seconds) { potion_until[kind] = time() + seconds; }
 
+// ---------- resource pools ----------
+int query_max_pool(string id) {
+    return id == "health" ? max_hp : id == "mana" ? max_mana : "/daemon/pool_d"->max_of(this_object(), id);
+}
+int query_pool(string id) {
+    int max;
+    if (id == "health")
+        return hp;
+    if (id == "mana")
+        return mana;
+    max = query_max_pool(id);
+    if (member(keys(pool), id) < 0)
+        return "/daemon/pool_d"->starts_full(id) ? max : 0;
+    return pool[id] > max ? max : pool[id];
+}
+void change_pool(string id, int amount) {
+    int max = query_max_pool(id), now = query_pool(id) + amount;
+    now = now > max ? max : now < 0 ? 0 : now;
+    if (id == "mana")
+        mana = now;
+    else if (id == "health")
+        hp = now;
+    else
+        pool[id] = now;
+    if (amount)
+        set_heart_beat(1);
+}
+// every pool back to how a character starts out
+void fill_pools() {
+    pool = ([ ]);
+}
+// a blow landed: struck = 0 for the one who dealt it, 1 for the one who took it
+void pool_gain(int damage, int struck) {
+    foreach (string id in "/daemon/pool_d"->query_others()) {
+        int n = "/daemon/pool_d"->gain(this_object(), id, damage, struck);
+        if (n)
+            change_pool(id, n);
+    }
+}
+
+// one beat of recovery; 1 while something is still filling or draining
+private int recover_pools(int fighting) {
+    int busy;
+    foreach (string id in "/daemon/pool_d"->query_others()) {
+        int max = query_max_pool(id), now = query_pool(id), n;
+        if (!max)
+            continue;
+        n = "/daemon/pool_d"->recovery(this_object(), id, max, fighting);
+        if (n > 0 && now < max)
+            change_pool(id, fighting ? n : n * regen_factor() * "/daemon/body_d"->figure(this_object(), "attr_regen_percent", "100") / 100);
+        else if (n < 0 && now > 0)
+            change_pool(id, n);
+        else
+            continue;
+        busy = 1;
+    }
+    return busy;
+}
+
 void restore_mana(int amount) {
     mana += amount;
     if (mana > max_mana)
@@ -337,7 +398,10 @@ varargs void take_hit(int damage, object from, string type) {
     if (from && living(from)) {
         credit(from);
         noticed(from, damage);
+        if (from != this_object())
+            from->pool_gain(damage, 0);
     }
+    pool_gain(damage, 1);
     if (damage)
         "/daemon/message_d"->send(this_object(), "living_hits_you", ({ capitalize(from->short()), with_weapon(from), damage, hp, max_hp }));
     if (hp <= 0) {
@@ -392,7 +456,7 @@ private void wear_off() {
 }
 
 void heart_beat() {
-    int fighting;
+    int fighting, busy;
     if (hp <= 0) {
         set_heart_beat(0);
         return;
@@ -405,7 +469,7 @@ void heart_beat() {
     if (!this_object() || hp <= 0)
         return;
     if (mana < max_mana) {
-        mana += (1 + max_mana / 50) * (attacker ? 1 : regen_factor()) * "/daemon/body_d"->figure(this_object(), "attr_regen_percent", "100") / 100;
+        mana += "/daemon/pool_d"->recovery(this_object(), "mana", max_mana, attacker ? 1 : 0) * (attacker ? 1 : regen_factor()) * "/daemon/body_d"->figure(this_object(), "attr_regen_percent", "100") / 100;
         if (mana > max_mana)
             mana = max_mana;
     }
@@ -419,12 +483,13 @@ void heart_beat() {
     if (!this_object() || hp <= 0)
         return;
     wear_off();
+    busy = recover_pools(fighting);
     if (fighting)
         return;
     attacker = 0;
     if (hp < max_hp)
-        restore_health((1 + max_hp / 50) * regen_factor() * "/daemon/body_d"->figure(this_object(), "attr_regen_percent", "100") / 100);
-    else if (mana >= max_mana && !sizeof(keys(effects))) {
+        restore_health("/daemon/pool_d"->recovery(this_object(), "health", max_hp, 0) * regen_factor() * "/daemon/body_d"->figure(this_object(), "attr_regen_percent", "100") / 100);
+    else if (mana >= max_mana && !busy && !sizeof(keys(effects))) {
         hurt_by = ({ });
         set_heart_beat(0);
     }

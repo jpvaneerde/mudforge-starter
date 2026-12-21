@@ -4,7 +4,7 @@
 #        l comma list (or empty)   r the rest of the line as one field
 /etc/classes.txt|pipe|12|xxiiiiipllps
 /etc/races.txt|pipe|10|xxiiplpsps
-/etc/skills.txt|pipe|6|xxiiisl
+/etc/skills.txt|pipe|6|xxixisl
 /etc/skill_effects.txt|pipe|3|xxsss
 /etc/disciplines.txt|pipe|4|xssp
 /etc/resistances.txt|pipe|2|xp
@@ -31,3 +31,4 @@
 /etc/body.txt|pipe|2|xxs
 /etc/directions.txt|pipe|2|xxsnn
 /etc/coins.txt|pipe|4|xixx
+/etc/pools.txt|pipe|4|xxxxssssl

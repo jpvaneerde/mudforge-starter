@@ -42,9 +42,9 @@ private int party_cmd(string arg) {
     foreach (object who in group) {
         string mark = "/obj/party"->query_leader(name) == who->query_name() ? " (leader)" : "";
         string where = who->query_hp() > 0 ? environment(who)->short() : "fallen";
-        write(sprintf("  %s%s: level %d %s, health %d/%d, mana %d/%d, %s\n", capitalize(who->query_name()), mark,
+        write(sprintf("  %s%s: level %d %s, %s, %s\n", capitalize(who->query_name()), mark,
                       who->query_level(), who->class_name(who->query_profession()),
-                      who->query_hp(), who->query_max_hp(), who->query_mana(), who->query_max_mana(), where));
+                      who->pool_text(0), where));
     }
     return 1;
 }

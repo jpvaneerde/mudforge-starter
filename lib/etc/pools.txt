@@ -1,0 +1,13 @@
+# What a character spends and runs out of, one pool per line:
+#   id|name|short|start|max|recovery|gain on hit|gain when struck|classes
+# "health" (at nought you fall) and "mana" are built in; take the mana line out for a game without it. Add any others you like.
+#   short: for the prompt. start: full or empty. classes: who has it, comma list (empty: everyone).
+#   max, recovery, gains are formulas (min, max, if, random ... as in rules.txt):
+#     max        for health and mana left empty: what the class gives (classes.txt), which a formula may use as "base". Also: level, attributes.
+#     recovery   per beat (2 seconds), from max, level, fighting (1 or 0). Negative: it drains away. Health recovers only out of a fight.
+#     gains      from damage (of that blow), max, level
+# Skills name the pool they cost in skills.txt ("10 rage"); "pool rage 20" in skill_effects.txt and set_restore on a potion refill one.
+health|health|hp|full||1 + max / 50|||
+mana|mana|mp|full||1 + max / 50|||
+# rage|rage|rp|empty|100|if(fighting, 0, -3)|8|5|guardian
+# ammo|ammo|am|full|20 + 2 * level|0|||

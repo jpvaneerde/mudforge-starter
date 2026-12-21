@@ -307,7 +307,7 @@ void summoned_to(object room, string by) {
 }
 
 string query_prompt() {
-    return sprintf("[%d/%d hp %d/%d mp] ", hp, max_hp, mana, max_mana);
+    return "[" + pool_text(1) + "] ";
 }
 
 private int brief_cmd(string arg) {
@@ -977,8 +977,16 @@ string *query_locker_names() {
     return names;
 }
 
+// "Health 55/55. Mana 22/22"
+private string pool_words() {
+    string *parts = ({ });
+    foreach (string part in explode(pool_text(0), ", "))
+        parts += ({ capitalize(part) });
+    return implode(parts, ". ");
+}
+
 private int inventory(string arg) {
-    "/daemon/message_d"->send(this_object(), "player_inventory_head", ({ hp, max_hp, mana, max_mana, gold }));
+    "/daemon/message_d"->send(this_object(), "player_inventory_head", ({ pool_words(), "/daemon/money_d"->bare(gold) }));
     foreach (object ob in all_inventory(this_object())) {
         write("  " + ob->short() + (ob == weapon ? " (wielded)" : is_equipped(ob) ? " (worn)" : "") +
               (is_bag(ob) ? sprintf(" (%d of %d places used)", sizeof(all_inventory(ob)), ob->query_capacity()) : "") + "\n");
@@ -1355,6 +1363,13 @@ private int quit(string arg) {
 int is_player() { return 1; }
 int query_gold() { return gold; }
 
+private mapping pool_report() {
+    mapping out = ([ ]);
+    foreach (string id in "/daemon/pool_d"->query_others())
+        out[id] = ([ "now": query_pool(id), "max": query_max_pool(id) ]);
+    return out;
+}
+
 // health, mana and the room, for clients that draw bars and maps (Mudlet, see client/)
 void gmcp_report() {
     object room = environment();
@@ -1365,7 +1380,7 @@ void gmcp_report() {
     if (!called_by_driver() || !room)
         return;
     gmcp("Char.Vitals", ([ "hp": hp < 0 ? 0 : hp, "maxhp": max_hp, "mana": mana, "maxmana": max_mana,
-        "level": level, "xp": xp, "gold": gold ]));
+        "level": level, "xp": xp, "gold": gold, "pools": pool_report() ]));
     gmcp("Char.Status", ([ "state": fell_at ? "down" : attacker ? "fighting" : "ready", "pvp": query_prop("pvp") ? 1 : 0,
         "target": attacker && environment(attacker) == room ? attacker->short() : "",
         "target_pct": attacker && environment(attacker) == room && attacker->query_max_hp() > 0 ? attacker->query_hp() * 100 / attacker->query_max_hp() : 0,
@@ -1513,9 +1528,9 @@ void set_level(int n) {
 private int score_cmd(string arg) {
     string next = level < "/obj/rules"->query_max_level()
         ? sprintf("next level at %d", "/obj/rules"->xp_for(level + 1)) : "highest level";
-    write(sprintf("Level %d %s %s, %d experience (%s).\nHealth %d/%d, mana %d/%d, armour %d, gold %d.\n",
-                  level, query_races()[query_race()][5], class_name(profession), xp, next, hp, max_hp, mana, max_mana,
-                  query_armour(), gold));
+    write(sprintf("Level %d %s %s, %d experience (%s).\n%s, armour %d, %s %s.\n",
+                  level, query_races()[query_race()][5], class_name(profession), xp, next, capitalize(pool_text(0)),
+                  query_armour(), "/daemon/money_d"->word(), "/daemon/money_d"->bare(gold)));
     return 1;
 }
 

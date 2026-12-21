@@ -156,7 +156,8 @@ private string setgold(object who, string arg) {
     int n, diff;
     object p;
     if (!arg || sscanf(arg, "%s %s", t, amount) != 2 || (n = "/daemon/money_d"->parse(amount)) < 1 && amount != "0" || !valid_name(t))
-        return "/daemon/message_d"->text("admin_setgold_online_player_gold", ({  })) + "\n";
+        return sizeof(regexp(({ amount || "" }), "^[0-9]+$")) ? "/daemon/message_d"->text("admin_between_and_gold", ({ 0, 100000000 })) + "\n"
+            : "/daemon/message_d"->text("admin_setgold_online_player_gold", ({  })) + "\n";
     t = valid_name(t);
     p = find_player(t);
     if (!p)
@@ -310,9 +311,9 @@ private string economy() {
     foreach (string n in keys(sortkey))
         purses += sortkey[n];
     treasuries = "/daemon/clan_d"->total_treasury();
-    out = "Money in the bank: " + "/daemon/money_d"->text("/daemon/bank_d"->total()) + "\n";
-    out += sprintf("Players ranked: %d, online: %d\nIn purses: %s\nIn clan treasuries: %s\nWaiting at the auction house: %s (%d listings)\nHouses and halls: %d\n",
-        sizeof(keys(board)), sizeof(keys(online)), "/daemon/money_d"->text(purses), "/daemon/money_d"->text(treasuries), "/daemon/money_d"->text(auction["proceeds"]), auction["listings"], "/daemon/housing_d"->home_count());
+    out = capitalize("/daemon/money_d"->word()) + " in the bank: " + "/daemon/money_d"->bare("/daemon/bank_d"->total()) + "\n";
+    out += sprintf("Players ranked: %d, online: %d\n%s in purses: %s\n%s in clan treasuries: %s\n%s waiting at the auction house: %s (%d listings)\nHouses and halls: %d\n",
+        sizeof(keys(board)), sizeof(keys(online)), capitalize("/daemon/money_d"->word()), "/daemon/money_d"->bare(purses), capitalize("/daemon/money_d"->word()), "/daemon/money_d"->bare(treasuries), capitalize("/daemon/money_d"->word()), "/daemon/money_d"->bare(auction["proceeds"]), auction["listings"], "/daemon/housing_d"->home_count());
     names = sort_array(keys(sortkey), (: sortkey[$2] - sortkey[$1] :));
     out += "Richest:\n";
     foreach (string n in names) {

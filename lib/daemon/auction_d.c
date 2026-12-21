@@ -114,6 +114,7 @@ private string line(int id) {
 
 string command(object who, string arg) {
     string name, verb, rest, out, word;
+    string asked;
     int n, id, price, fee;
     object ob;
     mapping entry;

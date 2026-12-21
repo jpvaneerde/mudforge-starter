@@ -243,8 +243,9 @@ for n, f in rows("/etc/effects.txt"):
 
 # ---- skill effects
 # step : (number of plain words, or "f" for a formula after N words). A formula may use these names:
-SKILL_NAMES = {"level", "hp", "max_hp", "mana", "max_mana", "strike", "hidden", "t_hp", "t_max_hp", "t_level"}
-STEPS = {"hit": 3, "dmg": "f0", "hits": "f1", "splash": "f1", "afflict": 4, "give": "f2", "self": "f2", "buff": 4, "buffdiv": 4, "restore": 2, "heal": "f0",
+POOLS = [f[0] for _, f in rows("/etc/pools.txt") if f[0] not in ("health", "mana")]
+SKILL_NAMES = {"level", "hp", "max_hp", "mana", "max_mana", "strike", "hidden", "t_hp", "t_max_hp", "t_level"} | set(POOLS) | {"max_" + p for p in POOLS}
+STEPS = {"pool": "f1", "hit": 3, "dmg": "f0", "hits": "f1", "splash": "f1", "afflict": 4, "give": "f2", "self": "f2", "buff": 4, "buffdiv": 4, "restore": 2, "heal": "f0",
          "cleanse": 0, "calm": 0, "taunt": 0, "disarm": 0, "revive": 0, "flee": 0, "unfight": 0, "recall": 0, "scan": 0, "helped": 1, "note": 1,
          "msg": "t", "msgself": "t", "tell": "t", "telloth": "t"}
 TARGETS = {"foe", "area", "ally", "other", "self", "party", "fallen"}
@@ -290,6 +291,20 @@ for n, f in effect_rows:
         if w[0] == "note" and len(w) > 1: MSGKEYS.add((w[1], "/etc/skill_effects.txt", n))
         if w[0] == "hit" and len(w) > 5 and w[5] not in effect_names:
             problem("/etc/skill_effects.txt", n, f"{name}: '{w[5]}' is not an effect")
+# ---- resource pools, and what skills cost
+for n, f in rows("/etc/skills.txt"):
+    price = f[3].split()
+    if not price or not price[0].isdigit() or len(price) > 2 or (len(price) == 2 and price[1] not in POOLS + ["mana"]):
+        problem("/etc/skills.txt", n, f"{f[0]}: cost '{f[3]}' is not a number, or a number and a pool of pools.txt")
+for n, f in rows("/etc/pools.txt"):
+    f = f + [""] * 9
+    if f[3] not in ("full", "empty"): problem("/etc/pools.txt", n, f"{f[0]}: start is full or empty")
+    for text, names in ((f[4], {"level", "base"}), (f[5], {"level", "max", "fighting"}), (f[6], {"level", "max", "damage"}), (f[7], {"level", "max", "damage"})):
+        if text:
+            err = formula_error(text, names | set(attributes))
+            if err: problem("/etc/pools.txt", n, f"{f[0]}: '{text}': {err}")
+    for c in filter(None, f[8].split(",")):
+        if c not in profs: problem("/etc/pools.txt", n, f"{f[0]}: class '{c}' is not in classes.txt")
 have_effect = {f[0] for _, f in effect_rows}
 for name in skills:
     if name not in have_effect: problem("/etc/skill_effects.txt", 0, f"skill {name} has no row (every skill needs one)")

@@ -123,7 +123,8 @@ void create() {
             starts[f[0]] = f[7];
     }
     foreach (string *f in "/daemon/data_d"->table("/etc/skills.txt")) {
-        skills[f[0]] = ({ f[1] == "*" ? order : list_of(f[1]), to_int(f[2]), to_int(f[3]), to_int(f[4]), f[5] });
+        string *price = explode(f[3], " ");
+        skills[f[0]] = ({ f[1] == "*" ? order : list_of(f[1]), to_int(f[2]), to_int(price[0]), to_int(f[4]), f[5], sizeof(price) > 1 ? price[1] : "mana" });
         skill_tags[f[0]] = sizeof(f) > 6 ? list_of(f[6]) : ({ });
     }
 }
@@ -149,7 +150,7 @@ string *query_class_ids() { return order + ({ }); }
 mapping query_skills() {
     mapping out = ([ ]);
     foreach (string name in keys(skills))
-        out[name] = ({ skills[name][0] + ({ }), skills[name][1], skills[name][2], skills[name][3], skills[name][4] });
+        out[name] = ({ skills[name][0] + ({ }), skills[name][1], skills[name][2], skills[name][3], skills[name][4], skills[name][5] });
     return out;
 }
 

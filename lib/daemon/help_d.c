@@ -96,7 +96,7 @@ private string class_help(string id) {
     for (lvl = 1; lvl <= "/obj/rules"->query_max_level(); lvl++)
         foreach (string skill in sort_array(keys(all), 1))
             if (all[skill][1] == lvl && member(all[skill][0], id) >= 0)
-                out += sprintf("  level %2d  %-10s %2d mana, %2d s   %s\n", all[skill][1], skill, all[skill][2], all[skill][3], all[skill][4]);
+                out += sprintf("  level %2d  %-10s %2d %s, %2d s   %s\n", all[skill][1], skill, all[skill][2], "/daemon/pool_d"->query_name(all[skill][5]), all[skill][3], all[skill][4]);
     return "/daemon/message_d"->text("help_choose_with_class", ({ out, id })) + "\n";
 }
 
@@ -114,7 +114,7 @@ private string skill_help(string id) {
     mapping all = skills()->query_skill_table();
     if (!all || !all[id])
         return 0;
-    return sprintf("%s: %s.\nFor: %s, from level %d. Costs %d mana; then wait %d seconds.\n", id, all[id][4], implode(all[id][0], ", "), all[id][1], all[id][2], all[id][3]);
+    return sprintf("%s: %s.\nFor: %s, from level %d. Costs %d %s; then wait %d seconds.\n", id, all[id][4], implode(all[id][0], ", "), all[id][1], all[id][2], "/daemon/pool_d"->query_name(all[id][5]), all[id][3]);
 }
 
 private string index(int wizard) {
