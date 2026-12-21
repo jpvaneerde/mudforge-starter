@@ -1,4 +1,4 @@
-// The classes (professions), peoples (races) and skills of this game, read from /etc/professions.txt,
+// The classes, peoples (races) and skills of this game, read from /etc/classes.txt,
 // /etc/races.txt and /etc/skills.txt when the server starts. Change those files to change the game's
 // classes; what a skill does when it is used is still written in /std/skills (see its "perform").
 //
@@ -9,7 +9,7 @@
 //   query_threat(id), has_tag(id, tag), query_race_start(race), resolve(text)
 //   perk_value(race, class, key)   the sum of the perks a people and a class give for a key; query_skill_tags(skill)
 //
-// Perks ("perks" column of professions.txt and races.txt) are "key=number" pairs. A key is a kind, and for a skill a colon and
+// Perks ("perks" column of classes.txt and races.txt) are "key=number" pairs. A key is a kind, and for a skill a colon and
 // the skill or one of its tags (the last column of skills.txt): cost:water=-20 makes every skill tagged water 20% cheaper,
 // cooldown:flee=100 doubles the wait for flee, power:sneak=10 adds 10 to the strength a skill passes to boost(), and xp=5 gives
 // 5% more experience. /std/skills reads them through perk().
@@ -87,7 +87,7 @@ void create() {
         discipline_perks[f[0]] = pairs(f[3]);
         discipline_order += ({ f[0] });
     }
-    foreach (string *f in "/daemon/data_d"->table("/etc/professions.txt")) {
+    foreach (string *f in "/daemon/data_d"->table("/etc/classes.txt")) {
         professions[f[0]] = ({ to_int(f[2]), to_int(f[3]), to_int(f[4]), to_int(f[5]), f[11], f[1] });
         class_perks[f[0]] = pairs(f[10]);
         threat[f[0]] = to_int(f[6]);

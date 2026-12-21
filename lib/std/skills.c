@@ -1,7 +1,7 @@
 // Classes, races and fighting skills, shared by players and monsters.
 inherit "std/living";
 
-string profession;              // one of the classes in /etc/professions.txt
+string profession;              // one of the classes in /etc/classes.txt
 string race;                    // one of the peoples in /etc/races.txt (empty: human, and still free to choose)
 string discipline;              // a class with the "discipline" tag picks one once (see /etc/disciplines.txt)
 // ---------- attributes ----------
@@ -37,12 +37,12 @@ string query_race() { return race ? race : "human"; }
 string query_discipline() { return discipline; }
 
 // lower case, letters only: "Battle-mage" and "battlemage" are the same word; an alias in
-// /etc/professions.txt (an old name for a class) gives its class.
+// /etc/classes.txt (an old name for a class) gives its class.
 string class_id(string text) {
     return "/daemon/class_d"->resolve(text);
 }
 
-// id : ({ base health, per level, base mana, per level, description, name shown }), from /etc/professions.txt
+// id : ({ base health, per level, base mana, per level, description, name shown }), from /etc/classes.txt
 mapping query_professions() { return "/daemon/class_d"->query_professions(); }
 
 // "a Guardian", "an Elf" (a or an, by the first letter of the name)
