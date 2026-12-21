@@ -14,7 +14,11 @@ void set_amount(int n) {
     if (!trusted() || amount)
         return;
     amount = n;
-    set_short("a pile of " + "/daemon/money_d"->text(n));
+    // "100 gold coins" for a game with one coin, else "a pile of 3 crowns 2 marks"
+    if ("/daemon/money_d"->bare(n) == "" + n)
+        set_short(n == 1 ? "a " + "/daemon/money_d"->word() + " coin" : n + " " + "/daemon/money_d"->word() + " coins");
+    else
+        set_short("a pile of " + "/daemon/money_d"->text(n));
 }
 int query_money() { return amount; }
 int query_value() { return 0; }
