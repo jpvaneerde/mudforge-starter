@@ -422,3 +422,10 @@ staff_burst_lightning_self|{lightning}Lightning arcs from your staff!{/}
 staff_burst_lightning_room|{lightning}Lightning arcs from the staff!{/}
 staff_burst_shadow_self|{shadow}Shadows lash out from your staff!{/}
 staff_burst_shadow_room|{shadow}Shadows lash out from the staff!{/}
+
+# Effects at work
+living_foresee|You foresee the blow and step aside.
+living_dodge|You dodge the attack.
+living_parry|You parry and counter!
+living_slip|You slip aside from the blow.
+living_guard_takes|%1 takes half of the blow.

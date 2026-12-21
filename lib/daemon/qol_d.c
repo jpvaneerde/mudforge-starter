@@ -222,7 +222,7 @@ string scan(object who) {
         if (!room)
             continue;
         foreach (object ob in all_inventory(room))
-            if (living(ob) && ob->short() && !ob->query_effect("sneak"))
+            if (living(ob) && ob->short() && !ob->has_effect_kind("hidden"))
                 here += (here == "" ? "" : ", ") + ob->short();
         if (here != "")
             out += sprintf("%-6s %s\n", dir + ":", here);

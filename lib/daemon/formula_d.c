@@ -1,8 +1,9 @@
 // A small, safe calculator for numbers that depend on other numbers, such as a monster's strength
 // depending on who attacks it:  "100 + plevel * 2"   "max(80, 100 - players * 10)"   "sqrt(pxp) / 10"
 //
-// Numbers may have up to three decimals. Operators: + - * / and brackets.
-// Functions: min(a, b), max(a, b), abs(a), floor(a), sqrt(a).
+// Numbers may have up to three decimals. Operators: + - * / and brackets; comparisons < > <= >= == != give 1 or 0.
+// Functions: min(a, b), max(a, b), abs(a), floor(a), sqrt(a), random(n) (a whole number from 0 to n-1),
+// clamp(a, low, high), if(test, then, else).
 // Names are looked up in the variables the caller passes. The answer is rounded to a whole number.
 // It cannot loop, change anything or call anything, so any wizard may use it.
 
@@ -28,6 +29,7 @@ private void skip() {
 }
 
 private int expr();
+private int sum();
 
 private int clampn(int n) {
     if (n > 1000000000000)
@@ -62,6 +64,8 @@ private int primary() {
     int a;
     int b;
     int two;
+    int want;
+    mixed *args;
     string word;
     steps++;
     if (steps > 400) {
@@ -119,8 +123,9 @@ private int primary() {
         word = src[start..pos - 1];
         skip();
         if (pos < strlen(src) && src[pos] == '(') {
-            two = word == "min" || word == "max";
-            if (!two && word != "abs" && word != "floor" && word != "sqrt") {
+            want = word == "min" || word == "max" ? 2 : word == "clamp" || word == "if" ? 3 :
+                word == "abs" || word == "floor" || word == "sqrt" || word == "random" ? 1 : 0;
+            if (!want) {
                 fail("unknown function " + word);
                 return 0;
             }
@@ -130,31 +135,42 @@ private int primary() {
                 return 0;
             }
             pos++;
-            a = expr();
-            skip();
-            if (two) {
-                if (pos >= strlen(src) || src[pos] != ',') {
-                    fail(word + " needs two numbers");
-                    return 0;
+            args = ({ });
+            for (two = 0; two < want; two++) {
+                if (two) {
+                    skip();
+                    if (pos >= strlen(src) || src[pos] != ',') {
+                        fail(word + " needs " + want + " numbers");
+                        return 0;
+                    }
+                    pos++;
                 }
-                pos++;
-                b = expr();
-                skip();
+                args += ({ expr() });
+                if (bad)
+                    return 0;
             }
+            skip();
             if (pos >= strlen(src) || src[pos] != ')') {
                 fail("missing )");
                 return 0;
             }
             pos++;
             depth--;
+            a = args[0];
             if (word == "min")
-                return a < b ? a : b;
+                return a < args[1] ? a : args[1];
             if (word == "max")
-                return a > b ? a : b;
+                return a > args[1] ? a : args[1];
             if (word == "abs")
                 return a < 0 ? -a : a;
             if (word == "floor")
                 return a >= 0 ? a / 1000 * 1000 : -((-a + 999) / 1000 * 1000);
+            if (word == "random")
+                return a >= 1000 ? random(a / 1000) * 1000 : 0;
+            if (word == "clamp")
+                return a < args[1] ? args[1] : a > args[2] ? args[2] : a;
+            if (word == "if")
+                return a != 0 ? args[1] : args[2];
             return isqrt(a * 1000);
         }
         if (undefinedp_var(word)) {
@@ -206,7 +222,37 @@ private int term() {
     return value;
 }
 
-private int expr() {
+// a comparison gives 1000 (true) or 0
+private int compare() {
+    int value;
+    int right;
+    string op;
+    value = sum();
+    skip();
+    if (bad || pos >= strlen(src))
+        return value;
+    op = src[pos..pos];
+    if (op == "<" || op == ">" || op == "!" || op == "=") {
+        if (pos + 1 < strlen(src) && src[pos + 1] == '=') {
+            op += "=";
+            pos += 2;
+        } else if (op == "!" || op == "=") {
+            return value;
+        } else
+            pos++;
+        right = sum();
+        if (op == "<") return value < right ? 1000 : 0;
+        if (op == ">") return value > right ? 1000 : 0;
+        if (op == "<=") return value <= right ? 1000 : 0;
+        if (op == ">=") return value >= right ? 1000 : 0;
+        if (op == "==") return value == right ? 1000 : 0;
+        return value != right ? 1000 : 0;
+    }
+    return value;
+}
+
+private int expr() { return compare(); }
+private int sum() {
     int value;
     int right;
     int c;

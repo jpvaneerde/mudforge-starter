@@ -383,7 +383,7 @@ private int look(string arg) {
     }
     write("/daemon/message_d"->tint(room->short(), "notice") + "\n" + (brief && query_verb() != "look" && query_verb() != "l" ? "" : room->long()));
     foreach (ob in all_inventory(room))
-        if (ob != this_object() && ob->short() && !ob->query_effect("sneak") && !(ob->query_invisible() && !is_wizard() && !"/daemon/mod_d"->is_staff(name)))
+        if (ob != this_object() && ob->short() && !ob->has_effect_kind("hidden") && !(ob->query_invisible() && !is_wizard() && !"/daemon/mod_d"->is_staff(name)))
             write("  " + "/daemon/message_d"->tint(capitalize(ob->short()), ob->query_kind() ? "monster" : ob->query_name() ? "person" : "thing") + "\n");
     return 1;
 }
@@ -494,10 +494,10 @@ private void travel(string dir, string path) {
     object *group = all_inventory(environment());
     object from = environment();
     "/daemon/event_d"->emit("leave", from, this_object(), path);
-    if (!query_effect("sneak") && !query_invisible())
+    if (!has_effect_kind("hidden") && !query_invisible())
         say(capitalize(name) + " leaves " + dir + ".\n");
     move_object(path);
-    if (!query_effect("sneak") && !query_invisible())
+    if (!has_effect_kind("hidden") && !query_invisible())
         say(capitalize(name) + " arrives.\n");
     look(0);
     "/daemon/event_d"->emit("enter", environment(), this_object(), from);
@@ -514,15 +514,15 @@ private void travel_as_follower(string dir, string path) {
     object room;
     object from = environment();
     "/daemon/event_d"->emit("leave", from, this_object(), path);
-    if (!query_effect("sneak"))
+    if (!has_effect_kind("hidden"))
         tell_room(environment(), capitalize(name) + " leaves " + dir + ".\n", this_object());
     move_object(path);
     room = environment();
-    if (!query_effect("sneak"))
+    if (!has_effect_kind("hidden"))
         tell_room(room, capitalize(name) + " arrives.\n", this_object());
     tell_object(this_object(), room->short() + "\n" + room->long());
     foreach (object ob in all_inventory(room))
-        if (ob != this_object() && ob->short() && !ob->query_effect("sneak"))
+        if (ob != this_object() && ob->short() && !ob->has_effect_kind("hidden"))
             tell_object(this_object(), "  " + capitalize(ob->short()) + "\n");
     "/daemon/event_d"->emit("enter", room, this_object(), from);
     foreach (object ob in group)
@@ -1012,7 +1012,7 @@ private int kill(string arg) {
     if (position == "sleeping")
         return notify_fail("/daemon/message_d"->text("skill_you_are_asleep_wake", ({  })) + "\n");
     position = "standing";
-    remove_effect("sneak");
+    "/daemon/effect_d"->broken_by_attack(this_object());
     hint("fight", "'skills' lists what your class can do in a fight, and 'flee' (if you have it) gets you out. Potions: 'help potions'.");
     write("/daemon/message_d"->text("player_you_attack", ({ target->short() })) + "\n");
     attack(target);

@@ -86,6 +86,59 @@ game = settings("/etc/game.txt")
 rules = settings("/etc/rules.txt")
 FEATURES = {"bank", "housing", "clans", "vanity", "trade", "mail", "auction", "ascend", "smith", "factions", "achievements", "crafting", "tinkers", "quests"}
 
+# ---- formulas (the same grammar as /daemon/formula_d)
+FUNCS = {"min": 2, "max": 2, "abs": 1, "floor": 1, "sqrt": 1, "random": 1, "clamp": 3, "if": 3}
+
+def formula_error(text, names):
+    """'' when the formula is fine, otherwise what is wrong; names are the variables it may use"""
+    toks = re.findall(r"\d+(?:\.\d*)?|[a-z_]+|<=|>=|==|!=|[-+*/(),<>]|\S", text)
+    if "".join(toks) != re.sub(r"\s+", "", text):
+        return f"cannot read '{text}'"
+    pos = [0]
+    def peek(): return toks[pos[0]] if pos[0] < len(toks) else ""
+    def take(): pos[0] += 1; return toks[pos[0] - 1]
+    def primary():
+        t = peek()
+        if t == "": return "the formula ends too soon"
+        if t in "-+": take(); return primary()
+        if t == "(":
+            take(); e = cmp()
+            if e: return e
+            if peek() != ")": return "missing )"
+            take(); return ""
+        if re.fullmatch(r"\d+(\.\d*)?", t): take(); return ""
+        if re.fullmatch(r"[a-z_]+", t):
+            take()
+            if peek() == "(":
+                if t not in FUNCS: return f"unknown function {t}"
+                take()
+                for i in range(FUNCS[t]):
+                    if i:
+                        if peek() != ",": return f"{t} needs {FUNCS[t]} numbers"
+                        take()
+                    e = cmp()
+                    if e: return e
+                if peek() != ")": return "missing )"
+                take(); return ""
+            return "" if t in names else f"unknown name {t}"
+        return f"unexpected '{t}'"
+    def level(sub, ops):
+        def f():
+            e = sub()
+            while not e and peek() in ops:
+                take(); e = sub()
+            return e
+        return f
+    term = level(primary, ("*", "/")); total = level(term, ("+", "-"))
+    def cmp():
+        e = total()
+        if not e and peek() in ("<", ">", "<=", ">=", "==", "!="):
+            take(); e = total()
+        return e
+    e = cmp()
+    if not e and pos[0] < len(toks): e = f"unexpected '{peek()}'"
+    return e
+
 # ---- game.txt
 for k in game:
     if k.startswith("feature_") and k[8:] not in FEATURES:
@@ -160,6 +213,29 @@ for n, f in rows("/etc/skill_effects.txt"):
 for n, f in rows("/etc/damage_types.txt"):
     for s in filter(None, f[1].split(",")): pass
 
+# ---- effects
+HOOKS = {"avoid", "counter", "consume", "taken", "absorb", "share", "survive", "dealt", "strike_pct", "strike_add", "no_weapon", "armour", "resist",
+         "skip", "slow", "no_magic", "hidden", "light", "immune", "tick_hurt", "tick_heal", "none"}
+effects = {}
+MSGKEYS = set()       # (key, file, line): message keys named in data files, checked once the messages are read
+for n, f in rows("/etc/effects.txt"):
+    effects[f[0]] = f[1]
+    for clause in f[1].split(";"):
+        clause = clause.strip()
+        if not clause: continue
+        word, _, rest = clause.partition(" ")
+        if word not in HOOKS:
+            problem("/etc/effects.txt", n, f"{f[0]}: '{word}' is not a hook"); continue
+        pieces = [x.strip() for x in rest.split("=>")] if rest else []
+        want_formulas = {"avoid": 1, "counter": 2, "taken": 1, "dealt": 1, "strike_pct": 1, "strike_add": 1, "armour": 1, "resist": 1, "tick_hurt": 1, "tick_heal": 1, "share": 1}.get(word, 0)
+        for text in pieces[:want_formulas]:
+            err = formula_error(text, {"s", "level", "dmg", "strike"})
+            if err: problem("/etc/effects.txt", n, f"{f[0]}: {word} '{text}': {err}")
+        if word in ("avoid", "counter"):
+            msg = pieces[-1] if len(pieces) > want_formulas else ""
+            if not msg: problem("/etc/effects.txt", n, f"{f[0]}: {word} needs '=> message_key'")
+            else: MSGKEYS.add((msg, "/etc/effects.txt", n))
+
 # ---- factions, recipes, achievements
 groups = {f[1] for _, f in rows("/etc/factions.txt") if f[0] == "group"}
 for n, f in rows("/etc/factions.txt"):
@@ -225,6 +301,8 @@ for n, f in rows("/etc/messages.txt"):
         problem("/etc/messages.txt", n, f"{key}: a colour is not closed with {{/}}")
     messages[key] = top
 defined = set(messages)
+for key, where, line in sorted(MSGKEYS):
+    if key not in defined: problem(where, line, f"message key '{key}' is not in messages.txt")
 
 def split_args(text):
     """the top-level pieces of an argument list, ignoring commas inside brackets and strings"""

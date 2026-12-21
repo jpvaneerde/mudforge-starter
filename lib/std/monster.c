@@ -221,7 +221,7 @@ void disarmed() {
 
 // picks its weapon up again if nobody has taken it
 void heart_beat() {
-    if (lost && !query_effect("disarm") && hp > 0 && environment(lost) == environment()) {
+    if (lost && !has_effect_kind("no_weapon") && hp > 0 && environment(lost) == environment()) {
         move_object(lost, this_object());
         weapon = lost;
         lost = 0;
@@ -321,7 +321,7 @@ void pounce(object who) {
     // in fog, outdoors, a creature often loses sight of you before it strikes
     if (objectp(who) && environment() && environment()->query_prop("outdoors") && "/daemon/time_d"->query_weather() == "fog" && random(100) < 40)
         return;
-    if (objectp(who) && !peaceful() && environment(who) == environment() && !attacker && !who->query_effect("sneak") && who->query_hp() > 0) {
+    if (objectp(who) && !peaceful() && environment(who) == environment() && !attacker && !who->has_effect_kind("hidden") && who->query_hp() > 0) {
         "/daemon/message_d"->send(who, "monster_attacks_you", ({ capitalize(short()) }));
         attack(who);
     }
@@ -503,7 +503,7 @@ private void choose_target() {
         // the fallen are forgotten
         if (!who || who->query_hp() <= 0)
             m_delete(threat, id);
-        else if (environment(who) == environment() && !who->query_effect("sneak"))
+        else if (environment(who) == environment() && !who->has_effect_kind("hidden"))
             fighters += ({ who });
     }
     if (!sizeof(fighters))

@@ -179,7 +179,7 @@ int lit_up() {
             return 1;
         if (living(ob)) {
             object held;
-            if (ob->query_effect("light"))
+            if (ob->has_effect_kind("light"))
                 return 1;
             foreach (held in all_inventory(ob))
                 if (held->is_lit())

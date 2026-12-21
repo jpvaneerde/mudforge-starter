@@ -287,8 +287,7 @@ private void hit(object target, int damage, string how) {
         return;
     if (!this_object()->is_player())
         damage = damage * 6 / 10;
-    if (query_effect("hex"))
-        damage = damage * (100 - query_effect("hex")) / 100;
+    damage = "/daemon/effect_d"->percent(this_object(), "dealt", damage);
     damage = path_bonus(how, damage);
     me("/daemon/message_d"->text("skill_hit", ({ how, target->short(), damage })) + "\n");
     target->take_hit(damage, this_object(), damage_kind(how));
@@ -342,13 +341,13 @@ private int use_skill(string arg) {
         return notify_fail("/daemon/message_d"->text("skill_you_can_t_use", ({ skill })) + "\n");
     if (mana < cost_of(skill))
         return notify_fail("/daemon/message_d"->text("skill_not_enough_mana", ({  })) + "\n");
-    if (query_effect("stun"))
+    if (has_effect_kind("skip"))
         return notify_fail("/daemon/message_d"->text("skill_you_are_stunned", ({  })) + "\n");
     if (position == "sleeping")
         return notify_fail("/daemon/message_d"->text("skill_you_are_asleep_wake", ({  })) + "\n");
     if (position == "resting")
         position = "standing";
-    if (query_effect("silence") && is_magic(skill))
+    if (has_effect_kind("no_magic") && is_magic(skill))
         return notify_fail("/daemon/message_d"->text("skill_you_are_silenced", ({  })) + "\n");
 
     // check the target before anything is spent
@@ -690,7 +689,7 @@ int npc_turn() {
     foreach (string id in keys(all)) {
         if (member(all[id][0], profession) < 0 || level < all[id][1] || all[id][1] > 10 || ready[id] > time() || mana < all[id][2])
             continue;
-        if (is_magic(id) && (query_effect("silence") || !magic_allowed()))
+        if (is_magic(id) && (has_effect_kind("no_magic") || !magic_allowed()))
             continue;
         switch (id) {
         case "taunt": case "charge": case "sneak": case "backstab": case "revive": case "flee": case "guard": case "track":

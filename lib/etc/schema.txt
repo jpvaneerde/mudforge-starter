@@ -27,3 +27,4 @@
 /map/ships.txt|pipe|3|iix
 /map/fauna.txt|pipe|5|xxxxi
 /etc/colours.txt|pipe|2|xx
+/etc/effects.txt|pipe|2|xxs
