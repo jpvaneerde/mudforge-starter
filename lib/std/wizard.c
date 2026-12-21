@@ -19,17 +19,7 @@ int is_builder() { return wizard && builder && name != query_admin(); }
 int query_invisible() { return invisible; }
 private int can_go_unseen() { return is_wizard() || "/daemon/mod_d"->is_staff(name); }
 
-// Everyone gets these; each one refuses players without the right.
-void wizard_commands() {
-    foreach (string verb in ({ "clone", "update", "goto", "ls", "cat", "mkdir", "rm", "ed", "promote", "shutdown", "dig", "describe", "addmob", "additem", "unstock", "undig", "title", "advance", "setclass", "threat", "aggro", "mute", "unmute", "mutes", "resetpw", "lockerof", "ban", "unban", "bans", "worldevent", "audit", "wizhall", "invis", "vis", "qedit", "shedit", "redit", "tinkers" }))
-        add_action(verb + "_cmd", verb);
-    // the administrator's and the helpers' tools live in /daemon/admin_d
-    foreach (string verb in ({ "stat", "disconnect", "announce", "reports", "summon", "setgold", "giveitem", "takeitem", "houses", "evicthouse", "clanadmin", "auctionadmin", "mailpurge", "economy", "saveall", "errors", "helper", "banip", "unbanip", "ipbans" }))
-        add_action("staff_cmd", verb);
-    add_action("demote_cmd", "demote");
-    add_action("olc_cmd", "medit");
-    add_action("olc_cmd", "oedit");
-}
+// The builder and staff commands are rows in /etc/commands.txt; each one refuses players without the right.
 
 // the online editors for monsters and items
 private int olc_cmd(string arg) {

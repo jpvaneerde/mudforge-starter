@@ -189,95 +189,21 @@ void enter_game() {
     hint("welcome", "Walk with n, s, e, w. 'look' shows the room, 'help basics' the rest. Before a fight, 'assess <thing>' tells you the odds.");
 }
 
+// every command comes from /etc/commands.txt; directions and skills have their own tables
 void commands() {
-    add_action("look", "look");
-    add_action("look", "l");
     foreach (string dir in "/daemon/direction_d"->query_verbs())
         add_action("go", dir);
-    foreach (string door in ({ "open", "close", "lock", "unlock" }))
-        add_action("door_cmd", door);
-    add_action("get", "get");
-    add_action("get", "take");
-    add_action("drop", "drop");
-    add_action("put", "put");
-    add_action("store", "store");
-    add_action("retrieve", "retrieve");
-    add_action("locker_cmd", "locker");
-    add_action("inventory", "inventory");
-    add_action("inventory", "i");
-    add_action("kill", "kill");
-    add_action("pvp", "pvp");
-    add_action("ask", "ask");
-    if ("/daemon/config_d"->feature("crafting"))
-        add_action("gather", "gather");
-    foreach (string verb in "/daemon/command_d"->verbs())
-        if ("/daemon/config_d"->feature("/daemon/command_d"->row(verb)[0]))
-            add_action("system_cmd", verb);
-    add_action("hints", "hints");
-    add_action("client_cmd", "client");
-    add_action("commands_cmd", "commands");
-    add_action("channel_cmd", "newbie");
-    add_action("channel_cmd", "market");
-    add_action("channel_cmd", "ooc");
-    add_action("channels_cmd", "channels");
-    add_action("emote_cmd", "emote");
-    add_action("emote_cmd", "me");
-    add_action("socials_cmd", "socials");
-    add_action("ignore_cmd", "ignore");
-    add_action("finger_cmd", "finger");
-    add_action("finger_cmd", "last");
-    add_action("finger_cmd", "seen");
-    add_action("reply_cmd", "reply");
-    add_action("reply_cmd", "r");
-
-    add_action("rest_cmd", "rest");
-    add_action("rest_cmd", "sleep");
-    add_action("rest_cmd", "stand");
-    add_action("rest_cmd", "wake");
-    add_action("wimpy_cmd", "wimpy");
-    add_action("assess", "consider");
-    add_action("assess", "con");
-    add_action("screenreader_cmd", "screenreader");
-    add_action("qol", "map");
-    add_action("where_cmd", "where");
-    add_action("where_cmd", "whereis");
-    add_action("qol", "scan");
-    add_action("qol", "recall");
-    add_action("brief_cmd", "brief");
-    add_action("prompt_cmd", "prompt");
-    add_action("report_cmd", "report");
-    add_action("afk_cmd", "afk");
-    add_action("assess", "assess");
-    add_action("unwield_cmd", "unwield");
-    add_action("give_cmd", "give");
-    add_action("time_cmd", "time");
     skill_commands();
-    add_action("release", "release");
-    foreach (string verb in ({ "invite", "join", "kick", "party", "follow" }))
-        add_action(verb + "_cmd", verb);
-    add_action("party_leave", "leave");
-    foreach (string verb in ({ "account", "link", "unlink", "email", "verify" }))
-        add_action(verb + "_cmd", verb);
-    add_action("colour_cmd", "colour");
-    add_action("colour_cmd", "color");
-    add_action("chat_cmd", "chat");
-    add_action("history_cmd", "history");
-    add_action("party_say", "psay");
-    add_action("party_say", "p");
-    foreach (string verb in ({ "score", "wear", "list", "buy", "sell" }))
-        add_action(verb + "_cmd", verb);
-    if ("/daemon/config_d"->feature("quests"))
-        foreach (string verb in ({ "quests", "accept", "abandon" }))
-            add_action(verb + "_cmd", verb);
-    add_action("remove_cmd", "remove");
-    add_action("say_cmd", "say");
-    add_action("tell_cmd", "tell");
-    add_action("who", "who");
-    add_action("memory", "memory");
-    add_action("help", "help");
-    add_action("quit", "quit");
-    wizard_commands();
+    foreach (string verb in "/daemon/command_d"->verbs()) {
+        mixed *row = "/daemon/command_d"->row(verb);
+        if (row[0] == "object" || row[3] != "" && !"/daemon/config_d"->feature(row[3]))
+            continue;
+        add_action(row[0] == "self" ? row[1] : "system_cmd", verb);
+    }
 }
+
+// the driver asks this before it looks for a command: what a player types becomes the command's name
+string command_word(string typed) { return "/daemon/command_d"->canonical(typed); }
 
 int brief;                  // 'brief': moving shows only the room name
 int prompt_on;              // 'prompt on': a status prompt before each input
@@ -695,17 +621,17 @@ private int system_cmd(string arg) {
     mixed *args = ({ });
     if (!row)
         return 0;
-    for (int i = 0; i < strlen(row[3]); i += 1)
-        switch (row[3][i]) {
+    for (int i = 0; i < strlen(row[2]); i += 1)
+        switch (row[2][i]) {
         case 'w': args += ({ this_object() }); break;
         case 'v': args += ({ verb }); break;
         case 'a': args += ({ arg }); break;
         case 'h': args += ({ verb == "hall" ? "hall" : "house" }); break;
         }
     switch (sizeof(args)) {
-    case 1: out = call_other(row[1], row[2], args[0]); break;
-    case 2: out = call_other(row[1], row[2], args[0], args[1]); break;
-    default: out = call_other(row[1], row[2], args[0], args[1], args[2]);
+    case 1: out = call_other(row[0], row[1], args[0]); break;
+    case 2: out = call_other(row[0], row[1], args[0], args[1]); break;
+    default: out = call_other(row[0], row[1], args[0], args[1], args[2]);
     }
     if (stringp(out))
         write(out);

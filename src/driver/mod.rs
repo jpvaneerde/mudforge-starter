@@ -779,6 +779,14 @@ impl Driver {
     fn command(&mut self, player: &Ob, line: &str) -> Result<(), String> {
         let (verb, rest) = line.split_once(' ').unwrap_or((line, ""));
         let rest = rest.trim();
+        // the player object may turn the word typed into the command's own name (aliases and renamed commands)
+        let mut named = None;
+        if !verb.is_empty() && player.program.funcs.contains_key("command_word") {
+            if let Value::Str(word) = self.call(player, "command_word", vec![Value::str(verb)])? {
+                named = Some(word.to_string());
+            }
+        }
+        let verb = named.as_deref().unwrap_or(verb);
         self.verb = verb.to_string();
         self.notify_fail = None;
         let matching: Vec<Rc<Action>> = player.actions.borrow().iter().rev().filter(|a| a.verb == verb).cloned().collect();

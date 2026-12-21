@@ -26,8 +26,7 @@ The starter is a working game. The quickest way to your own is to change it a pi
 7. **Replace the demo** when you have your own area: delete `lib/area/demo`, point the items in `lib/etc/recipes.txt`,
    `game.txt` (`tinker_wares`) and the shop rooms at your own, and run the tests. Some tests use the demo as a fixture, so edit them with it.
 
-Still written in code: the timed combat round, the terrain letters, and most command words.
-the terrain letters, and most command words.
+Still written in code: the timed combat round and the terrain letters.
 A new kind of perk is one line in the code that reads it: ask `perk("kind", skill)` for a skill (or `perk_plain("key")` for a plain key) where the number matters.
 
 
@@ -88,12 +87,19 @@ recovery and what a blow brings. A skill names its pool in the cost column of `s
 `etc/game.txt` has one line per optional system: `feature_bank|on`, and the same for housing, clans, vanity, trade, mail, auction,
 ascend, smith, factions, achievements, crafting, tinkers and quests. `off` removes its commands and hooks; nothing else changes.
 
-## Adding a command with no code
+## Commands
 
-`etc/commands.txt` is the table of system commands: `feature|verbs|daemon|function|args|after`. The args letters are `w` (the player
-object), `v` (the verb typed), `a` (the rest of the line) and `h` ("house" or "hall", from the verb); `after` may be `settle`, which
-saves the player. A new command that calls an existing
-daemon function is one row.
+`etc/commands.txt` is the table of every command: `name|words|handler|function|args|feature|after`.
+
+- **Rename** a command or give it aliases by writing the words in the second field: `look|peek,pk|self|look`. The first word is the
+  one help shows. An empty field means the name itself.
+- **Remove** a command by deleting its row, or by putting `-` as its words.
+- **Add** a command that calls a daemon with one row: the handler is the daemon, `args` says what the function is given (`w` the
+  player, `v` the command's name, `a` the rest of the line, `h` "house" or "hall") and `after` may be `settle`, which saves.
+- Do not change the first field: the code and `help_commands.txt` know the command by it. Help follows the words.
+
+Directions, skills and socials are named in their own tables. Text that mentions a command ("type 'look'") is in `messages.txt` and the
+help files, so change it there when you rename.
 
 ## Data files are checked
 

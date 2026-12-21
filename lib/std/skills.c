@@ -136,18 +136,6 @@ mapping query_skill_table() { return skill_table() + ([ ]); }
 void skill_commands() {
     foreach (string verb in keys(skill_table()))
         add_action("use_skill", verb);
-    add_action("skills_cmd", "skills");
-    add_action("attr_cmd", "attributes");
-    add_action("attr_cmd", "attr");
-    add_action("attr_cmd", "train");
-    if (has_classes()) {
-        add_action("class_cmd", "class");
-        add_action("class_cmd", "classes");
-    }
-    if (has_races()) {
-        add_action("race_cmd", "race");
-        add_action("race_cmd", "races");
-    }
     add_action("discipline_cmd", "/obj/rules"->tune_text("discipline_word", "discipline"));
 }
 

@@ -326,14 +326,24 @@ for n, f in rows("/etc/recipes.txt"):
     if not exists_c(f[5]): problem("/etc/recipes.txt", n, f"{f[0]} makes {f[5]}, which is not a file")
 
 # ---- commands
-CMD_FEATURES = set()
+TYPED = {}
 for n, f in rows("/etc/commands.txt"):
-    CMD_FEATURES.add(f[0])
-    if f[0] not in FEATURES: problem("/etc/commands.txt", n, f"feature '{f[0]}' is unknown")
-    if not exists_c(f[2]): problem("/etc/commands.txt", n, f"{f[2]} is not a file"); continue
-    if not re.search(r"^\S[^\n(]*\b%s\(" % re.escape(f[3]), read(f[2] + ".c") or "", re.M):
-        problem("/etc/commands.txt", n, f"{f[2]} has no function {f[3]}")
-    if not re.fullmatch(r"[wvah]+", f[4]): problem("/etc/commands.txt", n, f"arguments '{f[4]}' may only use w v a h")
+    f = f + [""] * (7 - len(f))
+    name, words, handler, fn, args, feature, after = f[:7]
+    for w in ((words or name).split(",") if words != "-" else []):
+        if w in TYPED: problem("/etc/commands.txt", n, f"'{w}' already means {TYPED[w]}")
+        TYPED[w] = name
+    if feature and feature not in FEATURES: problem("/etc/commands.txt", n, f"feature '{feature}' is unknown")
+    if handler == "object": continue
+    if handler == "self":
+        code = "".join(read(x + ".c") or "" for x in ["/obj/player", "/std/skills", "/std/wizard", "/std/player/party", "/std/player/shopping", "/std/player/account", "/std/player/resting", "/std/player/social"])
+    else:
+        if not exists_c(handler): problem("/etc/commands.txt", n, f"{handler} is not a file"); continue
+        code = read(handler + ".c") or ""
+        if not re.fullmatch(r"[wvah]+", args): problem("/etc/commands.txt", n, f"arguments '{args}' may only use w v a h")
+    fn = fn.replace("*", name)
+    if not re.search(r"^\S[^\n(]*\b%s\(" % re.escape(fn), code, re.M):
+        problem("/etc/commands.txt", n, f"{handler} has no function {fn}")
 
 # ---- help
 for n, f in rows("/etc/help_topics.txt"):
