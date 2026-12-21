@@ -42,7 +42,7 @@ string command(object who, string arg) {
             "It needs level %d and %d gold%s. You keep your things, classes and housing. Type 'ascend yes' to do it.\n",
             rank, rank * 4, rank * 2, "/obj/rules"->query_max_level(), cost(rank), rank >= 10 ? " (you are at the highest rank)" : "");
     if (rank >= 10)
-        return "You can rise no further.\n";
+        return "/daemon/message_d"->text("legacy_you_can_rise_no_further", ({  })) + "\n";
     if (who->query_level() < "/obj/rules"->query_max_level())
         return "You must reach level " + "/obj/rules"->query_max_level() + " first.\n";
     if (!who->pay(cost(rank)))

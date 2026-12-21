@@ -73,7 +73,7 @@ void lose_wizard() {
         return;
     wizard = 0;
     builder = 0;
-    tell_object(this_object(), "You are no longer a wizard.\n");
+    tell_object(this_object(), "/daemon/message_d"->text("wizard_you_are_no_longer_a", ({  })) + "\n");
     tell_object(previous_object(), capitalize(name) + " is no longer a wizard.\n");
 }
 
@@ -701,7 +701,7 @@ private int unmute_cmd(string who) {
     "/obj/chat"->set_mute(who, 0);
     write("/daemon/message_d"->text("wizard_can_speak_again", ({ capitalize(who) })) + "\n");
     if (find_player(who))
-        tell_object(find_player(who), "You can speak again.\n");
+        tell_object(find_player(who), "/daemon/message_d"->text("wizard_you_can_speak_again", ({  })) + "\n");
     return 1;
 }
 

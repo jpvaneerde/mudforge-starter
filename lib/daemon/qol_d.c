@@ -214,7 +214,7 @@ string scan(object who) {
     if (!trusted() || !environment(who))
         return 0;
     if (environment(who)->query_prop("outdoors") && "/daemon/time_d"->query_weather() == "fog")
-        return "Fog hides whatever lies nearby.\n";
+        return "/daemon/message_d"->text("qol_fog_hides_whatever_lies_nearby", ({  })) + "\n";
     exits = environment(who)->query_exits();
     foreach (string dir in sort_array(keys(exits), 1)) {
         object room = load_object(exits[dir]);
@@ -235,9 +235,9 @@ string recall(object who) {
     if (!trusted())
         return 0;
     if (who->query_fell() || who->query_hp() <= 0)
-        return "You are in no state to do that. 'release' wakes you in the square.\n";
+        return "/daemon/message_d"->text("qol_you_are_in_no_state", ({  })) + "\n";
     if (who->query_attacker())
-        return "You can't concentrate while fighting.\n";
+        return "/daemon/message_d"->text("qol_you_can_t_concentrate_while", ({  })) + "\n";
     if (last_recall[name] + 300 > time())
         return "You must wait " + (last_recall[name] + 300 - time()) + " more seconds.\n";
     last_recall[name] = time();

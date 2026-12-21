@@ -78,7 +78,7 @@ string craft(object who, string name) {
                 name = known;
             }
         if (!r)
-            return "You don't know that recipe. Type 'recipes'.\n";
+            return "/daemon/message_d"->text("craft_you_don_t_know_that", ({  })) + "\n";
     } else
         r = recipes[name];
     if ("/daemon/profession_d"->level_of(who->query_name(), "crafting") < r["lvl"])

@@ -37,13 +37,13 @@ string ignore(object who, string arg) {
         return "You hear " + capitalize(arg) + " again.\n";
     }
     if (arg == me)
-        return "You can't ignore yourself.\n";
+        return "/daemon/message_d"->text("social_you_can_t_ignore_yourself", ({  })) + "\n";
     if ("/daemon/mod_d"->is_staff(arg))
-        return "The staff can't be ignored.\n";
+        return "/daemon/message_d"->text("social_the_staff_can_t_be", ({  })) + "\n";
     if (!"/daemon/mail_d"->exists(arg))
-        return "There is no such player.\n";
+        return "/daemon/message_d"->text("social_there_is_no_such_player", ({  })) + "\n";
     if (sizeof(list) >= 50)
-        return "You ignore 50 people already.\n";
+        return "/daemon/message_d"->text("social_you_ignore_people_already", ({  })) + "\n";
     ignoring[me] = list + ({ arg });
     store_sync("social.ignoring", ignoring);
     return "You ignore " + capitalize(arg) + ". 'ignore " + arg + "' again hears them again.\n";
@@ -88,7 +88,7 @@ string emote(object who, string text) {
     if (!trusted() || !objectp(who) || !environment(who))
         return 0;
     if (!text || text == "")
-        return "Emote what? For example: emote looks around nervously\n";
+        return "/daemon/message_d"->text("social_emote_what_for_example_emote", ({  })) + "\n";
     if (strlen(text) > 200)
         text = text[0..199];
     tell_room(environment(who), called(who) + " " + text + "\n", ({ who }));

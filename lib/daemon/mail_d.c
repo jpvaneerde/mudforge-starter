@@ -131,7 +131,7 @@ string command(object who, string arg) {
     switch (verb) {
     case "":
         if (!sizeof(box))
-            return "You have no mail. Send some: mail send <player> <text>\n";
+            return "/daemon/message_d"->text("mail_you_have_no_mail_send", ({  })) + "\n";
         out = "Your mail (read one with 'mail read <n>'):\n";
         for (n = 0; n < sizeof(box); n++)
             out += sprintf("  %2d %s %-10s %s\n", n + 1, box[n]["read"] ? " " : "*", capitalize(box[n]["from"]),
@@ -139,7 +139,7 @@ string command(object who, string arg) {
         return out;
     case "read":
         if (!rest || sscanf(rest, "%d", n) != 1 || n < 1 || n > sizeof(box))
-            return "Read which? Give a number from the list.\n";
+            return "/daemon/message_d"->text("mail_read_which_give_a_number", ({  })) + "\n";
         box[n - 1]["read"] = 1;
         save();
         return "/daemon/message_d"->text("mail_read", ({ capitalize(box[n - 1]["from"]), (time() - box[n - 1]["at"]) / 60, box[n - 1]["text"] })) + "\n";
@@ -147,10 +147,10 @@ string command(object who, string arg) {
         if (rest == "all") {
             boxes[name] = ({ });
             save();
-            return "Your mail is cleared.\n";
+            return "/daemon/message_d"->text("mail_your_mail_is_cleared", ({  })) + "\n";
         }
         if (!rest || sscanf(rest, "%d", n) != 1 || n < 1 || n > sizeof(box))
-            return "Delete which? A number, or 'all'.\n";
+            return "/daemon/message_d"->text("mail_delete_which_a_number_or", ({  })) + "\n";
         {
             mixed *kept = ({ });
             int i;
@@ -170,9 +170,9 @@ string command(object who, string arg) {
         if (strlen(text) > 400)
             return "Up to 400 characters.\n";
         if ("/obj/chat"->muted_for(name))
-            return "You are muted, and can't send mail either.\n";
+            return "/daemon/message_d"->text("mail_you_are_muted_and_can", ({  })) + "\n";
         if (to == name)
-            return "Write to someone else.\n";
+            return "/daemon/message_d"->text("mail_write_to_someone_else", ({  })) + "\n";
         if ((out = too_many(name, to)))
             return out;
         if ("/daemon/social_d"->ignores(to, name))

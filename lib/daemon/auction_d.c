@@ -122,7 +122,7 @@ string command(object who, string arg) {
         return 0;
     name = who->query_name();
     if (!environment(who)->query_prop("auction"))
-        return "The auction house is the Market Hall, beside the market stall.\n";
+        return "/daemon/message_d"->text("auction_the_auction_house_is_the", ({  })) + "\n";
     if (!arg)
         arg = "";
     if (sscanf(arg, "%s %s", verb, rest) != 2) {
@@ -145,12 +145,12 @@ string command(object who, string arg) {
         return (out == "" ? "You have nothing listed.\n" : out) + "Waiting for you: " + (proceeds[name] || 0) + " gold, " + sizeof(returned[name] || ({ })) + " returned things.\n";
     case "sell":
         if (!rest || sscanf(rest, "%s %d", word, price) != 2 || price < 1 || price > 1000000000)
-            return "Usage: auction sell <thing> <price>\n";
+            return "/daemon/message_d"->text("auction_usage_auction_sell_thing_price", ({  })) + "\n";
         if (count_of(name) >= MAX_LISTINGS)
             return "You may have " + MAX_LISTINGS + " listings at once.\n";
         ob = who->find_item(word);
         if (!ob)
-            return "You aren't carrying that.\n";
+            return "/daemon/message_d"->text("auction_you_aren_t_carrying_that", ({  })) + "\n";
         fee = price * FEE_PERCENT / 100;
         if (fee < 1)
             fee = 1;
@@ -158,7 +158,7 @@ string command(object who, string arg) {
             return "The listing fee is " + fee + " gold (" + FEE_PERCENT + "%, not refunded).\n";
         entry = who->pack_item(ob);
         if (!entry)
-            return "That can't be sold here.\n";
+            return "/daemon/message_d"->text("auction_that_can_t_be_sold", ({  })) + "\n";
         who->pay(fee);
         id = next_id++;
         listings[id] = ([ "seller": name, "entry": entry, "price": price, "until": time() + DAYS * 86400 ]);
@@ -166,11 +166,11 @@ string command(object who, string arg) {
         return "Listed " + entry["name"] + " for " + price + " gold (fee " + fee + "). It stays up " + DAYS + " days.\n";
     case "buy":
         if (!rest || sscanf(rest, "%d", id) != 1 || !listings[id])
-            return "Buy which listing? Give its number.\n";
+            return "/daemon/message_d"->text("auction_buy_which_listing_give_its", ({  })) + "\n";
         if (listings[id]["seller"] == name)
             return "That is your own listing: auction cancel " + id + ".\n";
         if (who->free_places() < 1)
-            return "You have no hand or bag room for it.\n";
+            return "/daemon/message_d"->text("auction_you_have_no_hand_or", ({  })) + "\n";
         price = listings[id]["price"];
         if (!who->pay(price))
             return "It costs " + price + " gold.\n";
@@ -178,7 +178,7 @@ string command(object who, string arg) {
         if (!who->unpack_item(entry)) {
             if (!who->receive_gold(price))
                 proceeds[name] += price;    // collected later with 'auction collect'
-            return "You can't carry that (you may already hold a bag).\n";
+            return "/daemon/message_d"->text("auction_you_can_t_carry_that", ({  })) + "\n";
         }
         proceeds[listings[id]["seller"]] += price - price * CUT_PERCENT / 100;
         "/daemon/mail_d"->post(listings[id]["seller"], "auction house", entry["name"] + " sold for " + price + " gold. You receive " + (price - price * CUT_PERCENT / 100) + " after the cut: auction collect.");
@@ -189,13 +189,13 @@ string command(object who, string arg) {
         return "You buy " + entry["name"] + " for " + price + " gold.\n";
     case "cancel":
         if (!rest || sscanf(rest, "%d", id) != 1 || !listings[id] || listings[id]["seller"] != name)
-            return "Cancel which of your listings?\n";
+            return "/daemon/message_d"->text("auction_cancel_which_of_your_listings", ({  })) + "\n";
         if (!returned[name])
             returned[name] = ({ });
         returned[name] += ({ listings[id]["entry"] });
         map_delete(listings, id);
         save();
-        return "Withdrawn. The fee is not refunded. Take it back with: auction collect\n";
+        return "/daemon/message_d"->text("auction_withdrawn_the_fee_is_not", ({  })) + "\n";
     case "collect":
         out = "";
         if (proceeds[name]) {

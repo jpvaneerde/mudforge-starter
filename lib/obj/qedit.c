@@ -103,7 +103,7 @@ string qedit(string arg) {
     }
     if (sscanf(arg, "new %s", id) == 1 || sscanf(arg, "delete %s", id) == 1) {
         if (!good_id(id))
-            return "An id is lower case letters, digits and _, such as wolf_trouble.\n";
+            return "/daemon/message_d"->text("qedit_an_id_is_lower_case", ({  })) + "\n";
         path = folder(name) + "/" + id;
         if (strsrch(arg, "delete") == 0) {
             if (!specs[path])
@@ -116,7 +116,7 @@ string qedit(string arg) {
         if (specs[path] || read_file(path + ".c"))
             return "That already exists: qedit " + id + "\n";
         if ("/daemon/quest_d"->query_quest(qid(name, id)))
-            return "Another quest already has that id.\n";
+            return "/daemon/message_d"->text("qedit_another_quest_already_has_that", ({  })) + "\n";
         specs[path] = ([ "title": replace_string(id, "_", " "), "intro": "", "steps": ({ }), "xp": 0, "gold": 0, "faction": "", "points": 0, "published": 0 ]);
         err = write_it(name, id);
         return (err || "Made " + qid(name, id) + ". Add steps, then 'qedit " + id + " publish'.\n") + show(name, id);
@@ -137,7 +137,7 @@ string qedit(string arg) {
     case "title":
         s["title"] = clean(value, 60);
         if (s["title"] == "")
-            return "Give it a title.\n";
+            return "/daemon/message_d"->text("qedit_give_it_a_title", ({  })) + "\n";
         break;
     case "intro":
         s["intro"] = clean(value, 400);
@@ -145,7 +145,7 @@ string qedit(string arg) {
     case "step":
         if (sscanf(value, "remove %d", n) == 1) {
             if (n < 1 || n > sizeof(s["steps"]))
-                return "There is no such step.\n";
+                return "/daemon/message_d"->text("qedit_there_is_no_such_step", ({  })) + "\n";
             s["steps"] = s["steps"][0..n - 2] + s["steps"][n..];
             break;
         }
@@ -153,7 +153,7 @@ string qedit(string arg) {
             return "At most 8 steps.\n";
         if (sscanf(value, "kill %s %d %s", rest, n, field) == 3) {
             if (!good_id(rest) || n < 1 || n > 50)
-                return "step kill <monster kind> <1-50> <text>\n";
+                return "/daemon/message_d"->text("qedit_step_kill_monster_kind_text", ({  })) + "\n";
             s["steps"] += ({ ([ "type": "kill", "target": rest, "need": n, "text": clean(field, 120) ]) });
         } else if (sscanf(value, "visit %s %s", rest, field) == 2) {
             if (!sizeof(regexp(({ rest }), "^/(area|wizards|world)/[a-z0-9_/]{1,80}$")) || strsrch(rest, "//") >= 0)
@@ -166,7 +166,7 @@ string qedit(string arg) {
         break;
     case "reward":
         if (name != query_admin())
-            return "A wizard's quests pay nothing; the administrator sets rewards.\n";
+            return "/daemon/message_d"->text("qedit_a_wizard_s_quests_pay", ({  })) + "\n";
         if (sscanf(value, "%d %d", n, m) != 2 || n < 0 || m < 0 || n > 100000 || m > 100000)
             return "reward <xp> <gold>, each 0 to 100000\n";
         s["xp"] = n;
@@ -185,7 +185,7 @@ string qedit(string arg) {
         break;
     case "publish":
         if (!sizeof(s["steps"]))
-            return "Add at least one step first.\n";
+            return "/daemon/message_d"->text("qedit_add_at_least_one_step", ({  })) + "\n";
         err = write_it(name, id);
         if (err)
             return err;
@@ -197,7 +197,7 @@ string qedit(string arg) {
         "/daemon/mod_d"->audit(name, "qedit publish", path);
         return "Published " + qid(name, id) + ". Have a monster give it: medit <monster> quest " + qid(name, id) + "\n";
     default:
-        return "No such field. 'qedit' lists them.\n";
+        return "/daemon/message_d"->text("qedit_no_such_field_qedit_lists", ({  })) + "\n";
     }
     err = write_it(name, id);
     "/daemon/mod_d"->audit(name, "qedit", path + " " + field);

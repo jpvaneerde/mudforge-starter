@@ -43,19 +43,19 @@ string dig(string dir, string title) {
     string name = builder_of(who);
     string here, folder, path;
     if (!name)
-        return "You can't build here.\n";
+        return "/daemon/message_d"->text("builder_you_can_t_build_here", ({  })) + "\n";
     if (!back[dir])
         return "Dig north, south, east, west, up or down.\n";
     if (!title || !sizeof(regexp(({ title }), "^[A-Za-z][A-Za-z '-]{0,39}$")))
-        return "Give the room a name of letters and spaces, at most 40.\n";
+        return "/daemon/message_d"->text("builder_give_the_room_a_name", ({  })) + "\n";
     if (environment(who)->query_exit(dir))
-        return "There is already an exit that way.\n";
+        return "/daemon/message_d"->text("builder_there_is_already_an_exit", ({  })) + "\n";
     here = file_name(environment(who));
     folder = name == query_admin() ? "/room/built" : "/wizards/" + name + "/rooms";
     catch(mkdir(folder));
     path = folder + "/" + lower_case(replace_string(replace_string(title, " ", "_"), "'", ""));
     if (read_file(path + ".c"))
-        return "A room with that name already exists.\n";
+        return "/daemon/message_d"->text("builder_a_room_with_that_name", ({  })) + "\n";
     write_file(path + ".c", sprintf("inherit \"std/room\";\n\nvoid create() {\n    set_short(\"%s\");\n    set_long(\"A newly dug room.\");\n}\n", title), 1);
     link(here, dir, path);
     link(path, back[dir], here);
@@ -65,7 +65,7 @@ string dig(string dir, string title) {
 
 string describe(string text) {
     if (!builder_of(previous_object()))
-        return "You can't build here.\n";
+        return "/daemon/message_d"->text("builder_you_can_t_build_here", ({  })) + "\n";
     texts[file_name(environment(previous_object()))] = text;
     save_object("/data/built");
     return "Done.\n";
@@ -86,7 +86,7 @@ string add_stock(string kind, string path) {
     string here = name ? file_name(environment(who)) : 0;
     object sample;
     if (!name)
-        return "You can't build here.\n";
+        return "/daemon/message_d"->text("builder_you_can_t_build_here", ({  })) + "\n";
     path = stock_path(name, path);
     if (!path)
         return "Give a path of your own, such as /wizards/" + name + "/mob/rat\n";
@@ -98,13 +98,13 @@ string add_stock(string kind, string path) {
         stock[here] = ({ });
     foreach (mixed entry in stock[here])
         if (entry[1] == path)
-            return "It is already there.\n";
+            return "/daemon/message_d"->text("builder_it_is_already_there", ({  })) + "\n";
     if (sizeof(stock[here]) >= 10)
-        return "A room holds at most 10 of these.\n";
+        return "/daemon/message_d"->text("builder_a_room_holds_at_most", ({  })) + "\n";
     stock[here] += ({ ({ kind, path }) });
     save_object("/data/built");
     environment(who)->build_stock();
-    return "Added. It is put out whenever the room loads.\n";
+    return "/daemon/message_d"->text("builder_added_it_is_put_out", ({  })) + "\n";
 }
 
 string remove_stock(string path) {
@@ -113,16 +113,16 @@ string remove_stock(string path) {
     string here;
     mixed *left = ({ });
     if (!name)
-        return "You can't build here.\n";
+        return "/daemon/message_d"->text("builder_you_can_t_build_here", ({  })) + "\n";
     here = file_name(environment(who));
     foreach (mixed entry in stock[here] || ({ }))
         if (entry[1] != path)
             left += ({ entry });
     if (sizeof(left) == sizeof(stock[here] || ({ })))
-        return "That isn't stocked here.\n";
+        return "/daemon/message_d"->text("builder_that_isn_t_stocked_here", ({  })) + "\n";
     stock[here] = left;
     save_object("/data/built");
-    return "Removed. It goes away the next time the room loads.\n";
+    return "/daemon/message_d"->text("builder_removed_it_goes_away_the", ({  })) + "\n";
 }
 
 string unlink_exit(string dir) {
@@ -130,10 +130,10 @@ string unlink_exit(string dir) {
     string name = builder_of(who);
     string here;
     if (!name)
-        return "You can't build here.\n";
+        return "/daemon/message_d"->text("builder_you_can_t_build_here", ({  })) + "\n";
     here = file_name(environment(who));
     if (!links[here] || !links[here][dir])
-        return "That is not a dug exit. Only exits made with 'dig' can be removed.\n";
+        return "/daemon/message_d"->text("builder_that_is_not_a_dug", ({  })) + "\n";
     map_delete(links[here], dir);
     save_object("/data/built");
     return "The way " + dir + " is closed.\n";
@@ -142,9 +142,9 @@ string unlink_exit(string dir) {
 string set_title(string text) {
     object who = previous_object();
     if (!builder_of(who))
-        return "You can't build here.\n";
+        return "/daemon/message_d"->text("builder_you_can_t_build_here", ({  })) + "\n";
     if (!text || !sizeof(regexp(({ text }), "^[A-Za-z][A-Za-z '-]{0,39}$")))
-        return "Give a name of letters and spaces, at most 40.\n";
+        return "/daemon/message_d"->text("builder_give_a_name_of_letters", ({  })) + "\n";
     titles[file_name(environment(who))] = text;
     save_object("/data/built");
     return "The room is now called " + text + ".\n";
@@ -158,11 +158,11 @@ string shop(string arg) {
     string here, path, out;
     object sample;
     if (!name)
-        return "You can't build here.\n";
+        return "/daemon/message_d"->text("builder_you_can_t_build_here", ({  })) + "\n";
     here = file_name(environment(who));
     if (!arg || arg == "list") {
         if (!member(shops, here))
-            return "This room is not a shop. 'shedit open' makes it one.\n";
+            return "/daemon/message_d"->text("builder_this_room_is_not_a", ({  })) + "\n";
         out = "Shop stock:\n";
         foreach (string item in shops[here])
             out += "  " + item + "\n";
@@ -170,37 +170,37 @@ string shop(string arg) {
     }
     if (arg == "open") {
         if (member(shops, here))
-            return "It is already a shop.\n";
+            return "/daemon/message_d"->text("builder_it_is_already_a_shop", ({  })) + "\n";
         shops[here] = ({ });
         save_object("/data/built");
-        return "This room is now a shop. 'shedit add <item path>' stocks it; players use 'list' and 'buy'.\n";
+        return "/daemon/message_d"->text("builder_this_room_is_now_a", ({  })) + "\n";
     }
     if (arg == "close") {
         if (!member(shops, here))
-            return "It is not a shop.\n";
+            return "/daemon/message_d"->text("builder_it_is_not_a_shop", ({  })) + "\n";
         map_delete(shops, here);
         save_object("/data/built");
-        return "The shop is closed.\n";
+        return "/daemon/message_d"->text("builder_the_shop_is_closed", ({  })) + "\n";
     }
     if (sscanf(arg, "add %s", path) == 1) {
         if (!member(shops, here))
-            return "Open the shop first: shedit open\n";
+            return "/daemon/message_d"->text("builder_open_the_shop_first_shedit", ({  })) + "\n";
         path = stock_path(name, path);
         if (!path)
             return "Give the path of an item of yours, such as /wizards/" + name + "/item/sword\n";
         if (catch(sample = load_object(path)) || !sample || !sample->query_value())
-            return "That doesn't load, or it has no value so it can't be sold.\n";
+            return "/daemon/message_d"->text("builder_that_doesn_t_load_or", ({  })) + "\n";
         if (member(shops[here], path) >= 0)
-            return "It is already for sale.\n";
+            return "/daemon/message_d"->text("builder_it_is_already_for_sale", ({  })) + "\n";
         if (sizeof(shops[here]) >= 20)
-            return "A shop holds at most 20 kinds of goods.\n";
+            return "/daemon/message_d"->text("builder_a_shop_holds_at_most", ({  })) + "\n";
         shops[here] += ({ path });
         save_object("/data/built");
         return "For sale at " + (sample->query_value()) + " gold (the village's standing may change that).\n";
     }
     if (sscanf(arg, "remove %s", path) == 1) {
         if (!member(shops, here) || member(shops[here], path) < 0)
-            return "That isn't for sale here.\n";
+            return "/daemon/message_d"->text("builder_that_isn_t_for_sale", ({  })) + "\n";
         shops[here] -= ({ path });
         save_object("/data/built");
         return "Removed.\n";
@@ -227,7 +227,7 @@ string behaviour(string arg) {
     int n, on;
     mapping b;
     if (!name)
-        return "You can't build here.\n";
+        return "/daemon/message_d"->text("builder_you_can_t_build_here", ({  })) + "\n";
     here = file_name(environment(who));
     if (!behaviours[here])
         behaviours[here] = ([ "details": ([ ]), "doors": ([ ]), "ambient": ({ }) ]);
@@ -258,9 +258,9 @@ string behaviour(string arg) {
             break;
         }
         if (sscanf(text, "%s = %s", word, text) != 2 || word == "" || text == "")
-            return "detail <word> = <what you see>\n";
+            return "/daemon/message_d"->text("builder_detail_word_what_you_see", ({  })) + "\n";
         if (sizeof(b["details"]) >= 12)
-            return "At most 12 details in a room.\n";
+            return "/daemon/message_d"->text("builder_at_most_details_in_a", ({  })) + "\n";
         b["details"][lower_case(clean_text(word, 24))] = clean_text(text, 300);
         break;
     case "door":
@@ -274,7 +274,7 @@ string behaviour(string arg) {
             key = 0;
         }
         if (member(({ "open", "closed", "locked" }), state) < 0 || !environment(who)->query_exit(dir))
-            return "That needs an exit that way and a state of open, closed or locked.\n";
+            return "/daemon/message_d"->text("builder_that_needs_an_exit_that", ({  })) + "\n";
         if (state == "locked" && !key)
             return "A locked door needs a key id: door " + dir + " locked iron key\n";
         b["doors"][dir] = ({ state, key ? clean_text(key, 24) : 0 });
@@ -285,9 +285,9 @@ string behaviour(string arg) {
             break;
         }
         if (sscanf(text, "%d %s", n, text) != 2 || n < 30 || n > 3600)
-            return "ambient <seconds 30-3600> <what happens>   (it happens now and then, about that often)\n";
+            return "/daemon/message_d"->text("builder_ambient_seconds_what_happens_it", ({  })) + "\n";
         if (sizeof(b["ambient"]) >= 6)
-            return "At most 6 ambient lines in a room.\n";
+            return "/daemon/message_d"->text("builder_at_most_ambient_lines_in", ({  })) + "\n";
         b["ambient"] += ({ ({ n, clean_text(text, 200) }) });
         break;
     default:
@@ -295,5 +295,5 @@ string behaviour(string arg) {
     }
     save_object("/data/built");
     environment(who)->apply_built();
-    return "Done. Anything you switched off shows once the room reloads ('update' it).\n";
+    return "/daemon/message_d"->text("builder_done_anything_you_switched_off", ({  })) + "\n";
 }

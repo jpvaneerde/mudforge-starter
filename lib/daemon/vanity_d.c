@@ -113,13 +113,13 @@ string command(object who, string arg) {
         return out + "Buy at the boutique: vanity buy <name>.\n";
     case "buy":
         if (!environment(who)->query_prop("boutique"))
-            return "Vanity is sold at the boutique.\n";
+            return "/daemon/message_d"->text("vanity_vanity_is_sold_at_the", ({  })) + "\n";
         if (!rest)
             return "Buy which? Type 'vanity list'.\n";
         foreach (string t in keys(titles))
             if (lower_case(t) == lower_case(rest)) {
                 if (member_array(t, v["titles"]) >= 0)
-                    return "You own that already.\n";
+                    return "/daemon/message_d"->text("vanity_you_own_that_already", ({  })) + "\n";
                 if (!who->pay(price("title", t)))
                     return "That costs " + price("title", t) + " gold.\n";
                 v["titles"] += ({ t });
@@ -129,14 +129,14 @@ string command(object who, string arg) {
         if (colours[lower_case(rest)]) {
             rest = lower_case(rest);
             if (member_array(rest, v["colours"]) >= 0)
-                return "You own that already.\n";
+                return "/daemon/message_d"->text("vanity_you_own_that_already", ({  })) + "\n";
             if (!who->pay(price("colour", rest)))
                 return "That costs " + price("colour", rest) + " gold.\n";
             v["colours"] += ({ rest });
             save();
             return "You may now wear " + rest + ". 'vanity set " + rest + "'.\n";
         }
-        return "The boutique has no such thing.\n";
+        return "/daemon/message_d"->text("vanity_the_boutique_has_no_such", ({  })) + "\n";
     case "set":
         if (!rest)
             return "Wear which?\n";
@@ -156,7 +156,7 @@ string command(object who, string arg) {
         v["title"] = "";
         v["colour"] = "";
         save();
-        return "You go plain.\n";
+        return "/daemon/message_d"->text("vanity_you_go_plain", ({  })) + "\n";
     }
     return "Vanity: list, buy <thing>, set <thing>, off.\n";
 }

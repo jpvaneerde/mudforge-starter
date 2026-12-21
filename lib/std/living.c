@@ -338,7 +338,7 @@ void swing() {
     int damage = strike_damage();
     // swinging blind in the dark misses a good deal
     if (this_object()->is_player() && environment() && environment()->dark_for(this_object()) && random(100) < "/obj/rules"->tune("dark_miss_percent", 40)) {
-        tell_object(this_object(), "You swing wildly in the dark and miss.\n");
+        tell_object(this_object(), "/daemon/message_d"->text("living_you_swing_wildly_in_the", ({  })) + "\n");
         return;
     }
     if (random("/obj/rules"->tune("critical_one_in", 10)) == 0) {

@@ -40,7 +40,7 @@ private string stat(object who, string arg) {
     p = find_player(t);
     b = "/daemon/achievement_d"->board_of(t);
     if (!p && !"/daemon/mail_d"->exists(t))
-        return "There is no such player.\n";
+        return "/daemon/message_d"->text("admin_there_is_no_such_player", ({  })) + "\n";
     out = capitalize(t) + (p ? (interactive(p) ? " (online)" : " (link-dead)") : " (offline)");
     if ("/daemon/mod_d"->is_staff(t))
         out += t == query_admin() ? " - administrator" : " - helper";
@@ -84,7 +84,7 @@ private string disconnect(object who, string arg) {
         return "disconnect <player> [why]\n";
     p = find_player(t);
     if (!p)
-        return "That player is not in the game.\n";
+        return "/daemon/message_d"->text("admin_that_player_is_not_in", ({  })) + "\n";
     if (t == query_admin() || p == who)
         return "No.\n";
     if (why && strlen(why) > 100)
@@ -112,10 +112,10 @@ private string reports(object who, string arg) {
     int i, first;
     if (arg == "clear") {
         if (!admin_only(who))
-            return "Only the administrator can clear the reports.\n";
+            return "/daemon/message_d"->text("admin_only_the_administrator_can_clear", ({  })) + "\n";
         rm("/data/log/reports.log");
         "/daemon/mod_d"->audit(who->query_name(), "reports clear", "");
-        return "The report log is empty.\n";
+        return "/daemon/message_d"->text("admin_the_report_log_is_empty", ({  })) + "\n";
     }
     text = read_file("/data/log/reports.log");
     if (!text || text == "")
@@ -140,11 +140,11 @@ private string summon(object who, string arg) {
         return "summon <player>\n";
     p = find_player(t);
     if (!p || !interactive(p))
-        return "That player is not online.\n";
+        return "/daemon/message_d"->text("admin_that_player_is_not_online", ({  })) + "\n";
     if (p == who)
-        return "You are here already.\n";
+        return "/daemon/message_d"->text("admin_you_are_here_already", ({  })) + "\n";
     if (!environment(who))
-        return "You are nowhere.\n";
+        return "/daemon/message_d"->text("admin_you_are_nowhere", ({  })) + "\n";
     "/daemon/mod_d"->audit(who->query_name(), "summon", t);
     p->summoned_to(environment(who), capitalize(who->query_name()));
     return capitalize(t) + " is called to you.\n";
@@ -155,11 +155,11 @@ private string setgold(object who, string arg) {
     int n, diff;
     object p;
     if (!arg || sscanf(arg, "%s %d", t, n) != 2 || !valid_name(t))
-        return "setgold <online player> <gold>\n";
+        return "/daemon/message_d"->text("admin_setgold_online_player_gold", ({  })) + "\n";
     t = valid_name(t);
     p = find_player(t);
     if (!p)
-        return "That player must be online.\n";
+        return "/daemon/message_d"->text("admin_that_player_must_be_online", ({  })) + "\n";
     if (n < 0 || n > 100000000)
         return "Between 0 and 100000000 gold.\n";
     diff = n - p->query_gold();
@@ -177,19 +177,19 @@ private string giveitem(object who, string arg) {
     object p, item;
     mixed err;
     if (!arg || sscanf(arg, "%s %s", t, path) != 2 || !valid_name(t))
-        return "giveitem <online player> <item path, under /area/>\n";
+        return "/daemon/message_d"->text("admin_giveitem_online_player_item_path", ({  })) + "\n";
     t = valid_name(t);
     p = find_player(t);
     if (!p)
-        return "That player must be online.\n";
+        return "/daemon/message_d"->text("admin_that_player_must_be_online", ({  })) + "\n";
     if (strsrch(path, "/area/") != 0 || strsrch(path, "..") >= 0 || strsrch(path, "#") >= 0)
-        return "Item paths are under /area/.\n";
+        return "/daemon/message_d"->text("admin_item_paths_are_under_area", ({  })) + "\n";
     err = catch(item = clone_object(path));
     if (err || !objectp(item))
         return "Can't make that: " + (stringp(err) ? err : "no such item") + "\n";
     if (living(item) || item->is_room()) {
         destruct(item);
-        return "That is not an item.\n";
+        return "/daemon/message_d"->text("admin_that_is_not_an_item", ({  })) + "\n";
     }
     p->receive(item);
     "/daemon/mod_d"->audit(who->query_name(), "giveitem", t + " " + path);
@@ -207,11 +207,11 @@ private string takeitem(object who, string arg) {
     string t, thing;
     object p;
     if (!arg || sscanf(arg, "%s %s", t, thing) != 2 || !valid_name(t))
-        return "takeitem <online player> <thing>\n";
+        return "/daemon/message_d"->text("admin_takeitem_online_player_thing", ({  })) + "\n";
     t = valid_name(t);
     p = find_player(t);
     if (!p)
-        return "That player must be online.\n";
+        return "/daemon/message_d"->text("admin_that_player_must_be_online", ({  })) + "\n";
     foreach (object ob in all_inventory(p)) {
         string s = ob->short();
         if (ob->id(thing)) {
@@ -231,7 +231,7 @@ private string evicthouse(object who, string arg) {
         return "evicthouse <player | clan name>\n";
     key = "/daemon/housing_d"->has_key("p:" + t) ? "p:" + t : "/daemon/housing_d"->has_key("c:" + t) ? "c:" + t : 0;
     if (!key)
-        return "No such house or hall. See: houses\n";
+        return "/daemon/message_d"->text("admin_no_such_house_or_hall", ({  })) + "\n";
     "/daemon/mod_d"->audit(who->query_name(), "evicthouse", key);
     "/daemon/housing_d"->evict(key, "an administrator closed it");
     return "Evicted " + key + "; the placed things wait at the Estate Office.\n";
@@ -256,7 +256,7 @@ private string clanadmin(object who, string arg) {
         string *words = explode(id, " ");
         // a clan name may have spaces: the amount is the last word
         if (sizeof(words) < 2 || sscanf(words[sizeof(words) - 1], "%d", n) != 1)
-            return "clanadmin treasury <clan> <gold>\n";
+            return "/daemon/message_d"->text("admin_clanadmin_treasury_clan_gold", ({  })) + "\n";
         name = implode(words[0..sizeof(words) - 2], " ");
         out = "/daemon/clan_d"->admin_treasury(lower_case(name), n);
         if (out)

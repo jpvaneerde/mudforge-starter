@@ -87,7 +87,7 @@ private void email_password(string password) {
 
 private void confirm_email(int ok) {
     if (!ok)
-        tell_object(this_object(), "Wrong password.\n");
+        tell_object(this_object(), "/daemon/message_d"->text("account_wrong_password", ({  })) + "\n");
     else if (mail_enabled() && "/obj/accounts"->can_claim(acct_key(), new_email)) {
         // a confirmed address stays until the new one is confirmed too
         if (!"/obj/accounts"->is_verified(acct_key()))
@@ -96,7 +96,7 @@ private void confirm_email(int ok) {
     } else if (!mail_enabled() && "/obj/accounts"->set_email(acct_key(), new_email, 0))
         tell_object(this_object(), "Email set to " + new_email + ".\n");
     else
-        tell_object(this_object(), "That address can't be used.\n");
+        tell_object(this_object(), "/daemon/message_d"->text("account_that_address_can_t_be", ({  })) + "\n");
     new_email = 0;
 }
 
@@ -104,7 +104,7 @@ private void send_code(string address) {
     if (mail_code("confirm", acct_key(), address))
         tell_object(this_object(), "A code has been sent to " + address + ". Confirm it with: verify <code>\n");
     else
-        tell_object(this_object(), "No mail was sent. Wait a few minutes and try again.\n");
+        tell_object(this_object(), "/daemon/message_d"->text("account_no_mail_was_sent_wait", ({  })) + "\n");
 }
 
 // "verify" sends a code to your address, "verify <code>" confirms it

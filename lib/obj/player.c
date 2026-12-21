@@ -537,7 +537,7 @@ void follow_move(string dir, string path) {
         return;
     }
     if (attacker && environment(attacker) == environment()) {
-        tell_object(this_object(), "You are too busy fighting to follow.\n");
+        tell_object(this_object(), "/daemon/message_d"->text("player_you_are_too_busy_fighting", ({  })) + "\n");
         return;
     }
     tell_object(this_object(), "You follow " + capitalize(lead->query_name()) + " " + dir + ".\n");
@@ -1160,7 +1160,7 @@ private void leave_gear() {
         return;
     foreach (object ob in gear)
         set_down(ob, "/obj/rules"->query_death_minutes());
-    tell_object(this_object(), "Your gear lies where you fell.\n");
+    tell_object(this_object(), "/daemon/message_d"->text("player_your_gear_lies_where_you", ({  })) + "\n");
     tell_room(room, capitalize(name) + "'s gear spills to the ground.\n", this_object());
 }
 
@@ -1214,7 +1214,7 @@ private void get_up(string where, int health) {
 void wake() {
     if (!fell_at)
         return;
-    tell_object(this_object(), "You wake up at home.\n");
+    tell_object(this_object(), "/daemon/message_d"->text("player_you_wake_up_at_home", ({  })) + "\n");
     get_up("/obj/rules"->query_race_start(query_race()), max_hp / 2);
 }
 
