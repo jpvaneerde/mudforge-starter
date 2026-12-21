@@ -572,7 +572,7 @@ private int hands_in_use() {
     return weapon && environment(weapon) == this_object() ? weapon->query_hands() : 0;
 }
 
-private int hands_free() { return 2 - hands_in_use() - loose_things(0); }
+private int hands_free() { return "/daemon/body_d"->query_hands() - hands_in_use() - loose_things(0); }
 
 // looks in your hands first, then in your bag
 private object find_mine(string arg) {
@@ -773,7 +773,7 @@ int can_wield(object ob) {
     int others = loose_things(ob);
     if (weapon && weapon != ob && environment(weapon) == this_object())
         others++;
-    if (others > 2 - ob->query_hands()) {
+    if (others > "/daemon/body_d"->query_hands() - ob->query_hands()) {
         notify_fail(ob->query_hands() == 2 ? "You need both hands free for that. Put what you carry in your bag first.\n"
                                            : "You need a free hand for that. Put what you carry in your bag first.\n");
         return 0;
@@ -1084,13 +1084,13 @@ private int assess(string arg) {
         their_hp = target->query_hp();
         for (round = 0; round < 60 && my_hp > 0 && their_hp > 0; round++) {
             damage = mine_hits[random(8)];
-            if (random(10) == 0)
+            if (random("/obj/rules"->tune("critical_one_in", 10)) == 0)
                 damage = damage * 2;
             damage -= their_armour;
             their_hp -= damage < 1 ? 1 : damage;
             if (their_hp > 0) {
                 damage = their_hits[random(8)];
-                if (random(10) == 0)
+                if (random("/obj/rules"->tune("critical_one_in", 10)) == 0)
                     damage = damage * 2;
                 damage -= my_armour;
                 my_hp -= damage < 1 ? 1 : damage;
@@ -1557,7 +1557,7 @@ private int wear_cmd(string arg) {
             ob->stop_rot();
         }
     }
-    if (!ob || !ob->query_slot())
+    if (!ob || !ob->query_slot() || !"/daemon/body_d"->is_slot(ob->query_slot()))
         return notify_fail("/daemon/message_d"->text("player_wear_what", ({  })) + "\n");
     worn[ob->query_slot()] = ob;
     write("/daemon/message_d"->text("player_you_wear", ({ ob->short() })) + "\n");

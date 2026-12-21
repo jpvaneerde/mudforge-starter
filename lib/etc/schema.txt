@@ -28,3 +28,4 @@
 /map/fauna.txt|pipe|5|xxxxi
 /etc/colours.txt|pipe|2|xx
 /etc/effects.txt|pipe|2|xxs
+/etc/body.txt|pipe|2|xxs

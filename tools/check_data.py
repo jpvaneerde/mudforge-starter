@@ -2,7 +2,7 @@
 """Checks the game's data files without starting the server: every table against /etc/schema.txt, and the references between
 files (a skill's classes exist, a room path exists, a message key is defined, a command's daemon has its function...).
 Exit code 1 means problems."""
-import os, re, sys
+import glob, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LIB = sys.argv[1] if len(sys.argv) > 1 else ROOT + "/lib"   # a path to another lib can be given
@@ -192,6 +192,26 @@ for n, f in rows("/etc/classes.txt"): check_perks("/etc/classes.txt", n, f[0], f
 for n, f in rows("/etc/races.txt"): check_perks("/etc/races.txt", n, f[0], f[8] if len(f) > 8 else "")
 for n, f in rows("/etc/disciplines.txt"): check_perks("/etc/disciplines.txt", n, f[0], f[3])
 
+# ---- body: attributes, slots, hands
+attributes, slots = [], []
+for n, f in rows("/etc/body.txt"):
+    if f[0] == "attribute": attributes.append(f[1])
+    elif f[0] == "slot": slots.append(f[1])
+    elif f[0] == "hands":
+        if not f[1].isdigit() or int(f[1]) < 1: problem("/etc/body.txt", n, "hands needs a number from 1")
+    else: problem("/etc/body.txt", n, f"'{f[0]}' is not attribute, slot or hands")
+if not attributes: problem("/etc/body.txt", 0, "no attributes")
+if not slots: problem("/etc/body.txt", 0, "no slots")
+for key in ("attr_strike_percent", "attr_slip_percent", "attr_regen_percent", "attr_hp_percent", "attr_mana_percent"):
+    if key in rules:
+        err = formula_error(rules[key], set(attributes) | {"level"})
+        if err: problem("/etc/rules.txt", 0, f"{key}: {err}")
+for path in glob.glob(LIB + "/**/*.c", recursive=True):
+    for i, line in enumerate(open(path, errors="replace"), 1):
+        m = re.match(r'\s*slot\s*=\s*"([^"]*)"', line)
+        if m and m.group(1) not in slots:
+            problem(path[len(LIB):], i, f"slot '{m.group(1)}' is not in /etc/body.txt")
+
 # ---- effects
 HOOKS = {"avoid", "counter", "consume", "taken", "absorb", "share", "survive", "dealt", "strike_pct", "strike_add", "no_weapon", "armour", "resist",
          "skip", "slow", "no_magic", "hidden", "light", "immune", "tick_hurt", "tick_heal", "none"}
@@ -225,9 +245,7 @@ TARGETS = {"foe", "area", "ally", "other", "self", "party", "fallen"}
 NEEDS = {"shield", "weapon", "exits", "hurt", "fresh", "unseen", "hidden"}
 NPC = {"never", "hurt", "no", "foe_no", "shield", "weapon", "foe_weapon", "foe_hurt", "foe_caster"}
 effect_names = set(effects)
-attributes = set()      # filled from rules/attributes below (the five in the shipped game)
-for a in ("might", "agility", "vigor", "intellect", "spirit"): attributes.add(a)
-formula_names = SKILL_NAMES | attributes | {f"me_{e}" for e in effect_names} | {f"t_{e}" for e in effect_names}
+formula_names = SKILL_NAMES | set(attributes) | {f"me_{e}" for e in effect_names} | {f"t_{e}" for e in effect_names}
 effect_rows = rows("/etc/skill_effects.txt")
 for n, f in effect_rows:
     name, target, steps = f[0], f[1], f[2]

@@ -9,9 +9,9 @@ string discipline;              // a class with the "discipline" tag picks one o
 // Everyone starts at 10, plus what their people and class give; each level after the first earns one point to
 // put into any of them with "train <attribute>".
 mapping trained = ([ ]);
-string *query_attributes() { return ({ "might", "agility", "vigor", "intellect", "spirit" }); }
+string *query_attributes() { return "/daemon/body_d"->query_attributes(); }
 int query_attr(string what) {
-    int n = 10;
+    int n = "/obj/rules"->tune("attr_base", 10);
     if (this_object()->is_player()) {
         mapping a = "/daemon/class_d"->query_attr_race()[query_race()], b = "/daemon/class_d"->query_attr_class()[profession];
         if (a)
@@ -96,9 +96,9 @@ void set_stats() {
     folk = query_races()[query_race()];
     max_hp = stats ? stats[0] + (level - 1) * stats[1] : 50 + (level - 1) * 10;
     max_mana = stats ? stats[2] + (level - 1) * stats[3] : 20 + (level - 1) * 5;
-    // Vigor adds 2 in 100 health for every point over 10, Intellect the same for mana
-    max_hp = max_hp * (100 + 2 * (query_attr("vigor") - 10)) / 100;
-    max_mana = max_mana * (100 + 2 * (query_attr("intellect") - 10)) / 100;
+    // what the attributes add to health and mana is in rules.txt (attr_hp_percent, attr_mana_percent)
+    max_hp = max_hp * "/daemon/body_d"->figure(this_object(), "attr_hp_percent", "100") / 100;
+    max_mana = max_mana * "/daemon/body_d"->figure(this_object(), "attr_mana_percent", "100") / 100;
     if (folk) {
         max_hp = max_hp * (100 + folk[0]) / 100;
         max_mana = max_mana * (100 + folk[1]) / 100;
@@ -197,7 +197,7 @@ private int attr_cmd(string arg) {
             return notify_fail("Train which? " + implode(query_attributes(), ", ") + ".\n");
         if (!attr_points_left())
             return notify_fail("/daemon/message_d"->text("skill_you_have_no_points", ({  })) + "\n");
-        if (trained[a] >= 10)
+        if (trained[a] >= "/obj/rules"->tune("attr_train_max", 10))
             return notify_fail("/daemon/message_d"->text("skill_you_can_t_train", ({ a })) + "\n");
         trained[a] += 1;
         set_stats();

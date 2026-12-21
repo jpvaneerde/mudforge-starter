@@ -94,7 +94,7 @@ int query_hp() { return hp; }
 int query_max_hp() { return max_hp; }
 int query_level() { return level; }
 // players override this (see std/skills); everything else has the middle value
-int query_attr(string what) { return 10; }
+int query_attr(string what) { return "/obj/rules"->tune("attr_base", 10); }
 int query_mana() { return mana; }
 int query_max_mana() { return max_mana; }
 object query_weapon() { return weapon; }
@@ -189,7 +189,7 @@ int pvp_with(object other) {
         && !peaceful() && !other->peaceful();
 }
 int query_pvp_until() { return pvp_until; }
-void pvp_touched() { pvp_until = time() + 60; }
+void pvp_touched() { pvp_until = time() + "/obj/rules"->tune("pvp_seconds", 60); }
 
 void attack(object target) {
     // nobody fights themselves, and nobody fights in a peaceful room
@@ -198,7 +198,7 @@ void attack(object target) {
     if (target->is_player() && this_object()->is_player()) {
         if (!pvp_with(target))
             return;
-        pvp_until = time() + 60;
+        pvp_until = time() + "/obj/rules"->tune("pvp_seconds", 60);
         target->pvp_touched();
     }
     attacker = target;
@@ -239,8 +239,8 @@ int strike_damage() {
     damage += level - 1 + "/daemon/effect_d"->total(this_object(), "strike_add");
     damage = "/daemon/effect_d"->percent(this_object(), "strike_pct", damage);
     damage = "/daemon/effect_d"->percent(this_object(), "dealt", damage);
-    // Might adds 1 in 100 for every point over 10
-    damage = damage * (100 + query_attr("might") - 10) / 100;
+    // what Might and the others do to a blow is in rules.txt (attr_strike_percent)
+    damage = damage * "/daemon/body_d"->figure(this_object(), "attr_strike_percent", "100") / 100;
     if (this_object()->is_player() && "/daemon/config_d"->feature("ascend"))
         damage = damage * (100 + 2 * "/daemon/legacy_d"->rank_of(query_name())) / 100;
     return damage;
@@ -281,12 +281,12 @@ varargs void take_hit(int damage, object from, string type) {
     if (from && from->is_player() && this_object()->is_player()) {
         if (!pvp_with(from))
             return;
-        pvp_until = time() + 60;
+        pvp_until = time() + "/obj/rules"->tune("pvp_seconds", 60);
     }
     if ("/daemon/effect_d"->avoided(this_object(), from))
         return;
-    // Agility: a point over 10 is one chance in a hundred of slipping aside
-    if (query_attr("agility") > 10 && random(100) < query_attr("agility") - 10 && type == "physical") {
+    // Agility: the chance of slipping aside is attr_slip_percent in rules.txt
+    if (type == "physical" && random(100) < "/daemon/body_d"->figure(this_object(), "attr_slip_percent", "0")) {
         "/daemon/message_d"->send(this_object(), "living_slip", ({ }));
         return;
     }
@@ -337,11 +337,11 @@ varargs void take_hit(int damage, object from, string type) {
 void swing() {
     int damage = strike_damage();
     // swinging blind in the dark misses a good deal
-    if (this_object()->is_player() && environment() && environment()->dark_for(this_object()) && random(100) < 40) {
+    if (this_object()->is_player() && environment() && environment()->dark_for(this_object()) && random(100) < "/obj/rules"->tune("dark_miss_percent", 40)) {
         tell_object(this_object(), "You swing wildly in the dark and miss.\n");
         return;
     }
-    if (random(10) == 0) {
+    if (random("/obj/rules"->tune("critical_one_in", 10)) == 0) {
         damage = damage * 2;
         "/daemon/message_d"->send(this_object(), "living_critical", ({  }));
     }
@@ -378,7 +378,7 @@ void heart_beat() {
     if (!this_object() || hp <= 0)
         return;
     if (mana < max_mana) {
-        mana += (1 + max_mana / 50) * (attacker ? 1 : regen_factor()) * (100 + 3 * (query_attr("spirit") - 10)) / 100;
+        mana += (1 + max_mana / 50) * (attacker ? 1 : regen_factor()) * "/daemon/body_d"->figure(this_object(), "attr_regen_percent", "100") / 100;
         if (mana > max_mana)
             mana = max_mana;
     }
@@ -396,7 +396,7 @@ void heart_beat() {
         return;
     attacker = 0;
     if (hp < max_hp)
-        restore_health((1 + max_hp / 50) * regen_factor() * (100 + 3 * (query_attr("spirit") - 10)) / 100);
+        restore_health((1 + max_hp / 50) * regen_factor() * "/daemon/body_d"->figure(this_object(), "attr_regen_percent", "100") / 100);
     else if (mana >= max_mana && !sizeof(keys(effects))) {
         hurt_by = ({ });
         set_heart_beat(0);

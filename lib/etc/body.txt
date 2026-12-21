@@ -1,0 +1,16 @@
+# The body of a character: its attributes, the places it wears armour, and how many hands it has.
+#   attribute|name|what it does       the numbers a class or race can raise (raises are written name=number in classes.txt and
+#                                     races.txt); the order here is the order of the 'attributes' list
+#   slot|name|what goes there         the places armour is worn; an armour piece names its place with  slot = "head";
+#   hands|number|                     how many things a character can hold loose (a two-handed weapon takes two)
+# What an attribute does is a formula in rules.txt (attr_strike_percent, attr_slip_percent, attr_regen_percent,
+# attr_hp_percent, attr_mana_percent): it may use the attribute names, and gives a percent.
+attribute|might|hits harder
+attribute|agility|slips aside from physical blows
+attribute|vigor|more health
+attribute|intellect|more mana
+attribute|spirit|faster recovery of health and mana
+slot|head|helmets and caps
+slot|body|armour for the body
+slot|shield|shields
+hands|2|

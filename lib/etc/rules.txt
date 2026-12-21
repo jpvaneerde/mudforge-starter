@@ -65,3 +65,17 @@ cleansed_effects|poison,bleed,burn,slow,silence    # what cleanse and lifeweave 
 fall_gold_percent|10    # the share of the purse a fall leaves where you lie
 shop_faction|village    # the faction whose standing sets shop prices ("none": prices do not depend on a faction)
 shop_refuse_points|-600    # shopkeepers refuse anyone this far down with that faction
+
+# ----- attributes and the body (see /etc/body.txt for the list). Formulas may use the attribute names and "level". -----
+attr_base|10    # what an attribute is before race, class and training
+attr_train_max|10    # points one attribute can be trained
+attr_strike_percent|100 + might - 10    # blows land for this percent of their strength
+attr_slip_percent|agility - 10    # chance in 100 to slip aside from a physical blow (below 0: none)
+attr_regen_percent|100 + 3 * (spirit - 10)    # health and mana recovery
+attr_hp_percent|100 + 2 * (vigor - 10)    # maximum health
+attr_mana_percent|100 + 2 * (intellect - 10)    # maximum mana
+
+# ----- combat odds -----
+critical_one_in|10    # a blow is a critical hit one time in this many (double damage)
+dark_miss_percent|40    # swinging in the dark misses this often
+pvp_seconds|60    # how long a player who struck another stays open to the same
