@@ -80,7 +80,7 @@ private void check(string who) {
         done[who] += ({ id });
         p = find_player(who);
         if (p) {
-            tell_object(p, style("Achievement: " + d[0], "bold yellow") + (d[3] != "" ? " (title: " + d[3] + ")" : "") + "\n");
+            "/daemon/message_d"->send(p, d[3] != "" ? "achievement_earned_title" : "achievement_earned", ({ d[0], d[3] }));
             if (d[3] != "")
                 "/daemon/vanity_d"->grant(who, d[3]);
         } else if (d[3] != "")

@@ -322,7 +322,7 @@ void pounce(object who) {
     if (objectp(who) && environment() && environment()->query_prop("outdoors") && "/daemon/time_d"->query_weather() == "fog" && random(100) < 40)
         return;
     if (objectp(who) && !peaceful() && environment(who) == environment() && !attacker && !who->query_effect("sneak") && who->query_hp() > 0) {
-        tell_object(who, style(capitalize(short()) + " attacks you!", "bold red") + "\n");
+        "/daemon/message_d"->send(who, "monster_attacks_you", ({ capitalize(short()) }));
         attack(who);
     }
 }

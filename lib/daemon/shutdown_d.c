@@ -13,7 +13,7 @@ string query_reason() { return reason; }
 
 private void say(string text) {
     foreach (object who in users())
-        tell_object(who, style("*** " + text + " ***", "bold red") + "\n");
+        "/daemon/message_d"->send(who, "shutdown_banner", ({ text }));
 }
 
 void tick() {

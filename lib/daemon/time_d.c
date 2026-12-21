@@ -43,7 +43,7 @@ string clock() {
 private void tell_outdoors(string text) {
     foreach (object who in users())
         if (environment(who) && environment(who)->query_prop("outdoors"))
-            tell_object(who, style(text, "italic grey") + "\n");
+            tell_object(who, "/daemon/message_d"->tint(text, "faint") + "\n");
 }
 
 void tick() {

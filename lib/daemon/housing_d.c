@@ -235,7 +235,7 @@ void hourly() {
 
 private void notice(string who, string text) {
     if (find_player(who))
-        tell_object(find_player(who), style(text, "bold yellow") + "\n");
+        tell_object(find_player(who), "/daemon/message_d"->tint(text, "reward") + "\n");
     else if (!"/daemon/mail_d"->post(who, "estate office", text)) {
         if (!notices[who])
             notices[who] = ({ });
@@ -304,14 +304,13 @@ void login(object who) {
     if (homes["p:" + name])
         process("p:" + name);
     foreach (string text in notices[name] || ({ }))
-        tell_object(who, style(text, "bold yellow") + "\n");
+        tell_object(who, "/daemon/message_d"->tint(text, "reward") + "\n");
     if (notices[name]) {
         map_delete(notices, name);
         save();
     }
     if (homes["p:" + name] && homes["p:" + name]["due"] <= time())
-        tell_object(who, style("Your rent is overdue and you cannot pay it. You are evicted in " +
-            (("/obj/rules"->query_grace_days() * DAY - (time() - homes["p:" + name]["due"])) / DAY + 1) + " days.", "bold red") + "\n");
+        "/daemon/message_d"->send(who, "housing_overdue", ({ (("/obj/rules"->query_grace_days() * DAY - (time() - homes["p:" + name]["due"])) / DAY + 1) }));
     if (pet_of[name])
         call_pet(who);
 }
@@ -421,8 +420,7 @@ string command(object who, string arg) {
         if (!sizeof(left))
             map_delete(claims, name);
         save();
-        return sprintf("You claim %d thing%s (%d gold each).%s\n", got, got == 1 ? "" : "s", fee,
-            sizeof(left) ? " " + sizeof(left) + " more wait: you need free hands or bag room and gold." : "");
+        return "/daemon/message_d"->text(sizeof(left) ? "housing_claimed_more" : "housing_claimed", ({ got, fee, sizeof(left) })) + "\n";
     case "give":
         if (rest != "up" || !homes[key])
             return "To end your lease: house give up (your things go to the claim box).\n";

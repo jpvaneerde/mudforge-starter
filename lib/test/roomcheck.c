@@ -1,4 +1,4 @@
-// Loads every room, item and monster and follows every exit. Run by tools/check_rooms.py.
+// Loads every room, item, monster, daemon and base object, so a syntax error anywhere shows, and follows every exit. Run by tools/check_rooms.py.
 #define START "/obj/rules"->query_start_room()
 // rooms that are meant to have no way in
 #define HIDDEN ({ "/room/limbo" })
@@ -34,6 +34,8 @@ void create() {
     scan("/room");
     scan("/area");
     scan("/obj");
+    scan("/std");
+    scan("/daemon");
     call_out("load_next", 0);
 }
 

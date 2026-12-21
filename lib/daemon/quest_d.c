@@ -64,7 +64,7 @@ string query_state(object who, string id) {
 }
 
 private void say_step(object who, object q, int n) {
-    tell_object(who, style("Quest: " + q->query_title(), "bold green") + " - " + q->query_steps()[n]["text"] + "\n");
+    "/daemon/message_d"->send(who, "quest_step", ({ q->query_title(), q->query_steps()[n]["text"] }));
 }
 
 int start(object who, string id) {
@@ -98,8 +98,7 @@ void advance(object who, string id) {
         // only the game's own quests (under /area) pay; a wizard's are for story and testing
         pays = strsrch(file_name(q), "/area/") == 0;
         st["done"] = 1;
-        tell_object(who, style("Quest complete: " + q->query_title(), "bold green") +
-                    (pays ? sprintf(" %d experience and %d gold.\n", q->query_xp(), q->query_gold()) : "\n"));
+        "/daemon/message_d"->send(who, pays ? "quest_done_pays" : "quest_done", ({ q->query_title(), q->query_xp(), q->query_gold() }));
         if (pays)
             who->grant(q->query_xp(), q->query_gold());
         "/daemon/achievement_d"->count(who->query_name(), "quests", 1);
@@ -125,7 +124,7 @@ string summary(object who) {
         step = q->query_steps()[st["step"]];
         text += "  " + q->query_title() + ": " + step["text"];
         if (step["type"] == "kill")
-            text += sprintf(" (%d of %d)", st["count"], step["need"]);
+            text += "/daemon/message_d"->text("quest_count", ({ st["count"], step["need"] }));
         text += "\n";
     }
     return text;
@@ -160,7 +159,7 @@ void on_death(object victim, object killer, mixed fighters) {
             if (all[id]["count"] >= step["need"])
                 advance(p, id);
             else
-                tell_object(p, sprintf("%s: %d of %d.\n", quests[id]->query_title(), all[id]["count"], step["need"]));
+                "/daemon/message_d"->send(p, "quest_progress", ({ quests[id]->query_title(), all[id]["count"], step["need"] }));
         }
     }
 }

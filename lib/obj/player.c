@@ -300,7 +300,7 @@ void recall_to(string path) {
 void summoned_to(object room, string by) {
     if (!trusted() || !objectp(room))
         return;
-    tell_object(this_object(), style(by + " calls you.", "bold magenta") + "\n");
+    "/daemon/message_d"->send(this_object(), "player_calls_you", ({ by }));
     say(capitalize(name) + " vanishes in a flash of light.\n");
     attacker = 0;
     move_object(room);
@@ -378,13 +378,13 @@ private int look(string arg) {
         return 1;
     }
     if (room->dark_for(this_object())) {
-        write(style("Darkness", "bold cyan") + "\nIt is pitch dark. You can't see a thing. A lit torch or lantern would help.\n");
+        "/daemon/message_d"->send(this_object(), "player_darkness", ({  }));
         return 1;
     }
-    write(style(room->short(), "bold cyan") + "\n" + (brief && query_verb() != "look" && query_verb() != "l" ? "" : room->long()));
+    write("/daemon/message_d"->tint(room->short(), "notice") + "\n" + (brief && query_verb() != "look" && query_verb() != "l" ? "" : room->long()));
     foreach (ob in all_inventory(room))
         if (ob != this_object() && ob->short() && !ob->query_effect("sneak") && !(ob->query_invisible() && !is_wizard() && !"/daemon/mod_d"->is_staff(name)))
-            write("  " + style(capitalize(ob->short()), ob->query_kind() ? "red" : ob->query_name() ? "bold" : "yellow") + "\n");
+            write("  " + "/daemon/message_d"->tint(capitalize(ob->short()), ob->query_kind() ? "monster" : ob->query_name() ? "person" : "thing") + "\n");
     return 1;
 }
 
@@ -970,7 +970,7 @@ private int locker_cmd(string arg) {
     write(sizeof(locker) ? "In your locker:\n" : "Your locker is empty.\n");
     foreach (mapping entry in locker)
         write("  " + entry["name"] + "\n");
-    write(sprintf("(%d of %d places used)\n", sizeof(locker), "/obj/rules"->query_locker_slots()));
+    "/daemon/message_d"->send(this_object(), "player_locker_used", ({ sizeof(locker), "/obj/rules"->query_locker_slots() }));
     return 1;
 }
 
@@ -985,7 +985,7 @@ string *query_locker_names() {
 }
 
 private int inventory(string arg) {
-    write(sprintf("Health %d/%d. Mana %d/%d. Gold %d. You carry:\n", hp, max_hp, mana, max_mana, gold));
+    "/daemon/message_d"->send(this_object(), "player_inventory_head", ({ hp, max_hp, mana, max_mana, gold }));
     foreach (object ob in all_inventory(this_object())) {
         write("  " + ob->short() + (ob == weapon ? " (wielded)" : is_equipped(ob) ? " (worn)" : "") +
               (is_bag(ob) ? sprintf(" (%d of %d places used)", sizeof(all_inventory(ob)), ob->query_capacity()) : "") + "\n");
@@ -993,7 +993,7 @@ private int inventory(string arg) {
             foreach (object inside in all_inventory(ob))
                 write("      " + inside->short() + "\n");
     }
-    write(sprintf("Hands free: %d of 2.\n", hands_free() > 0 ? hands_free() : 0));
+    "/daemon/message_d"->send(this_object(), "player_hands_free", ({ hands_free() > 0 ? hands_free() : 0 }));
     return 1;
 }
 
@@ -1036,7 +1036,7 @@ private int ask(string arg) {
         return 1;
     }
     say(capitalize(name) + " talks quietly with " + npc->short() + ".\n");
-    write(style("You ask " + npc->short() + " about " + topic + ".", "grey") + "\n");
+    "/daemon/message_d"->send(this_object(), "player_you_ask", ({ npc->short(), topic }));
     write(npc->answer(this_object(), topic) + "\n");
     return 1;
 }
@@ -1110,7 +1110,7 @@ private int assess(string arg) {
     theirs = target->query_level();
     write(capitalize(target->short()) + " is " + (theirs > mine ? "tougher than you" : theirs < mine ? "weaker than you" : "about your level") +
           " (level " + theirs + ", " + target->query_hp() + "/" + target->query_max_hp() + " health).\n");
-    write(verdict + sprintf(" (about %d%% chance of dying)\n", odds));
+    "/daemon/message_d"->send(this_object(), "player_assess_odds", ({ verdict, odds }));
     // what it shrugs off and what hurts it
     foreach (string type in target->query_damage_types()) {
         int r = target->query_resist(type);
@@ -1138,12 +1138,12 @@ private void lose_experience() {
     if (loss > xp)
         loss = xp;
     xp -= loss;
-    tell_object(this_object(), style("You lose " + loss + " experience.", "red") + "\n");
+    "/daemon/message_d"->send(this_object(), "player_xp_lost", ({ loss }));
     if (xp < "/obj/rules"->xp_for(level)) {
         while (level > 1 && xp < "/obj/rules"->xp_for(level))
             level -= 1;
         set_stats();
-        tell_object(this_object(), style("You drop to level " + level + ".", "bold red") + "\n");
+        "/daemon/message_d"->send(this_object(), "player_level_lost", ({ level }));
     }
 }
 
@@ -1178,7 +1178,7 @@ private void drop_gold() {
 void die(object killer) {
     if (fell_at || hp > 0)
         return;
-    tell_object(this_object(), style("You fall, senseless.", "bold red") + " " + "/daemon/message_d"->text("player_release_hint", ({  })) + "\n");
+    "/daemon/message_d"->send(this_object(), "player_you_fall", ({ "/daemon/message_d"->text("player_release_hint", ({  })) }));
     hint("fall", "Your gear stays where you fell. Walk back and 'get' it. 'assess' before you fight to avoid this.");
     tell_room(environment(), capitalize(name) + " falls!\n", this_object());
     attacker = 0;
@@ -1254,7 +1254,7 @@ private int tell_cmd(string arg) {
         return notify_fail("/daemon/message_d"->text("player_they_have_lost_their", ({  })) + "\n");
     if (target->ignores(name))
         return notify_fail("/daemon/message_d"->text("player_is_not_listening_to", ({ capitalize(target->query_name()) })) + "\n");
-    tell_object(target, style(capitalize(name) + " tells you:", "bold yellow") + " " + text + "\n");
+    "/daemon/message_d"->send(target, "player_tells_you", ({ capitalize(name), text }));
     target->set_reply_to(name);
     write("/daemon/message_d"->text("player_sent", ({  })) + "\n");
     return 1;
@@ -1314,7 +1314,7 @@ private void hint(string key, string text) {
         return;
     seen[key] = 1;
     set_prop("hints_seen", seen);
-    write(style("Hint: " + text, "cyan") + "\n");
+    "/daemon/message_d"->send(this_object(), "player_hint", ({ text }));
 }
 
 private int hints(string arg) {
@@ -1425,7 +1425,7 @@ private void level_up() {
     while (level < "/obj/rules"->query_max_level() && xp >= "/obj/rules"->xp_for(level + 1)) {
         level += 1;
         set_stats();
-        tell_object(this_object(), style("You reach level " + level + "!", "bold yellow") + "\n");
+        "/daemon/message_d"->send(this_object(), "player_level_up", ({ level }));
         if (attr_points_left())
             tell_object(this_object(), "You have " + attr_points_left() + " attribute point(s) to spend: 'attributes', 'train <name>'.\n");
         hint("level", "'score' shows your strength. 'classes' lists paths you can pick, and 'help crafting' shows how to make your own potions.");
@@ -1464,16 +1464,16 @@ void reward(int experience, int money, string kind) {
     xp += experience;
     gold += money;
     if (experience)
-        tell_object(this_object(), sprintf("You gain %d experience and %d gold.\n", experience, money));
+        "/daemon/message_d"->send(this_object(), "player_gain_both", ({ experience, money }));
     else
-        tell_object(this_object(), sprintf("You gain %d gold.\n", money));
+        "/daemon/message_d"->send(this_object(), "player_gain_gold", ({ money }));
     foreach (string id in keys(quests)) {
         mapping q = quests[id];
         if (q["kind"] != kind)
             continue;
         q["have"] = q["have"] + 1;
         if (q["have"] < q["need"]) {
-            tell_object(this_object(), sprintf("Quest '%s': %d of %d.\n", id, q["have"], q["need"]));
+            "/daemon/message_d"->send(this_object(), "player_quest_progress", ({ id, q["have"], q["need"] }));
             continue;
         }
         xp += q["xp"];
@@ -1482,7 +1482,7 @@ void reward(int experience, int money, string kind) {
         gold += q["gold"];
         done += ({ id });
         m_delete(quests, id);
-        tell_object(this_object(), sprintf("Quest '%s' complete! %d experience and %d gold.\n", id, q["xp"], q["gold"]));
+        "/daemon/message_d"->send(this_object(), "player_quest_complete", ({ id, q["xp"], q["gold"] }));
     }
     level_up();
     set_heart_beat(1);
@@ -1624,7 +1624,7 @@ private int unwield_cmd(string arg) {
     if (!ob || environment(ob) != this_object() || arg && !ob->id(arg))
         return notify_fail("/daemon/message_d"->text("player_you_are_not_wielding", ({  })) + "\n");
     unequip(ob);
-    write("You stop wielding " + ob->short() + ". " + (hands_free() > 0 ? sprintf("You have %d of 2 hands free.\n", hands_free()) : "\n"));
+    "/daemon/message_d"->send(this_object(), hands_free() > 0 ? "player_stop_wield_free" : "player_stop_wield", ({ ob->short(), hands_free() }));
     return 1;
 }
 
@@ -1643,7 +1643,7 @@ private int list_cmd(string arg) {
         return notify_fail("/daemon/message_d"->text("player_the_shopkeeper_turns_their", ({  })) + "\n");
     foreach (string path in environment()->query_stock()) {
         object item = load_object(path);
-        write(sprintf("%d gold: %s\n", shop_price(item), item->short()));
+        "/daemon/message_d"->send(this_object(), "player_shop_line", ({ shop_price(item), item->short() }));
     }
     return 1;
 }
@@ -1721,12 +1721,12 @@ private int quests_cmd(string arg) {
     object notices = board();
     string story;
     foreach (string id in keys(quests))
-        write(sprintf("Active: %s (%d of %d)\n", id, quests[id]["have"], quests[id]["need"]));
+        "/daemon/message_d"->send(this_object(), "player_quest_active", ({ id, quests[id]["have"], quests[id]["need"] }));
     if (notices) {
         mapping offers = notices->offers();
         foreach (string id in keys(offers))
             if (!quests[id] && member(done, id) < 0)
-                write(sprintf("Offered: %s - %s (%d xp, %d gold)\n", id, offers[id]["title"], offers[id]["xp"], offers[id]["gold"]));
+                "/daemon/message_d"->send(this_object(), "player_quest_offered", ({ id, offers[id]["title"], offers[id]["xp"], offers[id]["gold"] }));
     }
     story = "/daemon/quest_d"->summary(this_object());
     if (story != "")
@@ -1814,7 +1814,7 @@ private int party_say(string text) {
     if (!text)
         return notify_fail("/daemon/message_d"->text("player_say_what", ({  })) + "\n");
     foreach (object who in group)
-        tell_object(who, style("[party]", "bold green") + " " + capitalize(name) + ": " + text + "\n");
+        "/daemon/message_d"->send(who, "player_party_says", ({ capitalize(name), text }));
     return 1;
 }
 
@@ -2235,6 +2235,6 @@ private int colour_cmd(string arg) {
         return notify_fail("Usage: colour on|off (now " + (colour_off ? "off" : "on") + ")\n");
     colour_off = arg == "off";
     set_colour(!colour_off);
-    write(style("Colour", "bold cyan") + " is " + arg + ".\n");
+    "/daemon/message_d"->send(this_object(), "player_colour_is", ({ arg }));
     return 1;
 }

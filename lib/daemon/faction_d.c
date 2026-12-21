@@ -127,7 +127,7 @@ void on_death(object victim, object killer, mixed fighters) {
             if (standing[name][effect[i]] < -2000)
                 standing[name][effect[i]] = -2000;
             if (level_name(before) != level_name(standing[name][effect[i]]))
-                tell_object(p, style(names[effect[i]] + " now see you as " + level_name(standing[name][effect[i]]) + ".", "bold yellow") + "\n");
+                "/daemon/message_d"->send(p, "faction_see_you", ({ names[effect[i]], level_name(standing[name][effect[i]]) }));
         }
     }
 }

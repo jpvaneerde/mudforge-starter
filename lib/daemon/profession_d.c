@@ -46,7 +46,7 @@ void add(string who, string kind, int n) {
     before = level_of(who, kind);
     points[who][kind] += n;
     if (level_of(who, kind) > before && (p = find_player(who)))
-        tell_object(p, style("Your " + kind + " reaches level " + level_of(who, kind) + ".", "bold yellow") + "\n");
+        "/daemon/message_d"->send(p, "profession_level", ({ kind, level_of(who, kind) }));
 }
 
 // extra things found: the caller adds this many more

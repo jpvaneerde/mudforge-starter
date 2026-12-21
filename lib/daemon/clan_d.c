@@ -58,7 +58,7 @@ int charge(string id, int amount) {
 private void tell_clan(string id, string text) {
     foreach (string who in members_of(id))
         if (find_player(who))
-            tell_object(find_player(who), style("[" + clans[id]["name"] + "] ", "bold cyan") + text + "\n");
+            "/daemon/message_d"->send(find_player(who), "clan_says", ({ clans[id]["name"], text }));
 }
 void notify(string id, string text) { if (trusted() && clans[id]) tell_clan(id, text); }
 
