@@ -343,6 +343,9 @@ living_shield_absorbs|Your shield absorbs %1.
 living_hits_you|{hurt}%1 hits you%2 for %3.{/} (%4/%5)
 living_you_miss|You miss %1.
 skill_not_enough_pool|Not enough %1.
+skill_rank_up|Your %1 improves (rank %2).
+player_you_wake_up|You wake, sore but alive.
+player_you_begin_again|That life is over. You begin again as someone new.
 living_critical|{crit}Critical hit!{/}
 living_you_hit|{hit}You hit %1 for %2.{/}
 living_wears_off|{italic}The %1 wears off.{/}

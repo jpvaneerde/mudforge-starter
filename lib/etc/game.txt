@@ -55,3 +55,12 @@ feature_achievements|on
 feature_crafting|on
 feature_tinkers|on
 feature_quests|on
+# ----- the character -----
+# classes, races and levels can each be switched off: feature_classes|off (everyone may use every skill), feature_races|off,
+# feature_levels|off (no experience; skills need no level). max_classes|2 lets a character take a second class.
+# skill_ranks|on: skills get better with use.
+feature_classes|on
+feature_races|on
+feature_levels|on
+max_classes|1
+skill_ranks|off

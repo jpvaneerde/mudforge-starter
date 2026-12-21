@@ -63,10 +63,11 @@ void verified(int ok) {
 
 // the people and class chosen when a character is made (login only)
 void set_start(string people, string path) {
-    if (!from_login() || !query_races()[people] || member(query_races()[people][4], path) < 0)
+    if (!from_login() || has_races() && !query_races()[people] || has_classes() && !query_professions()[path]
+        || has_races() && has_classes() && member(query_races()[people][4], path) < 0)
         return;
-    race = people;
-    profession = path;
+    race = has_races() ? people : 0;
+    profession = has_classes() ? path : 0;
     set_stats();
 }
 
@@ -1159,7 +1160,10 @@ private void lose_experience() {
 // everything carried, worn or wielded stays where you fell
 private void leave_gear() {
     object room = environment();
-    object *gear = all_inventory(this_object());
+    string lost = "/obj/rules"->tune_text("death_drop", "all");     // all, carried (what you wear and wield stays with you), none
+    object *gear = lost == "none" ? ({ }) : all_inventory(this_object());
+    if (lost == "carried")
+        gear = filter_array(gear, (: !is_equipped($1) :));
     if (!sizeof(gear))
         return;
     foreach (object ob in gear)
@@ -1188,7 +1192,8 @@ void die(object killer) {
     if (fell_at || hp > 0)
         return;
     "/daemon/message_d"->send(this_object(), "player_you_fall", ({ "/daemon/message_d"->text("player_release_hint", ({  })) }));
-    hint("fall", "Your gear stays where you fell. Walk back and 'get' it. 'assess' before you fight to avoid this.");
+    if ("/obj/rules"->tune_text("death_drop", "all") == "all")
+        hint("fall", "Your gear stays where you fell. Walk back and 'get' it. 'assess' before you fight to avoid this.");
     tell_room(environment(), capitalize(name) + " falls!\n", this_object());
     attacker = 0;
     hurt_by = ({ });
@@ -1215,11 +1220,35 @@ private void get_up(string where, int health) {
     set_heart_beat(1);
 }
 
+// permadeath: the name lives on, the character does not. What is in the bank stays with the account.
+private void start_over() {
+    foreach (object ob in all_inventory(this_object()))
+        scrap(ob);
+    locker = ({ });
+    quests = ([ ]);
+    done = ({ });
+    trained = ([ ]);
+    gold = 0;
+    xp = 0;
+    level = 1;
+    forget_self();
+    set_stats();
+    tell_object(this_object(), "/daemon/message_d"->text("player_you_begin_again", ({  })) + "\n");
+    get_up("/obj/rules"->query_race_start(query_race()), max_hp);
+    save_me();
+}
+
 void wake() {
     if (!fell_at)
         return;
-    tell_object(this_object(), "/daemon/message_d"->text("player_you_wake_up_at_home", ({  })) + "\n");
-    get_up("/obj/rules"->query_race_start(query_race()), max_hp / 2);
+    if ("/obj/rules"->tune_text("permadeath", "off") == "on") {
+        start_over();
+        return;
+    }
+    // death_wake in rules.txt: start (the game's start room), here (where you fell) or the path of a room
+    string where = "/obj/rules"->tune_text("death_wake", "start");
+    tell_object(this_object(), "/daemon/message_d"->text(where == "start" ? "player_you_wake_up_at_home" : "player_you_wake_up", ({  })) + "\n");
+    get_up(where == "start" ? "/obj/rules"->query_race_start(query_race()) : "/obj/rules"->usable_room(where == "here" ? fell_at : where), max_hp / 2);
 }
 
 private int release(string arg) {
@@ -1438,7 +1467,7 @@ void reconnect() {
 // ---------- levels and skills ----------
 
 private void level_up() {
-    while (level < "/obj/rules"->query_max_level() && xp >= "/obj/rules"->xp_for(level + 1)) {
+    while (has_levels() && level < "/obj/rules"->query_max_level() && xp >= "/obj/rules"->xp_for(level + 1)) {
         level += 1;
         set_stats();
         "/daemon/message_d"->send(this_object(), "player_level_up", ({ level }));
@@ -1477,11 +1506,13 @@ void reward(int experience, int money, string kind) {
         money = 50 * "/obj/rules"->xp_per_kill(previous_object()->query_level());
     if (money < 0)
         money = 0;
+    if (!has_levels())
+        experience = 0;
     xp += experience;
     gold += money;
     if (experience)
         "/daemon/message_d"->send(this_object(), "player_gain_both", ({ experience, money }));
-    else
+    else if (money)
         "/daemon/message_d"->send(this_object(), "player_gain_gold", ({ money }));
     foreach (string id in keys(quests)) {
         mapping q = quests[id];
@@ -1528,8 +1559,18 @@ void set_level(int n) {
 private int score_cmd(string arg) {
     string next = level < "/obj/rules"->query_max_level()
         ? sprintf("next level at %d", "/obj/rules"->xp_for(level + 1)) : "highest level";
-    write(sprintf("Level %d %s %s, %d experience (%s).\n%s, armour %d, %s %s.\n",
-                  level, query_races()[query_race()][5], class_name(profession), xp, next, capitalize(pool_text(0)),
+    string *who = ({ });
+    string title;
+    if (has_races())
+        who += ({ race_name() });
+    foreach (string id in query_classes())
+        who += ({ class_name(id) });
+    if (has_classes() && !profession)
+        who += ({ "adventurer" });
+    title = implode(who, " ");
+    if (has_levels())
+        title = "Level " + level + (title == "" ? "" : " " + title) + ", " + xp + " experience (" + next + ")";
+    write(sprintf("%s.\n%s, armour %d, %s %s.\n", title == "" ? capitalize(name) : title, capitalize(pool_text(0)),
                   query_armour(), "/daemon/money_d"->word(), "/daemon/money_d"->bare(gold)));
     return 1;
 }

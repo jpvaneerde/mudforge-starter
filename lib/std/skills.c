@@ -3,6 +3,8 @@ inherit "std/living";
 
 string profession;              // one of the classes in /etc/classes.txt
 string race;                    // one of the peoples in /etc/races.txt (empty: human, and still free to choose)
+string *also = ({ });           // further classes, where game.txt allows more than one (max_classes)
+mapping ranks = ([ ]);          // skill : 0..100, where game.txt has skill_ranks|on: skills get better with use
 string discipline;              // a class with the "discipline" tag picks one once (see /etc/disciplines.txt)
 // ---------- attributes ----------
 // Might (blows), Agility (slipping aside), Vigor (health), Intellect (mana), Spirit (healing and recovery).
@@ -34,6 +36,49 @@ nosave mapping table;
 nosave int scaled;
 
 string query_profession() { return profession; }
+
+// ----- what kind of character model this game has (see "The character" in docs/making-your-game.md) -----
+int has_classes() { return "/daemon/config_d"->feature("classes"); }
+int has_races() { return "/daemon/config_d"->feature("races"); }
+int has_levels() { return "/daemon/config_d"->feature("levels"); }
+// every class of this character, the first chosen first
+string *query_classes() { return profession ? ({ profession }) + (also || ({ })) : ({ }); }
+// may this character use a skill meant for these classes?
+int may_use(string *meant) {
+    if (this_object()->is_player() && !has_classes())
+        return 1;
+    foreach (string id in query_classes())
+        if (member(meant, id) >= 0)
+            return 1;
+    return 0;
+}
+int query_rank(string skill) { return ranks ? ranks[skill] : 0; }
+// the name of this character's people, or "" in a game without any
+string race_name() {
+    mixed folk = query_races()[query_race()];
+    return folk ? folk[5] : "";
+}
+private void practise(string skill) {
+    if (!this_object()->is_player() || "/daemon/config_d"->get("skill_ranks") != "on" || ranks[skill] >= 100)
+        return;
+    if (random(3) == 0 && random(100) >= ranks[skill]) {
+        ranks[skill] = ranks[skill] + 1;
+        "/daemon/message_d"->send(this_object(), "skill_rank_up", ({ skill, ranks[skill] }));
+    }
+}
+// a character starts over (permadeath)
+void forget_self() {
+    if (previous_object() != this_object() && !trusted())
+        return;
+    profession = 0;
+    also = ({ });
+    race = 0;
+    discipline = 0;
+    ranks = ([ ]);
+    trained = ([ ]);
+    ready = ([ ]);
+    effects = ([ ]);
+}
 string query_race() { return race ? race : "/daemon/class_d"->query_default_race(); }
 
 int born_resist(string type) {
@@ -95,10 +140,14 @@ void skill_commands() {
     add_action("attr_cmd", "attributes");
     add_action("attr_cmd", "attr");
     add_action("attr_cmd", "train");
-    add_action("class_cmd", "class");
-    add_action("class_cmd", "classes");
-    add_action("race_cmd", "race");
-    add_action("race_cmd", "races");
+    if (has_classes()) {
+        add_action("class_cmd", "class");
+        add_action("class_cmd", "classes");
+    }
+    if (has_races()) {
+        add_action("race_cmd", "race");
+        add_action("race_cmd", "races");
+    }
     add_action("discipline_cmd", "/obj/rules"->tune_text("discipline_word", "discipline"));
 }
 
@@ -151,13 +200,16 @@ private int class_cmd(string arg) {
             write(sprintf("  %-12s %s%s\n", all[each][5], all[each][4], !may_take(each) ? "  (not for your people)" : ""));
         return 1;
     }
-    if (profession)
+    if (profession && (sizeof(query_classes()) >= "/daemon/config_d"->get_int("max_classes", 1) || member(query_classes(), id) >= 0))
         return notify_fail("/daemon/message_d"->text("skill_you_are_already", ({ a_class(profession) })) + "\n");
     if (!all[id] || hp <= 0)
         return notify_fail("/daemon/message_d"->text("skill_there_is_no_such", ({  })) + "\n");
     if (!may_take(id))
         return notify_fail("/daemon/message_d"->text("skills_the_do_not_follow", ({ query_races()[query_race()][5] })) + "\n");
-    profession = id;
+    if (profession)
+        also = (also || ({ })) + ({ id });     // health and mana stay those of the first class
+    else
+        profession = id;
     set_stats();
     write("/daemon/message_d"->text("skills_you_are_now_type", ({ a_class(id) })) + "\n");
     return 1;
@@ -168,7 +220,7 @@ private int race_cmd(string arg) {
     string id = class_id(arg);
     string *names = ({ });
     if (!arg || query_verb() == "races") {
-        write(race ? "You are " + all[race][5] + ".\n" : "Choose with: race <name>. The choice is permanent." + (all[query_race()] ? " Until then you count as " + all[query_race()][5] + "." : "") + "\n");
+        write(race ? "You are " + race_name() + ".\n" : "Choose with: race <name>. The choice is permanent." + (all[query_race()] ? " Until then you count as " + all[query_race()][5] + "." : "") + "\n");
         foreach (string each in sort_array(keys(all), 1)) {
             names = ({ });
             foreach (string c in all[each][4])
@@ -238,12 +290,13 @@ private int attr_cmd(string arg) {
 
 private int skills_cmd(string arg) {
     mapping all = skill_table();
-    if (!profession)
+    if (has_classes() && !profession)
         return notify_fail("/daemon/message_d"->text("skill_choose_a_class_first", ({  })) + "\n");
     for (int need = 1; need <= "/obj/rules"->query_max_level(); need += 1)
         foreach (string id in sort_array(keys(all), 1))
-            if (all[id][1] == need && member(all[id][0], profession) >= 0)
-                write(sprintf("%s %s (level %d, %d %s): %s\n", level >= need ? "*" : " ", id, need, cost_of(id), "/daemon/pool_d"->query_name(all[id][5]), all[id][4]));
+            if (all[id][1] == need && may_use(all[id][0]))
+                write(sprintf("%s %s (%s%d %s%s): %s\n", !has_levels() || level >= need ? "*" : " ", id, has_levels() ? "level " + need + ", " : "",
+                              cost_of(id), "/daemon/pool_d"->query_name(all[id][5]), query_rank(id) ? ", rank " + query_rank(id) : "", all[id][4]));
     return 1;
 }
 
@@ -272,6 +325,8 @@ private int path_bonus(string skill, int amount) {
     int pct = perk("amount", skill);   // peoples and classes may give amount perks too
     foreach (string tag in ({ skill }) + "/daemon/class_d"->query_skill_tags(skill))
         pct += "/daemon/class_d"->discipline_perk(discipline, "amount:" + tag);
+    if (this_object()->is_player() && query_rank(skill))
+        pct += "/obj/rules"->formula("skill_rank_percent", ([ "rank": query_rank(skill), "level": level ]), query_rank(skill) / 2);
     return amount * (100 + pct) / 100;
 }
 
@@ -355,7 +410,7 @@ private int perform(string skill, object target);
 
 // the numbers a formula in /etc/skill_effects.txt may use, for this skill on this subject
 private int figure(string text, object subject) {
-    mapping vars = ([ "level": level, "hp": hp, "max_hp": max_hp, "mana": mana, "max_mana": max_mana, "hidden": was_hidden ]);
+    mapping vars = ([ "level": level, "rank": query_rank(current_skill), "hp": hp, "max_hp": max_hp, "mana": mana, "max_mana": max_mana, "hidden": was_hidden ]);
     if (strsrch(text, "strike") >= 0)
         vars["strike"] = strike_damage();
     foreach (string a in query_attributes())
@@ -458,11 +513,11 @@ private int use_skill(string arg) {
     object target;
     if (hp <= 0)
         return notify_fail("/daemon/message_d"->text("skill_you_can_t_do", ({  })) + "\n");
-    if (!profession)
+    if (has_classes() && !profession)
         return notify_fail("/daemon/message_d"->text("skill_choose_a_class_first", ({  })) + "\n");
-    if (member(info[0], profession) < 0)
+    if (!may_use(info[0]))
         return notify_fail("/daemon/message_d"->text("skill_a_can_t", ({ profession, skill })) + "\n");
-    if (level < info[1])
+    if (has_levels() && level < info[1])
         return notify_fail("/daemon/message_d"->text("skill_you_need_level_for", ({ info[1], skill })) + "\n");
     if (is_magic(skill) && !magic_allowed())
         return notify_fail("/daemon/message_d"->text("skill_magic_does_not_work", ({  })) + "\n");
@@ -598,6 +653,7 @@ private int perform(string skill, object target) {
     if (!this_object()->is_player())
         tell_room(environment(), "/daemon/message_d"->text("skill_monster_uses", ({ capitalize(short()), skill })) + "\n", this_object());
     current_skill = skill;
+    practise(skill);
     change_pool(info[5], -cost_of(skill));
     ready[skill] = time() + info[3] * (100 + perk("cooldown", skill)) / 100;   // perks of kind "cooldown", in percent
     set_heart_beat(1);

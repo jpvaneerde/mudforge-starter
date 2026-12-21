@@ -114,7 +114,7 @@ void create() {
             aliases[a] = f[0];
         order += ({ f[0] });
     }
-    foreach (string *f in "/daemon/data_d"->table("/etc/races.txt")) {
+    foreach (string *f in "/daemon/config_d"->feature("races") ? "/daemon/data_d"->table("/etc/races.txt") : ({ })) {
         race_order += ({ f[0] });
         race_perks[f[0]] = pairs(f[8]);
         races[f[0]] = ({ to_int(f[2]), to_int(f[3]), f[9], pairs(f[4]), list_of(f[5]), f[1] });

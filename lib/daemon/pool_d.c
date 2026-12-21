@@ -21,7 +21,7 @@ string query_short(string id) { return pools[id] ? pools[id][1] : id; }
 int starts_full(string id) { return !pools[id] || pools[id][2] != "empty"; }
 // has this creature the pool at all?
 int applies(object who, string id) {
-    return pools[id] && (!sizeof(pools[id][7]) || member(pools[id][7], who->query_profession()) >= 0);
+    return pools[id] && (!sizeof(pools[id][7]) || sizeof(filter_array(who->query_classes(), (: member(pools[$2][7], $1) >= 0 :), id)));
 }
 
 private int calc(object who, string text, mapping vars, int built_in) {
