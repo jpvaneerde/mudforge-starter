@@ -3,11 +3,11 @@
 The starter is a working game. The quickest way to your own is to change it a piece at a time, running it after each step.
 
 1. **Name it.** `lib/etc/game.txt`: `name`. The name is shown at login and in the status for MUD lists (`MUD_NAME` overrides the status name).
-2. **Pick your classes and peoples.** `lib/etc/professions.txt` has one line per class (health and mana growth, a threat percentage,
+2. **Pick your classes and peoples.** `lib/etc/classes.txt` has one line per class (health and mana growth, a threat percentage,
    attribute bonuses, tags, old names, a description). `lib/etc/races.txt` has one per people (health and mana percent, resistances,
    which classes it may take, attribute bonuses, an optional start room). `lib/etc/skills.txt` lists every skill with its classes,
    level, mana, cooldown and description. Rename or remove classes freely; leave `*` as the class list for a skill everyone gets.
-   **Perks** (the `perks` column of `professions.txt` and `races.txt`) change numbers without touching code. They are `key=number`
+   **Perks** (the `perks` column of `classes.txt` and `races.txt`) change numbers without touching code. They are `key=number`
    pairs, summed over a person's people and class: `cost:water=-20` makes every skill tagged `water` 20% cheaper (a tag is in the last
    column of `skills.txt`; a skill's own name works as well: `cost:bash=50`), `cooldown:flee=100` doubles the wait for flee,
    `power:sneak=10` adds 10 to the strength a skill passes to `boost()` in `perform`, and `xp=5` gives 5% more experience.
@@ -38,7 +38,7 @@ All of these are plain text files in `lib/etc/`; edit and restart (or `update /o
 |---|---|
 | `game.txt` | game name, start and tutorial rooms, raid rooms, weather list, day length, tinker and inn wares, the pets for sale, the sign-in hall's flavour |
 | `rules.txt` | pacing and price numbers: spawn chances, step times per terrain and weather, death XP loss, sell price, discipline level, and every default in `rules.c` by name |
-| `professions.txt`, `races.txt`, `skills.txt` | classes, peoples, skills, with perks and tags |
+| `classes.txt`, `races.txt`, `skills.txt` | classes, peoples, skills, with perks and tags |
 | `skill_effects.txt` | what attack skills do: `hit` (damage from a base, a per-level step and a random part), `afflict` (stun, slow, poison, bleed...), `calm`, on one foe or every foe in the room |
 | `resistances.txt`, `damage_types.txt` | what each wild kind resists or fears, and which skills do fire, cold, holy and so on |
 | `channels.txt`, `socials.txt` | the chat channels and the emotes |

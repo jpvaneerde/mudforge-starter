@@ -1,4 +1,4 @@
-# A class with the "discipline" tag (see professions.txt) picks one of these once, at the level discipline_level in rules.txt.
+# A class with the "discipline" tag (see classes.txt) picks one of these once, at the level discipline_level in rules.txt.
 # id|name|what it does (shown to the player)|perks
 # Perks are the same key=number pairs as for peoples and classes (see docs/making-your-game.md): amount:<skill or tag>=25 makes
 # what the skill heals, shields or hurts for 25% more.

@@ -2,7 +2,7 @@
 # without starting the game.   file|separator (pipe or tab)|fewest fields in a row|the type of each field, one letter each
 # Types: x text that is not empty   s any text   i whole number   n whole number or empty   p key=number pairs (or empty)
 #        l comma list (or empty)   r the rest of the line as one field
-/etc/professions.txt|pipe|12|xxiiiiipllps
+/etc/classes.txt|pipe|12|xxiiiiipllps
 /etc/races.txt|pipe|10|xxiiplpsps
 /etc/skills.txt|pipe|6|xxiiisl
 /etc/skill_effects.txt|pipe|3|xxs

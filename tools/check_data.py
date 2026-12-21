@@ -102,7 +102,7 @@ for k in ("name", "start_room", "weather", "seconds_per_hour"):
         problem("/etc/game.txt", 0, f"{k} is missing")
 
 # ---- classes, peoples, skills
-profs = {f[0]: f for _, f in rows("/etc/professions.txt")}
+profs = {f[0]: f for _, f in rows("/etc/classes.txt")}
 races = {f[0]: f for _, f in rows("/etc/races.txt")}
 skills = {f[0]: f for _, f in rows("/etc/skills.txt")}
 discs = {f[0] for _, f in rows("/etc/disciplines.txt")}
@@ -115,10 +115,10 @@ for f in skills.values():
 for n, f in rows("/etc/skills.txt"):
     if f[1] != "*":
         for c in f[1].split(","):
-            if c not in profs: problem("/etc/skills.txt", n, f"{f[0]}: class '{c}' is not in professions.txt")
+            if c not in profs: problem("/etc/skills.txt", n, f"{f[0]}: class '{c}' is not in classes.txt")
 for n, f in rows("/etc/races.txt"):
     for c in filter(None, f[5].split(",")):
-        if c not in profs: problem("/etc/races.txt", n, f"{f[0]}: class '{c}' is not in professions.txt")
+        if c not in profs: problem("/etc/races.txt", n, f"{f[0]}: class '{c}' is not in classes.txt")
     if f[7] and not exists_c(f[7]): problem("/etc/races.txt", n, f"{f[0]}: start room {f[7]} is not a file")
     if f[7] == "" and False: pass
 if not any("discipline" in f[8].split(",") for f in profs.values()) and discs:
@@ -135,7 +135,7 @@ def check_perks(path, n, who, text):
         if kind != "xp" and not target: problem(path, n, f"{who}: perk '{key}' needs a skill or tag after the colon")
         if target and target not in skills and target not in tags:
             problem(path, n, f"{who}: '{target}' is neither a skill nor a tag")
-for n, f in rows("/etc/professions.txt"): check_perks("/etc/professions.txt", n, f[0], f[10] if len(f) > 10 else "")
+for n, f in rows("/etc/classes.txt"): check_perks("/etc/classes.txt", n, f[0], f[10] if len(f) > 10 else "")
 for n, f in rows("/etc/races.txt"): check_perks("/etc/races.txt", n, f[0], f[8] if len(f) > 8 else "")
 for n, f in rows("/etc/disciplines.txt"): check_perks("/etc/disciplines.txt", n, f[0], f[3])
 
@@ -185,7 +185,7 @@ for n, f in rows("/etc/commands.txt"):
 # ---- help
 for n, f in rows("/etc/help_topics.txt"):
     for t in f[1].split(","):
-        if t != "classes" and not os.path.isfile(f"{LIB}/help/{t}.txt"):   # "classes" is made from professions.txt
+        if t != "classes" and not os.path.isfile(f"{LIB}/help/{t}.txt"):   # "classes" is made from classes.txt
             problem("/etc/help_topics.txt", n, f"topic file help/{t}.txt is missing")
 
 # ---- colours and messages
