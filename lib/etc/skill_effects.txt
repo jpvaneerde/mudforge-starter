@@ -1,10 +1,23 @@
-# What an attack skill does. Skills not listed here are done in code (lib/std/skills.c).
-# skill|target|steps, steps separated by ;   (text in a step must not contain ; or |)
-#   target: foe (the one you name), area (every foe in the room), ally (you or a friend you name), self, or party (everyone on your side here)
-#   Attack steps:
+# What a skill does. Every skill of skills.txt has a row here.
+# skill|target|steps|needs|npc     (steps separated by ;  text in a step must not contain ; or |)
+#   target: foe (the one you name), area (every foe in the room; area:3 the first three), ally (you or a friend you name), other (a friend, not
+#           yourself), self, party (everyone on your side here), fallen (a fallen player here)
+#   needs (optional, ; separated, checked before anything is spent): shield, weapon, exits, hurt:N (target at most N% health), fresh (not
+#           already fighting), unseen (not being watched), hidden (strike from hiding)
+#   npc (optional, ; separated): when a monster may use it: never, hurt (when below half health), no:EFFECT (does not have it), foe_no:EFFECT,
+#           shield, weapon, foe_weapon, foe_hurt, foe_caster. Empty: whenever it can.
+#   Steps, on each subject (a skill's target, each foe of an area, each friend of a party):
 #   hit BASE PER_LEVEL RANDOM [xN EFFECT]   damage = BASE + PER_LEVEL * level + random(RANDOM); xN multiplies it if the target has EFFECT
+#   dmg FORMULA        damage worked out by a formula;  hits N FORMULA: N separate hits;  splash N FORMULA: up to N other foes
 #   afflict EFFECT TURNS BASE DIVISOR       puts an effect on the target; strength = BASE + level / DIVISOR (DIVISOR 0: just BASE)
-#   calm                                    the target forgets you until you strike again
+#   give EFFECT TURNS FORMULA    an effect on the subject;   self EFFECT TURNS FORMULA: on you, whoever the subject is
+#   buff EFFECT TURNS BASE PER_LEVEL / buffdiv EFFECT TURNS BASE DIVISOR     effects that the discipline "amount" perks make stronger
+#   restore BASE PER_LEVEL / heal FORMULA   health back;  cleanse: removes the harmful effects;  helped actual|N P: monsters notice the help
+#   calm (the target forgets you)  taunt  disarm  revive  flee  unfight (you are no longer fighting)  recall  scan
+#   msg TEXT / msgself TEXT / tell TEXT / telloth TEXT   what is said (%t the subject, %r the subject as yourself, %c you, %a the health restored)
+#   note KEY             a message of messages.txt, with the subject, you, the amount and the skill as %1 to %4
+# In a formula: level, hp, max_hp, mana, max_mana, the attributes (might...), strike (your own blow), hidden (1 if you were unseen), t_hp, t_max_hp,
+# t_level (the subject's), me_EFFECT and t_EFFECT (the strength of an effect on you / on the subject). min, max, abs, floor, sqrt, random, clamp, if.
 inferno|area|hit 8 2 4
 sunburst|area|hit 20 5 0
 storm|area|hit 12 4 0
@@ -12,60 +25,77 @@ requiem|area|hit 8 3 0
 radiance|area|hit 8 3 0
 volley|area|hit 5 2 0
 discord|area|afflict silence 6 1 0; hit 2 1 0
-dazzle|area|afflict slow 6 1 0
+dazzle|area|afflict slow 6 1 0||foe_no:slow
 howl|area|afflict slow 4 1 0; afflict stun 1 1 0
 bash|foe|hit 4 2 4
-execute|foe|hit 15 5 0
-charge|foe|afflict stun 1 1 0; hit 5 2 0
+execute|foe|hit 15 5 0|hurt:30|foe_hurt
+charge|foe|afflict stun 1 1 0; hit 5 2 0|fresh|never
 fireball|foe|hit 10 3 8
 smite|foe|hit 8 3 6
-frost|foe|afflict slow 6 1 0; hit 5 2 0
-trip|foe|afflict stun 1 1 0; hit 2 1 0
-stun|foe|afflict stun 2 1 0
-silence|foe|afflict silence 6 1 0
-poison|foe|afflict poison 6 2 2
-bleed|foe|afflict bleed 4 3 2; hit 2 1 0
-burn|foe|afflict burn 3 4 2
-feint|foe|afflict exposed 4 40 0
+frost|foe|afflict slow 6 1 0; hit 5 2 0||foe_no:slow
+trip|foe|afflict stun 1 1 0; hit 2 1 0||foe_no:stun
+stun|foe|afflict stun 2 1 0||foe_no:stun
+silence|foe|afflict silence 6 1 0||foe_caster
+poison|foe|afflict poison 6 2 2||foe_no:poison
+bleed|foe|afflict bleed 4 3 2; hit 2 1 0||foe_no:bleed
+burn|foe|afflict burn 3 4 2||foe_no:burn
+feint|foe|afflict exposed 4 40 0||foe_no:exposed
 perfectcut|foe|hit 20 8 6
 cheapshot|foe|afflict stun 1 1 0; hit 2 2 0
-assassinate|foe|hit 15 6 6
-shieldbash|foe|afflict stun 1 1 0; hit 5 2 0
+assassinate|foe|hit 15 6 6|hidden
+shieldbash|foe|afflict stun 1 1 0; hit 5 2 0|shield|shield
 shoot|foe|hit 3 3 3
-snare|foe|afflict slow 6 1 0; hit 2 1 0
-mark|foe|afflict exposed 10 25 0
+snare|foe|afflict slow 6 1 0; hit 2 1 0||foe_no:slow
+mark|foe|afflict exposed 10 25 0||foe_no:exposed
 aimedshot|foe|hit 8 3 5
 jeer|foe|hit 2 3 3
-thorn|foe|afflict poison 8 3 2
-hex|foe|afflict hex 15 25 0
+thorn|foe|afflict poison 8 3 2||foe_no:poison
+hex|foe|afflict hex 15 25 0||foe_no:hex
 gale|foe|afflict stun 1 1 0; hit 6 2 4
 rend|foe|hit 25 5 10
-lullaby|foe|afflict stun 3 1 0; calm
+lullaby|foe|afflict stun 3 1 0; calm||never
 shatter|foe|hit 10 4 6 x2 slow
-#
-# Support steps (for ally, self and party skills; amounts get the bonus of a chosen discipline):
-#   restore BASE PER_LEVEL               heal that much
-#   buff EFFECT TURNS BASE PER_LEVEL     an effect with strength BASE + PER_LEVEL * level
-#   buffdiv EFFECT TURNS BASE DIVISOR    an effect with strength BASE + level / DIVISOR
-#   cleanse                              remove poison, bleed, burn, slow and silence
-#   msg TEXT / msgself TEXT              what you read (msgself replaces msg when you are the target); %t is the target or "you", %r the target or "yourself"
-#   tell TEXT / telloth TEXT             what the target reads (telloth: only when it is someone else); %c is your name
-#   helped BASE PER_LEVEL                monsters fighting your friend notice (helped actual: by the amount healed)
-heal|ally|restore 12 2; msg You heal %r.; telloth %c heals you.; helped actual
-shield|ally|buff ward 15 10 3; msg A shimmering shield surrounds %t.; helped 10 3
-bless|ally|buffdiv bless 15 2 2; msg Strength flows into %t.; helped 10 3
-foresee|ally|buff foresee 20 1 0; msg You warn %t of the next blow.; msgself You feel the next blow before it falls.; telloth A feeling of warning settles on you.; helped 10 2
-mend|ally|buffdiv regen 8 2 2; msg You begin to mend %t.; msgself A slow warmth begins to mend you.; helped 10 2
-warding|ally|buff warding 15 40 0; msg A ward settles over %t.; helped 10 2
-cleanse|ally|cleanse; msg You wash the hurts from %r.; helped 10 2
-aegis|self|buff ward 15 12 3; msg A shield of air gathers around you.
-steadfast|self|buff firm 6 40 0; msg You plant your feet. Nothing will move you.
-focus|self|buffdiv bless 12 3 3; msg Your mind clears. Your blows grow sure.
-bond|self|buff pack 40 1 0; msg The wolves come out of the dark and run at your side.
-courage|party|buffdiv bless 15 2 3; tell %c lifts you with a song.; helped 10 2
-soothe|party|buffdiv regen 10 3 2; tell %c lifts you with a song.; helped 10 2
-ballad|party|buff ward 15 8 2; tell %c lifts you with a song.; helped 10 2
+heal|ally|restore 12 2; msg You heal %r.; telloth %c heals you.; helped actual||hurt
+shield|ally|buff ward 15 10 3; msg A shimmering shield surrounds %t.; helped 10 3||no:ward
+bless|ally|buffdiv bless 15 2 2; msg Strength flows into %t.; helped 10 3||no:bless
+foresee|ally|buff foresee 20 1 0; msg You warn %t of the next blow.; msgself You feel the next blow before it falls.; telloth A feeling of warning settles on you.; helped 10 2||never
+mend|ally|buffdiv regen 8 2 2; msg You begin to mend %t.; msgself A slow warmth begins to mend you.; helped 10 2||never
+warding|ally|buff warding 15 40 0; msg A ward settles over %t.; helped 10 2||never
+cleanse|ally|cleanse; msg You wash the hurts from %r.; helped 10 2||never
+aegis|self|buff ward 15 12 3; msg A shield of air gathers around you.||no:ward
+steadfast|self|buff firm 6 40 0; msg You plant your feet. Nothing will move you.||no:firm
+focus|self|buffdiv bless 12 3 3; msg Your mind clears. Your blows grow sure.||no:bless
+bond|self|buff pack 40 1 0; msg The wolves come out of the dark and run at your side.||no:pack
+courage|party|buffdiv bless 15 2 3; tell %c lifts you with a song.; helped 10 2||never
+soothe|party|buffdiv regen 10 3 2; tell %c lifts you with a song.; helped 10 2||never
+ballad|party|buff ward 15 8 2; tell %c lifts you with a song.; helped 10 2||never
 march|party|buffdiv wall 10 2 5; buffdiv bless 12 2 4; tell %c lifts you with a song.; helped 10 2
 anthem|party|restore 20 3; buff ward 15 10 2; buffdiv bless 15 2 3; tell %c lifts you with an anthem.; helped 10 2
 renew|party|restore 10 2; tell %c restores you.; helped 10 2
 lifeweave|party|restore 20 4; cleanse; tell %c restores you.; helped 10 2
+block|self|give block 5 1; msgself You are ready to block.|shield|no:block;shield
+parry|self|give parry 5 1; msgself You are ready to parry.|weapon|no:parry;weapon
+dodge|self|give dodge 5 1; msgself You are ready to dodge.||no:dodge
+riposte|self|give parry 5 2; msgself You are ready to riposte.|weapon|no:parry;weapon
+wall|party|give wall 10 3; tell A shield wall forms around you.; helped 10 0||no:wall
+sneak|self|unfight; give sneak 15 1; msgself You slip into the shadows.||never
+guard|other|give guarded 10 1; msg You step in front of %t.; tell %c steps in front of you.; helped 10 2||never
+rally|self|heal 10 + max_hp / 5; msgself You draw on your reserves and recover %a health.||hurt
+unbreakable|self|give undying 4 1; note skill_refuse_to_fall
+herblore|self|msgself Herb-lore is passive: your potions heal you more.||never
+vanish|self|give sneak 8 1; flee|exits|never
+dreamwalk|self|recall||never
+track|self|scan||never
+flee|self|flee|exits|never
+revive|fallen|revive; msg You revive %t.||never
+taunt|foe|taunt; msg You taunt %t.||never
+whirlwind|area|dmg strike + level
+cleave|area:3|dmg strike + level + 2
+lightning|foe|dmg 10 + level * 3; splash 2 5 + level * 2
+backstab|foe|dmg if(hidden, 10, 5) + level * 3 + random(4)|unseen|never
+disarm|foe|afflict disarm 8 1 0; disarm||foe_weapon
+flurry|foe|hits 3 1 + strike / 2
+lunge|foe|dmg floor((6 + level * 3 + random(4)) * if(t_stun + t_slow > 0, 150, 100) / 100)
+bladedance|foe|hits 4 1 + strike / 2; self dodge 3 1
+killshot|foe|dmg (20 + level * 6) * if(t_hp * 100 < 35 * t_max_hp, 2, 1)
+calm|foe|afflict stun 2 1 0; calm||never

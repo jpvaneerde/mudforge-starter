@@ -28,7 +28,7 @@ mapping skill_tags = ([ ]);       // skill : ({ tag, ... })
 mapping disciplines = ([ ]);     // id : ({ name, what it does }), from /etc/disciplines.txt
 mapping discipline_perks = ([ ]);
 string *discipline_order = ({ });
-mapping effects = ([ ]);         // skill : ({ target, ({ step words }) ... }), from /etc/skill_effects.txt
+mapping effects = ([ ]);         // skill : ({ target, steps, conditions needed, conditions for a monster, limit }), from /etc/skill_effects.txt
 mapping natural = ([ ]);         // monster kind : ([ damage type : percent ]), from /etc/resistances.txt
 mapping damage_words = ([ ]);    // skill or word : damage type, from /etc/damage_types.txt
 mapping starts = ([ ]);          // people : start room
@@ -57,6 +57,15 @@ private string *list_of(string text) {
     return text && text != "" ? explode(text, ",") : ({ });
 }
 
+// the same with another separator, and no stray spaces
+private string *split_on(string text, string sep) {
+    string *out = ({ });
+    foreach (string part in explode(text, sep))
+        if (trim_text(part) != "")
+            out += ({ trim_text(part) });
+    return out;
+}
+
 // "might=2,vigor=1" as ([ "might": 2, "vigor": 1 ])
 private mapping pairs(string text) {
     mapping m = ([ ]);
@@ -80,7 +89,10 @@ void create() {
         mixed steps = ({ });
         foreach (string step in explode(f[2], ";"))
             steps += ({ explode(trim_text(step), " ") - ({ "" }) });
-        effects[f[0]] = ({ f[1], steps });
+        string kind = f[1];
+        int limit = 0;
+        sscanf(f[1], "%s:%d", kind, limit);
+        effects[f[0]] = ({ kind, steps, sizeof(f) > 3 ? split_on(f[3], ";") : ({ }), sizeof(f) > 4 ? split_on(f[4], ";") : ({ }), limit });
     }
     foreach (string *f in "/daemon/data_d"->table("/etc/disciplines.txt")) {
         disciplines[f[0]] = ({ f[1], f[2] });
@@ -124,7 +136,7 @@ mapping query_skills() {
     return out;
 }
 
-// the data steps of an attack skill, or 0: ({ target, ({ ({ "hit", "5", ... }), ... }) })
+// what a skill does, or 0: ({ target, ({ ({ "hit", "5", ... }), ... }), needs, when a monster uses it, number of foes it reaches (0: all) })
 mixed query_effect_steps(string skill) { return effects[skill]; }
 
 mapping query_natural_resists(string kind) { return natural[kind] ? natural[kind] + ([ ]) : ([ ]); }

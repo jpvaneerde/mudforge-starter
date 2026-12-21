@@ -5,7 +5,7 @@
 /etc/classes.txt|pipe|12|xxiiiiipllps
 /etc/races.txt|pipe|10|xxiiplpsps
 /etc/skills.txt|pipe|6|xxiiisl
-/etc/skill_effects.txt|pipe|3|xxs
+/etc/skill_effects.txt|pipe|3|xxsss
 /etc/disciplines.txt|pipe|4|xssp
 /etc/resistances.txt|pipe|2|xp
 /etc/damage_types.txt|pipe|2|xl

@@ -1062,6 +1062,7 @@ private int assess(string arg) {
     object target;
     int wins, dead, round, mine, theirs, damage, runs, my_hp, their_hp, my_armour, their_armour, odds;
     string verdict;
+    int *mine_hits, *their_hits;
     if (arg)
         target = present(arg, environment());
     if (!target || !living(target) || target == this_object())
@@ -1071,17 +1072,24 @@ private int assess(string arg) {
     my_armour = query_armour();
     their_armour = target->query_armour();
     runs = 40;
+    // a handful of sample blows for each side; the rounds below draw from them (cheap, and the weapon does not wear)
+    mine_hits = ({ });
+    their_hits = ({ });
+    for (int i = 0; i < 8; i++) {
+        mine_hits += ({ strike_damage() });
+        their_hits += ({ target->strike_damage() });
+    }
     for (int run = 0; run < runs; run++) {
         my_hp = hp;
         their_hp = target->query_hp();
         for (round = 0; round < 60 && my_hp > 0 && their_hp > 0; round++) {
-            damage = strike_damage();
+            damage = mine_hits[random(8)];
             if (random(10) == 0)
                 damage = damage * 2;
             damage -= their_armour;
             their_hp -= damage < 1 ? 1 : damage;
             if (their_hp > 0) {
-                damage = target->strike_damage();
+                damage = their_hits[random(8)];
                 if (random(10) == 0)
                     damage = damage * 2;
                 damage -= my_armour;

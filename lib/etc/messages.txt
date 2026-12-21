@@ -259,16 +259,6 @@ skills_the_do_not_follow2|The %1 do not follow the path of the %2.
 skills_you_are_now|You are now %1: %2.
 skills_you_take_the|You take the %1 %2.
 skills_your_rises_to|Your %1 rises to %2.
-skills_you_revive|You revive %1.
-skills_you_are_ready_to|You are ready to %1.
-skills_a_shield_wall_forms|A shield wall forms around you.
-skills_you_slip_into_the|You slip into the shadows.
-skills_you_are_ready_to2|You are ready to riposte.
-skills_you_step_in_front|You step in front of %1.
-skills_steps_in_front_of|%1 steps in front of you.
-skills_you_draw_on_your|You draw on your reserves and recover %1 health.
-skills_herb_lore_is_passive|Herb-lore is passive: your potions heal you more.
-skills_you_taunt|You taunt %1.
 skills_you_flee_to|You flee %1 to %2.
 
 # ----- torch -----

@@ -27,14 +27,26 @@ void create() {
 
 mapping query_defs() { return defs + ([ ]); }
 int is_effect(string name) { return member(order, name) >= 0; }
+string *query_names() { return order + ({ }); }
 
 // the effects this creature has that do something, in file order: ({ name, strength, source, clauses })
 private mixed *active(object who) {
     mapping have = who->query_effect_list();
     mixed *found = ({ });
-    foreach (string name in order)
-        if (have[name])
-            found += ({ ({ name, have[name][1], have[name][2], defs[name] }) });
+    mixed *at = ({ });
+    if (!sizeof(have))
+        return found;
+    foreach (string name in keys(have)) {
+        int pos;
+        if (!defs[name])
+            continue;
+        pos = member(order, name);
+        int i = sizeof(at);
+        while (i > 0 && at[i - 1] > pos)
+            i -= 1;
+        at = at[0..i - 1] + ({ pos }) + at[i..];
+        found = found[0..i - 1] + ({ ({ name, have[name][1], have[name][2], defs[name] }) }) + found[i..];
+    }
     return found;
 }
 
