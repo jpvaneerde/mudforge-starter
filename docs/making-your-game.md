@@ -39,19 +39,22 @@ All of these are plain text files in `lib/etc/`; edit and restart (or `update /o
 | `game.txt` | game name, start and tutorial rooms, raid rooms, weather list, day length, tinker and inn wares, the pets for sale, the sign-in hall's flavour |
 | `rules.txt` | pacing and price numbers: spawn chances, step times per terrain and weather, death XP loss, sell price, discipline level, and every default in `rules.c` by name |
 | `classes.txt`, `races.txt`, `skills.txt` | classes, peoples, skills, with perks and tags |
-| `skill_effects.txt` | what attack skills do: `hit` (damage from a base, a per-level step and a random part), `afflict` (stun, slow, poison, bleed...), `calm`, on one foe or every foe in the room |
+| `skill_effects.txt` | what every skill does, as steps (`dmg`, `hits`, `heal`, `give`, `self`, `afflict`, `buff`, `taunt`, `disarm`, `revive`, `flee`...) with formulas, who it targets (foe, area:N, ally, other, fallen, self, party), what it needs and when monsters use it |
+| `effects.txt` | what each status effect does: rows of hooks such as `taken -50`, `avoid 30`, `skip`, `tick_hurt s`, `immune stun` (code asks for a kind, never a name) |
+| `body.txt` | the attributes, the places armour is worn, and the number of hands; `rules.txt` has the `attr_*` formulas that say what an attribute does |
+| `directions.txt` | the ways to go, their opposites, short words and overland steps |
 | `resistances.txt`, `damage_types.txt` | what each wild kind resists or fears, and which skills do fire, cold, holy and so on |
 | `channels.txt`, `socials.txt` | the chat channels and the emotes |
 | `disciplines.txt` | the permanent choice a "discipline" class makes (perks such as `amount:healing=25`) |
 | `tinkers.txt`, `factions.txt`, `recipes.txt` | wandering traders, factions, crafting |
 | `vanity.txt`, `achievements.txt` | boutique titles and colours, achievements |
 
-### Adding an attack skill with no code
+### Adding a skill with no code
 
 1. Add a row to `skills.txt` (name, classes, level, mana, cooldown, description).
-2. Add a row to `skill_effects.txt`, for example `whiplash|foe|afflict slow 4 1 0; hit 3 2 2`.
+2. Add a row to `skill_effects.txt`: `name|target|steps|needs|npc`. For example `whiplash|foe|afflict slow 4 1 0; dmg 3 + level * 2 + random(3)||foe_no:slow`.
 
-Skills that need a special rule (healing, shields, buffs, fleeing, multi-hit combos, "only from hiding") are still written in `lib/std/skills.c`.
+Numbers are formulas (`+ - * /`, comparisons, `if`, `clamp`, `min`, `max`, `floor`, `random`, and the names level, hp, max_hp, mana, strike, hidden, the attributes, `t_hp`/`t_level` for the target, `me_<effect>`/`t_<effect>`). "Only from hiding" is `hidden` in the needs column. `tools/check_data.py` checks every row.
 
 ### Words and help
 
@@ -106,3 +109,9 @@ give, that every tag is a known colour and closed, and that choices have both ha
 
 Area content (rooms, items, monsters) keeps its own text in its own files and uses the same tags through `paint`. The crackling staff
 in the demo area is an example: its four bursts are messages, and the colour is the damage type.
+
+## Adding a status effect, an attribute, an armour slot
+
+- Status effect: a row in `effects.txt`: `name|clauses|description`, clauses separated by `;`. A hook is a word (`armour s`, `taken -s`, `avoid 25`, `skip`, `tick_hurt s`, `immune stun`), `s` is the strength it was given. Skills put it on with `afflict`, `give` or `self`.
+- Attribute: add `attribute|name|note` to `body.txt`, give races and classes `name=number`, and use it in the `attr_*` formulas of `rules.txt` or in a skill formula.
+- Armour slot: add `slot|name|note` to `body.txt` and give armour `slot = "name";`. `check_data.py` rejects an item whose slot is not listed. `hands|N|` sets how many hands a character has.
