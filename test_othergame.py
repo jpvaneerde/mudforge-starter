@@ -80,6 +80,11 @@ try:
     check("the game's own number of hands is shown", "Hands free: 3 of 4" in out, out)
     say(c,"aft"); out=say(c,"kill drone",9)
     check("fighting works", "drone" in out, out)
+    # nobody walks out of a fight for certain, so see it through first
+    until=time.time()+90
+    while "You gain" not in out and time.time()<until:
+        time.sleep(2); out+=say(c,"")
+    check("the drone is destroyed", "You gain" in out, out)
     say(c,"look"); check("the game's own directions work", "Dock" in say(c,"port"))
     check("the shop works", "visor" in say(c,"list"))
     out=say(c,"commands",2)

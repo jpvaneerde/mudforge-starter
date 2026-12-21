@@ -125,10 +125,11 @@ try:
         out=a.send("quests")
         if "Walk back to the quiet stream" in out: break
     check("kills count", "Walk back to the quiet stream" in out)
-    out=a.send("north")+a.send("south",1)
-    for _ in range(15):     # the quest daemon answers the move; a slow machine may take a moment
+    out=""
+    for _ in range(15):     # a meadow rat may hold us in a fight, and the quest daemon may take a moment
+        out+=a.send("north")+a.send("south",1)
         if "Quest complete: A quiet favour" in out: break
-        out += a.read(1)
+        time.sleep(1)
     check("visit step finishes the quest", "Quest complete: A quiet favour" in out)
     check("finished quests are listed", "A quiet favour (finished)" in a.send("quests"))
     check("wizard code cannot start quests", "forged 0" in (b.send("goto /wizards/bob/sched") + b.send("s5")))
