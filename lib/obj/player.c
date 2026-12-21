@@ -170,7 +170,7 @@ void enter_game() {
     set_heart_beat(1);
     save_me();
     // a new character starts in the tutorial; 'skip' there goes to the village
-    if (!tutorial && level == 1 && xp == 0 && !sizeof(carried) && "/obj/rules"->query_tutorial_room()) {
+    if (!tutorial && level == 1 && xp == 0 && !sizeof(carried) && "/obj/rules"->room_loads("/obj/rules"->query_tutorial_room())) {
         tutorial = 1;
         move_object("/obj/rules"->query_tutorial_room());
     } else {
@@ -796,7 +796,7 @@ int take_from(object ob, string what) {
         return notify_fail("Your hands are full." + (my_bag() ? " Put it straight in your bag: put " + what + " in bag.\n" : "\n"));
     move_object(ob, this_object());
     ob->stop_rot();
-    hint("hands", "You have two hands. A bag takes none: buy one at the inn, then 'put X in bag'. See 'help items'.");
+    hint("hands", "Your hands hold only so much ('inventory' shows how many are free). A bag takes none: buy one at the inn, then 'put X in bag'. See 'help items'.");
     write("/daemon/message_d"->text("player_you_take", ({ ob->short() })) + "\n");
     say(capitalize(name) + " takes " + ob->short() + ".\n");
     return 1;
@@ -986,7 +986,7 @@ private int inventory(string arg) {
             foreach (object inside in all_inventory(ob))
                 write("      " + inside->short() + "\n");
     }
-    "/daemon/message_d"->send(this_object(), "player_hands_free", ({ hands_free() > 0 ? hands_free() : 0 }));
+    "/daemon/message_d"->send(this_object(), "player_hands_free", ({ hands_free() > 0 ? hands_free() : 0, "/daemon/body_d"->query_hands() }));
     return 1;
 }
 
@@ -1625,6 +1625,6 @@ private int unwield_cmd(string arg) {
     if (!ob || environment(ob) != this_object() || arg && !ob->id(arg))
         return notify_fail("/daemon/message_d"->text("player_you_are_not_wielding", ({  })) + "\n");
     unequip(ob);
-    "/daemon/message_d"->send(this_object(), hands_free() > 0 ? "player_stop_wield_free" : "player_stop_wield", ({ ob->short(), hands_free() }));
+    "/daemon/message_d"->send(this_object(), hands_free() > 0 ? "player_stop_wield_free" : "player_stop_wield", ({ ob->short(), hands_free(), "/daemon/body_d"->query_hands() }));
     return 1;
 }

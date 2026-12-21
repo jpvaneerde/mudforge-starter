@@ -23,15 +23,18 @@ int wimpy;
 
 // ---------- damage types ----------
 // physical blows are stopped by armour; the rest by resistance alone.
-string *query_damage_types() { return ({ "physical", "fire", "cold", "lightning", "poison", "shadow", "holy" }); }
+string *query_damage_types() { return "/daemon/class_d"->query_damage_types(); }   // /etc/damage_types.txt
 
 // what kind of damage a skill, effect or weapon does
 string damage_kind(string how) { return "/daemon/class_d"->query_damage_kind(how); }   // /etc/damage_types.txt
 
 void set_resist(string type, int percent) { resists[type] = percent; }
 
+// what you are born with (players: their people, see std/skills)
+int born_resist(string type) { return 0; }
+
 int query_resist(string type) {
-    int r = resists[type];
+    int r = resists[type] + born_resist(type);
     if (type != "physical")
         r += "/daemon/effect_d"->total(this_object(), "resist");
     foreach (string slot in keys(worn))

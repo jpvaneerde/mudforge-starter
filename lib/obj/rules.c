@@ -187,7 +187,25 @@ int query_link_dead_minutes() { return link_dead_minutes; }
 string query_start_room() { return "/daemon/config_d"->get("start_room"); }   // where everyone begins once the tutorial is done
 string *query_raid_rooms() { return "/daemon/config_d"->get_list("raid_rooms"); }
 // where each people begins once the tutorial is done: its "start room" in /etc/races.txt, else the game's start room
-string query_race_start(string race) { return "/daemon/class_d"->query_race_start(race) || query_start_room(); }
+string query_race_start(string race) { return usable_room("/daemon/class_d"->query_race_start(race) || query_start_room()); }
+
+int room_loads(string path) {
+    object room;
+    if (!path || catch(room = load_object(path)))
+        return 0;
+    return room != 0;
+}
+
+// the room asked for, or if it is missing or broken the next best one, so nobody is left nowhere
+string usable_room(string path) {
+    foreach (string each in ({ path, query_start_room(), "/daemon/config_d"->get("staff_room"), "/daemon/config_d"->get("limbo_room"), "/room/limbo" }))
+        if (room_loads(each)) {
+            if (each != path)
+                write_file("/data/log/data.log", "start room " + path + " does not load; using " + each + " (run tools/check_rooms.py)\n");
+            return each;
+        }
+    return path;
+}
 string query_tutorial_room() { return "/daemon/config_d"->get("tutorial_room"); }   // where new characters begin
 string query_raid_boss() { return "/daemon/config_d"->get("raid_boss"); }
 string query_game_name() { return "/daemon/config_d"->get("name") || "MudForge"; }

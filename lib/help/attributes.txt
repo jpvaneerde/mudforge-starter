@@ -1,9 +1,5 @@
 Attributes
-  Might, Agility, Vigor, Intellect, Spirit. Everyone starts at 10, plus what their people and their class give.
-  Each level after the first earns one point. 'attributes' shows yours; 'train <name>' spends a point (at most +10 each).
-  Might      each point over 10 adds 1 in 100 to the damage you do
-  Agility    each point over 10 is one chance in a hundred of slipping aside from a physical blow
-  Vigor      each point over 10 adds 2 in 100 to your health
-  Intellect  each point over 10 adds 2 in 100 to your mana
-  Spirit     each point over 10 speeds your healing and mana recovery by 3 in 100
-  A point is for good: choose with your class in mind. A guardian wants Might and Vigor, a channeler Intellect and Spirit.
+  Everyone starts at the same base, plus what their people and their class give.
+  Each level after the first earns one point. 'attributes' shows yours; 'train <name>' spends a point.
+{attributes}
+  A point is for good: choose with your class in mind.

@@ -363,14 +363,14 @@ player_hint|{hint}Hint: %1{/}
 player_level_up|{reward}You reach level %1!{/}
 player_party_says|{good}[party]{/} %1: %2
 player_inventory_head|Health %1/%2. Mana %3/%4. Gold %5. You carry:
-player_hands_free|Hands free: %1 of 2.
+player_hands_free|Hands free: %1 of %2.
 player_assess_odds|%1 (about %2% chance of dying)
 player_gain_both|You gain %1 experience and %2 gold.
 player_gain_gold|You gain %1 gold.
 player_quest_progress|Quest '%1': %2 of %3.
 player_quest_complete|{good}Quest '%1' complete!{/} %2 experience and %3 gold.
 player_stop_wield|You stop wielding %1.
-player_stop_wield_free|You stop wielding %1. You have %2 of 2 hands free.
+player_stop_wield_free|You stop wielding %1. You have %2 of %3 hands free.
 player_shop_line|%1 gold: %2
 player_quest_active|Active: %1 (%2 of %3)
 player_quest_offered|Offered: %1 - %2 (%3 xp, %4 gold)

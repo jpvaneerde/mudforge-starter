@@ -5,11 +5,11 @@
 #   hands|number|                     how many things a character can hold loose (a two-handed weapon takes two)
 # What an attribute does is a formula in rules.txt (attr_strike_percent, attr_slip_percent, attr_regen_percent,
 # attr_hp_percent, attr_mana_percent): it may use the attribute names, and gives a percent.
-attribute|might|hits harder
-attribute|agility|slips aside from physical blows
-attribute|vigor|more health
-attribute|intellect|more mana
-attribute|spirit|faster recovery of health and mana
+attribute|might|each point over 10 adds 1 in 100 to the damage you do
+attribute|agility|each point over 10 is one chance in 100 of slipping aside from a physical blow
+attribute|vigor|each point over 10 adds 2 in 100 to your health
+attribute|intellect|each point over 10 adds 2 in 100 to your mana
+attribute|spirit|each point over 10 speeds healing and mana recovery by 3 in 100
 slot|head|helmets and caps
 slot|body|armour for the body
 slot|shield|shields

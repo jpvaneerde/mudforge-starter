@@ -82,7 +82,7 @@ The old names still work: warrior is Guardian, rogue Rogue, mage Mage, cleric He
 | Guardian      | tank                         | bash 1, block 1, taunt 2, charge 3, disarm 4, guard 5, whirlwind 8, wall 10, rally 12, shieldbash 14, steadfast 18, unbreakable 25 |
 | Duelist | melee damage                 | riposte 1, lunge 2, feint 3, disarm 4, parry 5, execute 6, cleave 8, focus 10, bladedance 15, perfectcut 25 |
 | Rogue | stealth and burst            | backstab 1, dodge 1, sneak 2, trip 3, poison 4, flurry 5, parry 5, bleed 6, track 7, cheapshot 9, vanish 12, assassinate 25 |
-| Mage    | fighting channeler           | fireball 1, frost 2, silence 3, aegis 3, burn 4, lightning 5, stun 7, inferno 10, shatter 15, rend 20, sunburst 25 |
+| Mage    | fighting spellcaster           | fireball 1, frost 2, silence 3, aegis 3, burn 4, lightning 5, stun 7, inferno 10, shatter 15, rend 20, sunburst 25 |
 | Healer   | healer and support           | heal 1, shield 2, smite 2, bless 3, silence 3, revive 5, cleanse 7, wall 10, renew 14, radiance 20, lifeweave 25; an discipline (`discipline`) from level 10 |
 | Seer    | foresight and control        | foresee 1, thorn 1, hex 3, silence 3, calm 5, mend 4, herblore 9, warding 10, gale 12, dreamwalk 20, storm 25 |
 | Ranger | ranged hunter                | shoot 1, snare 2, mark 5, track 7, bond 7, aimedshot 9, howl 15, volley 20, killshot 25                       |
