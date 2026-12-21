@@ -36,7 +36,7 @@ private string show(mapping d, string me) {
             if (objectp(ob))
                 names += ({ ob->short() });
         out += sprintf("  %s offers: %s%s%s\n", capitalize(who), sizeof(names) ? implode(names, ", ") : "no things",
-            d["gold"][who] ? " and " + d["gold"][who] + " gold" : "", d["ok"][who] ? "  [accepted]" : "");
+            d["gold"][who] ? " and " + "/daemon/money_d"->text(d["gold"][who]) : "", d["ok"][who] ? "  [accepted]" : "");
     }
     return out;
 }
@@ -64,7 +64,7 @@ private string finish(mapping d) {
             if (!carried(p, ob))
                 return capitalize(who) + " no longer has everything offered.";
         if (d["gold"][who] > p->query_gold())
-            return capitalize(who) + " no longer has the gold.";
+            return capitalize(who) + " no longer has the " + "/daemon/money_d"->word() + ".";
     }
     if (sizeof(d["items"][d["a"]]) > pb->free_places() + sizeof(d["items"][d["b"]]) ||
         sizeof(d["items"][d["b"]]) > pa->free_places() + sizeof(d["items"][d["a"]]))
@@ -151,10 +151,10 @@ string command(object who, string arg) {
         changed(d);
         tell_object(find_player(other(d, name)), show(d, other(d, name)));
         return show(d, name);
-    case "gold":
+    case "gold": case "money": case "coins":
         if (!d)
             return "/daemon/message_d"->text("trade_you_are_not_trading", ({  })) + "\n";
-        if (!rest || sscanf(rest, "%d", n) != 1 || n < 0 || n > who->query_gold())
+        if (!rest || (n = "/daemon/money_d"->parse(rest)) < 1 && rest != "0" || n > who->query_gold())
             return "/daemon/message_d"->text("trade_offer_how_much_gold_you", ({ who->query_gold() })) + "\n";
         d["gold"][name] = n;
         changed(d);

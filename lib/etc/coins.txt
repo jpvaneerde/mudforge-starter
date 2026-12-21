@@ -1,0 +1,5 @@
+# The money of the game, one coin per line, the most important first: id|worth|one|many
+# Prices, purses and accounts count in the smallest coin (worth 1); what players see is split into the coins below.
+# A game with three coins could read:  gold|100|gold crown|gold crowns   silver|10|silver mark|silver marks   copper|1|copper bit|copper bits
+# The first row's "many" is what the game calls money in general ("the gold spills from your purse").
+gold|1|gold|gold

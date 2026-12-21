@@ -22,7 +22,7 @@ w("/etc/rules.txt",r+"\nshop_faction|none\n")
 w("/etc/directions.txt","fore|aft|f||\naft|fore|a||\nport|starboard|p||\nstarboard|port|sb||\n")
 for f in("factions","recipes","achievements","tinkers"): w(f"/etc/{f}.txt","")
 for f in("zones.txt","places.csv","entries.txt","fauna.txt","terrain.txt","zonemap.txt","terrain_text.txt","givers.txt","ships.txt"): w("/map/"+f,"")
-g=open(T+"/etc/game.txt").read(); g=re.sub(r"(feature_\w+)\|on",r"\1|off",g)
+g=open(T+"/etc/game.txt").read(); g=re.sub(r"(feature_(?!classes|races|levels)\w+)\|on",r"\1|off",g)
 g=re.sub(r"(?m)^(staff_room|tutorial_room|start_room|raid_rooms|raid_boss|tinker_wares|inn_wares|name|weather)\|.*\n","",g)
 w("/etc/game.txt",g+"\nname|Station Nine\nstart_room|/area/nine/room/bridge\nweather|clear,ion_storm\n")
 A="/area/nine/"
@@ -80,6 +80,11 @@ try:
     check("the game's own number of hands is shown", "Hands free: 3 of 4" in out, out)
     say(c,"aft"); out=say(c,"kill drone",9)
     check("fighting works", "drone" in out, out)
+    # nobody walks out of a fight for certain, so see it through first
+    until=time.time()+90
+    while "You gain" not in out and time.time()<until:
+        time.sleep(2); out+=say(c,"")
+    check("the drone is destroyed", "You gain" in out, out)
     say(c,"look"); check("the game's own directions work", "Dock" in say(c,"port"))
     check("the shop works", "visor" in say(c,"list"))
     out=say(c,"commands",2)

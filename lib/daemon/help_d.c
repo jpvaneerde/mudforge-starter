@@ -36,7 +36,7 @@ void create() { load_help(); }
 
 int is_command(string word) { return commands[word] || staff[word] ? 1 : 0; }
 
-private string entry(mixed *e) { return e[1] + "\n    " + e[2] + "\n"; }
+private string entry(mixed *e) { return e[1] + "\n    " + replace_string(e[2], "{coin}", "/daemon/money_d"->word()) + "\n"; }
 
 // is this command part of a system that is switched off?
 private int off(string verb) {
@@ -57,12 +57,16 @@ private int off_topic(string topic) {
     return 1;
 }
 
+// {coin} in a help file is what the game calls money
+private string money_words(string text) { return replace_string(text, "{coin}", "/daemon/money_d"->word()); }
+
 // {directions}, {attributes} and {hands} in a topic file follow the data files
 private string filled(string text) {
     string *ways = "/daemon/direction_d"->query_names();
     string list = "";
     foreach (string a in "/daemon/body_d"->query_attributes())
         list += sprintf("  %-10s %s\n", capitalize(a), "/daemon/body_d"->note(a));
+    text = money_words(text);
     text = replace_string(text, "{directions}", implode(ways, " "));
     text = replace_string(text, "{attributes}\n", list);
     return replace_string(text, "{hands}", "" + "/daemon/body_d"->query_hands());
@@ -92,7 +96,7 @@ private string class_help(string id) {
     for (lvl = 1; lvl <= "/obj/rules"->query_max_level(); lvl++)
         foreach (string skill in sort_array(keys(all), 1))
             if (all[skill][1] == lvl && member(all[skill][0], id) >= 0)
-                out += sprintf("  level %2d  %-10s %2d mana, %2d s   %s\n", all[skill][1], skill, all[skill][2], all[skill][3], all[skill][4]);
+                out += sprintf("  level %2d  %-10s %2d %s, %2d s   %s\n", all[skill][1], skill, all[skill][2], "/daemon/pool_d"->query_name(all[skill][5]), all[skill][3], all[skill][4]);
     return "/daemon/message_d"->text("help_choose_with_class", ({ out, id })) + "\n";
 }
 
@@ -110,7 +114,7 @@ private string skill_help(string id) {
     mapping all = skills()->query_skill_table();
     if (!all || !all[id])
         return 0;
-    return sprintf("%s: %s.\nFor: %s, from level %d. Costs %d mana; then wait %d seconds.\n", id, all[id][4], implode(all[id][0], ", "), all[id][1], all[id][2], all[id][3]);
+    return sprintf("%s: %s.\nFor: %s, from level %d. Costs %d %s; then wait %d seconds.\n", id, all[id][4], implode(all[id][0], ", "), all[id][1], all[id][2], "/daemon/pool_d"->query_name(all[id][5]), all[id][3]);
 }
 
 private string index(int wizard) {

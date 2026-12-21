@@ -21,7 +21,7 @@ Quests: qedit
   qedit <id> step manual <text>                       a step your own code finishes
   qedit <id> step remove <number>
   qedit <id> requires <faction> <points>              only those this well liked are trusted with it ('requires none')
-  qedit <id> reward <xp> <gold>                       the administrator's quests only; a wizard's pay nothing
+  qedit <id> reward <xp> <amount>                       the administrator's quests only; a wizard's pay nothing
   qedit <id> publish                                  loads it, so monsters can give it
   Then: medit <monster> quest <id>. Asked about work, the monster starts the quest.
   Quest ids are unique; a wizard's are named <you>_<id>.

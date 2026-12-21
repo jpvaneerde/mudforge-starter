@@ -190,7 +190,7 @@ string top(string what) {
     foreach (string who in names)
         sortkey[who] = what == "kills" ? value(who, "kills") : what == "rich" ? board[who]["gold"] : rank_score(who);
     names = sort_array(names, (: sortkey[$2] - sortkey[$1] :));
-    out = "Top players" + (what == "kills" ? " by kills" : what == "rich" ? " by gold" : "") + ":\n";
+    out = "Top players" + (what == "kills" ? " by kills" : what == "rich" ? " by " + "/daemon/money_d"->word() : "") + ":\n";
     foreach (string who in names) {
         if (n++ >= 10)
             break;

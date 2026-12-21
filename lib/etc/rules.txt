@@ -79,3 +79,26 @@ attr_mana_percent|100 + 2 * (intellect - 10)    # maximum mana
 critical_one_in|10    # a blow is a critical hit one time in this many (double damage)
 dark_miss_percent|40    # swinging in the dark misses this often
 pvp_seconds|60    # how long a player who struck another stays open to the same
+
+# ----- combat (leave a formula out to keep the built-in one, shown here) -----
+# hit_percent|100    # chance in 100 to hit; from level, t_level and attributes
+# base_damage|1 + random(weapon) + level - 1    # weapon: its damage number (unarmed_damage for bare hands)
+# armour_damage|damage - armour    # what gets through armour; from damage, armour, level
+unarmed_damage|3
+critical_percent|200    # what a critical hit does, in percent
+sleep_damage_percent|150    # what a sleeper takes
+resist_max|75
+resist_min|-100
+
+# ----- growth (formulas; left out: the built-in ones) -----
+# xp_needed|100 * (level - 1) * (level - 1)    # total experience to reach a level; from level, maxlevel
+# xp_per_kill|10 + 5 * level
+# monster_health|12 + 9 * level
+# gold_per_kill|2 * level
+attr_points_per_level|1
+
+# ----- what a death costs (with death_xp_loss_percent and fall_gold_percent above) -----
+death_drop|all    # what stays where you fell: all, carried (not what you wear or wield), none
+death_wake|start    # where you wake: start (the game's start room), here, or the path of a room
+permadeath|off    # on: unless someone revives you in time, the character starts over (bank and houses stay)
+# skill_rank_percent|rank / 2    # with skill_ranks|on in game.txt: how much stronger a practised skill is

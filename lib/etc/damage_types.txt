@@ -1,4 +1,7 @@
-# The kind of damage a skill or blow does: type|skill or word,... Anything not listed does physical damage.
+# The kind of damage a skill or blow does: type|skill or word,...|armour
+# "armour" in the third column: armour takes from it and nimble feet can avoid it. Resistance works on every type.
+# Anything not listed does physical damage. A weapon takes a type with set_damage_type("fire"), so does a monster's own blow.
+physical|blow|armour
 fire|fireball,burn,fire,inferno,sunburst
 cold|frost,cold,ice,shatter
 lightning|lightning,rend,storm

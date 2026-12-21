@@ -84,7 +84,7 @@ for path in schema:
 
 game = settings("/etc/game.txt")
 rules = settings("/etc/rules.txt")
-FEATURES = {"bank", "housing", "clans", "vanity", "trade", "mail", "auction", "ascend", "smith", "factions", "achievements", "crafting", "tinkers", "quests"}
+FEATURES = {"classes", "races", "levels", "bank", "housing", "clans", "vanity", "trade", "mail", "auction", "ascend", "smith", "factions", "achievements", "crafting", "tinkers", "quests"}
 
 # ---- formulas (the same grammar as /daemon/formula_d)
 FUNCS = {"min": 2, "max": 2, "abs": 1, "floor": 1, "sqrt": 1, "random": 1, "clamp": 3, "if": 3}
@@ -206,6 +206,12 @@ for key in ("attr_strike_percent", "attr_slip_percent", "attr_regen_percent", "a
     if key in rules:
         err = formula_error(rules[key], set(attributes) | {"level"})
         if err: problem("/etc/rules.txt", 0, f"{key}: {err}")
+for key, names in {"hit_percent": {"level", "t_level"} | set(attributes), "base_damage": {"weapon", "level"} | set(attributes),
+                   "armour_damage": {"damage", "armour", "level"}, "xp_needed": {"level", "maxlevel"}, "xp_per_kill": {"level"},
+                   "monster_health": {"level"}, "gold_per_kill": {"level"}, "skill_rank_percent": {"rank", "level"}}.items():
+    if rules.get(key):
+        err = formula_error(rules[key], names)
+        if err: problem("/etc/rules.txt", 0, f"{key}: {err}")
 for path in glob.glob(LIB + "/**/*.c", recursive=True):
     for i, line in enumerate(open(path, errors="replace"), 1):
         m = re.match(r'\s*slot\s*=\s*"([^"]*)"', line)
@@ -237,8 +243,9 @@ for n, f in rows("/etc/effects.txt"):
 
 # ---- skill effects
 # step : (number of plain words, or "f" for a formula after N words). A formula may use these names:
-SKILL_NAMES = {"level", "hp", "max_hp", "mana", "max_mana", "strike", "hidden", "t_hp", "t_max_hp", "t_level"}
-STEPS = {"hit": 3, "dmg": "f0", "hits": "f1", "splash": "f1", "afflict": 4, "give": "f2", "self": "f2", "buff": 4, "buffdiv": 4, "restore": 2, "heal": "f0",
+POOLS = [f[0] for _, f in rows("/etc/pools.txt") if f[0] not in ("health", "mana")]
+SKILL_NAMES = {"level", "hp", "max_hp", "mana", "max_mana", "strike", "hidden", "t_hp", "t_max_hp", "t_level"} | set(POOLS) | {"max_" + p for p in POOLS}
+STEPS = {"pool": "f1", "hit": 3, "dmg": "f0", "hits": "f1", "splash": "f1", "afflict": 4, "give": "f2", "self": "f2", "buff": 4, "buffdiv": 4, "restore": 2, "heal": "f0",
          "cleanse": 0, "calm": 0, "taunt": 0, "disarm": 0, "revive": 0, "flee": 0, "unfight": 0, "recall": 0, "scan": 0, "helped": 1, "note": 1,
          "msg": "t", "msgself": "t", "tell": "t", "telloth": "t"}
 TARGETS = {"foe", "area", "ally", "other", "self", "party", "fallen"}
@@ -284,6 +291,20 @@ for n, f in effect_rows:
         if w[0] == "note" and len(w) > 1: MSGKEYS.add((w[1], "/etc/skill_effects.txt", n))
         if w[0] == "hit" and len(w) > 5 and w[5] not in effect_names:
             problem("/etc/skill_effects.txt", n, f"{name}: '{w[5]}' is not an effect")
+# ---- resource pools, and what skills cost
+for n, f in rows("/etc/skills.txt"):
+    price = f[3].split()
+    if not price or not price[0].isdigit() or len(price) > 2 or (len(price) == 2 and price[1] not in POOLS + ["mana"]):
+        problem("/etc/skills.txt", n, f"{f[0]}: cost '{f[3]}' is not a number, or a number and a pool of pools.txt")
+for n, f in rows("/etc/pools.txt"):
+    f = f + [""] * 9
+    if f[3] not in ("full", "empty"): problem("/etc/pools.txt", n, f"{f[0]}: start is full or empty")
+    for text, names in ((f[4], {"level", "base"}), (f[5], {"level", "max", "fighting"}), (f[6], {"level", "max", "damage"}), (f[7], {"level", "max", "damage"})):
+        if text:
+            err = formula_error(text, names | set(attributes))
+            if err: problem("/etc/pools.txt", n, f"{f[0]}: '{text}': {err}")
+    for c in filter(None, f[8].split(",")):
+        if c not in profs: problem("/etc/pools.txt", n, f"{f[0]}: class '{c}' is not in classes.txt")
 have_effect = {f[0] for _, f in effect_rows}
 for name in skills:
     if name not in have_effect: problem("/etc/skill_effects.txt", 0, f"skill {name} has no row (every skill needs one)")
@@ -336,12 +357,16 @@ for n, f in rows("/etc/messages.txt"):
     top = 0
     for m in re.finditer(r"%(\d+)", text):
         top = max(top, int(m.group(1)))
+    for m in re.finditer(r"\{\$(\d+)\}", text):
+        top = max(top, int(m.group(1)))
     depth = 0
     for m in re.finditer(r"\{([^{}]*)\}", text):
         inside = m.group(1)
         if inside == "/":
             depth -= 1
             if depth < 0: problem("/etc/messages.txt", n, f"{key}: {{/}} closes nothing"); depth = 0
+        elif inside in ("coin", "Coin") or re.fullmatch(r"\$\d+", inside):
+            pass
         elif inside.startswith("%"):
             c = re.fullmatch(r"%(\d+)([|?])(.*)", inside)
             if not c or len(c.group(3).split("|")) != 2:

@@ -118,7 +118,7 @@ string info(string id) {
     string out;
     if (!clans[id])
         return "/daemon/message_d"->text("clan_no_such_clan", ({  })) + "\n";
-    out = sprintf("%s: leader %s, %d members, treasury %d gold.\n", clans[id]["name"], capitalize(clans[id]["leader"]), sizeof(clans[id]["members"]), clans[id]["treasury"]);
+    out = sprintf("%s: leader %s, %d members, treasury %s.\n", clans[id]["name"], capitalize(clans[id]["leader"]), sizeof(clans[id]["members"]), "/daemon/money_d"->text(clans[id]["treasury"]));
     out += "Members: ";
     foreach (string who in sort_array(clans[id]["members"], 1))
         out += capitalize(who) + (find_player(who) ? "*" : "") + " ";
@@ -150,7 +150,7 @@ string command(object who, string arg) {
     switch (verb) {
     case "":
     case "info":
-        return id ? info(id) : "You are not in a clan. 'clan create <name>' (at the Estate Office, " + "/obj/rules"->query_clan_price() + " gold), or ask a leader to invite you.\n";
+        return id ? info(id) : "You are not in a clan. 'clan create <name>' (at the Estate Office, " + "/daemon/money_d"->text("/obj/rules"->query_clan_price()) + "), or ask a leader to invite you.\n";
     case "who":
         return id ? info(id) : "You are not in a clan.\n";
     case "create":
@@ -163,7 +163,7 @@ string command(object who, string arg) {
         if (clans[lower_case(rest)])
             return "/daemon/message_d"->text("clan_that_name_is_taken", ({  })) + "\n";
         if (who->query_gold() < "/obj/rules"->query_clan_price())
-            return "Founding a clan costs " + "/obj/rules"->query_clan_price() + " gold.\n";
+            return "Founding a clan costs " + "/daemon/money_d"->text("/obj/rules"->query_clan_price()) + ".\n";
         who->pay("/obj/rules"->query_clan_price());
         id = lower_case(rest);
         clans[id] = ([ "name": rest, "leader": name, "members": ({ name }), "treasury": 0, "created": time() ]);
@@ -217,14 +217,14 @@ string command(object who, string arg) {
     case "deposit":
         if (!id)
             return "/daemon/message_d"->text("clan_you_are_not_in_a", ({  })) + "\n";
-        if (!rest || sscanf(rest, "%d", n) != 1)
+        if (!rest || (n = "/daemon/money_d"->parse(rest)) < 1)
             n = 0;
         if (n < 1 || n > who->query_gold())
             return "/daemon/message_d"->text("clan_deposit_how_much_you_have", ({ who->query_gold() })) + "\n";
         who->pay(n);
         clans[id]["treasury"] += n;
         save();
-        tell_clan(id, capitalize(name) + " puts " + n + " gold in the treasury (" + clans[id]["treasury"] + ").");
+        tell_clan(id, capitalize(name) + " puts " + "/daemon/money_d"->text(n) + " in the treasury (" + "/daemon/money_d"->text(clans[id]["treasury"]) + ").");
         return 0;
     case "withdraw": {
         int day = time() / 86400;
@@ -233,7 +233,7 @@ string command(object who, string arg) {
             return "/daemon/message_d"->text("clan_you_are_not_in_a", ({  })) + "\n";
         if (clans[id]["leader"] != name)
             return "/daemon/message_d"->text("clan_only_the_leader_can_take", ({  })) + "\n";
-        if (!rest || sscanf(rest, "%d", n) != 1 || n < 1)
+        if (!rest || (n = "/daemon/money_d"->parse(rest)) < 1)
             return "/daemon/message_d"->text("clan_withdraw_how_much_clan_withdraw", ({  })) + "\n";
         // at most a quarter of the treasury per day, so a hall's rent is never emptied in one go
         taken = clans[id]["wd_day"] == day ? clans[id]["wd_taken"] : 0;
@@ -247,7 +247,7 @@ string command(object who, string arg) {
         clans[id]["wd_taken"] = taken + n;
         save();
         "/daemon/mod_d"->audit(name, "clan_withdraw", id + " " + n);
-        tell_clan(id, capitalize(name) + " takes " + n + " gold from the treasury (" + clans[id]["treasury"] + " left).");
+        tell_clan(id, capitalize(name) + " takes " + "/daemon/money_d"->text(n) + " from the treasury (" + "/daemon/money_d"->text(clans[id]["treasury"]) + " left).");
         return 0;
     }
     case "hall":

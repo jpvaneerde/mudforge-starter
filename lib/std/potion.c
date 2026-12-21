@@ -4,7 +4,10 @@ inherit "std/object";
 nosave int heal;
 nosave int refresh;
 
+nosave mapping extra = ([ ]);   // other pools: id : amount
+
 void set_potion(int health, int mana) { heal = health; refresh = mana; }
+void set_restore(string pool, int amount) { extra[pool] = amount; }
 
 void init() {
     if (environment() == this_player())
@@ -20,6 +23,9 @@ int drink(string arg) {
         worth_it = 1;
     if (refresh && me->query_mana() < me->query_max_mana())
         worth_it = 1;
+    foreach (string id in keys(extra))
+        if (me->query_pool(id) < me->query_max_pool(id))
+            worth_it = 1;
     if (!worth_it)
         return notify_fail("/daemon/message_d"->text("potion_you_don_t_need", ({  })) + "\n");
     foreach (string kind in ({ "health", "mana" }))
@@ -33,6 +39,8 @@ int drink(string arg) {
         me->restore_health("/daemon/class_d"->has_tag(me->query_profession(), "potion_bonus") ? heal * 13 / 10 : heal);
     if (refresh)
         me->restore_mana(refresh);
+    foreach (string id in keys(extra))
+        me->change_pool(id, extra[id]);
     write(refresh && !heal ? "A cool tingle fills your mind.\n" : "Warmth spreads through you.\n");
     destruct(this_object());
     return 1;

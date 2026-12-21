@@ -26,7 +26,7 @@ The starter is a working game. The quickest way to your own is to change it a pi
 7. **Replace the demo** when you have your own area: delete `lib/area/demo`, point the items in `lib/etc/recipes.txt`,
    `game.txt` (`tinker_wares`) and the shop rooms at your own, and run the tests. Some tests use the demo as a fixture, so edit them with it.
 
-Still written in code: the resource pools (health and mana), one currency (gold), one class per character, the timed combat round,
+Still written in code: the timed combat round, the terrain letters, and most command words.
 the terrain letters, and most command words.
 A new kind of perk is one line in the code that reads it: ask `perk("kind", skill)` for a skill (or `perk_plain("key")` for a plain key) where the number matters.
 
@@ -62,6 +62,26 @@ Numbers are formulas (`+ - * /`, comparisons, `if`, `clamp`, `min`, `max`, `floo
 - `messages.txt` holds what the game says (key, then text). The sentences of the systems are here (combat, quests, mail, housing, errors, the login, the staff commands); layout (tables, columns, bars, the map) stays in code and only its labels are messages. See "Writing messages" below.
 - `help_commands.txt` (one command per line, TAB separated) and `help_topics.txt` make up the help system's command list and topic index. The topic texts are the files in `lib/help/`.
 - The support skills (heal, shield, bless, songs and so on) are in `skill_effects.txt` too: see the step list at the top of the file.
+
+## The character
+
+`etc/game.txt` decides what a character is: `feature_classes|off` (everyone may use every skill), `feature_races|off`, `feature_levels|off`
+(no experience, and skills need no level), `max_classes|2` (a second class adds its skills; health and mana stay those of the first) and
+`skill_ranks|on` (skills get better with use; `skill_rank_percent` in `rules.txt` says by how much).
+
+## Resource pools
+
+`etc/pools.txt` lists what a character spends: health, mana, and any more you add (stamina, rage, ammunition), each with its largest size,
+recovery and what a blow brings. A skill names its pool in the cost column of `skills.txt` (`10 rage`), a step `pool rage 20` in
+`skill_effects.txt` gives some back, and a potion does with `set_restore("ammo", 20);`.
+
+## Money, damage and death
+
+- `etc/coins.txt` names the money and may have several coins. Code counts in the smallest one; in a message `{$1}` shows part 1 as money
+  and `{coin}` is what money is called.
+- `etc/damage_types.txt` lists the damage types and which of them armour stops. A weapon takes one with `set_damage_type("fire");`.
+- `etc/rules.txt` holds the combat and growth formulas (hit chance, damage, armour, critical hits, resistance limits, experience, monster
+  health) and what a death costs: `death_drop`, `death_wake`, `permadeath`, `death_xp_loss_percent` and `fall_gold_percent`.
 
 ## Switching systems on and off
 

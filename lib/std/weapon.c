@@ -4,10 +4,13 @@ int damage = 4;
 int hands = 1;              // 2 for a weapon that needs both hands
 int durability = 100;       // wears down in use; at 0 it is broken until repaired at a smithy
 int plus;                   // enchantment, added at a smithy
+string damage_type;         // what its blows do (see /etc/damage_types.txt); empty: normal_damage in rules.txt
 
 void set_damage(int n) { damage = n; }
 // written for the standard 25 levels; scales with the game's top level (see /obj/rules)
 int query_damage() { return durability <= 0 ? 1 : "/obj/rules"->scale_stat(damage) + plus; }
+void set_damage_type(string type) { damage_type = type; }
+string query_damage_type() { return damage_type; }
 void set_hands(int n) { hands = n; }
 int query_hands() { return hands; }
 int query_plus() { return plus; }

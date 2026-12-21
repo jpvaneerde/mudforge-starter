@@ -180,6 +180,7 @@ private void start_reset();
 private void choose_name();
 private void ask_people();
 private void ask_class();
+private void make_character(string path);
 
 private int name_ok(string s) {
     return regexp(s, "^[a-z]{3,16}$") && member(({ "google", "microsoft", "newaccount" }), s) < 0;
@@ -298,8 +299,8 @@ private mapping glance(string who) {
     object temp = clone_object("/obj/player");
     mapping info = 0;
     if (temp->load(who))
-        info = ([ "level": temp->query_level(), "race": temp->query_races()[temp->query_race()][5],
-                  "class": temp->query_profession() ? temp->class_name(temp->query_profession()) : "newcomer" ]);
+        info = ([ "level": temp->query_level(), "race": temp->race_name(),
+                  "class": temp->query_profession() ? temp->class_name(temp->query_profession()) : temp->has_classes() ? "newcomer" : "adventurer" ]);
     destruct(temp);
     return info;
 }
@@ -545,6 +546,11 @@ private void ask_people() {
     mapping all = temp->query_races();
     destruct(temp);
     peoples = sort_array(keys(all), 1);
+    if (!sizeof(peoples)) {       // a game without peoples
+        people = "";
+        ask_class();
+        return;
+    }
     write("/daemon/message_d"->text("login_nchoose_a_people_the", ({  })) + "\n");
     for (int i = 0; i < sizeof(peoples); i += 1)
         write(sprintf("  %d. %-9s %s\n", i + 1, all[peoples[i]][5], all[peoples[i]][2]));
@@ -574,7 +580,11 @@ private void ask_class() {
     mapping all = temp->query_professions();
     mapping races = temp->query_races();
     destruct(temp);
-    paths = races[people][4];
+    paths = races[people] ? races[people][4] : sort_array(keys(all), 1);
+    if (!"/daemon/config_d"->feature("classes")) {
+        make_character("");
+        return;
+    }
     write("/daemon/message_d"->text("login_nchoose_a_class_the", ({  })) + "\n");
     for (int i = 0; i < sizeof(paths); i += 1)
         write(sprintf("  %d. %-12s %s\n", i + 1, all[paths[i]][5], all[paths[i]][4]));
@@ -594,12 +604,16 @@ private void get_path(string s) {
         input_to("get_path");
         return;
     }
+    make_character(paths[n - 1]);
+}
+
+private void make_character(string path) {
     if (!ACCT->add_char(acct, fresh)) {
         write("/daemon/message_d"->text("login_the_account_is_full", ({  })) + "\n");
         show_menu();
         return;
     }
-    start = ({ people, paths[n - 1] });
+    start = ({ people, path });
     play(fresh);
 }
 

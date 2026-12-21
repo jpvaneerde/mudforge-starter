@@ -1,6 +1,6 @@
 Clans
-  clan create <name>      found a clan (it costs gold)       clan invite <player>, clan join <name>, clan leave
-  cc <text>               talk to your clan                  clan info, clan deposit <gold>
-  clan withdraw <gold>    the leader takes gold back, at most a quarter of the treasury a day
+  clan create <name>      found a clan (it costs {coin})       clan invite <player>, clan join <name>, clan leave
+  cc <text>               talk to your clan                  clan info, clan deposit <amount>
+  clan withdraw <amount>    the leader takes {coin} back, at most a quarter of the treasury a day
   clan hall               a hall for the clan, with rent from the treasury; 'hall' goes there from the town
 See also: help housing, top clans.

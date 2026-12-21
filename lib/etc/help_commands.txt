@@ -11,7 +11,7 @@ get	Things	get <thing> [from <container>]	pick something up (also: take). Gold g
 drop	Things	drop <thing>	put something down	
 put	Things	put <thing> in <container>	put something in a bag or chest	
 give	Things	give <thing> to <someone>	hand something over	
-inventory	Things	inventory	what you carry and wear, and your gold (also: i)	
+inventory	Things	inventory	what you carry and wear, and your {coin} (also: i)	
 wield	Things	wield <weapon>	take a weapon in hand; 'unwield' puts it away	
 wear	Things	wear <armour>	put armour on; 'remove <armour>' takes it off	
 drink	Things	drink <potion>	drink a potion (each kind has its own wait)	
@@ -40,9 +40,9 @@ finger	Talking	finger <player>	when someone was last seen, their level, class an
 mail	Talking	mail | mail read <n> | mail send <player> <text> | mail delete <n|all>	letters, kept while you are away	
 ask	Talking	ask <someone> [about <topic>]	what a person of the world knows	
 list	Money	list | buy <thing> | sell <thing>	in a shop; your standing with the villagers changes the prices	
-balance	Money	balance | deposit <gold|all> | withdraw <gold|all>	at the bank; banked gold is safe when you fall	
-transfer	Money	transfer <gold> to <player>	at the bank, into someone else's account	
-trade	Money	trade <player>, then add/remove/gold/show/accept/cancel	a safe swap with someone beside you	
+balance	Money	balance | deposit <amount|all> | withdraw <amount|all>	at the bank; banked {coin} is safe when you fall	
+transfer	Money	transfer <amount> to <player>	at the bank, into someone else's account	
+trade	Money	trade <player>, then add/remove/{coin}/show/accept/cancel	a safe swap with someone beside you	
 auction	Money	auction | sell <thing> <price> | buy <id> | cancel <id> | mine | collect	the auction house in the Market Hall	
 store	Money	store <thing> | retrieve <thing> | locker	your locker at the inn	
 repair	Money	repair <thing>|all | enchant <thing>	at the smithy	
@@ -105,4 +105,4 @@ mute	Staff	mute <player> <hours> | unmute <player> | mutes	silence someone on th
 ban	Staff	ban <name> [days] [why] | unban | bans | banip | unbanip | ipbans	keep someone out (administrator)	staff
 reports	Staff	reports [clear]	what players reported	staff
 audit	Staff	audit	the administrators' log	staff
-economy	Staff	economy | setgold | giveitem | takeitem	gold in the game, and fixing mistakes (administrator)	staff
+economy	Staff	economy | setgold | giveitem | takeitem	{coin} in the game, and fixing mistakes (administrator)	staff

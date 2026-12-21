@@ -35,6 +35,7 @@ mapping starts = ([ ]);          // people : start room
 string *order = ({ });           // the classes in the order the file lists them
 string *race_order = ({ });
 string *type_order = ({ });      // damage types, in file order
+mapping armoured = ([ ]);        // type : armour stops it (and it can be slipped aside)
 
 private string trim_text(string s) {
     while (strlen(s) && s[0] == ' ')
@@ -85,6 +86,7 @@ void create() {
     }
     foreach (string *f in "/daemon/data_d"->table("/etc/damage_types.txt")) {
         type_order += ({ f[0] });
+        armoured[f[0]] = sizeof(f) > 2 && f[2] == "armour";
         foreach (string word in explode(f[1], ","))
             damage_words[word] = f[0];
     }
@@ -112,7 +114,7 @@ void create() {
             aliases[a] = f[0];
         order += ({ f[0] });
     }
-    foreach (string *f in "/daemon/data_d"->table("/etc/races.txt")) {
+    foreach (string *f in "/daemon/config_d"->feature("races") ? "/daemon/data_d"->table("/etc/races.txt") : ({ })) {
         race_order += ({ f[0] });
         race_perks[f[0]] = pairs(f[8]);
         races[f[0]] = ({ to_int(f[2]), to_int(f[3]), f[9], pairs(f[4]), list_of(f[5]), f[1] });
@@ -121,7 +123,8 @@ void create() {
             starts[f[0]] = f[7];
     }
     foreach (string *f in "/daemon/data_d"->table("/etc/skills.txt")) {
-        skills[f[0]] = ({ f[1] == "*" ? order : list_of(f[1]), to_int(f[2]), to_int(f[3]), to_int(f[4]), f[5] });
+        string *price = explode(f[3], " ");
+        skills[f[0]] = ({ f[1] == "*" ? order : list_of(f[1]), to_int(f[2]), to_int(price[0]), to_int(f[4]), f[5], sizeof(price) > 1 ? price[1] : "mana" });
         skill_tags[f[0]] = sizeof(f) > 6 ? list_of(f[6]) : ({ });
     }
 }
@@ -147,12 +150,15 @@ string *query_class_ids() { return order + ({ }); }
 mapping query_skills() {
     mapping out = ([ ]);
     foreach (string name in keys(skills))
-        out[name] = ({ skills[name][0] + ({ }), skills[name][1], skills[name][2], skills[name][3], skills[name][4] });
+        out[name] = ({ skills[name][0] + ({ }), skills[name][1], skills[name][2], skills[name][3], skills[name][4], skills[name][5] });
     return out;
 }
 
 // what a skill does, or 0: ({ target, ({ ({ "hit", "5", ... }), ... }), needs, when a monster uses it, number of foes it reaches (0: all) })
 mixed query_effect_steps(string skill) { return effects[skill]; }
+
+// stopped by armour? physical is, unless damage_types.txt lists it without "armour"
+int is_armoured(string type) { return member(keys(armoured), type) >= 0 ? armoured[type] : type == "physical"; }
 
 mapping query_natural_resists(string kind) { return natural[kind] ? natural[kind] + ([ ]) : ([ ]); }
 string query_damage_kind(string word) { return damage_words[word] || "physical"; }

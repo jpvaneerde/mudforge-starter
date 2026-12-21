@@ -14,12 +14,14 @@ private int amount(object who, string arg, int most) {
     int n;
     if (arg == "all")
         return most;
-    if (!arg || sscanf(arg, "%d", n) != 1 || n < 1)
+    n = "/daemon/money_d"->parse(arg);
+    if (n < 1)
         return 0;
     return n;
 }
 
 string command(object who, string verb, string arg) {
+    string sum;
     string name, to;
     int n;
     object other;
@@ -58,7 +60,7 @@ string command(object who, string verb, string arg) {
         who->save_me();
         return "/daemon/message_d"->text("bank_you_withdraw_gold_your_balance", ({ n, accounts[name] })) + "\n";
     case "transfer":
-        if (!arg || sscanf(arg, "%d to %s", n, to) != 2 || n < 1)
+        if (!arg || sscanf(arg, "%s to %s", sum, to) != 2 || (n = "/daemon/money_d"->parse(sum)) < 1)
             return "/daemon/message_d"->text("bank_transfer_gold_to_player", ({  })) + "\n";
         to = lower_case(to);
         if (to == name || !"/daemon/mail_d"->exists(to))
@@ -71,7 +73,7 @@ string command(object who, string verb, string arg) {
         accounts[to] += n;
         store_sync("bank.accounts", accounts, ({ name, to }));
         log_file("bank.log", sprintf("%d %s transfer %d to %s\n", time(), name, n, to));
-        "/daemon/mail_d"->post(to, "the bank", capitalize(name) + " transferred " + n + " gold into your account.");
+        "/daemon/mail_d"->post(to, "the bank", capitalize(name) + " transferred " + "/daemon/money_d"->text(n) + " into your account.");
         return "/daemon/message_d"->text("bank_you_transfer_gold_to", ({ n, capitalize(to) })) + "\n";
     }
     return 0;

@@ -324,12 +324,12 @@ string buy_house(object who) {
     if (homes[key])
         return "/daemon/message_d"->text("housing_you_already_have_a_house", ({  })) + "\n";
     if (!who->pay("/obj/rules"->query_house_price()))
-        return "A house costs " + "/obj/rules"->query_house_price() + " gold.\n";
+        return "A house costs " + "/daemon/money_d"->text("/obj/rules"->query_house_price()) + ".\n";
     "/daemon/achievement_d"->mark(who->query_name(), "house");
     homes[key] = ([ "kind": "house", "owner": who->query_name(), "due": time() + "/obj/rules"->query_rent_days() * DAY, "items": ({ }), "since": time() ]);
     save();
-    return "The agent hands you a key. Your house is yours: type 'home' in town. Rent is " + "/obj/rules"->query_house_rent() +
-        " gold every " + "/obj/rules"->query_rent_days() + " days, taken when you log in.\n";
+    return "The agent hands you a key. Your house is yours: type 'home' in town. Rent is " + "/daemon/money_d"->text("/obj/rules"->query_house_rent()) +
+        " every " + "/obj/rules"->query_rent_days() + " days, taken when you log in.\n";
 }
 
 string buy_hall(object who, string clan) {
@@ -339,19 +339,19 @@ string buy_hall(object who, string clan) {
     if (homes[key])
         return "/daemon/message_d"->text("housing_the_clan_already_has_a", ({  })) + "\n";
     if (!"/daemon/clan_d"->charge(clan, "/obj/rules"->query_hall_price()))
-        return "A clan hall costs " + "/obj/rules"->query_hall_price() + " gold from the treasury (it holds " + "/daemon/clan_d"->treasury_of(clan) + ").\n";
+        return "A clan hall costs " + "/daemon/money_d"->text("/obj/rules"->query_hall_price()) + " from the treasury (it holds " + "/daemon/money_d"->text("/daemon/clan_d"->treasury_of(clan)) + ").\n";
     homes[key] = ([ "kind": "hall", "owner": clan, "due": time() + "/obj/rules"->query_rent_days() * DAY, "items": ({ }), "since": time() ]);
     save();
-    "/daemon/clan_d"->notify(clan, "The clan rents a hall. Type 'hall' in town to go there. Rent is " + "/obj/rules"->query_hall_rent() + " gold every " + "/obj/rules"->query_rent_days() + " days from the treasury.");
+    "/daemon/clan_d"->notify(clan, "The clan rents a hall. Type 'hall' in town to go there. Rent is " + "/daemon/money_d"->text("/obj/rules"->query_hall_rent()) + " every " + "/obj/rules"->query_rent_days() + " days from the treasury.");
     return 0;
 }
 
 string hall_info(string clan) {
     string key = "c:" + clan;
     if (!homes[key])
-        return "The clan has no hall. The leader can rent one at the Estate Office: clan hall buy (" + "/obj/rules"->query_hall_price() + " gold from the treasury).\n";
-    return sprintf("The clan hall holds %d of %d things. Rent %d gold a period, next due in %d days. Treasury: %d gold.\n",
-        sizeof(homes[key]["items"]), slots(key), rent_for(key), due_text_days(key), "/daemon/clan_d"->treasury_of(clan));
+        return "The clan has no hall. The leader can rent one at the Estate Office: clan hall buy (" + "/daemon/money_d"->text("/obj/rules"->query_hall_price()) + " from the treasury).\n";
+    return sprintf("The clan hall holds %d of %d things. Rent %s a period, next due in %d days. Treasury: %s.\n",
+        sizeof(homes[key]["items"]), slots(key), "/daemon/money_d"->text(rent_for(key)), due_text_days(key), "/daemon/money_d"->text("/daemon/clan_d"->treasury_of(clan)));
 }
 
 // ---------- commands ----------
@@ -390,11 +390,11 @@ string command(object who, string arg) {
     switch (verb) {
     case "":
         if (!homes[key])
-            return "You have no house. Buy one at the Estate Office: house buy (" + "/obj/rules"->query_house_price() + " gold, rent " +
-                "/obj/rules"->query_house_rent() + " per " + "/obj/rules"->query_rent_days() + " days).\n" +
+            return "You have no house. Buy one at the Estate Office: house buy (" + "/daemon/money_d"->text("/obj/rules"->query_house_price()) + ", rent " +
+                "/daemon/money_d"->text("/obj/rules"->query_house_rent()) + " per " + "/obj/rules"->query_rent_days() + " days).\n" +
                 (claims[name] ? "Things of yours wait in the claim box: house claim.\n" : "");
-        return sprintf("Your house holds %d of %d things. Rent %d gold per %d days, next due in %d days.\n",
-            sizeof(homes[key]["items"]), slots(key), rent_for(key), "/obj/rules"->query_rent_days(), due_text_days(key)) +
+        return sprintf("Your house holds %d of %d things. Rent %s per %d days, next due in %d days.\n",
+            sizeof(homes[key]["items"]), slots(key), "/daemon/money_d"->text(rent_for(key)), "/obj/rules"->query_rent_days(), due_text_days(key)) +
             (claims[name] ? "Things of yours wait in the claim box: house claim.\n" : "");
     case "buy":
         if (!environment(who)->query_prop("estate"))
@@ -534,7 +534,7 @@ string pet_command(object who, string arg) {
     switch (verb) {
     case "":
         return pet_of[name] ? "Your pet is " + pet_of[name]["name"] + " the " + pet_of[name]["kind"] + ". 'pet call' brings it, 'pet dismiss' sends it off.\n"
-            : "You have no pet. At the boutique: pet buy <" + pet_list() + "> <name> (" + "/obj/rules"->query_pet_price() + " gold).\n";
+            : "You have no pet. At the boutique: pet buy <" + pet_list() + "> <name> (" + "/daemon/money_d"->text("/obj/rules"->query_pet_price()) + ").\n";
     case "buy":
         if (!environment(who)->query_prop("boutique"))
             return "/daemon/message_d"->text("housing_pets_are_sold_at_the", ({  })) + "\n";
@@ -543,7 +543,7 @@ string pet_command(object who, string arg) {
         if (!rest || sscanf(rest, "%s %s", kind, called) != 2 || !pet_list() || !kinds[kind] || !sizeof(regexp(({ called }), "^[A-Za-z]{2,12}$")))
             return "/daemon/message_d"->text("housing_usage_pet_buy_name_of", ({ pet_list() })) + "\n";
         if (!who->pay("/obj/rules"->query_pet_price()))
-            return "A pet costs " + "/obj/rules"->query_pet_price() + " gold.\n";
+            return "A pet costs " + "/daemon/money_d"->text("/obj/rules"->query_pet_price()) + ".\n";
         pet_of[name] = ([ "kind": kind, "name": capitalize(called) ]);
         save();
         call_pet(who);

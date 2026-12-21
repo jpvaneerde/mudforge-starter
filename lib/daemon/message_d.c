@@ -2,6 +2,7 @@
 // A key that is missing shows the key itself, so a gap is easy to spot.
 //
 // In a message:
+//   {$1}              part 1 as money, "20 gold"; {coin} and {Coin}: what money is called (see /etc/coins.txt)
 //   %1 %2 ...        the parts that change, as given by the code.  %1:12 pads to 12 wide (left aligned), %1:>6 right aligns in 6.
 //   {%1|coin|coins}  the first text when part 1 is the number 1, else the second.   {%1||s}: nothing, or an s.
 //   {%1?yes|no}      the first text when part 1 is anything but 0 or empty, else the second.
@@ -86,7 +87,11 @@ private mixed *parse(string key, string text) {
                         if (sizeof(two) >= 2)
                             seen = ({ 2, to_int(inside[1..to - 1]), truthy, two[0], two[1] });
                     }
-                } else if (style_of(inside))
+                } else if (strlen(inside) > 1 && inside[0] == '$' && digits(inside, 1) == strlen(inside))
+                    seen = ({ 5, to_int(inside[1..]) });      // {$1}: part 1 as money (see /etc/coins.txt)
+                else if (inside == "coin" || inside == "Coin")
+                    seen = ({ 6, inside == "Coin" });
+                else if (style_of(inside))
                     seen = ({ 3, style_of(inside) });
                 if (seen) {
                     if (lit != "")
@@ -160,6 +165,14 @@ private string render(mixed *parts, mixed *args) {
                 seg = "";
                 open = p[1];
                 add = "";
+                break;
+            case 5:
+                add = p[1] <= sizeof(args) ? "/daemon/money_d"->text(args[p[1] - 1]) : "%" + p[1];
+                break;
+            case 6:
+                add = "/daemon/money_d"->word();
+                if (p[1])
+                    add = capitalize(add);
                 break;
             default:
                 if (open)

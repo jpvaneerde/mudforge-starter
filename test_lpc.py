@@ -215,7 +215,7 @@ try:
     use("sneak", "shadows"); use("backstab dummy", "Your backstab hits"); use("dodge", "ready to dodge")
     use("trip dummy", "Your trip hits"); use("poison dummy", "poison"); a.read("Your poison does", 10)
     use("flurry dummy", r"(?s)flurry hits.*flurry hits.*flurry hits"); use("bleed dummy", "bleed"); a.read("Your bleed does", 10)
-    use("track", "stirs|nothing|sense"); use("cheapshot dummy", "Your cheapshot hits"); time.sleep(10); use("sneak", "shadows"); use("assassinate dummy", "Your assassinate hits")
+    use("track", r"stirs|nothing|sense|\w:\s+an? ")   # or a wandering monster next door; use("cheapshot dummy", "Your cheapshot hits"); time.sleep(10); use("sneak", "shadows"); use("assassinate dummy", "Your assassinate hits")
     ok("all thief-taker skills")
     a.cmd("setclass boss mage", "now a Mage")
     use("fireball dummy", "Your fireball hits"); use("frost dummy", "slow"); use("burn dummy", "burn"); a.read("Your burn does", 10)
