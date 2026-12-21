@@ -2,7 +2,7 @@
 import os,re,shutil,socket,subprocess,tempfile,time
 tmp=tempfile.mkdtemp(); shutil.copytree("lib",tmp+"/lib",ignore=shutil.ignore_patterns("data"))
 _rp=tmp+"/lib/obj/rules.c"; _t=open(_rp).read(); open(_rp,"w").write(_t.replace('string query_tutorial_room() { return "/daemon/config_d"->get("tutorial_room"); }','string query_tutorial_room() { return 0; }'))
-env=dict(os.environ,MUD_BIND="127.0.0.1:5130",MUD_LIB=tmp+"/lib",MUD_LEGACY_LOGIN="1",MUD_ADMIN="boss")
+env=dict(os.environ,MUD_BIND="127.0.0.1:5450",MUD_LIB=tmp+"/lib",MUD_LEGACY_LOGIN="1",MUD_ADMIN="boss")
 # give the humans some perks, and the mage class one: the data files alone decide what they do
 _f=tmp+"/lib/etc/races.txt"; _r=open(_f).read(); open(_f,"w").write(_r.replace("|xp=5|","|xp=5,cost:water=-50,cost:bash=100,cooldown:flee=100,power:calm=1|"))
 open(tmp+"/lib/etc/rules.txt","a").write("\ndiscipline_level|1\n")      # a number in rules.txt changes the game
@@ -15,7 +15,7 @@ def check(what, ok):
 def plain(t): return re.sub("\x1b\\[[0-9;]*m","",t)
 class C:
     def __init__(s,n):
-        s.s=socket.create_connection(("127.0.0.1",5130)); s.s.settimeout(0.1); s.read(1)
+        s.s=socket.create_connection(("127.0.0.1",5450)); s.s.settimeout(0.1); s.read(1)
         s.send(n); s.send("correcthorse",2); s.send("")
     def read(s,secs):
         got,end="",time.time()+secs
