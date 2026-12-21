@@ -191,7 +191,7 @@ void enter_game() {
 void commands() {
     add_action("look", "look");
     add_action("look", "l");
-    foreach (string dir in ({ "north", "south", "east", "west", "up", "down", "in", "out", "ship", "ashore", "dock", "n", "s", "e", "w", "u", "d" }))
+    foreach (string dir in "/daemon/direction_d"->query_verbs())
         add_action("go", dir);
     foreach (string door in ({ "open", "close", "lock", "unlock" }))
         add_action("door_cmd", door);
@@ -395,7 +395,6 @@ private int has_key(string id) {
 
 // open, close, lock and unlock <direction>
 private int door_cmd(string arg) {
-    mapping full = ([ "n": "north", "s": "south", "e": "east", "w": "west", "u": "up", "d": "down" ]);
     string verb = query_verb(), dir, state, key, was;
     object room = environment();
     if (!arg || sscanf(arg, "%s door", dir) < 1)
@@ -403,8 +402,7 @@ private int door_cmd(string arg) {
     if (!dir)
         return notify_fail("/daemon/message_d"->text("player_which_way_north", ({ capitalize(verb), verb })) + "\n");
     dir = lower_case(dir);
-    if (full[dir])
-        dir = full[dir];
+    dir = "/daemon/direction_d"->full(dir);
     state = room->query_door(dir);
     if (!state)
         return notify_fail("/daemon/message_d"->text("player_there_is_no_door", ({ dir })) + "\n");
@@ -448,7 +446,6 @@ private int door_cmd(string arg) {
 }
 
 private int go(string arg) {
-    mapping full = ([ "n": "north", "s": "south", "e": "east", "w": "west", "u": "up", "d": "down" ]);
     string dir = query_verb();
     string path;
     if (position == "sleeping")
@@ -457,8 +454,7 @@ private int go(string arg) {
         position = "standing";
         write("/daemon/message_d"->text("player_you_get_up", ({  })) + "\n");
     }
-    if (full[dir])
-        dir = full[dir];
+    dir = "/daemon/direction_d"->full(dir);
     path = environment()->query_exit(dir);
     if (!path)
         return notify_fail("/daemon/message_d"->text("player_you_can_t_go", ({  })) + "\n");
@@ -1196,7 +1192,7 @@ void die(object killer) {
     drop_gold();
     lose_experience();
     hp = 0;
-    move_object("/room/limbo");
+    move_object("/daemon/config_d"->get("limbo_room") || "/room/limbo");
     call_out("wake", 30);
     // saved at once, so that what dropped is not still in the save
     save_soon();

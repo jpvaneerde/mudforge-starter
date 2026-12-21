@@ -13,7 +13,7 @@ private string editor() {
         return 0;
     return who->query_name();
 }
-private string folder(string name) { return name == query_admin() ? "/area/built/quest" : "/wizards/" + name + "/quest"; }
+private string folder(string name) { return name == query_admin() ? ("/daemon/config_d"->get("built_dir") || "/area/built") + "/quest" : "/wizards/" + name + "/quest"; }
 private string qid(string name, string id) { return name == query_admin() ? id : name + "_" + id; }
 
 private string clean(string text, int most) {

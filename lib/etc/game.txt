@@ -16,6 +16,11 @@ start_room|/area/demo/room/village_square
 raid_rooms|/area/demo/room/village_square,/area/demo/room/market_hall
 raid_boss|/area/demo/mob/raid_boss
 
+# where the administrator's built monsters, items and quests are written (wizards build in their own folders), and the room that
+# characters wait in while they are between places
+built_dir|/area/built
+limbo_room|/room/limbo
+
 # the weather chances (a name twice is twice as likely) and the length of a game hour in real seconds
 weather|clear,clear,clear,cloudy,cloudy,rain,fog,storm
 seconds_per_hour|120

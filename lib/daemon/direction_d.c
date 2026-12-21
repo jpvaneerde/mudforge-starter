@@ -1,0 +1,26 @@
+// The ways to go, from /etc/directions.txt: names, short words, opposites and the steps on the overland map.
+string *names = ({ });
+mapping back = ([ ]);       // name : opposite
+mapping longer = ([ ]);     // short word : name
+mapping steps = ([ ]);      // name : ({ dx, dy })
+
+void create() {
+    foreach (string *f in "/daemon/data_d"->table("/etc/directions.txt")) {
+        names += ({ f[0] });
+        back[f[0]] = f[1];
+        if (sizeof(f) > 2 && f[2] != "") {
+            longer[f[2]] = f[0];
+            if (sizeof(f) > 4 && f[3] != "" && f[4] != "")
+                steps[f[0]] = ({ to_int(f[3]), to_int(f[4]) });
+        }
+    }
+}
+
+string *query_names() { return names + ({ }); }
+// every word that makes a character walk: the names and the short words
+string *query_verbs() { return names + keys(longer); }
+string opposite(string dir) { return back[dir]; }
+// "n" is "north"; a full name stays as it is
+string full(string word) { return longer[word] || word; }
+mapping query_steps() { return steps + ([ ]); }
+mapping query_opposites() { return back + ([ ]); }

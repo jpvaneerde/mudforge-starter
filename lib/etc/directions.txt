@@ -1,0 +1,14 @@
+# The ways a character can go. name|opposite|short word|east-west step|north-south step on the overland map
+# (the steps are for the four compass points only; leave them empty for up, down, in, out and the like). A door or exit
+# put on one side of a pair is put on the other side with the opposite name.
+north|south|n|0|-1
+south|north|s|0|1
+east|west|e|1|0
+west|east|w|-1|0
+up|down|u||
+down|up|d||
+in|out|||
+out|in|||
+ship|dock|||
+dock|ship|||
+ashore|ship|||

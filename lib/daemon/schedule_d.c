@@ -1,8 +1,8 @@
 // Timers that survive a restart. A job calls a function in a file at a given time, with one
 // argument that must be a string, number, array or mapping. Jobs are saved with save_data.
 //
-//   "/daemon/schedule_d"->schedule("/area/demo/room/x", "open_gate", 600, "north");   // in 10 minutes
-//   "/daemon/schedule_d"->schedule_every("/area/demo/room/x", "tick", 300, 0);        // every 5 minutes
+//   "/daemon/schedule_d"->schedule("/area/<zone>/room/x", "open_gate", 600, "north");   // in 10 minutes
+//   "/daemon/schedule_d"->schedule_every("/area/<zone>/room/x", "tick", 300, 0);        // every 5 minutes
 //   "/daemon/schedule_d"->cancel(id);
 //
 // A job that came due while the server was down runs once when it starts again.

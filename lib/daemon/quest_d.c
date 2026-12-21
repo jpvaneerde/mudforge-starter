@@ -30,7 +30,7 @@ string load_built(string path) {
     mixed err;
     if (previous_object() != find_object("/obj/qedit"))
         return "/daemon/message_d"->text("quest_only_the_quest_editor_loads", ({  })) + "\n";
-    if (!sizeof(regexp(({ path }), "^/(area/built|wizards/[a-z]+)/quest/[a-z0-9_]+$")))
+    if (!sizeof(regexp(({ path }), "^/(" + ("/daemon/config_d"->get("built_dir") || "/area/built")[1..] + "|wizards/[a-z]+)/quest/[a-z0-9_]+$")))
         return "/daemon/message_d"->text("quest_that_is_not_a_quest", ({  })) + "\n";
     err = catch(q = load_object(path));
     if (err || !q || !q->query_id())

@@ -4,7 +4,7 @@
 //   void create() {
 //       set_id("pest_control"); set_title("Pest control");
 //       add_step(([ "text": "Kill two rats.", "type": "kill", "target": "rat", "need": 2 ]));
-//       add_step(([ "text": "Go to the meadow.", "type": "visit", "target": "/area/demo/room/sunny_meadow" ]));
+//       add_step(([ "text": "Go to the meadow.", "type": "visit", "target": "/area/<zone>/room/<room>" ]));
 //       set_reward(40, 20);
 //   }
 //

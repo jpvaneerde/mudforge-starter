@@ -21,7 +21,7 @@ private string editor() {
 }
 
 private string folder(string name, string kind) {
-    return name == query_admin() ? "/area/built/" + kind : "/wizards/" + name + "/" + kind;
+    return name == query_admin() ? ("/daemon/config_d"->get("built_dir") || "/area/built") + "/" + kind : "/wizards/" + name + "/" + kind;
 }
 
 // text safe to put between quotes in LPC: printable, no quotes or backslashes, at most `most` long

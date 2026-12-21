@@ -5,7 +5,7 @@
 
 mapping last_recall = ([ ]);    // player : time
 
-private mapping step() { return ([ "north": ({ 0, -1 }), "south": ({ 0, 1 }), "east": ({ 1, 0 }), "west": ({ -1, 0 }) ]); }
+private mapping step() { return "/daemon/direction_d"->query_steps(); }
 
 // the map in words, for screen readers: each way out and what lies a step and two beyond
 private string map_words(object who) {

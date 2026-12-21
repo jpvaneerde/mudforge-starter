@@ -29,3 +29,4 @@
 /etc/colours.txt|pipe|2|xx
 /etc/effects.txt|pipe|2|xxs
 /etc/body.txt|pipe|2|xxs
+/etc/directions.txt|pipe|2|xxsnn
