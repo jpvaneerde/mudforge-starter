@@ -35,6 +35,7 @@ mapping starts = ([ ]);          // people : start room
 string *order = ({ });           // the classes in the order the file lists them
 string *race_order = ({ });
 string *type_order = ({ });      // damage types, in file order
+mapping armoured = ([ ]);        // type : armour stops it (and it can be slipped aside)
 
 private string trim_text(string s) {
     while (strlen(s) && s[0] == ' ')
@@ -85,6 +86,7 @@ void create() {
     }
     foreach (string *f in "/daemon/data_d"->table("/etc/damage_types.txt")) {
         type_order += ({ f[0] });
+        armoured[f[0]] = sizeof(f) > 2 && f[2] == "armour";
         foreach (string word in explode(f[1], ","))
             damage_words[word] = f[0];
     }
@@ -153,6 +155,9 @@ mapping query_skills() {
 
 // what a skill does, or 0: ({ target, ({ ({ "hit", "5", ... }), ... }), needs, when a monster uses it, number of foes it reaches (0: all) })
 mixed query_effect_steps(string skill) { return effects[skill]; }
+
+// stopped by armour? physical is, unless damage_types.txt lists it without "armour"
+int is_armoured(string type) { return member(keys(armoured), type) >= 0 ? armoured[type] : type == "physical"; }
 
 mapping query_natural_resists(string kind) { return natural[kind] ? natural[kind] + ([ ]) : ([ ]); }
 string query_damage_kind(string word) { return damage_words[word] || "physical"; }

@@ -341,6 +341,7 @@ living_you_suffer|{hurt}You suffer %1 %2 damage.{/} (%3/%4)
 living_your_blow|{hit}Your %1 does %2 to %3.{/}
 living_shield_absorbs|Your shield absorbs %1.
 living_hits_you|{hurt}%1 hits you%2 for %3.{/} (%4/%5)
+living_you_miss|You miss %1.
 living_critical|{crit}Critical hit!{/}
 living_you_hit|{hit}You hit %1 for %2.{/}
 living_wears_off|{italic}The %1 wears off.{/}

@@ -206,6 +206,12 @@ for key in ("attr_strike_percent", "attr_slip_percent", "attr_regen_percent", "a
     if key in rules:
         err = formula_error(rules[key], set(attributes) | {"level"})
         if err: problem("/etc/rules.txt", 0, f"{key}: {err}")
+for key, names in {"hit_percent": {"level", "t_level"} | set(attributes), "base_damage": {"weapon", "level"} | set(attributes),
+                   "armour_damage": {"damage", "armour", "level"}, "xp_needed": {"level", "maxlevel"}, "xp_per_kill": {"level"},
+                   "monster_health": {"level"}, "gold_per_kill": {"level"}, "skill_rank_percent": {"rank", "level"}}.items():
+    if rules.get(key):
+        err = formula_error(rules[key], names)
+        if err: problem("/etc/rules.txt", 0, f"{key}: {err}")
 for path in glob.glob(LIB + "/**/*.c", recursive=True):
     for i, line in enumerate(open(path, errors="replace"), 1):
         m = re.match(r'\s*slot\s*=\s*"([^"]*)"', line)

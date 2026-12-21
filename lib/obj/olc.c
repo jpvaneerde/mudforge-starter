@@ -105,6 +105,8 @@ private string item_file(mapping s) {
     switch (s["type"]) {
     case "weapon":
         out += sprintf("    set_damage(%d);\n    set_hands(%d);\n", s["damage"], s["hands"]);
+        if (s["damage_type"])
+            out += sprintf("    set_damage_type(%s);\n", q(s["damage_type"]));
         break;
     case "armour":
         out += sprintf("    slot = %s;\n    points = %d;\n", q(s["slot"]), s["armour"]);
@@ -348,7 +350,7 @@ string oedit(string arg) {
         return 0;
     if (!arg || arg == "" || arg == "list")
         return list(name, "item") + "oedit new <id> weapon|armour|potion|container|item | oedit <id> | oedit <id> <field> <value> | oedit delete <id>\n" +
-            "Fields: short, long, ids, value; weapon: damage, hands; armour: slot, armour, resist <type> <percent>;\n" +
+            "Fields: short, long, ids, value; weapon: damage, hands, damage_type; armour: slot, armour, resist <type> <percent>;\n" +
             "        potion: heal, mana; container: capacity\n";
     if (sscanf(arg, "new %s %s", id, type) == 2 || sscanf(arg, "delete %s", id) == 1) {
         if (!good_id(id))
@@ -389,7 +391,7 @@ string oedit(string arg) {
         return "/daemon/message_d"->text("olc_there_is_no_item_oedit", ({ id })) + "\n";
     if (!field)
         return show(path);
-    if (member(keys(s), field) < 0 || field == "kind" || field == "type")
+    if (field != "damage_type" && (member(keys(s), field) < 0 || field == "kind" || field == "type"))
         return "/daemon/message_d"->text("olc_a_has_no_oedit_shows", ({ s["type"], field, id })) + "\n";
     switch (field) {
     case "short": case "long":
@@ -399,6 +401,11 @@ string oedit(string arg) {
         s["ids"] = filter_array(map_array(explode(value, ","), (: lower_case(clean(trim($1), 30)) :)), (: $1 != "" :));
         if (!sizeof(s["ids"]))
             return "/daemon/message_d"->text("olc_give_one_or_more_words", ({  })) + "\n";
+        break;
+    case "damage_type":
+        if (s["type"] != "weapon" || member(types(), value) < 0)
+            return "weapons only: damage_type " + implode(types(), "|") + "\n";
+        s["damage_type"] = value;
         break;
     case "slot":
         if (member(slots(), value) < 0)

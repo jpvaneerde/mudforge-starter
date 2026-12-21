@@ -60,6 +60,13 @@ private int n(string key, int fallback) {
 
 // any other number or word in rules.txt, asked by name: "/obj/rules"->tune("spawn_default", 38)
 int tune(string key, int fallback) { return n(key, fallback); }
+
+// a formula from rules.txt if the game gives one for this figure, else the built-in number
+int formula(string key, mapping vars, int built_in) {
+    if (!cfg[key] || cfg[key] == "")
+        return built_in;
+    return "/daemon/formula_d"->calc(cfg[key], vars);
+}
 string tune_text(string key, string fallback) { return cfg[key] && cfg[key] != "" ? cfg[key] : fallback; }
 
 void create() {
@@ -129,8 +136,12 @@ int scale_stat(int base) {
     return base > 0 && n < 1 ? 1 : n;
 }
 // experience a monster of this level is worth: the same figure xp_for assumes for each kill
-int xp_per_kill(int level) { return 10 + 5 * level; }
-int query_gold_per_kill(int level) { return gold_per_kill_per_level * level; }
+int xp_per_kill(int level) { return formula("xp_per_kill", ([ "level": level ]), 10 + 5 * level); }
+int query_gold_per_kill(int level) { return formula("gold_per_kill", ([ "level": level ]), gold_per_kill_per_level * level); }
+int monster_health(int level) {
+    int hp = formula("monster_health", ([ "level": level ]), 12 + 9 * level);
+    return hp < 1 ? 1 : hp;
+}
 
 int squares() {
     int total;
@@ -147,11 +158,11 @@ int gold_after(int hours) {
     for (int n = 1; n < max_level && left > 0; n += 1) {
         int span = hours_to_max * 1000 * n * n / sq;
         int use = span < left ? span : left;
-        total += use * kills_per_hour * gold_per_kill_per_level * n / 1000;
+        total += use * kills_per_hour * query_gold_per_kill(n) / 1000;
         left -= use;
     }
     if (left > 0)
-        total += left * kills_per_hour * gold_per_kill_per_level * max_level / 1000;
+        total += left * kills_per_hour * query_gold_per_kill(max_level) / 1000;
     return total;
 }
 
@@ -224,6 +235,9 @@ int query_max_level() { return max_level; }
 int xp_for(int level) {
     int total;
     int squares;
+    // "xp_needed" in rules.txt: the total experience for a level, from level and maxlevel
+    if (cfg["xp_needed"] && cfg["xp_needed"] != "")
+        return level <= 1 ? 0 : formula("xp_needed", ([ "level": level, "maxlevel": max_level ]), 0);
     for (int n = 1; n < max_level; n += 1)
         squares += n * n;
     for (int n = 1; n < level; n += 1)

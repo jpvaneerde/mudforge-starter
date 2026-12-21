@@ -16,6 +16,7 @@ nosave mapping effects = ([ ]);
 nosave int beats;
 // damage type : percent taken off (negative: a weakness). Armour adds its own.
 nosave mapping resists = ([ ]);
+nosave string natural_type;      // what its own blows do, without a weapon (monsters)
 // standing, resting or sleeping
 nosave string position = "standing";
 // players: flee on their own when health falls below this percent (0 = never)
@@ -28,19 +29,32 @@ string *query_damage_types() { return "/daemon/class_d"->query_damage_types(); }
 // what kind of damage a skill, effect or weapon does
 string damage_kind(string how) { return "/daemon/class_d"->query_damage_kind(how); }   // /etc/damage_types.txt
 
+int armoured(string type) { return "/daemon/class_d"->is_armoured(type); }
+void set_damage_type(string type) { natural_type = type; }
+// what this creature's ordinary blow does
+string strike_type() {
+    string type = weapon && environment(weapon) == this_object() && !has_effect_kind("no_weapon") ? weapon->query_damage_type() : natural_type;
+    return type || "/obj/rules"->tune_text("normal_damage", "physical");
+}
+
 void set_resist(string type, int percent) { resists[type] = percent; }
 
 // what you are born with (players: their people, see std/skills)
 int born_resist(string type) { return 0; }
 
+private int capped(int r) {
+    int top = "/obj/rules"->tune("resist_max", 75), low = "/obj/rules"->tune("resist_min", -100);
+    return r > top ? top : r < low ? low : r;
+}
+
 int query_resist(string type) {
     int r = resists[type] + born_resist(type);
-    if (type != "physical")
+    if (!armoured(type))
         r += "/daemon/effect_d"->total(this_object(), "resist");
     foreach (string slot in keys(worn))
         if (objectp(worn[slot]) && environment(worn[slot]) == this_object())
             r += worn[slot]->query_resist(type);
-    return r > 75 ? 75 : r < -100 ? -100 : r;
+    return capped(r);
 }
 
 // Out in the open the weather matters: rain and storm damp fire, and a storm makes lightning cut deeper.
@@ -60,10 +74,10 @@ int weather_shift(string type) {
 // what a damage type does after resistance; tells the attacker when it mattered
 private int resisted(int damage, string type, object from) {
     int r = query_resist(type) + weather_shift(type);
-    r = r > 75 ? 75 : r < -100 ? -100 : r;
+    r = capped(r);
     if (!r)
         return damage;
-    if (from && from != this_object() && type != "physical")
+    if (from && from != this_object() && !armoured(type))
         tell_object(from, capitalize(short()) + (r > 0 ? " resists " : " is weak to ") + type + ".\n");
     damage = damage * (100 - r) / 100;
     return damage < 0 ? 0 : damage;
@@ -231,15 +245,20 @@ void die(object killer) { }
 // called after surviving a hit
 void hurt(object from) { }
 
+// "base_damage" in rules.txt: from weapon (its damage number), level and the attributes
+private int base_damage(int held) {
+    return "/daemon/body_d"->combat(this_object(), "base_damage", ([ "weapon": held ]), 1 + random(held) + level - 1);
+}
+
 int strike_damage() {
     int damage;
     if (weapon && environment(weapon) == this_object() && !has_effect_kind("no_weapon")) {
-        damage = 1 + random(weapon->query_damage());
+        damage = base_damage(weapon->query_damage());
         if (this_object()->is_player())
             weapon->wear_out();
     } else
-        damage = 1 + random(3);
-    damage += level - 1 + "/daemon/effect_d"->total(this_object(), "strike_add");
+        damage = base_damage("/obj/rules"->tune("unarmed_damage", 3));
+    damage += "/daemon/effect_d"->total(this_object(), "strike_add");
     damage = "/daemon/effect_d"->percent(this_object(), "strike_pct", damage);
     damage = "/daemon/effect_d"->percent(this_object(), "dealt", damage);
     // what Might and the others do to a blow is in rules.txt (attr_strike_percent)
@@ -289,7 +308,7 @@ varargs void take_hit(int damage, object from, string type) {
     if ("/daemon/effect_d"->avoided(this_object(), from))
         return;
     // Agility: the chance of slipping aside is attr_slip_percent in rules.txt
-    if (type == "physical" && random(100) < "/daemon/body_d"->figure(this_object(), "attr_slip_percent", "0")) {
+    if (armoured(type) && random(100) < "/daemon/body_d"->figure(this_object(), "attr_slip_percent", "0")) {
         "/daemon/message_d"->send(this_object(), "living_slip", ({ }));
         return;
     }
@@ -303,10 +322,10 @@ varargs void take_hit(int damage, object from, string type) {
     }
     // a sleeper is caught off guard
     if (position == "sleeping")
-        damage = damage * 3 / 2;
+        damage = damage * "/obj/rules"->tune("sleep_damage_percent", 150) / 100;
     roused();
-    if (type == "physical")
-        damage -= query_armour();
+    if (armoured(type))
+        damage = "/obj/rules"->formula("armour_damage", ([ "damage": damage, "armour": query_armour(), "level": level ]), damage - query_armour());
     damage = resisted(damage, type, from);
     damage = "/daemon/effect_d"->percent(this_object(), "taken", damage);
     if (damage < 1)
@@ -344,13 +363,18 @@ void swing() {
         tell_object(this_object(), "/daemon/message_d"->text("living_you_swing_wildly_in_the", ({  })) + "\n");
         return;
     }
-    if (random("/obj/rules"->tune("critical_one_in", 10)) == 0) {
-        damage = damage * 2;
+    // "hit_percent" in rules.txt: from level, t_level and the attributes (without it every blow lands, unless avoided)
+    if (random(100) >= "/daemon/body_d"->combat(this_object(), "hit_percent", ([ "t_level": attacker->query_level() ]), 100)) {
+        "/daemon/message_d"->send(this_object(), "living_you_miss", ({ attacker->short() }));
+        return;
+    }
+    if ("/obj/rules"->tune("critical_one_in", 10) > 0 && random("/obj/rules"->tune("critical_one_in", 10)) == 0) {
+        damage = damage * "/obj/rules"->tune("critical_percent", 200) / 100;
         "/daemon/message_d"->send(this_object(), "living_critical", ({  }));
     }
     "/daemon/message_d"->send(this_object(), "living_you_hit", ({ attacker->short(), damage }));
     object target = attacker;
-    attacker->take_hit(damage, this_object());
+    attacker->take_hit(damage, this_object(), strike_type());
     // some weapons do something extra
     if (objectp(target) && target->query_hp() > 0 && environment(target) == environment()
         && weapon && environment(weapon) == this_object() && !has_effect_kind("no_weapon"))

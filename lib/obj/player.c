@@ -1446,7 +1446,7 @@ void reward(int experience, int money, string kind) {
     above = level - previous_object()->query_level() - 3;
     if (above > 0)
         experience = experience * (above >= 5 ? 10 : 100 - above * 18) / 100;
-    most = 2 * (10 + 5 * level);
+    most = 2 * "/obj/rules"->xp_per_kill(level);
     // the raid boss is the one thing worth far more than the usual cap
     raid = previous_object() == "/daemon/world_event_d"->query_boss();
     if (experience > most && !raid)
@@ -1458,8 +1458,8 @@ void reward(int experience, int money, string kind) {
     if (experience > xp_cap() - xp)
         experience = xp < xp_cap() ? xp_cap() - xp : 0;
     // no monster is worth more than this, whatever it claims
-    if (!raid && money > 50 * (10 + 5 * previous_object()->query_level()))
-        money = 50 * (10 + 5 * previous_object()->query_level());
+    if (!raid && money > 50 * "/obj/rules"->xp_per_kill(previous_object()->query_level()))
+        money = 50 * "/obj/rules"->xp_per_kill(previous_object()->query_level());
     if (money < 0)
         money = 0;
     xp += experience;

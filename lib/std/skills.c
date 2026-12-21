@@ -26,7 +26,8 @@ int attr_points_left() {
     int spent = 0;
     foreach (string a in keys(trained))
         spent += trained[a];
-    return level - 1 - spent > 0 ? level - 1 - spent : 0;
+    int earned = (level - 1) * "/obj/rules"->tune("attr_points_per_level", 1);
+    return earned > spent ? earned - spent : 0;
 }
 nosave mapping ready = ([ ]);   // skill : when it can be used again
 nosave mapping table;

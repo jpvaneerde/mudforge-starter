@@ -24,6 +24,18 @@ int is_attribute(string name) { return member(attrs, name) >= 0; }
 string note(string name) { return notes[name]; }
 int query_hands() { return hands; }
 
+// a combat formula from rules.txt, if there is one, for this creature: the given numbers, its level and attributes
+int combat(object who, string key, mapping vars, int built_in) {
+    string text = "/obj/rules"->tune_text(key, "");
+    if (text == "")
+        return built_in;
+    vars["level"] = who->query_level();
+    foreach (string a in attrs)
+        if (strsrch(text, a) >= 0)
+            vars[a] = who->query_attr(a);
+    return "/daemon/formula_d"->calc(text, vars);
+}
+
 // a rules.txt formula for this creature: its attributes and level are the numbers
 int figure(object who, string key, string fallback) {
     string text = "/obj/rules"->tune_text(key, fallback);

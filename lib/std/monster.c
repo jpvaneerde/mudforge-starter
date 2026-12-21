@@ -157,11 +157,11 @@ void retune(object who) {
     newlevel = base["level"] + worked(mods["level"], vars, 0, -50, 50);
     newlevel = newlevel < 1 ? 1 : newlevel > 99 ? 99 : newlevel;
     level = newlevel;
-    max_hp = base["hp"] * (12 + 9 * newlevel) / (12 + 9 * base["level"]) * worked(mods["hp"], vars, 100, 10, 1000) / 100;
+    max_hp = base["hp"] * "/obj/rules"->monster_health(newlevel) / "/obj/rules"->monster_health(base["level"]) * worked(mods["hp"], vars, 100, 10, 1000) / 100;
     max_hp = max_hp < 1 ? 1 : max_hp;
     hp = max_hp * fraction / 1000;
     hp = hp < 1 ? 1 : hp;
-    xp_value = base["xp"] * (10 + 5 * newlevel) / (10 + 5 * base["level"]) * worked(mods["xp"], vars, 100, 0, 500) / 100;
+    xp_value = base["xp"] * "/obj/rules"->xp_per_kill(newlevel) / "/obj/rules"->xp_per_kill(base["level"]) * worked(mods["xp"], vars, 100, 0, 500) / 100;
     gold_value = base["gold"] * newlevel / base["level"] * worked(mods["gold"], vars, 100, 0, 500) / 100;
     damage_pct = worked(mods["damage"], vars, 100, 10, 1000);
 }
