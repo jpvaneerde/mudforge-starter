@@ -1,0 +1,137 @@
+// Shops and quests, as the player uses them. Inherited by the player.
+
+string name;
+mapping quests = ([ ]);
+string *done = ({ });
+
+// ---------- shops ----------
+
+// village shops charge by standing with the villagers
+private int shop_price(object item) {
+    int price = item->query_value() * "/daemon/faction_d"->shop_percent(name) / 100;
+    return price < 1 ? 1 : price;
+}
+
+private int list_cmd(string arg) {
+    if (!environment()->is_shop())
+        return notify_fail("/daemon/message_d"->text("player_there_is_no_shop", ({  })) + "\n");
+    if ("/daemon/faction_d"->shop_refuses(name))
+        return notify_fail("/daemon/message_d"->text("player_the_shopkeeper_turns_their", ({  })) + "\n");
+    foreach (string path in environment()->query_stock()) {
+        object item = load_object(path);
+        "/daemon/message_d"->send(this_object(), "player_shop_line", ({ shop_price(item), item->short() }));
+    }
+    return 1;
+}
+
+private int buy_cmd(string arg) {
+    object where;
+    if (!environment()->is_shop())
+        return notify_fail("/daemon/message_d"->text("player_there_is_no_shop", ({  })) + "\n");
+    foreach (string path in environment()->query_stock()) {
+        object item = load_object(path);
+        if (!arg || !item->id(arg))
+            continue;
+        if (gold < shop_price(item)) {
+            write("/daemon/message_d"->text("player_you_can_t_afford", ({  })) + "\n");
+            return 1;
+        }
+        where = room_for(item);
+        if (!where) {
+            write(is_bag(item) ? "You already carry a bag.\n" : "Your hands are full and there is no room in a bag.\n");
+            return 1;
+        }
+        gold -= shop_price(item);
+        item = clone_object(path);
+        move_object(item, where);
+        write("You buy " + item->short() + (where != this_object() ? " and put it in your bag" : "") + ".\n");
+        hint("buy", "Drink potions with 'drink healing potion' (from your hands, not the bag). Each kind has a cooldown.");
+        save_me();
+        return 1;
+    }
+    return notify_fail("/daemon/message_d"->text("player_that_isn_t_for", ({  })) + "\n");
+}
+
+private int sell_cmd(string arg) {
+    object ob;
+    int price;
+    if (!environment()->is_shop())
+        return notify_fail("/daemon/message_d"->text("player_there_is_no_shop", ({  })) + "\n");
+    if (arg)
+        ob = find_mine(arg);
+    if (!ob)
+        return notify_fail("/daemon/message_d"->text("player_sell_what", ({  })) + "\n");
+    price = ob->query_value() * "/obj/rules"->tune("sell_percent", 50) / 100;
+    // the trader pays at most what the dearest thing in the game is worth
+    if (price > "/obj/rules"->days(30))
+        price = "/obj/rules"->days(30);
+    if (made_by_wizard(ob)) {
+        write("/daemon/message_d"->text("player_the_trader_won_t", ({  })) + "\n");
+        return 1;
+    }
+    if (price <= 0 || sizeof(all_inventory(ob))) {
+        write("/daemon/message_d"->text("player_the_trader_won_t2", ({  })) + "\n");
+        return 1;
+    }
+    if (is_equipped(ob)) {
+        write("/daemon/message_d"->text("player_remove_it_or_wield", ({  })) + "\n");
+        return 1;
+    }
+    gold += price;
+    write("/daemon/message_d"->text("player_you_sell_for_gold", ({ ob->short(), price })) + "\n");
+    destruct(ob);
+    save_me();
+    return 1;
+}
+
+// ---------- quests ----------
+
+private object board() {
+    foreach (object ob in all_inventory(environment()))
+        if (ob->is_board())
+            return ob;
+    return 0;
+}
+
+private int quests_cmd(string arg) {
+    object notices = board();
+    string story;
+    foreach (string id in keys(quests))
+        "/daemon/message_d"->send(this_object(), "player_quest_active", ({ id, quests[id]["have"], quests[id]["need"] }));
+    if (notices) {
+        mapping offers = notices->offers();
+        foreach (string id in keys(offers))
+            if (!quests[id] && member(done, id) < 0)
+                "/daemon/message_d"->send(this_object(), "player_quest_offered", ({ id, offers[id]["title"], offers[id]["xp"], offers[id]["gold"] }));
+    }
+    story = "/daemon/quest_d"->summary(this_object());
+    if (story != "")
+        write("Stories:\n" + story);
+    if (sizeof(done))
+        write("Finished: " + implode(done, ", ") + "\n");
+    else if (!notices && !sizeof(keys(quests)) && story == "")
+        write("/daemon/message_d"->text("player_no_quests_look_for", ({  })) + "\n");
+    return 1;
+}
+
+private int accept_cmd(string id) {
+    object notices = board();
+    mapping offer;
+    if (notices && id)
+        offer = notices->offers()[id];
+    if (!offer || quests[id] || member(done, id) >= 0)
+        return notify_fail("/daemon/message_d"->text("player_there_is_no_such", ({  })) + "\n");
+    offer["have"] = 0;
+    quests[id] = offer;
+    write("Accepted: " + offer["title"] + ".\n");
+    return 1;
+}
+
+private int abandon_cmd(string id) {
+    if (!id || !quests[id])
+        return notify_fail("/daemon/message_d"->text("player_abandon_which_quest", ({  })) + "\n");
+    m_delete(quests, id);
+    write("/daemon/message_d"->text("player_abandoned", ({  })) + "\n");
+    return 1;
+}
+

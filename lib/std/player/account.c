@@ -1,0 +1,151 @@
+// The account commands: sign-in names, email and passwords. Inherited by the player.
+
+string name;
+nosave string new_email;
+
+// ---------- account ----------
+
+// who sign-ins and the email address belong to: the account, or this character if it has none
+private string acct_key() {
+    string owner = "/daemon/acct_d"->account_of(name);
+    return owner ? owner : name;
+}
+
+string query_account() { return "/daemon/acct_d"->account_of(name); }
+
+private int account_cmd(string arg) {
+    string owner = "/daemon/acct_d"->account_of(name);
+    string email = "/obj/accounts"->email_of(acct_key());
+    string *linked = "/obj/accounts"->providers_of(acct_key());
+    if (arg && sscanf(arg, "convert %s", arg) == 1) {
+        if (owner)
+            return notify_fail("/daemon/message_d"->text("player_this_character_is_already", ({ capitalize(owner) })) + "\n");
+        arg = lower_case(arg);
+        if (!"/daemon/acct_d"->convert(name, arg, password_hash))
+            return notify_fail("/daemon/message_d"->text("player_that_account_name_can", ({  })) + "\n");
+        write("/daemon/message_d"->text("player_done_next_time_log", ({ capitalize(arg), capitalize(name) })) + "\n");
+        return 1;
+    }
+    write("Character: " + capitalize(name) + (owner ? " (account " + capitalize(owner) + ")" : "") + "\n");
+    if (!owner)
+        write("/daemon/message_d"->text("player_to_put_this_character", ({  })) + "\n");
+    write("Email: " + (email ? email + ("/obj/accounts"->is_verified(acct_key()) ? " (verified)" : " (not verified)") : "none") + "\n");
+    write("Linked: " + (sizeof(linked) ? implode(linked, ", ") : "nothing") + "\n");
+    return 1;
+}
+
+// "link google", then "link <code from the web page>"
+private int link_cmd(string arg) {
+    mixed result;
+    string url;
+    if (!arg)
+        return notify_fail("Link what? " + implode(auth_providers(), " or ") + "\n");
+    if (member(auth_providers(), lower_case(arg)) >= 0) {
+        url = auth_start(lower_case(arg));
+        write(url ? "Open this link in your browser:\n  " + url + "\nThen type: link <code>\n" : "Sign-in is busy. Try again shortly.\n");
+        return 1;
+    }
+    result = auth_confirm(arg);
+    if (!mapp(result)) {
+        write(result == 0 ? "That isn't the code.\n" : "Nothing to confirm. Start with: link <provider>\n");
+        return 1;
+    }
+    if (!"/obj/accounts"->link(acct_key(), result["key"])) {
+        write("That " + result["provider"] + " account is already used by another character.\n");
+        return 1;
+    }
+    write("Your " + result["provider"] + " sign-in is now linked.\n");
+    if (result["verified"]) {
+        string current = "/obj/accounts"->email_of(acct_key());
+        if (!current || current == result["email"])
+            "/obj/accounts"->set_email(acct_key(), result["email"], 1);
+    }
+    return 1;
+}
+
+private int unlink_cmd(string provider) {
+    if (!provider || !"/obj/accounts"->unlink(acct_key(), lower_case(provider)))
+        return notify_fail("/daemon/message_d"->text("player_that_isn_t_linked", ({  })) + "\n");
+    write("/daemon/message_d"->text("player_unlinked_you_can_still", ({  })) + "\n");
+    return 1;
+}
+
+// changing the address needs the password, so a left-open session can't take over
+private int email_cmd(string address) {
+    address = "/obj/accounts"->clean_email(address);
+    if (!address)
+        return notify_fail("/daemon/message_d"->text("login_usage_email_address", ({  })) + "\n");
+    new_email = address;
+    write("Your password: ");
+    input_to("email_password", 1);
+    return 1;
+}
+
+private void email_password(string password) {
+    check_password(password, password_hash, "verified");
+}
+
+private void confirm_email(int ok) {
+    if (!ok)
+        tell_object(this_object(), "Wrong password.\n");
+    else if (mail_enabled() && "/obj/accounts"->can_claim(acct_key(), new_email)) {
+        // a confirmed address stays until the new one is confirmed too
+        if (!"/obj/accounts"->is_verified(acct_key()))
+            "/obj/accounts"->set_email(acct_key(), new_email, 0);
+        send_code(new_email);
+    } else if (!mail_enabled() && "/obj/accounts"->set_email(acct_key(), new_email, 0))
+        tell_object(this_object(), "Email set to " + new_email + ".\n");
+    else
+        tell_object(this_object(), "That address can't be used.\n");
+    new_email = 0;
+}
+
+private void send_code(string address) {
+    if (mail_code("confirm", acct_key(), address))
+        tell_object(this_object(), "A code has been sent to " + address + ". Confirm it with: verify <code>\n");
+    else
+        tell_object(this_object(), "No mail was sent. Wait a few minutes and try again.\n");
+}
+
+// "verify" sends a code to your address, "verify <code>" confirms it
+private int verify_cmd(string code) {
+    mixed address;
+    if (!mail_enabled())
+        return notify_fail("/daemon/message_d"->text("login_this_game_doesn_t", ({  })) + "\n");
+    if (code) {
+        address = mail_check("confirm", acct_key(), code);
+        if (address == 0)
+            write("/daemon/message_d"->text("login_that_isn_t_the", ({  })) + "\n");
+        else if (address == -1)
+            write("/daemon/message_d"->text("login_no_code_is_waiting", ({  })) + "\n");
+        else if ("/obj/accounts"->set_email(acct_key(), address, 1))
+            write("/daemon/message_d"->text("login_is_confirmed", ({ address })) + "\n");
+        else
+            write("/daemon/message_d"->text("login_that_address_can_t", ({  })) + "\n");
+        return 1;
+    }
+    address = "/obj/accounts"->email_of(acct_key());
+    if (!address)
+        return notify_fail("/daemon/message_d"->text("login_set_an_address_first", ({  })) + "\n");
+    if ("/obj/accounts"->is_verified(acct_key()))
+        write("/daemon/message_d"->text("login_is_already_confirmed", ({ address })) + "\n");
+    else
+        send_code(address);
+    return 1;
+}
+
+// "colour off" for clients that show odd characters instead
+// A couple of seconds in, the client has said what it is: a screen reader turns its mode on.
+void client_ready() {
+    mapping c = query_client(this_object());
+    if (!trusted())
+        return;
+    if (!reader_set && c["screen_reader"] && !reader_mode) {
+        reader_mode = 1;
+        set_colour(0);
+        write("/daemon/message_d"->text("player_your_client_reports_a", ({  })) + "\n");
+    }
+}
+
+int query_reader_mode() { return reader_mode; }
+
