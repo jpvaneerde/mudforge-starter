@@ -71,7 +71,7 @@ string admin_cancel(int id) {
     map_delete(listings, id);
     save();
     "/daemon/mail_d"->post(seller, "the market", "Your auction listing " + id + " was withdrawn by an administrator. Take the item back with: auction collect");
-    return "Listing " + id + " withdrawn; the item waits for " + seller + " ('auction collect').\n";
+    return "/daemon/message_d"->text("auction_listing_withdrawn_the_item_waits", ({ id, seller })) + "\n";
 }
 // the gold waiting in the auction house, and the listings
 mapping totals() {
@@ -142,12 +142,12 @@ string command(object who, string arg) {
         foreach (int i in sort_array(keys(listings), 1))
             if (listings[i]["seller"] == name)
                 out += line(i);
-        return (out == "" ? "You have nothing listed.\n" : out) + "Waiting for you: " + (proceeds[name] || 0) + " gold, " + sizeof(returned[name] || ({ })) + " returned things.\n";
+        return "/daemon/message_d"->text("auction_waiting_for_you_gold_returned", ({ (out == "" ? "You have nothing listed.\n" : out), (proceeds[name] || 0), sizeof(returned[name] || ({ })) })) + "\n";
     case "sell":
         if (!rest || sscanf(rest, "%s %d", word, price) != 2 || price < 1 || price > 1000000000)
             return "/daemon/message_d"->text("auction_usage_auction_sell_thing_price", ({  })) + "\n";
         if (count_of(name) >= MAX_LISTINGS)
-            return "You may have " + MAX_LISTINGS + " listings at once.\n";
+            return "/daemon/message_d"->text("auction_you_may_have_listings_at", ({ MAX_LISTINGS })) + "\n";
         ob = who->find_item(word);
         if (!ob)
             return "/daemon/message_d"->text("auction_you_aren_t_carrying_that", ({  })) + "\n";
@@ -163,17 +163,17 @@ string command(object who, string arg) {
         id = next_id++;
         listings[id] = ([ "seller": name, "entry": entry, "price": price, "until": time() + DAYS * 86400 ]);
         save();
-        return "Listed " + entry["name"] + " for " + price + " gold (fee " + fee + "). It stays up " + DAYS + " days.\n";
+        return "/daemon/message_d"->text("auction_listed_for_gold_fee_it", ({ entry["name"], price, fee, DAYS })) + "\n";
     case "buy":
         if (!rest || sscanf(rest, "%d", id) != 1 || !listings[id])
             return "/daemon/message_d"->text("auction_buy_which_listing_give_its", ({  })) + "\n";
         if (listings[id]["seller"] == name)
-            return "That is your own listing: auction cancel " + id + ".\n";
+            return "/daemon/message_d"->text("auction_that_is_your_own_listing", ({ id })) + "\n";
         if (who->free_places() < 1)
             return "/daemon/message_d"->text("auction_you_have_no_hand_or", ({  })) + "\n";
         price = listings[id]["price"];
         if (!who->pay(price))
-            return "It costs " + price + " gold.\n";
+            return "/daemon/message_d"->text("auction_it_costs_gold", ({ price })) + "\n";
         entry = listings[id]["entry"];
         if (!who->unpack_item(entry)) {
             if (!who->receive_gold(price))
@@ -186,7 +186,7 @@ string command(object who, string arg) {
         "/daemon/achievement_d"->count(listings[id]["seller"], "trades", 1);
         map_delete(listings, id);
         save();
-        return "You buy " + entry["name"] + " for " + price + " gold.\n";
+        return "/daemon/message_d"->text("auction_you_buy_for_gold", ({ entry["name"], price })) + "\n";
     case "cancel":
         if (!rest || sscanf(rest, "%d", id) != 1 || !listings[id] || listings[id]["seller"] != name)
             return "/daemon/message_d"->text("auction_cancel_which_of_your_listings", ({  })) + "\n";

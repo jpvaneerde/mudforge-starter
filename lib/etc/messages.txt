@@ -624,3 +624,129 @@ account_no_mail_was_sent_wait|No mail was sent. Wait a few minutes and try again
 tutorial_you_leave_the_tutorial_help|You leave the tutorial. 'help newbie' has the short version of everything.
 wizard_you_are_no_longer_a|You are no longer a wizard.
 wizard_you_can_speak_again|You can speak again.
+admin_is_disconnected|%1 is disconnected.
+admin_is_called_to_you|%1 is called to you.
+admin_now_has_gold|%1 now has %2 gold.
+admin_can_t_make_that|Can't make that: %1
+admin_removed_from|Removed %1 from %2.
+admin_carries_nothing_like_that_items|%1 carries nothing like that (items inside bags are not searched; take the bag).
+admin_evicted_the_placed_things_wait|Evicted %1; the placed things wait at the Estate Office.
+admin_cleared_the_mailbox_of|Cleared the mailbox of %1.
+admin_saved_players_and_the_daemons|Saved %1 players and the daemons that keep their own data.
+auction_listing_withdrawn_the_item_waits|Listing %1 withdrawn; the item waits for %2 ('auction collect').
+auction_waiting_for_you_gold_returned|%1Waiting for you: %2 gold, %3 returned things.
+auction_you_may_have_listings_at|You may have %1 listings at once.
+auction_listed_for_gold_fee_it|Listed %1 for %2 gold (fee %3). It stays up %4 days.
+auction_that_is_your_own_listing|That is your own listing: auction cancel %1.
+auction_it_costs_gold|It costs %1 gold.
+auction_you_buy_for_gold|You buy %1 for %2 gold.
+bank_you_have_gold_in_the|You have %1 gold in the bank and %2 in your purse.
+bank_you_deposit_gold_your_balance|You deposit %1 gold. Your balance is %2.
+bank_you_only_have_gold_in|You only have %1 gold in the bank.
+bank_you_withdraw_gold_your_balance|You withdraw %1 gold. Your balance is %2.
+bank_you_only_have_gold_in2|You only have %1 gold in the bank.
+bank_you_transfer_gold_to|You transfer %1 gold to %2.
+clan_disbanded|Disbanded %1.
+clan_the_treasury_of_is_now|The treasury of %1 is now %2 gold.
+clan_you_found_the_clan_invite|You found the clan %1. Invite others with 'clan invite <name>'.
+clan_invites_you_to_join_the|%1 invites you to join the clan %2. Type: clan join
+clan_you_invite|You invite %1.
+clan_you_have_been_removed_from|You have been removed from the clan %1.
+clan_deposit_how_much_you_have|Deposit how much? You have %1 gold. The leader can take back a quarter of the treasury a day; deposits pay the hall's rent.
+clan_today_you_may_take_at|Today you may take at most %1 more gold (a quarter of the treasury per day).
+clan_this_ends_the_clan_its|This ends the clan, its hall and its treasury (%1 gold is lost). Type: clan disband confirm
+craft_gather_herbs_in_the_meadow|%1Gather herbs in the meadow, moss by the stream, pelts from wolves. Then: craft <recipe>
+craft_you_need_a_station_for|You need a %1 station for that. Look for a workshop.
+craft_the_workshop_wants_gold|The workshop wants %1 gold.
+housing_invites_you_to_visit_from|%1 invites you to %2: visit %3 (from the town, within two hours).
+housing_you_invite_for_two_hours|You invite %1 for two hours.
+housing_there_is_no_room_for|There is no room for more (%1).
+housing_you_take_down|You take down %1.
+housing_usage_pet_buy_name_of|Usage: pet buy <%1> <name of 2 to 12 letters>
+housing_you_take_home_the|You take home %1 the %2.
+legacy_you_need_gold|You need %1 gold.
+mail_you_have_sent_letters_in|You have sent %1 letters in the last hour. Wait a while.
+mail_you_have_written_to_times|You have written to %1 %2 times today already.
+mail_there_is_no_player_called|There is no player called %1.
+mail_does_not_want_your_mail|%1 does not want your mail.
+mail_s_mailbox_is_full|%1's mailbox is full.
+mod_this_character_is_banned|This character is banned%1: %2
+mod_is_banned|%1 is banned%2.
+mod_may_come_back|%1 may come back.
+mod_you_are_marked_away_any|You are marked away: %1. Any command returns you.
+mod_is_a_helper|%1 is a helper.
+mod_is_no_longer_a_helper|%1 is no longer a helper.
+mod_this_address_is_banned|This address is banned: %1
+mod_banned_the_address_of|Banned the address of %1%2. (%3)
+qol_is_you|%1%2[@] is you.  %3
+qol_you_must_wait_more_seconds|You must wait %1 more seconds.
+smith_the_smith_wants_gold_to|The smith wants %1 gold to enchant %2.
+smith_the_smith_works_for_a|The smith works for a long time. You now have %1.
+smith_you_have_no_the_smith|You have no %1 the smith can work on.
+social_you_hear_again|You hear %1 again.
+social_you_ignore_ignore_again_hears|You ignore %1. 'ignore %2' again hears them again.
+social_there_is_no_here|There is no %1 here.
+social_is_not_listening_to_you|%1 is not listening to you.
+social_you_emote|You emote: %1 %2
+social_nand_emote_text_for_anything|%1\nAnd 'emote <text>' for anything else.
+trade_offer_how_much_gold_you|Offer how much gold? You have %1.
+trade_you_accept_waiting_for|You accept. Waiting for %1.
+trade_is_already_in_a_trade|%1 is already in a trade.
+trade_you_start_trading_with_trade|You start trading with %1. 'trade add <thing>', 'trade gold <n>', 'trade accept'.
+trade_you_ask_to_trade|You ask %1 to trade.
+vanity_buy_at_the_boutique_vanity|%1Buy at the boutique: vanity buy <name>.
+vanity_that_costs_gold|That costs %1 gold.
+vanity_you_earn_the_right_to|You earn the right to be called %1. 'vanity set %2' to wear it.
+vanity_that_costs_gold2|That costs %1 gold.
+vanity_you_may_now_wear_vanity|You may now wear %1. 'vanity set %2'.
+vanity_you_are_now_known_as|You are now known as %1, %2.
+vanity_your_name_shows|Your name shows %1.
+builder_you_dig_and_make|You dig %1 and make %2.
+builder_give_a_path_of_your|Give a path of your own, such as /wizards/%1/mob/rat
+builder_that_file_doesn_t_load|That file doesn't load. Check it with 'update %1'.
+builder_the_way_is_closed|The way %1 is closed.
+builder_the_room_is_now_called|The room is now called %1.
+builder_give_the_path_of_an|Give the path of an item of yours, such as /wizards/%1/item/sword
+builder_for_sale_at_gold_the|For sale at %1 gold (the village's standing may change that).
+builder_a_locked_door_needs_a|A locked door needs a key id: door %1 locked iron key
+olc_there_is_no|There is no %1.
+olc_forgotten_the_file_c_stays|Forgotten. The file %1.c stays until you remove it ('rm').
+olc_that_already_exists_medit|That already exists: medit %1
+olc_there_is_no_monster_medit|There is no monster %1. 'medit' lists yours.
+olc_resist_to|resist <%1> <-100 to 100>
+olc_that_formula_does_not_work|That formula does not work: %1.
+olc_there_is_no2|There is no %1.
+olc_forgotten_the_file_c_stays2|Forgotten. The file %1.c stays until you remove it ('rm').
+olc_that_already_exists_oedit|That already exists: oedit %1
+olc_there_is_no_item_oedit|There is no item %1. 'oedit' lists yours.
+olc_a_has_no_oedit_shows|A %1 has no %2. 'oedit %3' shows its fields.
+olc_resist_to2|resist <%1> <-50 to 50>
+party_invites_you_to_a_party|%1 invites you to a party. Type: join %2
+party_you_invite|You invite %1.
+player_you_follow|You follow %1 %2.
+player_you_gather|You gather %1%2.
+player_you_take_from_your_locker|You take %1 from your locker.
+player_pvp_is_use_pvp_on|PvP is %1. Use 'pvp on' or 'pvp off'.
+player_gold_spills_from_your_purse|%1 gold spills from your purse.
+player_revives_you|%1 revives you.
+player_hints_are_use_hints_on|Hints are %1. Use 'hints on' or 'hints off'.
+player_you_have_attribute_point_s|You have %1 attribute point(s) to spend: 'attributes', 'train <name>'.
+player_you_are_now|You are now %1.
+qedit_there_is_no_quest|There is no quest %1.
+qedit_forgotten_the_file_c_stays|Forgotten. The file %1.c stays until you remove it ('rm').
+qedit_that_already_exists_qedit|That already exists: qedit %1
+qedit_there_is_no_quest_qedit|There is no quest %1. 'qedit' lists yours.
+qedit_published_have_a_monster_give|Published %1. Have a monster give it: medit <monster> quest %2
+account_character|Character: %1%2
+account_that_account_is_already_used|That %1 account is already used by another character.
+account_your_sign_in_is_now|Your %1 sign-in is now linked.
+account_email_set_to|Email set to %1.
+account_a_code_has_been_sent|A code has been sent to %1. Confirm it with: verify <code>
+shopping_accepted|Accepted: %1.
+psocial_what_your_client_reports_nscreen|What your client reports:\n%1Screen reader mode is %2, colour %3.
+wizard_is_no_longer_a_wizard|%1 is no longer a wizard.
+wizard_promoted_to|Promoted %1 to %2.
+wizard_you_are_now_a_your|You are now a %1. Your directory is %2
+wizard_you_have_been_muted_for|You have been muted for %1 h.
+wizard_account_must_sign_in_with|Account %1 must sign in with that password and then choose a new one.
+wizard_must_log_in_with_that|%1 must log in with that password and then choose a new one.

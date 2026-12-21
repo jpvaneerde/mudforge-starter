@@ -107,14 +107,14 @@ string qedit(string arg) {
         path = folder(name) + "/" + id;
         if (strsrch(arg, "delete") == 0) {
             if (!specs[path])
-                return "There is no quest " + id + ".\n";
+                return "/daemon/message_d"->text("qedit_there_is_no_quest", ({ id })) + "\n";
             m_delete(specs, path);
             store_sync("qedit.specs", specs, ({ path }));
             "/daemon/mod_d"->audit(name, "qedit delete", path);
-            return "Forgotten. The file " + path + ".c stays until you remove it ('rm').\n";
+            return "/daemon/message_d"->text("qedit_forgotten_the_file_c_stays", ({ path })) + "\n";
         }
         if (specs[path] || read_file(path + ".c"))
-            return "That already exists: qedit " + id + "\n";
+            return "/daemon/message_d"->text("qedit_that_already_exists_qedit", ({ id })) + "\n";
         if ("/daemon/quest_d"->query_quest(qid(name, id)))
             return "/daemon/message_d"->text("qedit_another_quest_already_has_that", ({  })) + "\n";
         specs[path] = ([ "title": replace_string(id, "_", " "), "intro": "", "steps": ({ }), "xp": 0, "gold": 0, "faction": "", "points": 0, "published": 0 ]);
@@ -130,7 +130,7 @@ string qedit(string arg) {
     path = folder(name) + "/" + id;
     s = good_id(id) ? specs[path] : 0;
     if (!s)
-        return "There is no quest " + id + ". 'qedit' lists yours.\n";
+        return "/daemon/message_d"->text("qedit_there_is_no_quest_qedit", ({ id })) + "\n";
     if (!field)
         return show(name, id);
     switch (field) {
@@ -195,7 +195,7 @@ string qedit(string arg) {
         s["published"] = 1;
         store_sync("qedit.specs", specs, ({ path }));
         "/daemon/mod_d"->audit(name, "qedit publish", path);
-        return "Published " + qid(name, id) + ". Have a monster give it: medit <monster> quest " + qid(name, id) + "\n";
+        return "/daemon/message_d"->text("qedit_published_have_a_monster_give", ({ qid(name, id), qid(name, id) })) + "\n";
     default:
         return "/daemon/message_d"->text("qedit_no_such_field_qedit_lists", ({  })) + "\n";
     }

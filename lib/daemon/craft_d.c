@@ -56,7 +56,7 @@ string list_for(object who) {
         out += sprintf("  %-24s %s + %d gold  [%s, level %d]%s\n", name, needs_text(r["needs"]), fee_of(r), r["at"], r["lvl"],
             room && member_array(r["at"], room->query_prop("crafting") || ({ })) >= 0 ? " <- here" : "");
     }
-    return out + "Gather herbs in the meadow, moss by the stream, pelts from wolves. Then: craft <recipe>\n";
+    return "/daemon/message_d"->text("craft_gather_herbs_in_the_meadow", ({ out })) + "\n";
 }
 
 // returns what to tell the player
@@ -84,9 +84,9 @@ string craft(object who, string name) {
     if ("/daemon/profession_d"->level_of(who->query_name(), "crafting") < r["lvl"])
         return "That needs crafting level " + r["lvl"] + " (you have " + "/daemon/profession_d"->level_of(who->query_name(), "crafting") + "). Craft the simpler things first.\n";
     if (!room || member_array(r["at"], room->query_prop("crafting") || ({ })) < 0)
-        return "You need a " + r["at"] + " station for that. Look for a workshop.\n";
+        return "/daemon/message_d"->text("craft_you_need_a_station_for", ({ r["at"] })) + "\n";
     if (who->query_gold() < fee_of(r))
-        return "The workshop wants " + fee_of(r) + " gold.\n";
+        return "/daemon/message_d"->text("craft_the_workshop_wants_gold", ({ fee_of(r) })) + "\n";
     foreach (string id in keys(r["needs"])) {
         object *got = with_id(who, id, r["needs"][id]);
         if (sizeof(got) < r["needs"][id])

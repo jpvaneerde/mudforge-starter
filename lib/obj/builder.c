@@ -60,7 +60,7 @@ string dig(string dir, string title) {
     link(here, dir, path);
     link(path, back[dir], here);
     save_object("/data/built");
-    return "You dig " + dir + " and make " + title + ".\n";
+    return "/daemon/message_d"->text("builder_you_dig_and_make", ({ dir, title })) + "\n";
 }
 
 string describe(string text) {
@@ -89,9 +89,9 @@ string add_stock(string kind, string path) {
         return "/daemon/message_d"->text("builder_you_can_t_build_here", ({  })) + "\n";
     path = stock_path(name, path);
     if (!path)
-        return "Give a path of your own, such as /wizards/" + name + "/mob/rat\n";
+        return "/daemon/message_d"->text("builder_give_a_path_of_your", ({ name })) + "\n";
     if (catch(sample = load_object(path)) || !sample)
-        return "That file doesn't load. Check it with 'update " + path + "'.\n";
+        return "/daemon/message_d"->text("builder_that_file_doesn_t_load", ({ path })) + "\n";
     if (kind == "mob" && !sample->query_kind() && !living(sample))
         return "That isn't a monster.\n";
     if (!stock[here])
@@ -136,7 +136,7 @@ string unlink_exit(string dir) {
         return "/daemon/message_d"->text("builder_that_is_not_a_dug", ({  })) + "\n";
     map_delete(links[here], dir);
     save_object("/data/built");
-    return "The way " + dir + " is closed.\n";
+    return "/daemon/message_d"->text("builder_the_way_is_closed", ({ dir })) + "\n";
 }
 
 string set_title(string text) {
@@ -147,7 +147,7 @@ string set_title(string text) {
         return "/daemon/message_d"->text("builder_give_a_name_of_letters", ({  })) + "\n";
     titles[file_name(environment(who))] = text;
     save_object("/data/built");
-    return "The room is now called " + text + ".\n";
+    return "/daemon/message_d"->text("builder_the_room_is_now_called", ({ text })) + "\n";
 }
 
 // ---------- shops ----------
@@ -187,7 +187,7 @@ string shop(string arg) {
             return "/daemon/message_d"->text("builder_open_the_shop_first_shedit", ({  })) + "\n";
         path = stock_path(name, path);
         if (!path)
-            return "Give the path of an item of yours, such as /wizards/" + name + "/item/sword\n";
+            return "/daemon/message_d"->text("builder_give_the_path_of_an", ({ name })) + "\n";
         if (catch(sample = load_object(path)) || !sample || !sample->query_value())
             return "/daemon/message_d"->text("builder_that_doesn_t_load_or", ({  })) + "\n";
         if (member(shops[here], path) >= 0)
@@ -196,7 +196,7 @@ string shop(string arg) {
             return "/daemon/message_d"->text("builder_a_shop_holds_at_most", ({  })) + "\n";
         shops[here] += ({ path });
         save_object("/data/built");
-        return "For sale at " + (sample->query_value()) + " gold (the village's standing may change that).\n";
+        return "/daemon/message_d"->text("builder_for_sale_at_gold_the", ({ (sample->query_value()) })) + "\n";
     }
     if (sscanf(arg, "remove %s", path) == 1) {
         if (!member(shops, here) || member(shops[here], path) < 0)
@@ -276,7 +276,7 @@ string behaviour(string arg) {
         if (member(({ "open", "closed", "locked" }), state) < 0 || !environment(who)->query_exit(dir))
             return "/daemon/message_d"->text("builder_that_needs_an_exit_that", ({  })) + "\n";
         if (state == "locked" && !key)
-            return "A locked door needs a key id: door " + dir + " locked iron key\n";
+            return "/daemon/message_d"->text("builder_a_locked_door_needs_a", ({ dir })) + "\n";
         b["doors"][dir] = ({ state, key ? clean_text(key, 24) : 0 });
         break;
     case "ambient":

@@ -540,7 +540,7 @@ void follow_move(string dir, string path) {
         tell_object(this_object(), "/daemon/message_d"->text("player_you_are_too_busy_fighting", ({  })) + "\n");
         return;
     }
-    tell_object(this_object(), "You follow " + capitalize(lead->query_name()) + " " + dir + ".\n");
+    tell_object(this_object(), "/daemon/message_d"->text("player_you_follow", ({ capitalize(lead->query_name()), dir })) + "\n");
     travel_as_follower(dir, path);
 }
 
@@ -754,7 +754,7 @@ private int gather(string arg) {
     }
     item = clone_object(here[what][0]);
     move_object(item, where);
-    write("You gather " + item->short() + (where != this_object() ? " and put it in your bag" : "") + ".\n");
+    write("/daemon/message_d"->text("player_you_gather", ({ item->short(), (where != this_object() ? " and put it in your bag" : "") })) + "\n");
     "/daemon/profession_d"->add(name, "gathering", 1);
     if ("/daemon/profession_d"->bonus_finds(name) && (where = room_for(load_object(here[what][0])))) {
         item = clone_object(here[what][0]);
@@ -958,7 +958,7 @@ private int retrieve(string arg) {
         return notify_fail("/daemon/message_d"->text("player_the_lock_is_stuck", ({  })) + "\n");
     locker = rest;
     save_me();
-    write("You take " + found["name"] + " from your locker.\n");
+    write("/daemon/message_d"->text("player_you_take_from_your_locker", ({ found["name"] })) + "\n");
     return 1;
 }
 
@@ -1049,7 +1049,7 @@ private int pvp(string arg) {
         remove_prop("pvp");
         write("/daemon/message_d"->text("player_pvp_is_off", ({  })) + "\n");
     } else
-        write("PvP is " + (query_prop("pvp") ? "on" : "off") + ". Use 'pvp on' or 'pvp off'.\n");
+        write("/daemon/message_d"->text("player_pvp_is_use_pvp_on", ({ (query_prop("pvp") ? "on" : "off") })) + "\n");
     return 1;
 }
 
@@ -1177,7 +1177,7 @@ private void drop_gold() {
     pile->set_amount(n);
     move_object(pile, environment());
     pile->lie(1800);
-    tell_object(this_object(), n + " gold spills from your purse.\n");
+    tell_object(this_object(), "/daemon/message_d"->text("player_gold_spills_from_your_purse", ({ n })) + "\n");
 }
 
 void die(object killer) {
@@ -1230,7 +1230,7 @@ private int release(string arg) {
 void revive() {
     if (!fell_at || !previous_object() || !interactive(previous_object()))
         return;
-    tell_object(this_object(), capitalize(previous_object()->query_name()) + " revives you.\n");
+    tell_object(this_object(), "/daemon/message_d"->text("player_revives_you", ({ capitalize(previous_object()->query_name()) })) + "\n");
     get_up(fell_at, max_hp / 3);
 }
 
@@ -1327,7 +1327,7 @@ private int hints(string arg) {
         set_prop("hints", arg);
         write("/daemon/message_d"->text("player_hints_are", ({ arg })) + "\n");
     } else
-        write("Hints are " + (query_prop("hints") == "off" ? "off" : "on") + ". Use 'hints on' or 'hints off'.\n");
+        write("/daemon/message_d"->text("player_hints_are_use_hints_on", ({ (query_prop("hints") == "off" ? "off" : "on") })) + "\n");
     return 1;
 }
 
@@ -1432,7 +1432,7 @@ private void level_up() {
         set_stats();
         "/daemon/message_d"->send(this_object(), "player_level_up", ({ level }));
         if (attr_points_left())
-            tell_object(this_object(), "You have " + attr_points_left() + " attribute point(s) to spend: 'attributes', 'train <name>'.\n");
+            tell_object(this_object(), "/daemon/message_d"->text("player_you_have_attribute_point_s", ({ attr_points_left() })) + "\n");
         hint("level", "'score' shows your strength. 'classes' lists paths you can pick, and 'help crafting' shows how to make your own potions.");
     }
 }
@@ -1535,7 +1535,7 @@ void set_profession(string id) {
     ready = ([ ]);
     effects = ([ ]);
     set_stats();
-    tell_object(this_object(), "You are now " + a_class(id) + ".\n");
+    tell_object(this_object(), "/daemon/message_d"->text("player_you_are_now", ({ a_class(id) })) + "\n");
 }
 
 // ---------- armour ----------

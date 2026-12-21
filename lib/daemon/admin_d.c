@@ -92,7 +92,7 @@ private string disconnect(object who, string arg) {
     "/daemon/message_d"->send(p, why ? "admin_disconnected_why" : "admin_disconnected", ({ capitalize(who->query_name()), why }));
     "/daemon/mod_d"->audit(who->query_name(), "disconnect", t + (why ? " " + why : ""));
     p->leave();
-    return capitalize(t) + " is disconnected.\n";
+    return "/daemon/message_d"->text("admin_is_disconnected", ({ capitalize(t) })) + "\n";
 }
 
 private string announce(object who, string text) {
@@ -147,7 +147,7 @@ private string summon(object who, string arg) {
         return "/daemon/message_d"->text("admin_you_are_nowhere", ({  })) + "\n";
     "/daemon/mod_d"->audit(who->query_name(), "summon", t);
     p->summoned_to(environment(who), capitalize(who->query_name()));
-    return capitalize(t) + " is called to you.\n";
+    return "/daemon/message_d"->text("admin_is_called_to_you", ({ capitalize(t) })) + "\n";
 }
 
 private string setgold(object who, string arg) {
@@ -169,7 +169,7 @@ private string setgold(object who, string arg) {
         p->pay(-diff);
     "/daemon/mod_d"->audit(who->query_name(), "setgold", t + " " + n);
     tell_object(p, "/daemon/message_d"->text("admin_your_purse_has_been", ({  })) + "\n");
-    return capitalize(t) + " now has " + p->query_gold() + " gold.\n";
+    return "/daemon/message_d"->text("admin_now_has_gold", ({ capitalize(t), p->query_gold() })) + "\n";
 }
 
 private string giveitem(object who, string arg) {
@@ -186,7 +186,7 @@ private string giveitem(object who, string arg) {
         return "/daemon/message_d"->text("admin_item_paths_are_under_area", ({  })) + "\n";
     err = catch(item = clone_object(path));
     if (err || !objectp(item))
-        return "Can't make that: " + (stringp(err) ? err : "no such item") + "\n";
+        return "/daemon/message_d"->text("admin_can_t_make_that", ({ (stringp(err) ? err : "no such item") })) + "\n";
     if (living(item) || item->is_room()) {
         destruct(item);
         return "/daemon/message_d"->text("admin_that_is_not_an_item", ({  })) + "\n";
@@ -218,10 +218,10 @@ private string takeitem(object who, string arg) {
             "/daemon/mod_d"->audit(who->query_name(), "takeitem", t + " " + s);
             destroy(ob);
             tell_object(p, "/daemon/message_d"->text("admin_the_staff_take_from", ({ s })) + "\n");
-            return "Removed " + s + " from " + capitalize(t) + ".\n";
+            return "/daemon/message_d"->text("admin_removed_from", ({ s, capitalize(t) })) + "\n";
         }
     }
-    return capitalize(t) + " carries nothing like that (items inside bags are not searched; take the bag).\n";
+    return "/daemon/message_d"->text("admin_carries_nothing_like_that_items", ({ capitalize(t) })) + "\n";
 }
 
 private string evicthouse(object who, string arg) {
@@ -234,7 +234,7 @@ private string evicthouse(object who, string arg) {
         return "/daemon/message_d"->text("admin_no_such_house_or_hall", ({  })) + "\n";
     "/daemon/mod_d"->audit(who->query_name(), "evicthouse", key);
     "/daemon/housing_d"->evict(key, "an administrator closed it");
-    return "Evicted " + key + "; the placed things wait at the Estate Office.\n";
+    return "/daemon/message_d"->text("admin_evicted_the_placed_things_wait", ({ key })) + "\n";
 }
 
 private string clanadmin(object who, string arg) {
@@ -286,7 +286,7 @@ private string mailpurge(object who, string arg) {
         return "mailpurge <player>\n";
     "/daemon/mail_d"->purge(t);
     "/daemon/mod_d"->audit(who->query_name(), "mailpurge", t);
-    return "Cleared the mailbox of " + capitalize(t) + ".\n";
+    return "/daemon/message_d"->text("admin_cleared_the_mailbox_of", ({ capitalize(t) })) + "\n";
 }
 
 // gold in circulation: online purses now, the rest as of each player's last save
@@ -333,7 +333,7 @@ private string saveall(object who) {
     "/daemon/faction_d"->sync();
     "/daemon/profession_d"->sync();
     "/daemon/mod_d"->audit(who->query_name(), "saveall", "" + n);
-    return "Saved " + n + " players and the daemons that keep their own data.\n";
+    return "/daemon/message_d"->text("admin_saved_players_and_the_daemons", ({ n })) + "\n";
 }
 
 private string errors() {

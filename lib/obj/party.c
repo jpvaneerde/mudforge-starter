@@ -43,8 +43,8 @@ string invite(string other) {
     if (sizeof(members_of(name)) >= SIZE)
         return "/daemon/message_d"->text("party_your_party_is_full", ({  })) + "\n";
     invites[other] = name;
-    tell_object(find_player(other), capitalize(name) + " invites you to a party. Type: join " + name + "\n");
-    return "You invite " + capitalize(other) + ".\n";
+    tell_object(find_player(other), "/daemon/message_d"->text("party_invites_you_to_a_party", ({ capitalize(name), name })) + "\n");
+    return "/daemon/message_d"->text("party_you_invite", ({ capitalize(other) })) + "\n";
 }
 
 string join(string host) {

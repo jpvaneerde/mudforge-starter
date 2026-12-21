@@ -59,7 +59,7 @@ string banned(string who) {
         save();
         return 0;
     }
-    return "This character is banned" + (b["until"] ? " for " + ((b["until"] - time()) / 3600 + 1) + " more hours" : "") + ": " + b["why"] + "\n";
+    return "/daemon/message_d"->text("mod_this_character_is_banned", ({ (b["until"] ? " for " + ((b["until"] - time()) / 3600 + 1) + " more hours" : ""), b["why"] })) + "\n";
 }
 
 string ban(object admin, string arg) {
@@ -81,7 +81,7 @@ string ban(object admin, string arg) {
     audit(admin->query_name(), "ban", arg);
     if (find_player(who))
         destruct(find_player(who));
-    return capitalize(who) + " is banned" + (days > 0 ? " for " + days + " days" : " for good") + ".\n";
+    return "/daemon/message_d"->text("mod_is_banned", ({ capitalize(who), (days > 0 ? " for " + days + " days" : " for good") })) + "\n";
 }
 
 string unban(object admin, string who) {
@@ -92,7 +92,7 @@ string unban(object admin, string who) {
     map_delete(bans, who);
     save();
     audit(admin->query_name(), "unban", who);
-    return capitalize(who) + " may come back.\n";
+    return "/daemon/message_d"->text("mod_may_come_back", ({ capitalize(who) })) + "\n";
 }
 
 string list(object admin) {
@@ -141,7 +141,7 @@ string afk(object who, string text) {
         return "/daemon/message_d"->text("mod_you_are_back", ({  })) + "\n";
     }
     away[name] = text && text != "" ? text[0..59] : "away from keyboard";
-    return "You are marked away: " + away[name] + ". Any command returns you.\n";
+    return "/daemon/message_d"->text("mod_you_are_marked_away_any", ({ away[name] })) + "\n";
 }
 
 string away_note(string name) { return away[name]; }
@@ -170,7 +170,7 @@ string helper(object admin, string arg) {
         audit(admin->query_name(), "helper add", who);
         if (find_player(who))
             tell_object(find_player(who), "/daemon/message_d"->text("mod_you_are_now_a_helper", ({  })) + "\n");
-        return capitalize(who) + " is a helper.\n";
+        return "/daemon/message_d"->text("mod_is_a_helper", ({ capitalize(who) })) + "\n";
     }
     if (verb == "remove") {
         if (!helpers[who])
@@ -178,7 +178,7 @@ string helper(object admin, string arg) {
         map_delete(helpers, who);
         save();
         audit(admin->query_name(), "helper remove", who);
-        return capitalize(who) + " is no longer a helper.\n";
+        return "/daemon/message_d"->text("mod_is_no_longer_a_helper", ({ capitalize(who) })) + "\n";
     }
     return "helper add <player> | helper remove <player> | helper list\n";
 }
@@ -196,7 +196,7 @@ string ip_banned(string ip) {
         save();
         return 0;
     }
-    return "This address is banned: " + b["why"] + "\n";
+    return "/daemon/message_d"->text("mod_this_address_is_banned", ({ b["why"] })) + "\n";
 }
 
 string ban_ip(object admin, string arg) {
@@ -227,7 +227,7 @@ string ban_ip(object admin, string arg) {
             tell_object(p, "/daemon/message_d"->text("mod_your_address_has_been", ({  })) + "\n");
             p->leave();
         }
-    return "Banned the address of " + capitalize(who) + (days > 0 ? " for " + days + " days" : " for good") + ". (" + ip + ")\n";
+    return "/daemon/message_d"->text("mod_banned_the_address_of", ({ capitalize(who), (days > 0 ? " for " + days + " days" : " for good"), ip })) + "\n";
 }
 
 string unban_ip(object admin, string ip) {

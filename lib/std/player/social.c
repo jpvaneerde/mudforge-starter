@@ -191,7 +191,7 @@ private int client_cmd(string arg) {
     }
     foreach (string k in sort_array(keys(c), 1))
         out += sprintf("  %-14s %O\n", k, c[k]);
-    write("What your client reports:\n" + out + "Screen reader mode is " + (reader_mode ? "on" : "off") + ", colour " + (colour_off || reader_mode ? "off" : "on") + ".\n");
+    write("/daemon/message_d"->text("psocial_what_your_client_reports_nscreen", ({ out, (reader_mode ? "on" : "off"), (colour_off || reader_mode ? "off" : "on") })) + "\n");
     return 1;
 }
 

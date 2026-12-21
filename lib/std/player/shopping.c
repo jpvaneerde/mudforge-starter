@@ -123,7 +123,7 @@ private int accept_cmd(string id) {
         return notify_fail("/daemon/message_d"->text("player_there_is_no_such", ({  })) + "\n");
     offer["have"] = 0;
     quests[id] = offer;
-    write("Accepted: " + offer["title"] + ".\n");
+    write("/daemon/message_d"->text("shopping_accepted", ({ offer["title"] })) + "\n");
     return 1;
 }
 

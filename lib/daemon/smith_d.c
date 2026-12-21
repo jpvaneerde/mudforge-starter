@@ -72,9 +72,9 @@ string command(object who, string verb, string arg) {
             return "/daemon/message_d"->text("smith_that_cannot_be_improved_further", ({  })) + "\n";
         cost = enchant_cost(ob->query_plus());
         if (!who->pay(cost))
-            return "The smith wants " + cost + " gold to enchant " + ob->short() + ".\n";
+            return "/daemon/message_d"->text("smith_the_smith_wants_gold_to", ({ cost, ob->short() })) + "\n";
         ob->enchant();
-        return "The smith works for a long time. You now have " + ob->short() + ".\n";
+        return "/daemon/message_d"->text("smith_the_smith_works_for_a", ({ ob->short() })) + "\n";
     }
-    return "You have no " + arg + " the smith can work on.\n";
+    return "/daemon/message_d"->text("smith_you_have_no_the_smith", ({ arg })) + "\n";
 }

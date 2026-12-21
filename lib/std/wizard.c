@@ -74,7 +74,7 @@ void lose_wizard() {
     wizard = 0;
     builder = 0;
     tell_object(this_object(), "/daemon/message_d"->text("wizard_you_are_no_longer_a", ({  })) + "\n");
-    tell_object(previous_object(), capitalize(name) + " is no longer a wizard.\n");
+    tell_object(previous_object(), "/daemon/message_d"->text("wizard_is_no_longer_a_wizard", ({ capitalize(name) })) + "\n");
 }
 
 private int is_admin() { return name == query_admin(); }
@@ -86,8 +86,8 @@ void make_wizard(string rank) {
     wizard = 1;
     builder = rank == "builder";
     mkdir("/wizards/" + name);
-    write("Promoted " + name + " to " + (builder ? "builder" : "wizard") + ".\n");
-    tell_object(this_object(), "You are now a " + (builder ? "builder" : "wizard") + ". Your directory is " + OWN + "\n");
+    write("/daemon/message_d"->text("wizard_promoted_to", ({ name, (builder ? "builder" : "wizard") })) + "\n");
+    tell_object(this_object(), "/daemon/message_d"->text("wizard_you_are_now_a_your", ({ (builder ? "builder" : "wizard"), OWN })) + "\n");
 }
 
 // Turns what was typed into a full path, or 0 if it is off limits.
@@ -599,7 +599,7 @@ private int mute_cmd(string arg) {
     "/obj/chat"->set_mute(who, hours);
     write("/daemon/message_d"->text("wizard_is_muted_for_h", ({ capitalize(who), hours })) + "\n");
     if (find_player(who))
-        tell_object(find_player(who), "You have been muted for " + hours + " h.\n");
+        tell_object(find_player(who), "/daemon/message_d"->text("wizard_you_have_been_muted_for", ({ hours })) + "\n");
     return 1;
 }
 
@@ -646,7 +646,7 @@ void reset_hashed(mixed hash) {
                 target->leave();
             }
         }
-        tell_object(this_object(), "Account " + capitalize(reset_who) + " must sign in with that password and then choose a new one.\n");
+        tell_object(this_object(), "/daemon/message_d"->text("wizard_account_must_sign_in_with", ({ capitalize(reset_who) })) + "\n");
         reset_who = 0;
         return;
     }
@@ -658,7 +658,7 @@ void reset_hashed(mixed hash) {
         tell_object(target, "/daemon/message_d"->text("wizard_your_password_was_reset", ({  })) + "\n");
         target->leave();
     }
-    tell_object(this_object(), capitalize(reset_who) + " must log in with that password and then choose a new one.\n");
+    tell_object(this_object(), "/daemon/message_d"->text("wizard_must_log_in_with_that", ({ capitalize(reset_who) })) + "\n");
     reset_who = 0;
 }
 

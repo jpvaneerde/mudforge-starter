@@ -189,14 +189,14 @@ string medit(string arg) {
         path = folder(name, "mob") + "/" + id;
         if (strsrch(arg, "delete") == 0) {
             if (!specs[path])
-                return "There is no " + id + ".\n";
+                return "/daemon/message_d"->text("olc_there_is_no", ({ id })) + "\n";
             m_delete(specs, path);
             store_sync("olc.specs", specs, ({ path }));
             "/daemon/mod_d"->audit(name, "medit delete", path);
-            return "Forgotten. The file " + path + ".c stays until you remove it ('rm').\n";
+            return "/daemon/message_d"->text("olc_forgotten_the_file_c_stays", ({ path })) + "\n";
         }
         if (specs[path] || read_file(path + ".c"))
-            return "That already exists: medit " + id + "\n";
+            return "/daemon/message_d"->text("olc_that_already_exists_medit", ({ id })) + "\n";
         specs[path] = ([ "kind": "mob", "short": a_or_an(id), "ids": ({ replace_string(id, "_", " "), explode(id, "_")[<1] }),
             "long": "", "level": 1, "class": "", "aggressive": 0, "flee": 0, "wander": 0, "roam": ({ }), "pack": "", "xp": 0, "gold": -1,
             "loot": ([ ]), "weapon": "", "resist": ([ ]), "mods": ([ ]), "topics": ([ ]) ]);
@@ -212,7 +212,7 @@ string medit(string arg) {
     path = folder(name, "mob") + "/" + id;
     s = good_id(id) ? specs[path] : 0;
     if (!s)
-        return "There is no monster " + id + ". 'medit' lists yours.\n";
+        return "/daemon/message_d"->text("olc_there_is_no_monster_medit", ({ id })) + "\n";
     if (!field)
         return show(path);
     switch (field) {
@@ -286,7 +286,7 @@ string medit(string arg) {
     case "resist": {
         string t;
         if (sscanf(value, "%s %d", t, n) != 2 || member(types(), t) < 0 || n < -100 || n > 100)
-            return "resist <" + implode(types(), "|") + "> <-100 to 100>\n";
+            return "/daemon/message_d"->text("olc_resist_to", ({ implode(types(), "|") })) + "\n";
         if (n)
             s["resist"][t] = n;
         else
@@ -312,7 +312,7 @@ string medit(string arg) {
         how = clean(how, 160);
         problem = "/daemon/formula_d"->check(how, ({ "level", "plevel", "pxp", "players", "maxlevel" }));
         if (problem != "")
-            return "That formula does not work: " + problem + ".\n";
+            return "/daemon/message_d"->text("olc_that_formula_does_not_work", ({ problem })) + "\n";
         s["mods"][what] = how;
         break;
     }
@@ -354,16 +354,16 @@ string oedit(string arg) {
         path = folder(name, "item") + "/" + id;
         if (strsrch(arg, "delete") == 0) {
             if (!specs[path])
-                return "There is no " + id + ".\n";
+                return "/daemon/message_d"->text("olc_there_is_no2", ({ id })) + "\n";
             m_delete(specs, path);
             store_sync("olc.specs", specs, ({ path }));
             "/daemon/mod_d"->audit(name, "oedit delete", path);
-            return "Forgotten. The file " + path + ".c stays until you remove it ('rm').\n";
+            return "/daemon/message_d"->text("olc_forgotten_the_file_c_stays2", ({ path })) + "\n";
         }
         if (member(({ "weapon", "armour", "potion", "container", "item" }), type) < 0)
             return "oedit new <id> weapon|armour|potion|container|item\n";
         if (specs[path] || read_file(path + ".c"))
-            return "That already exists: oedit " + id + "\n";
+            return "/daemon/message_d"->text("olc_that_already_exists_oedit", ({ id })) + "\n";
         specs[path] = ([ "kind": "item", "type": type, "short": a_or_an(id),
             "ids": ({ replace_string(id, "_", " "), explode(id, "_")[<1] }), "long": "", "value": 10 ]);
         switch (type) {
@@ -384,11 +384,11 @@ string oedit(string arg) {
     path = folder(name, "item") + "/" + id;
     s = good_id(id) ? specs[path] : 0;
     if (!s)
-        return "There is no item " + id + ". 'oedit' lists yours.\n";
+        return "/daemon/message_d"->text("olc_there_is_no_item_oedit", ({ id })) + "\n";
     if (!field)
         return show(path);
     if (member(keys(s), field) < 0 || field == "kind" || field == "type")
-        return "A " + s["type"] + " has no " + field + ". 'oedit " + id + "' shows its fields.\n";
+        return "/daemon/message_d"->text("olc_a_has_no_oedit_shows", ({ s["type"], field, id })) + "\n";
     switch (field) {
     case "short": case "long":
         s[field] = clean(value, field == "long" ? 600 : 60);
@@ -408,7 +408,7 @@ string oedit(string arg) {
         if (s["type"] != "armour")
             return "/daemon/message_d"->text("olc_only_armour_resists", ({  })) + "\n";
         if (sscanf(value, "%s %d", t, n) != 2 || member(types(), t) < 0 || n < -50 || n > 50)
-            return "resist <" + implode(types(), "|") + "> <-50 to 50>\n";
+            return "/daemon/message_d"->text("olc_resist_to2", ({ implode(types(), "|") })) + "\n";
         if (n)
             s["resist"][t] = n;
         else

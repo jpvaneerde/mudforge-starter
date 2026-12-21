@@ -155,7 +155,7 @@ string command(object who, string arg) {
         if (!d)
             return "/daemon/message_d"->text("trade_you_are_not_trading", ({  })) + "\n";
         if (!rest || sscanf(rest, "%d", n) != 1 || n < 0 || n > who->query_gold())
-            return "Offer how much gold? You have " + who->query_gold() + ".\n";
+            return "/daemon/message_d"->text("trade_offer_how_much_gold_you", ({ who->query_gold() })) + "\n";
         d["gold"][name] = n;
         changed(d);
         tell_object(find_player(other(d, name)), show(d, other(d, name)));
@@ -167,7 +167,7 @@ string command(object who, string arg) {
         d["at"] = time();
         if (!d["ok"][other(d, name)]) {
             tell_object(find_player(other(d, name)), capitalize(name) + " accepts the offer. 'trade accept' to agree.\n");
-            return "You accept. Waiting for " + capitalize(other(d, name)) + ".\n";
+            return "/daemon/message_d"->text("trade_you_accept_waiting_for", ({ capitalize(other(d, name)) })) + "\n";
         }
         with = finish(d);
         if (with) {
@@ -188,7 +188,7 @@ string command(object who, string arg) {
     if (!target || target == who || environment(target) != environment(who))
         return "/daemon/message_d"->text("trade_there_is_no_one_like", ({  })) + "\n";
     if (deal_of(target->query_name()))
-        return capitalize(target->query_name()) + " is already in a trade.\n";
+        return "/daemon/message_d"->text("trade_is_already_in_a_trade", ({ capitalize(target->query_name()) })) + "\n";
     if (asks[target->query_name()] && asks[target->query_name()]["to"] == name && asks[target->query_name()]["at"] + WAIT > time()) {
         map_delete(asks, target->query_name());
         d = ([ "a": target->query_name(), "b": name, "items": ([ target->query_name(): ({ }), name: ({ }) ]),
@@ -196,9 +196,9 @@ string command(object who, string arg) {
         deals[name] = d;
         deals[target->query_name()] = d;
         tell_object(target, "/daemon/message_d"->text("trade_agrees_to_trade_trade", ({ capitalize(name) })) + "\n");
-        return "You start trading with " + capitalize(target->query_name()) + ". 'trade add <thing>', 'trade gold <n>', 'trade accept'.\n";
+        return "/daemon/message_d"->text("trade_you_start_trading_with_trade", ({ capitalize(target->query_name()) })) + "\n";
     }
     asks[name] = ([ "to": target->query_name(), "at": time() ]);
     tell_object(target, "/daemon/message_d"->text("trade_asks_to_trade_type", ({ capitalize(name), name })) + "\n");
-    return "You ask " + capitalize(target->query_name()) + " to trade.\n";
+    return "/daemon/message_d"->text("trade_you_ask_to_trade", ({ capitalize(target->query_name()) })) + "\n";
 }

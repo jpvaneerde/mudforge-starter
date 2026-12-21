@@ -140,8 +140,8 @@ string guest_command(object who, string verb, string arg) {
         if (!guest)
             return "/daemon/message_d"->text("housing_no_one_by_that_name", ({  })) + "\n";
         invited[key][who_name] = time() + 7200;
-        tell_object(guest, capitalize(name) + " invites you to " + (homes[key]["kind"] == "hall" ? "their clan hall" : "their house") + ": visit " + (homes[key]["kind"] == "hall" ? homes[key]["owner"] : name) + " (from the town, within two hours).\n");
-        return "You invite " + capitalize(who_name) + " for two hours.\n";
+        tell_object(guest, "/daemon/message_d"->text("housing_invites_you_to_visit_from", ({ capitalize(name), (homes[key]["kind"] == "hall" ? "their clan hall" : "their house"), (homes[key]["kind"] == "hall" ? homes[key]["owner"] : name) })) + "\n");
+        return "/daemon/message_d"->text("housing_you_invite_for_two_hours", ({ capitalize(who_name) })) + "\n";
     }
     // disallow: and anyone not allowed who is inside goes out
     if (!invited[key] || !invited[key][who_name])
@@ -437,7 +437,7 @@ string command(object who, string arg) {
         if (!path)
             return "That can't be placed.\n";
         if (sizeof(homes[key]["items"]) >= slots(key))
-            return "There is no room for more (" + slots(key) + ").\n";
+            return "/daemon/message_d"->text("housing_there_is_no_room_for", ({ slots(key) })) + "\n";
         homes[key]["items"] += ({ path });
         destruct(ob);
         save();
@@ -468,7 +468,7 @@ string command(object who, string arg) {
         save();
         ob = clone_object(path);
         who->receive(ob);
-        return "You take down " + ob->short() + ".\n";
+        return "/daemon/message_d"->text("housing_you_take_down", ({ ob->short() })) + "\n";
     }
     return "/daemon/message_d"->text("housing_house_commands_house_house_buy", ({  })) + "\n";
 }
@@ -541,13 +541,13 @@ string pet_command(object who, string arg) {
         if (pet_of[name])
             return "/daemon/message_d"->text("housing_you_already_have_a_pet", ({  })) + "\n";
         if (!rest || sscanf(rest, "%s %s", kind, called) != 2 || !pet_list() || !kinds[kind] || !sizeof(regexp(({ called }), "^[A-Za-z]{2,12}$")))
-            return "Usage: pet buy <" + pet_list() + "> <name of 2 to 12 letters>\n";
+            return "/daemon/message_d"->text("housing_usage_pet_buy_name_of", ({ pet_list() })) + "\n";
         if (!who->pay("/obj/rules"->query_pet_price()))
             return "A pet costs " + "/obj/rules"->query_pet_price() + " gold.\n";
         pet_of[name] = ([ "kind": kind, "name": capitalize(called) ]);
         save();
         call_pet(who);
-        return "You take home " + capitalize(called) + " the " + kind + ".\n";
+        return "/daemon/message_d"->text("housing_you_take_home_the", ({ capitalize(called), kind })) + "\n";
     case "call":
         if (!pet_of[name])
             return "/daemon/message_d"->text("housing_you_have_no_pet", ({  })) + "\n";

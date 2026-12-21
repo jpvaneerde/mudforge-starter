@@ -26,7 +26,7 @@ private int account_cmd(string arg) {
         write("/daemon/message_d"->text("player_done_next_time_log", ({ capitalize(arg), capitalize(name) })) + "\n");
         return 1;
     }
-    write("Character: " + capitalize(name) + (owner ? " (account " + capitalize(owner) + ")" : "") + "\n");
+    write("/daemon/message_d"->text("account_character", ({ capitalize(name), (owner ? " (account " + capitalize(owner) + ")" : "") })) + "\n");
     if (!owner)
         write("/daemon/message_d"->text("player_to_put_this_character", ({  })) + "\n");
     write("Email: " + (email ? email + ("/obj/accounts"->is_verified(acct_key()) ? " (verified)" : " (not verified)") : "none") + "\n");
@@ -51,10 +51,10 @@ private int link_cmd(string arg) {
         return 1;
     }
     if (!"/obj/accounts"->link(acct_key(), result["key"])) {
-        write("That " + result["provider"] + " account is already used by another character.\n");
+        write("/daemon/message_d"->text("account_that_account_is_already_used", ({ result["provider"] })) + "\n");
         return 1;
     }
-    write("Your " + result["provider"] + " sign-in is now linked.\n");
+    write("/daemon/message_d"->text("account_your_sign_in_is_now", ({ result["provider"] })) + "\n");
     if (result["verified"]) {
         string current = "/obj/accounts"->email_of(acct_key());
         if (!current || current == result["email"])
@@ -94,7 +94,7 @@ private void confirm_email(int ok) {
             "/obj/accounts"->set_email(acct_key(), new_email, 0);
         send_code(new_email);
     } else if (!mail_enabled() && "/obj/accounts"->set_email(acct_key(), new_email, 0))
-        tell_object(this_object(), "Email set to " + new_email + ".\n");
+        tell_object(this_object(), "/daemon/message_d"->text("account_email_set_to", ({ new_email })) + "\n");
     else
         tell_object(this_object(), "/daemon/message_d"->text("account_that_address_can_t_be", ({  })) + "\n");
     new_email = 0;
@@ -102,7 +102,7 @@ private void confirm_email(int ok) {
 
 private void send_code(string address) {
     if (mail_code("confirm", acct_key(), address))
-        tell_object(this_object(), "A code has been sent to " + address + ". Confirm it with: verify <code>\n");
+        tell_object(this_object(), "/daemon/message_d"->text("account_a_code_has_been_sent", ({ address })) + "\n");
     else
         tell_object(this_object(), "/daemon/message_d"->text("account_no_mail_was_sent_wait", ({  })) + "\n");
 }

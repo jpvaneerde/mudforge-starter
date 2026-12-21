@@ -101,9 +101,9 @@ private string too_many(string name, string to) {
         }
     sent[name] = recent;
     if (hour >= SEND_PER_HOUR)
-        return "You have sent " + SEND_PER_HOUR + " letters in the last hour. Wait a while.\n";
+        return "/daemon/message_d"->text("mail_you_have_sent_letters_in", ({ SEND_PER_HOUR })) + "\n";
     if (same >= SAME_PER_DAY)
-        return "You have written to " + capitalize(to) + " " + SAME_PER_DAY + " times today already.\n";
+        return "/daemon/message_d"->text("mail_you_have_written_to_times", ({ capitalize(to), SAME_PER_DAY })) + "\n";
     return 0;
 }
 
@@ -166,7 +166,7 @@ string command(object who, string arg) {
             return "Usage: mail send <player> <text>\n";
         to = lower_case(to);
         if (!exists(to))
-            return "There is no player called " + to + ".\n";
+            return "/daemon/message_d"->text("mail_there_is_no_player_called", ({ to })) + "\n";
         if (strlen(text) > 400)
             return "Up to 400 characters.\n";
         if ("/obj/chat"->muted_for(name))
@@ -176,9 +176,9 @@ string command(object who, string arg) {
         if ((out = too_many(name, to)))
             return out;
         if ("/daemon/social_d"->ignores(to, name))
-            return capitalize(to) + " does not want your mail.\n";
+            return "/daemon/message_d"->text("mail_does_not_want_your_mail", ({ capitalize(to) })) + "\n";
         if (!deliver(to, name, text, 0))
-            return capitalize(to) + "'s mailbox is full.\n";
+            return "/daemon/message_d"->text("mail_s_mailbox_is_full", ({ capitalize(to) })) + "\n";
         sent[name] = (sent[name] || ({ })) + ({ ({ time(), to }) });
         return "Sent to " + capitalize(to) + ".\n";
     }

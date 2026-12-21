@@ -205,7 +205,7 @@ string map(object who) {
     foreach (string dir in ({ "up", "down" }))
         if (environment(who)->query_exit(dir))
             extra += (extra == "" ? "" : ", ") + dir;
-    return out + (extra != "" ? "Also: " + extra + ".\n" : "") + "[@] is you.  " + environment(who)->short() + "\n";
+    return "/daemon/message_d"->text("qol_is_you", ({ out, (extra != "" ? "Also: " + extra + ".\n" : ""), environment(who)->short() })) + "\n";
 }
 
 string scan(object who) {
@@ -239,7 +239,7 @@ string recall(object who) {
     if (who->query_attacker())
         return "/daemon/message_d"->text("qol_you_can_t_concentrate_while", ({  })) + "\n";
     if (last_recall[name] + 300 > time())
-        return "You must wait " + (last_recall[name] + 300 - time()) + " more seconds.\n";
+        return "/daemon/message_d"->text("qol_you_must_wait_more_seconds", ({ (last_recall[name] + 300 - time()) })) + "\n";
     last_recall[name] = time();
     who->recall_to("/obj/rules"->query_race_start(who->query_race()));
     return "";
