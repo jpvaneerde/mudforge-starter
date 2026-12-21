@@ -787,7 +787,7 @@ int take_from(object ob, string what) {
             return notify_fail("/daemon/message_d"->text("player_your_purse_can_t", ({  })) + "\n");
         destruct(ob);
         write("/daemon/message_d"->text("player_you_pick_up_gold", ({ n })) + "\n");
-        say(capitalize(name) + " picks up some gold.\n");
+        say(capitalize(name) + " picks up some " + "/daemon/money_d"->word() + ".\n");
         return 1;
     }
     if (is_bag(ob) && my_bag())

@@ -342,12 +342,16 @@ for n, f in rows("/etc/messages.txt"):
     top = 0
     for m in re.finditer(r"%(\d+)", text):
         top = max(top, int(m.group(1)))
+    for m in re.finditer(r"\{\$(\d+)\}", text):
+        top = max(top, int(m.group(1)))
     depth = 0
     for m in re.finditer(r"\{([^{}]*)\}", text):
         inside = m.group(1)
         if inside == "/":
             depth -= 1
             if depth < 0: problem("/etc/messages.txt", n, f"{key}: {{/}} closes nothing"); depth = 0
+        elif inside in ("coin", "Coin") or re.fullmatch(r"\$\d+", inside):
+            pass
         elif inside.startswith("%"):
             c = re.fullmatch(r"%(\d+)([|?])(.*)", inside)
             if not c or len(c.group(3).split("|")) != 2:

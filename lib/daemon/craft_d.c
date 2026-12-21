@@ -53,7 +53,7 @@ string list_for(object who) {
     object room = environment(who);
     foreach (string name in sort_array(keys(recipes), 1)) {
         mapping r = recipes[name];
-        out += sprintf("  %-24s %s + %d gold  [%s, level %d]%s\n", name, needs_text(r["needs"]), fee_of(r), r["at"], r["lvl"],
+        out += sprintf("  %-24s %s + %s  [%s, level %d]%s\n", name, needs_text(r["needs"]), "/daemon/money_d"->text(fee_of(r)), r["at"], r["lvl"],
             room && member_array(r["at"], room->query_prop("crafting") || ({ })) >= 0 ? " <- here" : "");
     }
     return "/daemon/message_d"->text("craft_gather_herbs_in_the_meadow", ({ out })) + "\n";

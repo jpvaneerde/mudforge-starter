@@ -109,7 +109,7 @@ void sweep() {
 
 private string line(int id) {
     mapping l = listings[id];
-    return sprintf("  %3d  %-26s %9d gold  %-10s %2d days left\n", id, l["entry"]["name"], l["price"], capitalize(l["seller"]), (l["until"] - time()) / 86400 + 1);
+    return sprintf("  %3d  %-26s %14s  %-10s %2d days left\n", id, l["entry"]["name"], "/daemon/money_d"->text(l["price"]), capitalize(l["seller"]), (l["until"] - time()) / 86400 + 1);
 }
 
 string command(object who, string arg) {
@@ -144,7 +144,7 @@ string command(object who, string arg) {
                 out += line(i);
         return "/daemon/message_d"->text("auction_waiting_for_you_gold_returned", ({ (out == "" ? "You have nothing listed.\n" : out), (proceeds[name] || 0), sizeof(returned[name] || ({ })) })) + "\n";
     case "sell":
-        if (!rest || sscanf(rest, "%s %d", word, price) != 2 || price < 1 || price > 1000000000)
+        if (!rest || sscanf(rest, "%s %s", word, asked) != 2 || (price = "/daemon/money_d"->parse(asked)) < 1 || price > 1000000000)
             return "/daemon/message_d"->text("auction_usage_auction_sell_thing_price", ({  })) + "\n";
         if (count_of(name) >= MAX_LISTINGS)
             return "/daemon/message_d"->text("auction_you_may_have_listings_at", ({ MAX_LISTINGS })) + "\n";
@@ -155,7 +155,7 @@ string command(object who, string arg) {
         if (fee < 1)
             fee = 1;
         if (who->query_gold() < fee)
-            return "The listing fee is " + fee + " gold (" + FEE_PERCENT + "%, not refunded).\n";
+            return "The listing fee is " + "/daemon/money_d"->text(fee) + " (" + FEE_PERCENT + "%, not refunded).\n";
         entry = who->pack_item(ob);
         if (!entry)
             return "/daemon/message_d"->text("auction_that_can_t_be_sold", ({  })) + "\n";
@@ -181,7 +181,7 @@ string command(object who, string arg) {
             return "/daemon/message_d"->text("auction_you_can_t_carry_that", ({  })) + "\n";
         }
         proceeds[listings[id]["seller"]] += price - price * CUT_PERCENT / 100;
-        "/daemon/mail_d"->post(listings[id]["seller"], "auction house", entry["name"] + " sold for " + price + " gold. You receive " + (price - price * CUT_PERCENT / 100) + " after the cut: auction collect.");
+        "/daemon/mail_d"->post(listings[id]["seller"], "auction house", entry["name"] + " sold for " + "/daemon/money_d"->text(price) + ". You receive " + (price - price * CUT_PERCENT / 100) + " after the cut: auction collect.");
         "/daemon/achievement_d"->count(who->query_name(), "trades", 1);
         "/daemon/achievement_d"->count(listings[id]["seller"], "trades", 1);
         map_delete(listings, id);
@@ -200,10 +200,10 @@ string command(object who, string arg) {
         out = "";
         if (proceeds[name]) {
             if (who->receive_gold(proceeds[name])) {
-                out += "You collect " + proceeds[name] + " gold.\n";
+                out += "You collect " + "/daemon/money_d"->text(proceeds[name]) + ".\n";
                 map_delete(proceeds, name);
             } else
-                out += "Your purse can't take " + proceeds[name] + " gold now; it stays here.\n";
+                out += "Your purse can't take " + "/daemon/money_d"->text(proceeds[name]) + " now; it stays here.\n";
         }
         back = returned[name] || ({ });
         returned[name] = ({ });

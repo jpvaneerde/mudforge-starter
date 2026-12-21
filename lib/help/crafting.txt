@@ -2,4 +2,4 @@ Crafting
   recipes             what can be made, with materials and the workshop's fee
   gather              search the ground where something grows (meadow: herbs, stream: moss)
   craft <recipe>      at the right station: the inn's back table (alchemy) or the market stall (tailoring)
-Materials go into your bag. The fee is paid in gold, so crafting is not free money.
+Materials go into your bag. The fee is paid in {coin}, so crafting is not free money.

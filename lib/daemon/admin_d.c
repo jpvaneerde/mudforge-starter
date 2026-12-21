@@ -48,10 +48,10 @@ private string stat(object who, string arg) {
         out += p->is_builder() ? " - builder" : " - wizard";
     out += "\n";
     if (p)
-        out += sprintf("Level %d %s, health %d, gold %d, xp %d\nIn: %s\n", p->query_level(), p->query_profession() || "adventurer", p->query_hp(), p->query_gold(),
+        out += sprintf("Level %d %s, health %d, %s %s, xp %d\nIn: %s\n", p->query_level(), p->query_profession() || "adventurer", p->query_hp(), "/daemon/money_d"->word(), "/daemon/money_d"->bare(p->query_gold()),
             p->query_xp(), environment(p) ? environment(p)->short() : "nowhere");
     else if (b)
-        out += sprintf("Level %d, gold %d (as last saved %s ago)\n", b["level"], b["gold"], age(time() - b["at"]));
+        out += sprintf("Level %d, %s %s (as last saved %s ago)\n", b["level"], "/daemon/money_d"->word(), "/daemon/money_d"->bare(b["gold"]), age(time() - b["at"]));
     else
         out += "Nothing is recorded about this character beyond its save file.\n";
     if (b && b["legacy"])
@@ -151,17 +151,18 @@ private string summon(object who, string arg) {
 }
 
 private string setgold(object who, string arg) {
+    string amount;
     string t;
     int n, diff;
     object p;
-    if (!arg || sscanf(arg, "%s %d", t, n) != 2 || !valid_name(t))
+    if (!arg || sscanf(arg, "%s %s", t, amount) != 2 || (n = "/daemon/money_d"->parse(amount)) < 1 && amount != "0" || !valid_name(t))
         return "/daemon/message_d"->text("admin_setgold_online_player_gold", ({  })) + "\n";
     t = valid_name(t);
     p = find_player(t);
     if (!p)
         return "/daemon/message_d"->text("admin_that_player_must_be_online", ({  })) + "\n";
     if (n < 0 || n > 100000000)
-        return "/daemon/message_d"->text("admin_between_and_gold", ({  })) + "\n";
+        return "/daemon/message_d"->text("admin_between_and_gold", ({ 0, 100000000 })) + "\n";
     diff = n - p->query_gold();
     if (diff > 0)
         p->receive_gold(diff);
@@ -255,7 +256,7 @@ private string clanadmin(object who, string arg) {
         string out;
         string *words = explode(id, " ");
         // a clan name may have spaces: the amount is the last word
-        if (sizeof(words) < 2 || sscanf(words[sizeof(words) - 1], "%d", n) != 1)
+        if (sizeof(words) < 2 || (n = "/daemon/money_d"->parse(words[sizeof(words) - 1])) < 1 && words[sizeof(words) - 1] != "0")
             return "/daemon/message_d"->text("admin_clanadmin_treasury_clan_gold", ({  })) + "\n";
         name = implode(words[0..sizeof(words) - 2], " ");
         out = "/daemon/clan_d"->admin_treasury(lower_case(name), n);
@@ -309,15 +310,15 @@ private string economy() {
     foreach (string n in keys(sortkey))
         purses += sortkey[n];
     treasuries = "/daemon/clan_d"->total_treasury();
-    out = sprintf("Gold in the bank: %d\n", "/daemon/bank_d"->total());
-    out += sprintf("Players ranked: %d, online: %d\nGold in purses: %d\nGold in clan treasuries: %d\nGold waiting at the auction house: %d (%d listings)\nHouses and halls: %d\n",
-        sizeof(keys(board)), sizeof(keys(online)), purses, treasuries, auction["proceeds"], auction["listings"], "/daemon/housing_d"->home_count());
+    out = "Money in the bank: " + "/daemon/money_d"->text("/daemon/bank_d"->total()) + "\n";
+    out += sprintf("Players ranked: %d, online: %d\nIn purses: %s\nIn clan treasuries: %s\nWaiting at the auction house: %s (%d listings)\nHouses and halls: %d\n",
+        sizeof(keys(board)), sizeof(keys(online)), "/daemon/money_d"->text(purses), "/daemon/money_d"->text(treasuries), "/daemon/money_d"->text(auction["proceeds"]), auction["listings"], "/daemon/housing_d"->home_count());
     names = sort_array(keys(sortkey), (: sortkey[$2] - sortkey[$1] :));
     out += "Richest:\n";
     foreach (string n in names) {
         if (i++ >= 5)
             break;
-        out += sprintf("  %-14s %d\n", capitalize(n), sortkey[n]);
+        out += sprintf("  %-14s %s\n", capitalize(n), "/daemon/money_d"->text(sortkey[n]));
     }
     return out;
 }

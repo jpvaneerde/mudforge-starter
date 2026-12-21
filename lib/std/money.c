@@ -5,8 +5,8 @@ inherit "std/object";
 int amount;
 
 void create() {
-    set_short("some gold coins");
-    set_ids(({ "gold", "coins", "coin", "money", "pile" }));
+    set_short("some " + "/daemon/money_d"->word());
+    set_ids(({ "/daemon/money_d"->word(), "gold", "coins", "coin", "money", "pile" }));
 }
 
 // the game sets the amount once, as the pile is made
@@ -14,7 +14,7 @@ void set_amount(int n) {
     if (!trusted() || amount)
         return;
     amount = n;
-    set_short(n == 1 ? "a gold coin" : n + " gold coins");
+    set_short("a pile of " + "/daemon/money_d"->text(n));
 }
 int query_money() { return amount; }
 int query_value() { return 0; }

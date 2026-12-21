@@ -36,7 +36,7 @@ void create() { load_help(); }
 
 int is_command(string word) { return commands[word] || staff[word] ? 1 : 0; }
 
-private string entry(mixed *e) { return e[1] + "\n    " + e[2] + "\n"; }
+private string entry(mixed *e) { return e[1] + "\n    " + replace_string(e[2], "{coin}", "/daemon/money_d"->word()) + "\n"; }
 
 // is this command part of a system that is switched off?
 private int off(string verb) {
@@ -57,12 +57,16 @@ private int off_topic(string topic) {
     return 1;
 }
 
+// {coin} in a help file is what the game calls money
+private string money_words(string text) { return replace_string(text, "{coin}", "/daemon/money_d"->word()); }
+
 // {directions}, {attributes} and {hands} in a topic file follow the data files
 private string filled(string text) {
     string *ways = "/daemon/direction_d"->query_names();
     string list = "";
     foreach (string a in "/daemon/body_d"->query_attributes())
         list += sprintf("  %-10s %s\n", capitalize(a), "/daemon/body_d"->note(a));
+    text = money_words(text);
     text = replace_string(text, "{directions}", implode(ways, " "));
     text = replace_string(text, "{attributes}\n", list);
     return replace_string(text, "{hands}", "" + "/daemon/body_d"->query_hands());

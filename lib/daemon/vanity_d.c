@@ -106,10 +106,10 @@ string command(object who, string arg) {
     case "list":
         out = "Titles:\n";
         foreach (string t in sort_array(keys(titles), 1))
-            out += sprintf("  %-14s %5d gold\n", t, price("title", t));
+            out += sprintf("  %-14s %10s\n", t, "/daemon/money_d"->text(price("title", t)));
         out += "Name colours:\n";
         foreach (string c in sort_array(keys(colours), 1))
-            out += sprintf("  %-14s %5d gold\n", c, price("colour", c));
+            out += sprintf("  %-14s %10s\n", c, "/daemon/money_d"->text(price("colour", c)));
         return "/daemon/message_d"->text("vanity_buy_at_the_boutique_vanity", ({ out })) + "\n";
     case "buy":
         if (!environment(who)->query_prop("boutique"))
