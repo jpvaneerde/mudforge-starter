@@ -188,16 +188,107 @@ for n, f in rows("/etc/help_topics.txt"):
         if t != "classes" and not os.path.isfile(f"{LIB}/help/{t}.txt"):   # "classes" is made from professions.txt
             problem("/etc/help_topics.txt", n, f"topic file help/{t}.txt is missing")
 
-# ---- messages used in code
-defined = {f[0] for _, f in rows("/etc/messages.txt")}
-used = {}
+# ---- colours and messages
+STYLE_WORDS = {"bold", "italic", "underline", "red", "green", "yellow", "blue", "magenta", "cyan", "white", "grey"}
+colours = {}
+for n, f in rows("/etc/colours.txt"):
+    if not f[1].split() or any(w not in STYLE_WORDS for w in f[1].split()):
+        problem("/etc/colours.txt", n, f"'{f[1]}' is not a style (words: {' '.join(sorted(STYLE_WORDS))})")
+    colours[f[0]] = f[1]
+def style_ok(name):
+    return name in colours or (name.split() and all(w in STYLE_WORDS for w in name.split()))
+
+messages = {}      # key : the highest %n it uses
+for n, f in rows("/etc/messages.txt"):
+    key, text = f[0], f[1]
+    top = 0
+    for m in re.finditer(r"%(\d+)", text):
+        top = max(top, int(m.group(1)))
+    depth = 0
+    for m in re.finditer(r"\{([^{}]*)\}", text):
+        inside = m.group(1)
+        if inside == "/":
+            depth -= 1
+            if depth < 0: problem("/etc/messages.txt", n, f"{key}: {{/}} closes nothing"); depth = 0
+        elif inside.startswith("%"):
+            c = re.fullmatch(r"%(\d+)([|?])(.*)", inside)
+            if not c or len(c.group(3).split("|")) != 2:
+                problem("/etc/messages.txt", n, f"{key}: '{{{inside}}}' is not a choice: {{%1|one|many}} or {{%1?yes|no}}")
+            else:
+                top = max(top, int(c.group(1)))
+        elif style_ok(inside):
+            if depth >= 1: problem("/etc/messages.txt", n, f"{key}: colours do not nest ('{{{inside}}}' inside another)")
+            depth += 1
+        else:
+            problem("/etc/messages.txt", n, f"{key}: '{{{inside}}}' is not a colour of colours.txt, nor a style")
+    if depth > 0:
+        problem("/etc/messages.txt", n, f"{key}: a colour is not closed with {{/}}")
+    messages[key] = top
+defined = set(messages)
+
+def split_args(text):
+    """the top-level pieces of an argument list, ignoring commas inside brackets and strings"""
+    out, depth, cur, q, i = [], 0, "", None, 0
+    while i < len(text):
+        ch = text[i]
+        if q:
+            cur += ch
+            if ch == "\\": cur += text[i + 1]; i += 1
+            elif ch == q: q = None
+        elif ch in "\"'":
+            q = ch; cur += ch
+        elif ch in "([{": depth += 1; cur += ch
+        elif ch in ")]}": depth -= 1; cur += ch
+        elif ch == "," and depth == 0: out.append(cur); cur = ""
+        else: cur += ch
+        i += 1
+    if cur.strip(): out.append(cur)
+    return out
+
+def balanced(text, start):
+    """the text between the bracket at `start` and its match"""
+    depth, q, i = 0, None, start
+    while i < len(text):
+        ch = text[i]
+        if q:
+            if ch == "\\": i += 1
+            elif ch == q: q = None
+        elif ch in "\"'": q = ch
+        elif ch == "(": depth += 1
+        elif ch == ")":
+            depth -= 1
+            if depth == 0: return text[start + 1:i]
+        i += 1
+    return None
+
+uses = 0
 for dp, _, fs in os.walk(LIB):
     for fn in fs:
-        if fn.endswith(".c"):
-            for m in re.finditer(r'message_d"->text\("(\w+)"', open(dp + "/" + fn, encoding="utf-8", errors="replace").read()):
-                used.setdefault(m.group(1), os.path.relpath(dp + "/" + fn, LIB))
-for k, where in sorted(used.items()):
-    if k not in defined: problem("/etc/messages.txt", 0, f"key '{k}' (used in {where}) is not defined")
+        if not fn.endswith(".c"): continue
+        where = os.path.relpath(dp + "/" + fn, LIB)
+        src = open(dp + "/" + fn, encoding="utf-8", errors="replace").read()
+        for m in re.finditer(r'message_d"->(text|send)\(', src):
+            inner = balanced(src, m.end() - 1)
+            if inner is None: continue
+            parts = split_args(inner)
+            at = 0 if m.group(1) == "text" else 1
+            if len(parts) <= at + 1: continue
+            keypart = parts[at].split("?", 1)[1] if "?" in parts[at] else parts[at]      # a condition before ? is not a key
+            keys = re.findall(r'"(\w+)"', keypart)
+            arr = parts[at + 1].strip()
+            count = None
+            if arr.startswith("({") and arr.endswith("})"):
+                count = len(split_args(arr[2:-2]))
+            line = src[:m.start()].count("\n") + 1
+            for k in keys:
+                uses += 1
+                if k not in defined:
+                    # a key built in code ("staff_burst_" + type + "_self") is checked by its start and end only when it is spelled out
+                    if re.search(r'"%s"\s*\+' % re.escape(k), parts[at]) or re.search(r'\+\s*"%s"' % re.escape(k), parts[at]):
+                        continue
+                    problem(where, line, f"message key '{k}' is not in messages.txt")
+                elif count is not None and messages[k] > count:
+                    problem(where, line, f"message '{k}' uses %{messages[k]} but the call gives {count} part(s)")
 
 # ---- the map
 terrain = [l for l in (read("/map/terrain.txt") or "").split("\n") if l]
@@ -219,4 +310,4 @@ if terrain:
 if problems:
     print("\n".join(problems))
     sys.exit(f"{len(problems)} problem(s) in the data files")
-print(f"data files ok: {len(schema)} tables, {len(defined)} messages")
+print(f"data files ok: {len(schema)} tables, {len(defined)} messages, {uses} uses in code checked")

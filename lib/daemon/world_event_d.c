@@ -18,7 +18,7 @@ int festival_percent() { return time() < festival_until ? 150 : 100; }
 
 private void announce(string text) {
     foreach (object p in users())
-        tell_object(p, style(text, "bold yellow") + "\n");
+        tell_object(p, "/daemon/message_d"->tint(text, "reward") + "\n");
 }
 
 void start_raid() {

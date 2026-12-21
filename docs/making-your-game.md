@@ -55,7 +55,7 @@ Skills that need a special rule (healing, shields, buffs, fleeing, multi-hit com
 
 ### Words and help
 
-- `messages.txt` holds the skill messages and errors (key, then text with `%1`, `%2` for the parts that change). About 300 of the game's messages (errors, confirmations, the login and the staff commands) are here. Messages built with `sprintf`, colours or a choice between two texts are still in the code; the mechanism (`"/daemon/message_d"->text(key, ({ parts }))`) is there for moving more.
+- `messages.txt` holds what the game says (key, then text). The sentences of the systems are here (combat, quests, mail, housing, errors, the login, the staff commands); layout (tables, columns, bars, the map) stays in code and only its labels are messages. See "Writing messages" below.
 - `help_commands.txt` (one command per line, TAB separated) and `help_topics.txt` make up the help system's command list and topic index. The topic texts are the files in `lib/help/`.
 - The support skills (heal, shield, bless, songs and so on) are in `skill_effects.txt` too: see the step list at the top of the file.
 
@@ -82,3 +82,27 @@ without a server, plus the references between them (a skill's class exists, a ro
 `staff_room` (game.txt) is where the staff hall command goes. `shop_faction`, `shop_refuse_points` and `fall_gold_percent` (rules.txt)
 set which faction prices the shops, how low a standing is refused and what share of gold falls on death. `shop_faction|none` turns
 the shop standing off.
+
+## Writing messages
+
+A line of `etc/messages.txt` is `key|text`. In the text:
+
+| you write | you get |
+|---|---|
+| `%1` `%2` | the parts the code passes, in order |
+| `%1:12` / `%1:>6` | the part padded to 12 wide / right aligned in 6 |
+| `{%1\|coin\|coins}` | the first text when part 1 is the number 1, else the second (`{%1\|\|s}`: nothing, or an s) |
+| `{%1?open\|shut}` | the first text when part 1 is anything but 0 or empty, else the second |
+| `{danger}...{/}` | the words in a colour by meaning; players with colour off get the plain text |
+| `\n` | a line break |
+
+Colours are named by what they mean in `etc/colours.txt` (`danger|bold red`), so a game changes its look in one file. A style written
+out (`{bold green}`) works too. Colour tags do not nest. What the code passes is never read as a tag, so chat lines and names are safe.
+
+In code: `"/daemon/message_d"->send(who, "key", ({ parts }))` shows a message with its line break, `->text("key", ({ parts }))` gives the
+text, `->paint("a {fire}burst{/}")` gives a text with tags written in an area file, and `->tint(text, "danger")` colours text that is
+built in code. `python3 tools/check_data.py` checks that every key used in code exists, that no message needs a part the call does not
+give, that every tag is a known colour and closed, and that choices have both halves.
+
+Area content (rooms, items, monsters) keeps its own text in its own files and uses the same tags through `paint`. The crackling staff
+in the demo area is an example: its four bursts are messages, and the colour is the damage type.

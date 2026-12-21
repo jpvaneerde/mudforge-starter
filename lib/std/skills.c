@@ -556,7 +556,7 @@ private int perform(string skill, object target) {
         return 1;
     case "unbreakable":
         add_effect("undying", 4, 1, this_object());
-        me(style("You refuse to fall.", "bold") + "\n");
+        me("/daemon/message_d"->text("skill_refuse_to_fall", ({ })) + "\n");
         return 1;
     case "herblore":
         me("/daemon/message_d"->text("skills_herb_lore_is_passive", ({  })) + "\n");
@@ -675,7 +675,7 @@ void wimpy_flee() {
     if (!sizeof(keys(environment()->query_exits())) || peaceful())
         return;
     ready["flee"] = time() + skill_table()["flee"][3];
-    me(style("You panic and run!", "bold yellow") + "\n");
+    me("/daemon/message_d"->text("skill_panic_run", ({ })) + "\n");
     flee_away();
 }
 

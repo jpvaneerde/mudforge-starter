@@ -52,6 +52,6 @@ string command(object who, string arg) {
     who->restart_level();
     "/daemon/achievement_d"->mark(name, "ascended");
     foreach (object p in users())
-        tell_object(p, style(capitalize(name) + " ascends to rank " + (rank + 1) + "!", "bold yellow") + "\n");
-    return "You are made new. Rank " + (rank + 1) + " is yours.\n";
+        "/daemon/message_d"->send(p, "legacy_ascends", ({ capitalize(name), rank + 1 }));
+    return "/daemon/message_d"->text("legacy_made_new", ({ rank + 1 })) + "\n";
 }

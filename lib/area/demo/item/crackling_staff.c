@@ -14,18 +14,13 @@ string long() { return "Sparks crawl along the wood. It hits softly, but now and
 
 // called after each swing that leaves the target standing
 void on_hit(object wielder, object target) {
-    mixed *effect;
+    string effect;
     if (random(100) >= 25)
         return;
-    // style, what you see, what the room sees, damage type
-    effect = ({
-        ({ "bold red", "Flames burst from your staff!", "Flames burst from the staff!", "fire" }),
-        ({ "bold cyan", "Frost explodes from your staff!", "Frost explodes from the staff!", "frost" }),
-        ({ "bold yellow", "Lightning arcs from your staff!", "Lightning arcs from the staff!", "lightning" }),
-        ({ "bold magenta", "Shadows lash out from your staff!", "Shadows lash out from the staff!", "shadow" }),
-    })[random(4)];
-    tell_object(wielder, style(effect[1], effect[0]) + "\n");
-    tell_room(environment(wielder), style(effect[2], effect[0]) + "\n", wielder);
+    // the damage type, which is also its colour; what you see and what the room sees are in the messages
+    effect = ({ "fire", "frost", "lightning", "shadow" })[random(4)];
+    tell_object(wielder, "/daemon/message_d"->text("staff_burst_" + effect + "_self", ({ })) + "\n");
+    tell_room(environment(wielder), "/daemon/message_d"->text("staff_burst_" + effect + "_room", ({ })) + "\n", wielder);
     // a little more than the staff's own blow at any level
-    target->suffer(wielder->query_level() + 3 + random(3), wielder, effect[3]);
+    target->suffer(wielder->query_level() + 3 + random(3), wielder, effect);
 }

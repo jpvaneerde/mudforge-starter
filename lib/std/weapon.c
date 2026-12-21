@@ -23,7 +23,7 @@ void wear_out() {
     if (durability > 0 && random(4) == 0) {
         durability--;
         if (durability == 0 && environment())
-            tell_object(environment(), style("Your " + short_desc + " breaks!", "bold red") + " A smithy can mend it.\n");
+            "/daemon/message_d"->send(environment(), "weapon_breaks", ({ short_desc }));
     }
 }
 // the game's smithy only

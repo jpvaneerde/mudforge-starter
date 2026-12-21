@@ -4,7 +4,7 @@ void create() {
     set_prop("outdoors", 1);
     set_prop("town", 1);
     set_short("Village Square");
-    set_long("A worn " + style("well", "bold") + " stands in the middle of a muddy square.");
+    set_long("/daemon/message_d"->paint("A worn {bold}well{/} stands in the middle of a muddy square."));
     add_exit("north", "/area/demo/room/dark_forest");
     add_exit("down", "/area/demo/room/village_cellar");
     add_exit("east", "/area/demo/room/market_stall");

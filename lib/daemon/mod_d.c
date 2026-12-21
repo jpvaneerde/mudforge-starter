@@ -128,7 +128,7 @@ string report(object who, string text) {
     log_file("reports.log", sprintf("%d %s in %s: %s\n", time(), who->query_name(), environment(who) ? file_name(environment(who)) : "?", text));
     foreach (object p in users())
         if (p->is_wizard())
-            tell_object(p, style("[report] " + capitalize(who->query_name()) + ": " + text, "bold red") + "\n");
+            "/daemon/message_d"->send(p, "mod_report", ({ capitalize(who->query_name()), text }));
     return "Thank you. A wizard will look at it.\n";
 }
 

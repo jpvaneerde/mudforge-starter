@@ -24,7 +24,7 @@ void wear_out() {
     if (durability > 0 && random(6) == 0) {
         durability--;
         if (durability == 0 && environment())
-            tell_object(environment(), style("Your " + short_desc + " falls apart!", "bold red") + " A smithy can mend it.\n");
+            "/daemon/message_d"->send(environment(), "armour_falls_apart", ({ short_desc }));
     }
 }
 void mend() { if (trusted()) durability = 100; }

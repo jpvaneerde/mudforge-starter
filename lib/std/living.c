@@ -84,7 +84,7 @@ private int regen_factor() {
 private void roused() {
     if (position == "standing")
         return;
-    tell_object(this_object(), style(position == "sleeping" ? "You wake with a start and leap to your feet!" : "You leap to your feet!", "bold red") + "\n");
+    "/daemon/message_d"->send(this_object(), position == "sleeping" ? "living_wake_leap" : "living_leap", ({ }));
     position = "standing";
 }
 int query_wimpy() { return wimpy; }
@@ -199,7 +199,7 @@ void disarmed() {
     if (!weapon)
         return;
     weapon = 0;
-    tell_object(this_object(), style("Your weapon is knocked from your grip!", "red") + " Wield it again.\n");
+    "/daemon/message_d"->send(this_object(), "living_disarmed", ({  }));
 }
 
 private string with_weapon(object from) {
@@ -249,9 +249,9 @@ void suffer(int damage, object from, string what) {
     hp -= damage;
     credit(from);
     noticed(from, damage);
-    tell_object(this_object(), style(sprintf("You suffer %d %s damage.", damage, what), "red") + sprintf(" (%d/%d)\n", hp, max_hp));
+    "/daemon/message_d"->send(this_object(), "living_you_suffer", ({ damage, what, hp, max_hp }));
     if (from && from != this_object())
-        tell_object(from, style(sprintf("Your %s does %d to %s.", what, damage, short()), "green") + "\n");
+        "/daemon/message_d"->send(from, "living_your_blow", ({ what, damage, short() }));
     if (hp <= 0)
         die(from);
 }
@@ -326,7 +326,7 @@ varargs void take_hit(int damage, object from, string type) {
         if (effects["ward"][1] <= 0)
             remove_effect("ward");
         damage -= absorbed;
-        tell_object(this_object(), sprintf("Your shield absorbs %d.\n", absorbed));
+        "/daemon/message_d"->send(this_object(), "living_shield_absorbs", ({ absorbed }));
     }
     hp -= damage;
     if (hp <= 0 && query_effect("undying"))
@@ -336,7 +336,7 @@ varargs void take_hit(int damage, object from, string type) {
         noticed(from, damage);
     }
     if (damage)
-        tell_object(this_object(), style(sprintf("%s hits you%s for %d.", capitalize(from->short()), with_weapon(from), damage), "red") + sprintf(" (%d/%d)\n", hp, max_hp));
+        "/daemon/message_d"->send(this_object(), "living_hits_you", ({ capitalize(from->short()), with_weapon(from), damage, hp, max_hp }));
     if (hp <= 0) {
         die(from);
         return;
@@ -362,9 +362,9 @@ void swing() {
     }
     if (random(10) == 0) {
         damage = damage * 2;
-        tell_object(this_object(), style("Critical hit!", "bold green") + "\n");
+        "/daemon/message_d"->send(this_object(), "living_critical", ({  }));
     }
-    tell_object(this_object(), style(sprintf("You hit %s for %d.", attacker->short(), damage), "green") + "\n");
+    "/daemon/message_d"->send(this_object(), "living_you_hit", ({ attacker->short(), damage }));
     object target = attacker;
     attacker->take_hit(damage, this_object());
     // some weapons do something extra
@@ -378,7 +378,7 @@ private void wear_off() {
         effects[what][0] = effects[what][0] - 1;
         if (effects[what][0] <= 0) {
             remove_effect(what);
-            tell_object(this_object(), style("The " + what + " wears off.", "italic") + "\n");
+            "/daemon/message_d"->send(this_object(), "living_wears_off", ({ what }));
         }
     }
 }
@@ -408,7 +408,7 @@ void heart_beat() {
     if (attacker && environment(attacker) == environment()) {
         fighting = 1;
         if (query_effect("stun"))
-            tell_object(this_object(), style("You are stunned.", "italic red") + "\n");
+            "/daemon/message_d"->send(this_object(), "living_stunned", ({  }));
         else if (!query_effect("slow") || beats % 2 == 0)
             swing();
     }

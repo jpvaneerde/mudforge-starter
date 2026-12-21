@@ -89,7 +89,7 @@ private string disconnect(object who, string arg) {
         return "No.\n";
     if (why && strlen(why) > 100)
         why = why[0..99];
-    tell_object(p, style("You have been disconnected by " + capitalize(who->query_name()) + (why ? ": " + why : "") + ".", "bold red") + "\n");
+    "/daemon/message_d"->send(p, why ? "admin_disconnected_why" : "admin_disconnected", ({ capitalize(who->query_name()), why }));
     "/daemon/mod_d"->audit(who->query_name(), "disconnect", t + (why ? " " + why : ""));
     p->leave();
     return capitalize(t) + " is disconnected.\n";
@@ -101,7 +101,7 @@ private string announce(object who, string text) {
     if (strlen(text) > 200)
         text = text[0..199];
     foreach (object p in users())
-        tell_object(p, style("[Staff] " + capitalize(who->query_name()) + ": " + text, "bold magenta") + "\n");
+        "/daemon/message_d"->send(p, "admin_staff_says", ({ capitalize(who->query_name()), text }));
     "/daemon/mod_d"->audit(who->query_name(), "announce", text);
     return "";
 }

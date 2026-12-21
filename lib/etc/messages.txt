@@ -342,3 +342,83 @@ world_arrived|%1 has just arrived in the village. Say hello!
 world_leaves|%1 leaves for the village.
 faction_shop_line|The village shops charge you %1% of the listed price.
 craft_usage|Craft what? Type 'recipes' to see what you can make.
+
+# Coloured and counted messages: combat, status, items (a {colour} comes from colours.txt)
+living_wake_leap|{danger}You wake with a start and leap to your feet!{/}
+living_leap|{danger}You leap to your feet!{/}
+living_disarmed|{hurt}Your weapon is knocked from your grip!{/} Wield it again.
+living_you_suffer|{hurt}You suffer %1 %2 damage.{/} (%3/%4)
+living_your_blow|{hit}Your %1 does %2 to %3.{/}
+living_shield_absorbs|Your shield absorbs %1.
+living_hits_you|{hurt}%1 hits you%2 for %3.{/} (%4/%5)
+living_critical|{crit}Critical hit!{/}
+living_you_hit|{hit}You hit %1 for %2.{/}
+living_wears_off|{italic}The %1 wears off.{/}
+living_stunned|{italic red}You are stunned.{/}
+weapon_breaks|{danger}Your %1 breaks!{/} A smithy can mend it.
+armour_falls_apart|{danger}Your %1 falls apart!{/} A smithy can mend it.
+monster_attacks_you|{danger}%1 attacks you!{/}
+skill_refuse_to_fall|{bold}You refuse to fall.{/}
+skill_panic_run|{reward}You panic and run!{/}
+tutorial_guide|{notice}Guide: %1{/}
+
+# Player messages
+player_calls_you|{staff}%1 calls you.{/}
+player_you_ask|{quiet}You ask %1 about %2.{/}
+player_xp_lost|{hurt}You lose %1 experience.{/}
+player_level_lost|{danger}You drop to level %1.{/}
+player_you_fall|{danger}You fall, senseless.{/} %1
+player_tells_you|{reward}%1 tells you:{/} %2
+player_hint|{hint}Hint: %1{/}
+player_level_up|{reward}You reach level %1!{/}
+player_party_says|{good}[party]{/} %1: %2
+player_inventory_head|Health %1/%2. Mana %3/%4. Gold %5. You carry:
+player_hands_free|Hands free: %1 of 2.
+player_assess_odds|%1 (about %2% chance of dying)
+player_gain_both|You gain %1 experience and %2 gold.
+player_gain_gold|You gain %1 gold.
+player_quest_progress|Quest '%1': %2 of %3.
+player_quest_complete|{good}Quest '%1' complete!{/} %2 experience and %3 gold.
+player_stop_wield|You stop wielding %1.
+player_stop_wield_free|You stop wielding %1. You have %2 of 2 hands free.
+player_shop_line|%1 gold: %2
+player_quest_active|Active: %1 (%2 of %3)
+player_quest_offered|Offered: %1 - %2 (%3 xp, %4 gold)
+player_locker_used|(%1 of %2 places used)
+player_colour_is|{notice}Colour{/} is %1.
+player_darkness|{notice}Darkness{/}\nIt is pitch dark. You can't see a thing. A lit torch or lantern would help.
+
+# Daemon messages (quests, mail, clans, staff, housing)
+clan_says|{notice}[%1]{/} %2
+quest_step|{good}Quest: %1{/} - %2
+quest_done|{good}Quest complete: %1{/}
+quest_done_pays|{good}Quest complete: %1{/} %2 experience and %3 gold.
+quest_count| (%1 of %2)
+quest_progress|%1: %2 of %3.
+achievement_earned|{reward}Achievement: %1{/}
+achievement_earned_title|{reward}Achievement: %1{/} (title: %2)
+mail_new|{notice}You have new mail from %1. Type: mail{/}
+mail_unread|{notice}You have %1 unread {%1|message|messages}. Type: mail{/}
+mail_read|From %1, %2 {%2|minute|minutes} ago:\n%3
+legacy_ascends|{reward}%1 ascends to rank %2!{/}
+legacy_made_new|You are made new. Rank %1 is yours.
+profession_level|{reward}Your %1 reaches level %2.{/}
+mod_report|{danger}[report] %1: %2{/}
+admin_disconnected|{danger}You have been disconnected by %1.{/}
+admin_disconnected_why|{danger}You have been disconnected by %1: %2.{/}
+admin_staff_says|{staff}[Staff] %1: %2{/}
+shutdown_banner|{danger}*** %1 ***{/}
+faction_see_you|{reward}%1 now see you as %2.{/}
+housing_overdue|{danger}Your rent is overdue and you cannot pay it. You are evicted in %1 {%1|day|days}.{/}
+housing_claimed|You claim %1 {%1|thing|things} (%2 gold each).
+housing_claimed_more|You claim %1 {%1|thing|things} (%2 gold each). %3 more wait: you need free hands or bag room and gold.
+
+# The crackling staff (demo area): the colour is the damage type
+staff_burst_fire_self|{fire}Flames burst from your staff!{/}
+staff_burst_fire_room|{fire}Flames burst from the staff!{/}
+staff_burst_frost_self|{frost}Frost explodes from your staff!{/}
+staff_burst_frost_room|{frost}Frost explodes from the staff!{/}
+staff_burst_lightning_self|{lightning}Lightning arcs from your staff!{/}
+staff_burst_lightning_room|{lightning}Lightning arcs from the staff!{/}
+staff_burst_shadow_self|{shadow}Shadows lash out from your staff!{/}
+staff_burst_shadow_room|{shadow}Shadows lash out from the staff!{/}

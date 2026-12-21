@@ -76,7 +76,7 @@ private int deliver(string to, string from, string text, int game) {
     boxes[to] = box + ({ ([ "from": from, "text": text, "at": time(), "read": 0, "game": game ]) });
     save();
     if (find_player(to))
-        tell_object(find_player(to), style("You have new mail from " + capitalize(from) + ". Type: mail", "bold cyan") + "\n");
+        "/daemon/message_d"->send(find_player(to), "mail_new", ({ capitalize(from) }));
     return 1;
 }
 
@@ -111,7 +111,7 @@ private string too_many(string name, string to) {
 void login(object who) {
     int n = unread(who->query_name());
     if (trusted() && n)
-        tell_object(who, style("You have " + n + " unread " + (n == 1 ? "message" : "messages") + ". Type: mail", "bold cyan") + "\n");
+        "/daemon/message_d"->send(who, "mail_unread", ({ n }));
 }
 
 string command(object who, string arg) {
@@ -142,7 +142,7 @@ string command(object who, string arg) {
             return "Read which? Give a number from the list.\n";
         box[n - 1]["read"] = 1;
         save();
-        return sprintf("From %s, %d minutes ago:\n%s\n", capitalize(box[n - 1]["from"]), (time() - box[n - 1]["at"]) / 60, box[n - 1]["text"]);
+        return "/daemon/message_d"->text("mail_read", ({ capitalize(box[n - 1]["from"]), (time() - box[n - 1]["at"]) / 60, box[n - 1]["text"] })) + "\n";
     case "delete":
         if (rest == "all") {
             boxes[name] = ({ });
