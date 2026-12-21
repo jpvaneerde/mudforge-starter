@@ -334,3 +334,11 @@ wizard_there_is_no_such3|There is no such player.
 wizard_that_player_is_not|That player is not muted.
 wizard_can_speak_again|%1 can speak again.
 wizard_nobody_is_muted|Nobody is muted.
+
+# ----- world -----
+map_legend|@ you   C city   o village   S start   * site   = road   ~ sea   f forest   ^ hills   M mountains   r river   : desert   b poisoned ground   x closed lands
+player_release_hint|Type 'release' to wake in your home village.
+world_arrived|%1 has just arrived in the village. Say hello!
+world_leaves|%1 leaves for the village.
+faction_shop_line|The village shops charge you %1% of the listed price.
+craft_usage|Craft what? Type 'recipes' to see what you can make.

@@ -1,0 +1,28 @@
+# How each table file is laid out, so that one reader (/daemon/data_d) can check them all and tools/check_data.py can check them
+# without starting the game.   file|separator (pipe or tab)|fewest fields in a row|the type of each field, one letter each
+# Types: x text that is not empty   s any text   i whole number   n whole number or empty   p key=number pairs (or empty)
+#        l comma list (or empty)   r the rest of the line as one field
+/etc/professions.txt|pipe|12|xxiiiiipllps
+/etc/races.txt|pipe|10|xxiiplpsps
+/etc/skills.txt|pipe|6|xxiiisl
+/etc/skill_effects.txt|pipe|3|xxs
+/etc/disciplines.txt|pipe|4|xssp
+/etc/resistances.txt|pipe|2|xp
+/etc/damage_types.txt|pipe|2|xl
+/etc/factions.txt|pipe|3|xxs
+/etc/recipes.txt|pipe|6|xipixx
+/etc/vanity.txt|pipe|3|xxsn
+/etc/achievements.txt|pipe|5|xxxis
+/etc/tinkers.txt|pipe|3|xxx
+/etc/channels.txt|pipe|3|xxx
+/etc/socials.txt|pipe|6|xssssss
+/etc/messages.txt|pipe|2|xr
+/etc/commands.txt|pipe|5|xlxxxs
+/etc/help_commands.txt|tab|4|xxxxs
+/etc/help_topics.txt|pipe|2|xlx
+/map/zones.txt|pipe|7|xxiissl
+/map/places.csv|pipe|5|xiixx
+/map/givers.txt|pipe|7|iixxxli
+/map/entries.txt|pipe|3|iix
+/map/ships.txt|pipe|3|iix
+/map/fauna.txt|pipe|5|xxxxi

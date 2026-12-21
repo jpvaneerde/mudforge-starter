@@ -234,7 +234,7 @@ int strike_damage() {
         damage = damage * (100 - query_effect("hex")) / 100;
     // Might adds 1 in 100 for every point over 10
     damage = damage * (100 + query_attr("might") - 10) / 100;
-    if (this_object()->is_player())
+    if (this_object()->is_player() && "/daemon/config_d"->feature("ascend"))
         damage = damage * (100 + 2 * "/daemon/legacy_d"->rank_of(query_name())) / 100;
     return damage;
 }

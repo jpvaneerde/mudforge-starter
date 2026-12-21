@@ -50,14 +50,8 @@ private void load_all() {
 }
 
 void create() {
-    string text = read_file("/etc/achievements.txt");
-    if (text)
-        foreach (string line in explode(text, "\n")) {
-            string *f = explode(line, "|");
-            if (line == "" || line[0] == '#' || sizeof(f) < 5)
-                continue;
-            defs[f[0]] = ({ f[1], f[2], to_int(f[3]), f[4] });
-        }
+    foreach (string *f in "/daemon/data_d"->table("/etc/achievements.txt"))
+        defs[f[0]] = ({ f[1], f[2], to_int(f[3]), f[4] });
     load_all();
     "/daemon/event_d"->listen("death", this_object());
     "/daemon/event_d"->listen("enter", this_object());

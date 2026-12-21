@@ -1,0 +1,222 @@
+#!/usr/bin/env python3
+"""Checks the game's data files without starting the server: every table against /etc/schema.txt, and the references between
+files (a skill's classes exist, a room path exists, a message key is defined, a command's daemon has its function...).
+Exit code 1 means problems."""
+import os, re, sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+LIB = sys.argv[1] if len(sys.argv) > 1 else ROOT + "/lib"   # a path to another lib can be given
+problems = []
+
+def problem(file, line, text):
+    problems.append(f"{file}{':' + str(line) if line else ''}: {text}")
+
+def read(path):
+    try:
+        return open(LIB + path, encoding="utf-8").read()
+    except OSError:
+        return None
+
+_cache = {}
+
+def rows(path):
+    """(line number, fields) for each data row of a table file, by its schema."""
+    if path not in _cache:
+        _cache[path] = _rows(path)
+    return _cache[path]
+
+def _rows(path):
+    rule = schema.get(path)
+    text = read(path)
+    if rule is None:
+        problem(path, 0, "has no row in /etc/schema.txt")
+        return []
+    if text is None:
+        problem(path, 0, "cannot be read")
+        return []
+    sep, low, types = rule
+    out = []
+    for n, line in enumerate(text.split("\n"), 1):
+        if line == "" or line[0] == "#":
+            continue
+        f = line.split(sep)
+        if types.endswith("r") and len(f) >= len(types):
+            f = f[:len(types) - 1] + [sep.join(f[len(types) - 1:])]
+        while len(f) < low and len(f) and False:
+            f.append("")
+        if len(f) < low:
+            # trailing empty fields may be missing from the end of a line only if the row has the minimum without them
+            problem(path, n, f"has {len(f)} fields, needs at least {low}")
+            continue
+        bad = None
+        for i, v in enumerate(f[:len(types)]):
+            t = types[i]
+            if t == "x" and v == "": bad = bad or f"field {i + 1} is empty"
+            elif t == "i" and not re.fullmatch(r"-?(0|[1-9]\d*)", v): bad = bad or f"field {i + 1} ('{v}') is not a whole number"
+            elif t == "n" and v != "" and not re.fullmatch(r"-?(0|[1-9]\d*)", v): bad = bad or f"field {i + 1} ('{v}') is not a whole number"
+            elif t == "p" and v != "" and not all(re.fullmatch(r"[^=]+=-?(0|[1-9]\d*)", p) for p in v.split(",")):
+                bad = bad or f"field {i + 1} ('{v}') is not key=number pairs"
+        if bad:
+            problem(path, n, bad)
+            continue
+        out.append((n, f))
+    return out
+
+schema = {}
+for line in (read("/etc/schema.txt") or "").split("\n"):
+    f = line.split("|")
+    if line and line[0] != "#" and len(f) >= 4:
+        schema[f[0]] = ("\t" if f[1] == "tab" else "|", int(f[2]), f[3])
+
+def exists_c(path):
+    return os.path.isfile(LIB + path + ".c")
+
+def settings(path):
+    out = {}
+    for line in (read(path) or "").split("\n"):
+        if line and line[0] != "#" and "|" in line:
+            k, v = line.split("|", 1)
+            out[k] = re.sub(r"\s{2,}#.*$", "", v).strip() if path.endswith("rules.txt") else v
+    return out
+
+for path in schema:
+    rows(path)
+
+game = settings("/etc/game.txt")
+rules = settings("/etc/rules.txt")
+FEATURES = {"bank", "housing", "clans", "vanity", "trade", "mail", "auction", "ascend", "smith", "factions", "achievements", "crafting", "tinkers", "quests"}
+
+# ---- game.txt
+for k in game:
+    if k.startswith("feature_") and k[8:] not in FEATURES:
+        problem("/etc/game.txt", 0, f"unknown feature '{k[8:]}'")
+for k in ("tutorial_room", "start_room", "staff_room", "raid_boss"):
+    if game.get(k) and not exists_c(game[k]):
+        problem("/etc/game.txt", 0, f"{k}: {game[k]} is not a file")
+for k in ("raid_rooms", "inn_wares", "tinker_wares"):
+    for p in filter(None, game.get(k, "").split(",")):
+        if not exists_c(p):
+            problem("/etc/game.txt", 0, f"{k}: {p} is not a file")
+for k in ("name", "start_room", "weather", "seconds_per_hour"):
+    if not game.get(k):
+        problem("/etc/game.txt", 0, f"{k} is missing")
+
+# ---- classes, peoples, skills
+profs = {f[0]: f for _, f in rows("/etc/professions.txt")}
+races = {f[0]: f for _, f in rows("/etc/races.txt")}
+skills = {f[0]: f for _, f in rows("/etc/skills.txt")}
+discs = {f[0] for _, f in rows("/etc/disciplines.txt")}
+tags = set()
+for f in profs.values():
+    tags |= set(filter(None, f[8].split(",")))
+for f in skills.values():
+    if len(f) > 6:
+        tags |= set(filter(None, f[6].split(",")))
+for n, f in rows("/etc/skills.txt"):
+    if f[1] != "*":
+        for c in f[1].split(","):
+            if c not in profs: problem("/etc/skills.txt", n, f"{f[0]}: class '{c}' is not in professions.txt")
+for n, f in rows("/etc/races.txt"):
+    for c in filter(None, f[5].split(",")):
+        if c not in profs: problem("/etc/races.txt", n, f"{f[0]}: class '{c}' is not in professions.txt")
+    if f[7] and not exists_c(f[7]): problem("/etc/races.txt", n, f"{f[0]}: start room {f[7]} is not a file")
+    if f[7] == "" and False: pass
+if not any("discipline" in f[8].split(",") for f in profs.values()) and discs:
+    pass
+if any("discipline" in f[8].split(",") for f in profs.values()) and not discs:
+    problem("/etc/disciplines.txt", 0, "a class has the discipline tag but there are no disciplines")
+def check_perks(path, n, who, text):
+    for part in filter(None, text.split(",")):
+        key = part.split("=")[0]
+        kind, _, target = key.partition(":")
+        if kind not in ("cost", "cooldown", "power", "xp", "amount"):
+            problem(path, n, f"{who}: perk kind '{kind}' is unknown"); continue
+        if kind == "xp" and target: problem(path, n, f"{who}: xp perks take no target")
+        if kind != "xp" and not target: problem(path, n, f"{who}: perk '{key}' needs a skill or tag after the colon")
+        if target and target not in skills and target not in tags:
+            problem(path, n, f"{who}: '{target}' is neither a skill nor a tag")
+for n, f in rows("/etc/professions.txt"): check_perks("/etc/professions.txt", n, f[0], f[10] if len(f) > 10 else "")
+for n, f in rows("/etc/races.txt"): check_perks("/etc/races.txt", n, f[0], f[8] if len(f) > 8 else "")
+for n, f in rows("/etc/disciplines.txt"): check_perks("/etc/disciplines.txt", n, f[0], f[3])
+
+# ---- skill effects
+ATTACK = {"hit": 4, "afflict": 4, "calm": 0}
+SUPPORT = {"restore": 2, "buff": 4, "buffdiv": 4, "cleanse": 0, "msg": -1, "msgself": -1, "tell": -1, "telloth": -1, "helped": -1}
+for n, f in rows("/etc/skill_effects.txt"):
+    name, target, steps = f[0], f[1], f[2]
+    if name not in skills: problem("/etc/skill_effects.txt", n, f"{name} is not a skill in skills.txt")
+    if target not in ("foe", "area", "ally", "self", "party"): problem("/etc/skill_effects.txt", n, f"{name}: target '{target}' is unknown")
+    for step in steps.split(";"):
+        w = step.split()
+        if not w: continue
+        table = ATTACK if target in ("foe", "area") else {**SUPPORT, **ATTACK}
+        if w[0] not in table:
+            problem("/etc/skill_effects.txt", n, f"{name}: step '{w[0]}' is unknown for a {target} skill"); continue
+        need = table[w[0]]
+        if need > 0 and len(w) - 1 < need and not (w[0] == "hit" and len(w) - 1 >= 3):
+            problem("/etc/skill_effects.txt", n, f"{name}: '{step.strip()}' needs {need} numbers or words")
+
+# ---- resistances and damage types
+for n, f in rows("/etc/damage_types.txt"):
+    for s in filter(None, f[1].split(",")): pass
+
+# ---- factions, recipes, achievements
+groups = {f[1] for _, f in rows("/etc/factions.txt") if f[0] == "group"}
+for n, f in rows("/etc/factions.txt"):
+    if f[0] not in ("group", "kind"): problem("/etc/factions.txt", n, f"row type '{f[0]}' is not group or kind")
+    if f[0] == "kind":
+        for g in f[2::2]:
+            if g not in groups: problem("/etc/factions.txt", n, f"group '{g}' is not defined")
+sf = rules.get("shop_faction", "village")
+if sf != "none" and sf not in groups: problem("/etc/rules.txt", 0, f"shop_faction '{sf}' is not a group in factions.txt")
+for n, f in rows("/etc/recipes.txt"):
+    if not exists_c(f[5]): problem("/etc/recipes.txt", n, f"{f[0]} makes {f[5]}, which is not a file")
+
+# ---- commands
+CMD_FEATURES = set()
+for n, f in rows("/etc/commands.txt"):
+    CMD_FEATURES.add(f[0])
+    if f[0] not in FEATURES: problem("/etc/commands.txt", n, f"feature '{f[0]}' is unknown")
+    if not exists_c(f[2]): problem("/etc/commands.txt", n, f"{f[2]} is not a file"); continue
+    if not re.search(r"^\S[^\n(]*\b%s\(" % re.escape(f[3]), read(f[2] + ".c") or "", re.M):
+        problem("/etc/commands.txt", n, f"{f[2]} has no function {f[3]}")
+    if not re.fullmatch(r"[wvah]+", f[4]): problem("/etc/commands.txt", n, f"arguments '{f[4]}' may only use w v a h")
+
+# ---- help
+for n, f in rows("/etc/help_topics.txt"):
+    for t in f[1].split(","):
+        if t != "classes" and not os.path.isfile(f"{LIB}/help/{t}.txt"):   # "classes" is made from professions.txt
+            problem("/etc/help_topics.txt", n, f"topic file help/{t}.txt is missing")
+
+# ---- messages used in code
+defined = {f[0] for _, f in rows("/etc/messages.txt")}
+used = {}
+for dp, _, fs in os.walk(LIB):
+    for fn in fs:
+        if fn.endswith(".c"):
+            for m in re.finditer(r'message_d"->text\("(\w+)"', open(dp + "/" + fn, encoding="utf-8", errors="replace").read()):
+                used.setdefault(m.group(1), os.path.relpath(dp + "/" + fn, LIB))
+for k, where in sorted(used.items()):
+    if k not in defined: problem("/etc/messages.txt", 0, f"key '{k}' (used in {where}) is not defined")
+
+# ---- the map
+terrain = [l for l in (read("/map/terrain.txt") or "").split("\n") if l]
+zonemap = [l for l in (read("/map/zonemap.txt") or "").split("\n") if l]
+if terrain:
+    if len({len(l) for l in terrain}) > 1: problem("/map/terrain.txt", 0, "rows are not all the same length")
+    if len(zonemap) != len(terrain) or any(len(a) != len(b) for a, b in zip(zonemap, terrain)):
+        problem("/map/zonemap.txt", 0, "is not the same size as terrain.txt")
+    zones = {f[0] for _, f in rows("/map/zones.txt")}
+    for l in zonemap:
+        for ch in set(l) - zones - {" ", "."}:
+            problem("/map/zonemap.txt", 0, f"zone letter '{ch}' is not in zones.txt"); break
+    for path, kind in (("/map/places.csv", "place"), ("/map/entries.txt", "entry"), ("/map/ships.txt", "ship")):
+        for n, f in rows(path):
+            x, y = (int(f[1]), int(f[2])) if path.endswith("csv") else (int(f[0]), int(f[1]))
+            if not (0 <= y < len(terrain) and 0 <= x < len(terrain[0])): problem(path, n, f"{kind} at {x},{y} is off the map")
+            if not path.endswith("csv") and not exists_c(f[2]): problem(path, n, f"room {f[2]} is not a file")
+
+if problems:
+    print("\n".join(problems))
+    sys.exit(f"{len(problems)} problem(s) in the data files")
+print(f"data files ok: {len(schema)} tables, {len(defined)} messages")

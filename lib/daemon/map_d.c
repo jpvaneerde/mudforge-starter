@@ -39,38 +39,20 @@ void create() {
     zonemap = lines_of("/map/zonemap.txt");
     height = sizeof(terrain);
     width = height ? strlen(terrain[0]) : 0;
-    foreach (string line in lines_of("/map/zones.txt")) {
-        string *f = explode(line, "|");
-        if (sizeof(f) >= 7)
-            zones[f[0]] = ({ f[1], to_int(f[2]), to_int(f[3]), f[4], f[5], explode(f[6], ",") });
+    foreach (string *f in "/daemon/data_d"->table("/map/zones.txt"))
+        zones[f[0]] = ({ f[1], to_int(f[2]), to_int(f[3]), f[4], f[5], explode(f[6], ",") });
+    foreach (string *f in "/daemon/data_d"->table("/map/places.csv")) {
+        places[f[1] + "_" + f[2]] = ({ f[0], f[3] });
+        place_at[f[0]] = ({ to_int(f[1]), to_int(f[2]) });
     }
-    foreach (string line in lines_of("/map/places.csv")) {
-        string *f = explode(line, "|");
-        if (sizeof(f) >= 5) {
-            places[f[1] + "_" + f[2]] = ({ f[0], f[3] });
-            place_at[f[0]] = ({ to_int(f[1]), to_int(f[2]) });
-        }
-    }
-    foreach (string line in lines_of("/map/givers.txt")) {
-        string *f = explode(line, "|");
-        if (sizeof(f) >= 7)
-            givers[f[0] + "_" + f[1]] = ({ f[2], f[3], f[4], explode(f[5], ","), to_int(f[6]) });
-    }
-    foreach (string line in lines_of("/map/fauna.txt")) {
-        string *f = explode(line, "|");
-        if (sizeof(f) >= 5)
-            fauna[f[0]] = ({ f[1], f[2], f[3], to_int(f[4]) });
-    }
-    foreach (string line in lines_of("/map/entries.txt")) {
-        string *f = explode(line, "|");
-        if (sizeof(f) >= 3 && f[0][0] != '#')
-            entries[f[0] + "_" + f[1]] = f[2];
-    }
-    foreach (string line in lines_of("/map/ships.txt")) {
-        string *f = explode(line, "|");
-        if (sizeof(f) >= 3 && f[0][0] != '#')
-            ships[f[0] + "_" + f[1]] = ({ "ship", f[2] });
-    }
+    foreach (string *f in "/daemon/data_d"->table("/map/givers.txt"))
+        givers[f[0] + "_" + f[1]] = ({ f[2], f[3], f[4], explode(f[5], ","), to_int(f[6]) });
+    foreach (string *f in "/daemon/data_d"->table("/map/fauna.txt"))
+        fauna[f[0]] = ({ f[1], f[2], f[3], to_int(f[4]) });
+    foreach (string *f in "/daemon/data_d"->table("/map/entries.txt"))
+        entries[f[0] + "_" + f[1]] = f[2];
+    foreach (string *f in "/daemon/data_d"->table("/map/ships.txt"))
+        ships[f[0] + "_" + f[1]] = ({ "ship", f[2] });
     foreach (string line in lines_of("/map/terrain_text.txt")) {
         string *f = explode(line, "|");
         if (sizeof(f) >= 3)

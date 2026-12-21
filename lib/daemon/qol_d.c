@@ -145,9 +145,9 @@ string map(object who) {
     if (environment(who)->query_square()) {
         sq = environment(who)->query_square();
         if ("/daemon/time_d"->query_weather() == "fog")
-            return "/daemon/map_d"->window(sq[0], sq[1], 4, 2) + "@ you   C city   o village   S start   * site   = road   ~ sea   f forest   ^ hills   M mountains   r river   : desert   b Blight   x Blasted Lands\n" +
+            return "/daemon/map_d"->window(sq[0], sq[1], 4, 2) + "/daemon/message_d"->text("map_legend", ({  })) + "\n" +
                    environment(who)->query_prop("zone") + " (levels " + environment(who)->query_prop("level_lo") + " to " + environment(who)->query_prop("level_hi") + ")\nFog hides the land beyond a few squares.\n";
-        return "/daemon/map_d"->window(sq[0], sq[1], 15, 6) + "@ you   C city   o village   S start   * site   = road   ~ sea   f forest   ^ hills   M mountains   r river   : desert   b Blight   x Blasted Lands\n" +
+        return "/daemon/map_d"->window(sq[0], sq[1], 15, 6) + "/daemon/message_d"->text("map_legend", ({  })) + "\n" +
                environment(who)->query_prop("zone") + " (levels " + environment(who)->query_prop("level_lo") + " to " + environment(who)->query_prop("level_hi") + ")\n";
     }
     at[r + "," + r] = file_name(environment(who));

@@ -18,36 +18,14 @@ mapping commands = ([ ]);
 mapping staff = ([ ]);
 
 private void load_help() {
-    int is_staff = 0;
-    foreach (string line in explode(read_file("/etc/help_commands.txt") || "", "\n")) {
-        string *f;
-        if (line == "" || line[0] == '#')
-            continue;
-        if (line == "[staff]") {
-            is_staff = 1;
-            continue;
-        }
-        f = explode(line, "\t");
-        if (sizeof(f) < 4)
-            continue;
-        if (is_staff)
+    foreach (string *f in "/daemon/data_d"->table("/etc/help_commands.txt")) {
+        if (sizeof(f) > 4 && f[4] == "staff")
             staff[f[0]] = ({ f[1], f[2], f[3] });
         else
             commands[f[0]] = ({ f[1], f[2], f[3] });
     }
-    is_staff = 0;
-    foreach (string line in explode(read_file("/etc/help_topics.txt") || "", "\n")) {
-        string *f;
-        if (line == "" || line[0] == '#')
-            continue;
-        if (line == "[staff]") {
-            is_staff = 1;
-            continue;
-        }
-        f = explode(line, "|");
-        if (sizeof(f) < 2)
-            continue;
-        if (is_staff)
+    foreach (string *f in "/daemon/data_d"->table("/etc/help_topics.txt")) {
+        if (sizeof(f) > 2 && f[2] == "staff")
             staff_topics[f[0]] = explode(f[1], ",");
         else
             topics[f[0]] = explode(f[1], ",");

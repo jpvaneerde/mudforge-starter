@@ -314,7 +314,7 @@ void init() {
 void pounce(object who) {
     if (state == "sleep")
         return;
-    if (objectp(who) && who->is_player() && "/daemon/faction_d"->friendly(who->query_name(), kind)) {
+    if (objectp(who) && who->is_player() && "/daemon/config_d"->feature("factions") && "/daemon/faction_d"->friendly(who->query_name(), kind)) {
         tell_object(who, "/daemon/message_d"->text("monster_knows_you_for_a", ({ capitalize(short()) })) + "\n");
         return;
     }

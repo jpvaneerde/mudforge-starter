@@ -1,0 +1,26 @@
+# The commands of the optional systems. A system is a daemon with a function that takes the player and the words typed;
+# it returns the text to show (or nothing). Adding a system is one daemon and a few rows here: player.c does not change.
+# feature|verbs (comma separated)|daemon|function|arguments|after
+#   feature    the switch in /etc/game.txt (feature_<name>|off turns these commands and the system's effects off)
+#   arguments  what the function is given, in order: w = the player, v = the verb typed, a = the rest of the line,
+#              h = "hall" if the verb was hall, else "house"
+#   after      "settle" saves the character afterwards
+bank|balance,deposit,withdraw,transfer|/daemon/bank_d|command|wva|
+housing|house|/daemon/housing_d|command|wa|settle
+housing|home,hall|/daemon/housing_d|home_command|wh|settle
+housing|visit,allow,disallow,guests|/daemon/housing_d|guest_command|wva|
+housing|pet|/daemon/housing_d|pet_command|wa|settle
+clans|clan|/daemon/clan_d|command|wa|settle
+clans|cc|/daemon/clan_d|speak|wa|
+vanity|vanity|/daemon/vanity_d|command|wa|settle
+trade|trade|/daemon/trade_d|command|wa|settle
+mail|mail|/daemon/mail_d|command|wa|
+auction|auction|/daemon/auction_d|command|wa|settle
+ascend|ascend|/daemon/legacy_d|command|wa|settle
+smith|repair,enchant|/daemon/smith_d|command|wva|settle
+factions|reputation|/daemon/faction_d|command|w|
+achievements|achievements|/daemon/achievement_d|command|wa|
+achievements|top|/daemon/achievement_d|top|a|
+crafting|craft|/daemon/craft_d|craft|wa|
+crafting|recipes|/daemon/craft_d|list_for|w|
+crafting|professions|/daemon/profession_d|command|w|

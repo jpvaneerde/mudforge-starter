@@ -30,6 +30,8 @@ jobs:
       - run: cargo build --release --locked
       - name: Check every room
         run: python3 tools/check_rooms.py
+      - name: Check the data files
+        run: python3 tools/check_data.py
       - name: Which play tests
         id: plan
         env:

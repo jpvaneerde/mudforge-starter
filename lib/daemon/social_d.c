@@ -8,11 +8,8 @@ mapping ignoring = ([ ]);   // player : ({ names they ignore })
 
 void create() {
     ignoring = store_load("social.ignoring");
-    foreach (string line in explode(read_file("/etc/socials.txt") || "", "\n")) {
-        string *f = explode(line, "|");
-        if (sizeof(f) >= 6 && line[0] != '#')
-            socials[f[0]] = map_array(f[1..5], (: $1 == "" ? 0 : $1 :));
-    }
+    foreach (string *f in "/daemon/data_d"->table("/etc/socials.txt"))
+        socials[f[0]] = map_array(f[1..5], (: $1 == "" ? 0 : $1 :));
 }
 
 // whether `who` does not want to hear from `from`. The staff can always be heard.

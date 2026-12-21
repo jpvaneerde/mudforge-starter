@@ -58,3 +58,27 @@ Skills that need a special rule (healing, shields, buffs, fleeing, multi-hit com
 - `messages.txt` holds the skill messages and errors (key, then text with `%1`, `%2` for the parts that change). About 300 of the game's messages (errors, confirmations, the login and the staff commands) are here. Messages built with `sprintf`, colours or a choice between two texts are still in the code; the mechanism (`"/daemon/message_d"->text(key, ({ parts }))`) is there for moving more.
 - `help_commands.txt` (one command per line, TAB separated) and `help_topics.txt` make up the help system's command list and topic index. The topic texts are the files in `lib/help/`.
 - The support skills (heal, shield, bless, songs and so on) are in `skill_effects.txt` too: see the step list at the top of the file.
+
+## Switching systems on and off
+
+`etc/game.txt` has one line per optional system: `feature_bank|on`, and the same for housing, clans, vanity, trade, mail, auction,
+ascend, smith, factions, achievements, crafting, tinkers and quests. `off` removes its commands and hooks; nothing else changes.
+
+## Adding a command with no code
+
+`etc/commands.txt` is the table of system commands: `feature|verbs|daemon|function|args|after`. The args letters are `w` (the rest of
+the line), `v` (the verb), `a` (the first word) and `h` (the player's name); `after` may be `settle`. A new command that calls an existing
+daemon function is one row.
+
+## Data files are checked
+
+`etc/schema.txt` lists, for each table file, the separator, the fewest fields a row needs and a letter per field (x non-empty, s any text,
+i whole number, n number or empty, p key=number pairs, l list, r rest of line). `/daemon/data_d` checks every row it loads and writes
+what is wrong to `data/log/data.log`; the row is skipped, the game still starts. `python3 tools/check_data.py` checks the same files
+without a server, plus the references between them (a skill's class exists, a room path is a file, a message key is defined...).
+
+## Settings that name the world
+
+`staff_room` (game.txt) is where the staff hall command goes. `shop_faction`, `shop_refuse_points` and `fall_gold_percent` (rules.txt)
+set which faction prices the shops, how low a standing is refused and what share of gold falls on death. `shop_faction|none` turns
+the shop standing off.

@@ -3,12 +3,8 @@
 mapping texts = ([ ]);
 
 void create() {
-    foreach (string line in explode(read_file("/etc/messages.txt") || "", "\n")) {
-        int cut = strsrch(line, "|");
-        if (line == "" || line[0] == '#' || cut < 1)
-            continue;
-        texts[line[0..cut - 1]] = implode(explode(line[cut + 1..], "\\n"), "\n");
-    }
+    foreach (string *f in "/daemon/data_d"->table("/etc/messages.txt"))
+        texts[f[0]] = implode(explode(f[1], "\\n"), "\n");
 }
 
 // the text of a message, with its parts filled in. One pass, so a part that happens to contain "%1" (a chat line, say) stays as typed.

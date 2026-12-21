@@ -69,38 +69,25 @@ private mapping pairs(string text) {
 }
 
 void create() {
-    foreach (string line in lines_of("/etc/resistances.txt")) {
-        string *f = explode(line, "|");
-        if (sizeof(f) >= 2)
-            natural[f[0]] = pairs(f[1]);
+    foreach (string *f in "/daemon/data_d"->table("/etc/resistances.txt")) {
+        natural[f[0]] = pairs(f[1]);
     }
-    foreach (string line in lines_of("/etc/damage_types.txt")) {
-        string *f = explode(line, "|");
-        if (sizeof(f) >= 2)
-            foreach (string word in explode(f[1], ","))
-                damage_words[word] = f[0];
+    foreach (string *f in "/daemon/data_d"->table("/etc/damage_types.txt")) {
+        foreach (string word in explode(f[1], ","))
+            damage_words[word] = f[0];
     }
-    foreach (string line in lines_of("/etc/skill_effects.txt")) {
-        string *f = explode(line, "|");
+    foreach (string *f in "/daemon/data_d"->table("/etc/skill_effects.txt")) {
         mixed steps = ({ });
-        if (sizeof(f) < 3)
-            continue;
         foreach (string step in explode(f[2], ";"))
             steps += ({ explode(trim_text(step), " ") - ({ "" }) });
         effects[f[0]] = ({ f[1], steps });
     }
-    foreach (string line in lines_of("/etc/disciplines.txt")) {
-        string *f = explode(line, "|");
-        if (sizeof(f) < 4)
-            continue;
+    foreach (string *f in "/daemon/data_d"->table("/etc/disciplines.txt")) {
         disciplines[f[0]] = ({ f[1], f[2] });
         discipline_perks[f[0]] = pairs(f[3]);
         discipline_order += ({ f[0] });
     }
-    foreach (string line in lines_of("/etc/professions.txt")) {
-        string *f = explode(line, "|");
-        if (sizeof(f) < 12)
-            continue;
+    foreach (string *f in "/daemon/data_d"->table("/etc/professions.txt")) {
         professions[f[0]] = ({ to_int(f[2]), to_int(f[3]), to_int(f[4]), to_int(f[5]), f[11], f[1] });
         class_perks[f[0]] = pairs(f[10]);
         threat[f[0]] = to_int(f[6]);
@@ -110,20 +97,14 @@ void create() {
             aliases[a] = f[0];
         order += ({ f[0] });
     }
-    foreach (string line in lines_of("/etc/races.txt")) {
-        string *f = explode(line, "|");
-        if (sizeof(f) < 10)
-            continue;
+    foreach (string *f in "/daemon/data_d"->table("/etc/races.txt")) {
         race_perks[f[0]] = pairs(f[8]);
         races[f[0]] = ({ to_int(f[2]), to_int(f[3]), f[9], pairs(f[4]), list_of(f[5]), f[1] });
         attr_race[f[0]] = pairs(f[6]);
         if (f[7] != "")
             starts[f[0]] = f[7];
     }
-    foreach (string line in lines_of("/etc/skills.txt")) {
-        string *f = explode(line, "|");
-        if (sizeof(f) < 6)
-            continue;
+    foreach (string *f in "/daemon/data_d"->table("/etc/skills.txt")) {
         skills[f[0]] = ({ f[1] == "*" ? order : list_of(f[1]), to_int(f[2]), to_int(f[3]), to_int(f[4]), f[5] });
         skill_tags[f[0]] = sizeof(f) > 6 ? list_of(f[6]) : ({ });
     }
