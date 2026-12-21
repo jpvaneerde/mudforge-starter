@@ -36,7 +36,7 @@ private string stat(object who, string arg) {
     mapping b;
     string out, clan, house;
     if (!t)
-        return "stat <player>\n";
+        return "/daemon/message_d"->text("admin_stat_player", ({  })) + "\n";
     p = find_player(t);
     b = "/daemon/achievement_d"->board_of(t);
     if (!p && !"/daemon/mail_d"->exists(t))
@@ -81,7 +81,7 @@ private string disconnect(object who, string arg) {
         t = arg;
     t = valid_name(t);
     if (!t)
-        return "disconnect <player> [why]\n";
+        return "/daemon/message_d"->text("admin_disconnect_player_why", ({  })) + "\n";
     p = find_player(t);
     if (!p)
         return "/daemon/message_d"->text("admin_that_player_is_not_in", ({  })) + "\n";
@@ -97,7 +97,7 @@ private string disconnect(object who, string arg) {
 
 private string announce(object who, string text) {
     if (!text || text == "")
-        return "announce <text>\n";
+        return "/daemon/message_d"->text("admin_announce_text", ({  })) + "\n";
     if (strlen(text) > 200)
         text = text[0..199];
     foreach (object p in users())
@@ -119,7 +119,7 @@ private string reports(object who, string arg) {
     }
     text = read_file("/data/log/reports.log");
     if (!text || text == "")
-        return "No reports.\n";
+        return "/daemon/message_d"->text("admin_no_reports", ({  })) + "\n";
     rows = explode(text, "\n") - ({ "" });
     first = sizeof(rows) > 20 ? sizeof(rows) - 20 : 0;
     for (i = first; i < sizeof(rows); i++) {
@@ -137,7 +137,7 @@ private string summon(object who, string arg) {
     string t = valid_name(arg);
     object p;
     if (!t)
-        return "summon <player>\n";
+        return "/daemon/message_d"->text("admin_summon_player", ({  })) + "\n";
     p = find_player(t);
     if (!p || !interactive(p))
         return "/daemon/message_d"->text("admin_that_player_is_not_online", ({  })) + "\n";
@@ -161,7 +161,7 @@ private string setgold(object who, string arg) {
     if (!p)
         return "/daemon/message_d"->text("admin_that_player_must_be_online", ({  })) + "\n";
     if (n < 0 || n > 100000000)
-        return "Between 0 and 100000000 gold.\n";
+        return "/daemon/message_d"->text("admin_between_and_gold", ({  })) + "\n";
     diff = n - p->query_gold();
     if (diff > 0)
         p->receive_gold(diff);
@@ -283,7 +283,7 @@ private string auctionadmin(object who, string arg) {
 private string mailpurge(object who, string arg) {
     string t = valid_name(arg);
     if (!t)
-        return "mailpurge <player>\n";
+        return "/daemon/message_d"->text("admin_mailpurge_player", ({  })) + "\n";
     "/daemon/mail_d"->purge(t);
     "/daemon/mod_d"->audit(who->query_name(), "mailpurge", t);
     return "/daemon/message_d"->text("admin_cleared_the_mailbox_of", ({ capitalize(t) })) + "\n";

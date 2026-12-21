@@ -235,7 +235,7 @@ void acct_hashed(mixed hash) {
         if (identity["email"] != "")
             ACCOUNTS->set_email(acct, identity["email"], identity["verified"]);
         ACCOUNTS->link(acct, identity["key"]);
-        write("Your " + identity["provider"] + " sign-in is linked.\n");
+        write("/daemon/message_d"->text("login_your_sign_in_is_linked", ({ identity["provider"] })) + "\n");
     }
     write("/daemon/message_d"->text("login_account_created_it_can", ({ capitalize(acct), ACCT->query_max() })) + "\n");
     show_menu();
@@ -262,7 +262,7 @@ void acct_checked(int ok) {
         return;
     if (!ok) {
         tries++;
-        write("Wrong password." + (mail_enabled() ? " (Type forgot to reset it.)" : "") + "\n");
+        write("/daemon/message_d"->text("login_wrong_password2", ({ (mail_enabled() ? " (Type forgot to reset it.)" : "") })) + "\n");
         if (tries >= 3) {
             give_up();
             return;
@@ -276,7 +276,7 @@ void acct_checked(int ok) {
         linking = 0;
         ACCOUNTS->link(acct, identity["key"]);
         ACCOUNTS->set_email(acct, identity["email"], 1);
-        write("Your " + identity["provider"] + " sign-in is now linked.\n");
+        write("/daemon/message_d"->text("login_your_sign_in_is_now", ({ identity["provider"] })) + "\n");
     }
     // an admin gave this account a temporary password
     if (ACCT->must_change(acct)) {
@@ -408,7 +408,7 @@ private void hall_account(string verb, string rest) {
     }
     // link <provider>, then link <code from the web page>
     if (!rest) {
-        write("Link what? " + implode(auth_providers(), " or ") + "\n");
+        write("/daemon/message_d"->text("login_link_what", ({ implode(auth_providers(), " or ") })) + "\n");
         return;
     }
     if (member(auth_providers(), lower_case(rest)) >= 0) {
@@ -422,10 +422,10 @@ private void hall_account(string verb, string rest) {
         return;
     }
     if (!ACCOUNTS->link(acct, result["key"])) {
-        write("That " + result["provider"] + " sign-in is already used by another account.\n");
+        write("/daemon/message_d"->text("login_that_sign_in_is_already", ({ result["provider"] })) + "\n");
         return;
     }
-    write("Your " + result["provider"] + " sign-in is now linked.\n");
+    write("/daemon/message_d"->text("login_your_sign_in_is_now", ({ result["provider"] })) + "\n");
     if (result["verified"]) {
         address = ACCOUNTS->email_of(acct);
         if (!address || address == result["email"])
@@ -469,7 +469,7 @@ private void menu_choice(string s) {
         else if (!info)
             write("/daemon/message_d"->text("login_has_not_set_out", ({ capitalize(who) })) + "\n");
         else
-            write(capitalize(who) + " is a level " + info["level"] + " " + info["race"] + " " + info["class"] + ".\n");
+            write("/daemon/message_d"->text("login_is_a_level", ({ capitalize(who), info["level"], info["race"], info["class"] })) + "\n");
         write("> ");
         input_to("menu_choice");
         return;
@@ -645,7 +645,7 @@ void password_result(int ok) {
         return;
     if (!ok) {
         tries++;
-        write("Wrong password." + (mail_enabled() ? " (Type forgot to reset it.)" : "") + "\n");
+        write("/daemon/message_d"->text("login_wrong_password2", ({ (mail_enabled() ? " (Type forgot to reset it.)" : "") })) + "\n");
         if (tries >= 3) {
             give_up();
             return;
@@ -657,7 +657,7 @@ void password_result(int ok) {
         ACCOUNTS->link(name, identity["key"]);
         // they know the password and the provider vouches for the address
         ACCOUNTS->set_email(name, identity["email"], 1);
-        write("Your " + identity["provider"] + " sign-in is now linked.\n");
+        write("/daemon/message_d"->text("login_your_sign_in_is_now", ({ identity["provider"] })) + "\n");
     }
     if (ACCOUNTS->temporary_of(name)) {
         resetting = 1;
@@ -768,7 +768,7 @@ private void get_code(string s) {
         who = ACCOUNTS->owner_of_email(identity["email"]);
         if (who && ACCOUNTS->is_verified(who)) {
             ACCOUNTS->link(who, identity["key"]);
-            write("Linked to your " + (ACCT->exists(who) ? "account " : "character ") + capitalize(who) + ", which has the same email address.\n");
+            write("/daemon/message_d"->text("login_linked_to_your_which_has", ({ (ACCT->exists(who) ? "account " : "character "), capitalize(who) })) + "\n");
             signed_in(who);
             return;
         }

@@ -150,14 +150,14 @@ string qedit(string arg) {
             break;
         }
         if (sizeof(s["steps"]) >= 8)
-            return "At most 8 steps.\n";
+            return "/daemon/message_d"->text("qedit_at_most_steps", ({  })) + "\n";
         if (sscanf(value, "kill %s %d %s", rest, n, field) == 3) {
             if (!good_id(rest) || n < 1 || n > 50)
                 return "/daemon/message_d"->text("qedit_step_kill_monster_kind_text", ({  })) + "\n";
             s["steps"] += ({ ([ "type": "kill", "target": rest, "need": n, "text": clean(field, 120) ]) });
         } else if (sscanf(value, "visit %s %s", rest, field) == 2) {
             if (!sizeof(regexp(({ rest }), "^/(area|wizards|world)/[a-z0-9_/]{1,80}$")) || strsrch(rest, "//") >= 0)
-                return "step visit <room path> <text>\n";
+                return "/daemon/message_d"->text("qedit_step_visit_room_path_text", ({  })) + "\n";
             s["steps"] += ({ ([ "type": "visit", "target": rest, "text": clean(field, 120) ]) });
         } else if (sscanf(value, "manual %s", field) == 1)
             s["steps"] += ({ ([ "type": "manual", "text": clean(field, 120) ]) });
@@ -168,7 +168,7 @@ string qedit(string arg) {
         if (name != query_admin())
             return "/daemon/message_d"->text("qedit_a_wizard_s_quests_pay", ({  })) + "\n";
         if (sscanf(value, "%d %d", n, m) != 2 || n < 0 || m < 0 || n > 100000 || m > 100000)
-            return "reward <xp> <gold>, each 0 to 100000\n";
+            return "/daemon/message_d"->text("qedit_reward_xp_gold_each_to", ({  })) + "\n";
         s["xp"] = n;
         s["gold"] = m;
         break;

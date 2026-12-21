@@ -115,7 +115,7 @@ string command(object who, string arg) {
         if (!environment(who)->query_prop("boutique"))
             return "/daemon/message_d"->text("vanity_vanity_is_sold_at_the", ({  })) + "\n";
         if (!rest)
-            return "Buy which? Type 'vanity list'.\n";
+            return "/daemon/message_d"->text("vanity_buy_which_type_vanity_list", ({  })) + "\n";
         foreach (string t in keys(titles))
             if (lower_case(t) == lower_case(rest)) {
                 if (member_array(t, v["titles"]) >= 0)
@@ -139,7 +139,7 @@ string command(object who, string arg) {
         return "/daemon/message_d"->text("vanity_the_boutique_has_no_such", ({  })) + "\n";
     case "set":
         if (!rest)
-            return "Wear which?\n";
+            return "/daemon/message_d"->text("vanity_wear_which", ({  })) + "\n";
         foreach (string t in v["titles"])
             if (lower_case(t) == lower_case(rest)) {
                 v["title"] = t;
@@ -151,12 +151,12 @@ string command(object who, string arg) {
             save();
             return "/daemon/message_d"->text("vanity_your_name_shows", ({ lower_case(rest) })) + "\n";
         }
-        return "You don't own that.\n";
+        return "/daemon/message_d"->text("vanity_you_don_t_own_that", ({  })) + "\n";
     case "off":
         v["title"] = "";
         v["colour"] = "";
         save();
         return "/daemon/message_d"->text("vanity_you_go_plain", ({  })) + "\n";
     }
-    return "Vanity: list, buy <thing>, set <thing>, off.\n";
+    return "/daemon/message_d"->text("vanity_vanity_list_buy_thing_set", ({  })) + "\n";
 }

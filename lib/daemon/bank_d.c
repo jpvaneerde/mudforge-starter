@@ -59,7 +59,7 @@ string command(object who, string verb, string arg) {
         return "/daemon/message_d"->text("bank_you_withdraw_gold_your_balance", ({ n, accounts[name] })) + "\n";
     case "transfer":
         if (!arg || sscanf(arg, "%d to %s", n, to) != 2 || n < 1)
-            return "transfer <gold> to <player>\n";
+            return "/daemon/message_d"->text("bank_transfer_gold_to_player", ({  })) + "\n";
         to = lower_case(to);
         if (to == name || !"/daemon/mail_d"->exists(to))
             return "/daemon/message_d"->text("bank_there_is_no_such_player", ({  })) + "\n";

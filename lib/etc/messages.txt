@@ -750,3 +750,38 @@ wizard_you_are_now_a_your|You are now a %1. Your directory is %2
 wizard_you_have_been_muted_for|You have been muted for %1 h.
 wizard_account_must_sign_in_with|Account %1 must sign in with that password and then choose a new one.
 wizard_must_log_in_with_that|%1 must log in with that password and then choose a new one.
+admin_stat_player|stat <player>
+admin_disconnect_player_why|disconnect <player> [why]
+admin_announce_text|announce <text>
+admin_no_reports|No reports.
+admin_summon_player|summon <player>
+admin_between_and_gold|Between 0 and 100000000 gold.
+admin_mailpurge_player|mailpurge <player>
+bank_transfer_gold_to_player|transfer <gold> to <player>
+help_choose_with_class|%1Choose with 'class %2'.
+help_choose_with_race_name_once|%1Choose with 'race <name>', once. 'classes' shows which paths your people follow.
+help_see_also_help_topics_in|%1See also: 'help %2' topics in 'help'.
+help_no_help_on_try_help|No help on '%1'. Try 'help search %2', or 'help' for the index.
+help_plus_your_class_s_skills|%1Plus your class's skills ('skills') and the socials ('socials'). 'help <command>' explains one.
+housing_that_can_t_be_placed|That can't be placed.
+housing_you_whistle|You whistle.
+mail_usage_mail_send_player_text|Usage: mail send <player> <text>
+mail_up_to_characters|Up to 400 characters.
+trade_that_can_t_be_traded|That can't be traded.
+vanity_buy_which_type_vanity_list|Buy which? Type 'vanity list'.
+vanity_wear_which|Wear which?
+vanity_you_don_t_own_that|You don't own that.
+vanity_vanity_list_buy_thing_set|Vanity: list, buy <thing>, set <thing>, off.
+builder_dig_north_south_east_west|Dig north, south, east, west, up or down.
+builder_that_isn_t_a_monster|That isn't a monster.
+login_your_sign_in_is_linked|Your %1 sign-in is linked.
+login_wrong_password2|Wrong password.%1
+login_your_sign_in_is_now|Your %1 sign-in is now linked.
+login_link_what|Link what? %1
+login_that_sign_in_is_already|That %1 sign-in is already used by another account.
+login_is_a_level|%1 is a level %2 %3 %4.
+login_linked_to_your_which_has|Linked to your %1%2, which has the same email address.
+olc_at_most_topics|At most 20 topics.
+qedit_at_most_steps|At most 8 steps.
+qedit_step_visit_room_path_text|step visit <room path> <text>
+qedit_reward_xp_gold_each_to|reward <xp> <gold>, each 0 to 100000

@@ -45,7 +45,7 @@ string dig(string dir, string title) {
     if (!name)
         return "/daemon/message_d"->text("builder_you_can_t_build_here", ({  })) + "\n";
     if (!back[dir])
-        return "Dig north, south, east, west, up or down.\n";
+        return "/daemon/message_d"->text("builder_dig_north_south_east_west", ({  })) + "\n";
     if (!title || !sizeof(regexp(({ title }), "^[A-Za-z][A-Za-z '-]{0,39}$")))
         return "/daemon/message_d"->text("builder_give_the_room_a_name", ({  })) + "\n";
     if (environment(who)->query_exit(dir))
@@ -93,7 +93,7 @@ string add_stock(string kind, string path) {
     if (catch(sample = load_object(path)) || !sample)
         return "/daemon/message_d"->text("builder_that_file_doesn_t_load", ({ path })) + "\n";
     if (kind == "mob" && !sample->query_kind() && !living(sample))
-        return "That isn't a monster.\n";
+        return "/daemon/message_d"->text("builder_that_isn_t_a_monster", ({  })) + "\n";
     if (!stock[here])
         stock[here] = ({ });
     foreach (mixed entry in stock[here])

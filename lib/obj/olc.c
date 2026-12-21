@@ -325,7 +325,7 @@ string medit(string arg) {
         if (sscanf(value, "%s = %s", words, reply) != 2 || words == "" || reply == "")
             return "/daemon/message_d"->text("olc_topic_words_what_it_says", ({  })) + "\n";
         if (sizeof(s["topics"]) >= 20)
-            return "At most 20 topics.\n";
+            return "/daemon/message_d"->text("olc_at_most_topics", ({  })) + "\n";
         s["topics"][lower_case(clean(words, 40))] = clean(reply, 300);
         break;
     }

@@ -163,12 +163,12 @@ string command(object who, string arg) {
         return "Deleted.\n";
     case "send":
         if (!rest || sscanf(rest, "%s %s", to, text) != 2)
-            return "Usage: mail send <player> <text>\n";
+            return "/daemon/message_d"->text("mail_usage_mail_send_player_text", ({  })) + "\n";
         to = lower_case(to);
         if (!exists(to))
             return "/daemon/message_d"->text("mail_there_is_no_player_called", ({ to })) + "\n";
         if (strlen(text) > 400)
-            return "Up to 400 characters.\n";
+            return "/daemon/message_d"->text("mail_up_to_characters", ({  })) + "\n";
         if ("/obj/chat"->muted_for(name))
             return "/daemon/message_d"->text("mail_you_are_muted_and_can", ({  })) + "\n";
         if (to == name)

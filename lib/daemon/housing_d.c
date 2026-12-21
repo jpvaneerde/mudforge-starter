@@ -435,7 +435,7 @@ string command(object who, string arg) {
             return "/daemon/message_d"->text("housing_place_what_furniture_and_trophies", ({  })) + "\n";
         path = blueprint(ob);
         if (!path)
-            return "That can't be placed.\n";
+            return "/daemon/message_d"->text("housing_that_can_t_be_placed", ({  })) + "\n";
         if (sizeof(homes[key]["items"]) >= slots(key))
             return "/daemon/message_d"->text("housing_there_is_no_room_for", ({ slots(key) })) + "\n";
         homes[key]["items"] += ({ path });
@@ -552,7 +552,7 @@ string pet_command(object who, string arg) {
         if (!pet_of[name])
             return "/daemon/message_d"->text("housing_you_have_no_pet", ({  })) + "\n";
         call_pet(who);
-        return "You whistle.\n";
+        return "/daemon/message_d"->text("housing_you_whistle", ({  })) + "\n";
     case "dismiss":
         dismiss(who);
         return "/daemon/message_d"->text("housing_your_pet_wanders_off_for", ({  })) + "\n";

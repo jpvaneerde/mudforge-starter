@@ -132,7 +132,7 @@ string command(object who, string arg) {
         if (!ob)
             return "/daemon/message_d"->text("trade_add_what_it_must_be", ({  })) + "\n";
         if (ob->query_unique() || ob->query_capacity() > 0)
-            return "That can't be traded.\n";
+            return "/daemon/message_d"->text("trade_that_can_t_be_traded", ({  })) + "\n";
         if (member_array(ob, d["items"][name]) >= 0)
             return "/daemon/message_d"->text("trade_it_is_already_in_the", ({  })) + "\n";
         if (sizeof(d["items"][name]) >= 6)
