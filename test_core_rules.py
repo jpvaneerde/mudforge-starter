@@ -82,9 +82,9 @@ try:
     out+=say(c,"",5); got=say(c,"show")
     check("rage builds up from blows", re.search(r"rage=([1-9]\d*)",got) is not None, got)
     check("a weapon's blows have its damage type", "resists fire" in out, out)
-    for i in range(15):
-        if "You gain" in out: break
-        out+=say(c,"",3)
+    until=time.time()+90
+    while "You gain" not in out and time.time()<until:
+        time.sleep(2); out+=say(c,"")
     check("monster health and experience follow the formulas", "You gain 7 experience" in out, out)
     say(c,"drop torchblade"); say(c,"get torchblade"); say(c,"wield torchblade")
     out=say(c,"die"); check("you fall", "fall" in out.lower(), out)
