@@ -38,10 +38,42 @@ int is_command(string word) { return commands[word] || staff[word] ? 1 : 0; }
 
 private string entry(mixed *e) { return e[1] + "\n    " + e[2] + "\n"; }
 
-private string topic_file(string topic) {
-    if (!sizeof(regexp(({ topic }), "^[a-z]{2,20}$")))
+// is this command part of a system that is switched off?
+private int off(string verb) {
+    mixed *row = "/daemon/command_d"->row(verb);
+    string system = row ? row[0] : ([ "quests": "quests", "accept": "quests", "abandon": "quests", "gather": "crafting" ])[verb];
+    return system && !"/daemon/config_d"->feature(system);
+}
+
+// is this help topic about a system that is switched off?
+private int off_topic(string topic) {
+    mixed systems = ([ "bank": ({ "bank" }), "crafting": ({ "crafting" }), "housing": ({ "housing" }), "clans": ({ "clans" }),
+                       "quests": ({ "quests" }), "market": ({ "trade", "auction", "mail" }) ])[topic];
+    if (!systems)
         return 0;
-    return read_file("/help/" + topic + ".txt");
+    foreach (string system in systems)
+        if ("/daemon/config_d"->feature(system))
+            return 0;
+    return 1;
+}
+
+// {directions}, {attributes} and {hands} in a topic file follow the data files
+private string filled(string text) {
+    string *ways = "/daemon/direction_d"->query_names();
+    string list = "";
+    foreach (string a in "/daemon/body_d"->query_attributes())
+        list += sprintf("  %-10s %s\n", capitalize(a), "/daemon/body_d"->note(a));
+    text = replace_string(text, "{directions}", implode(ways, " "));
+    text = replace_string(text, "{attributes}\n", list);
+    return replace_string(text, "{hands}", "" + "/daemon/body_d"->query_hands());
+}
+
+private string topic_file(string topic) {
+    string text;
+    if (!sizeof(regexp(({ topic }), "^[a-z]{2,20}$")) || off_topic(topic))
+        return 0;
+    text = read_file("/help/" + topic + ".txt");
+    return text ? filled(text) : 0;
 }
 
 // the skill table and classes live in /std/skills; a copy of it is asked
@@ -85,8 +117,13 @@ private string index(int wizard) {
     string out = "Help topics ('help <topic>'):\n";
     mapping all = wizard ? topics + staff_topics : topics;
     foreach (string cat in ({ "Starting out", "Fighting", "Living there", "People", "Going further", "Staff" }))
-        if (all[cat])
-            out += sprintf("  %-14s %s\n", cat, implode(all[cat], ", "));
+        if (all[cat]) {
+            string *shown = ({ });
+            foreach (string t in all[cat])
+                if (!off_topic(t))
+                    shown += ({ t });
+            out += sprintf("  %-14s %s\n", cat, implode(shown, ", "));
+        }
     return out + "Also: 'help <command>' (help kill), 'help <class>' (help mage), 'help <skill>' (help fireball),\n" +
         "'help search <word>', and 'commands' for every command. New here? 'help newbie'.\n";
 }
@@ -96,7 +133,7 @@ private string search(string word, int wizard) {
     int n;
     word = lower_case(word);
     foreach (string c in sort_array(keys(commands), 1))
-        if (strsrch(c, word) >= 0 || strsrch(lower_case(commands[c][2]), word) >= 0) {
+        if (!off(c) && (strsrch(c, word) >= 0 || strsrch(lower_case(commands[c][2]), word) >= 0)) {
             out += sprintf("  command %-12s %s\n", c, commands[c][2]);
             n++;
         }
@@ -135,15 +172,15 @@ string help(object who, string arg) {
         return text;
     if (arg == "socials")
         return "/daemon/social_d"->list();
-    if (commands[arg])
+    if (commands[arg] && !off(arg))
         return "/daemon/message_d"->text("help_see_also_help_topics_in", ({ entry(commands[arg]), lower_case(explode(commands[arg][0], " ")[0]) })) + "\n";
     if (wizard && staff[arg])
         return entry(staff[arg]);
-    foreach (string c in keys(commands))
-        if (member(explode(replace_string(commands[c][1], "|", " "), " "), arg) >= 0)
-            return entry(commands[c]);
     if ((text = topic_file(arg)) && (wizard || member(({ "wizard", "building", "builders", "admin", "modifiers" }), arg) < 0))
         return text;
+    foreach (string c in keys(commands))
+        if (!off(c) && member(explode(replace_string(commands[c][1], "|", " "), " "), arg) >= 0)
+            return entry(commands[c]);
     return "/daemon/message_d"->text("help_no_help_on_try_help", ({ arg, arg })) + "\n";
 }
 
@@ -151,8 +188,15 @@ string list_commands(object who) {
     mapping by = ([ ]);
     string out = "";
     mapping all = who->is_wizard() ? commands + staff : commands;
-    foreach (string c in keys(all))
-        by[all[c][0]] = (by[all[c][0]] || ({ })) + ({ c });
+    foreach (string c in keys(all)) {
+        string shown = c;
+        if (off(c))
+            continue;
+        // the list names one direction: use one of the game's own
+        if (c == "north" && !"/daemon/direction_d"->opposite(c))
+            shown = "/daemon/direction_d"->query_names()[0];
+        by[all[c][0]] = (by[all[c][0]] || ({ })) + ({ shown });
+    }
     foreach (string cat in ({ "Getting around", "Things", "Fighting", "Talking", "Money", "Making", "Homes", "Progress", "Settings", "Building", "Staff" }))
         if (by[cat])
             out += sprintf("%-15s %s\n", cat, implode(sort_array(by[cat], 1), " "));

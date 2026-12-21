@@ -33,7 +33,21 @@ nosave mapping table;
 nosave int scaled;
 
 string query_profession() { return profession; }
-string query_race() { return race ? race : "human"; }
+string query_race() { return race ? race : "/daemon/class_d"->query_default_race(); }
+
+int born_resist(string type) {
+    mixed folk;
+    if (!this_object()->is_player())
+        return 0;
+    folk = query_races()[query_race()];
+    return folk && folk[3] ? folk[3][type] : 0;
+}
+
+// the classes a people may take (all of them when there are no peoples)
+private int may_take(string id) {
+    mixed folk = query_races()[query_race()];
+    return !folk || member(folk[4], id) >= 0;
+}
 string query_discipline() { return discipline; }
 
 // lower case, letters only: "Battle-mage" and "battlemage" are the same word; an alias in
@@ -107,10 +121,6 @@ void set_stats() {
         int rank = "/daemon/legacy_d"->rank_of(query_name());
         max_hp = max_hp * (100 + 4 * rank) / 100;
         max_mana = max_mana * (100 + 4 * rank) / 100;
-        resists = ([ ]);
-        if (folk)
-            foreach (string type in keys(folk[3]))
-                resists[type] = folk[3][type];
     }
     hp = max_hp;
     mana = max_mana;
@@ -122,14 +132,14 @@ private int class_cmd(string arg) {
     if (query_verb() == "classes" || !arg) {
         write(profession ? "You are " + a_class(profession) + ".\n" : "Choose with: class <name>. The choice is permanent.\n");
         foreach (string each in keys(all))
-            write(sprintf("  %-12s %s%s\n", all[each][5], all[each][4], member(query_races()[query_race()][4], each) < 0 ? "  (not for your people)" : ""));
+            write(sprintf("  %-12s %s%s\n", all[each][5], all[each][4], !may_take(each) ? "  (not for your people)" : ""));
         return 1;
     }
     if (profession)
         return notify_fail("/daemon/message_d"->text("skill_you_are_already", ({ a_class(profession) })) + "\n");
     if (!all[id] || hp <= 0)
         return notify_fail("/daemon/message_d"->text("skill_there_is_no_such", ({  })) + "\n");
-    if (member(query_races()[query_race()][4], id) < 0)
+    if (!may_take(id))
         return notify_fail("/daemon/message_d"->text("skills_the_do_not_follow", ({ query_races()[query_race()][5] })) + "\n");
     profession = id;
     set_stats();
@@ -142,7 +152,7 @@ private int race_cmd(string arg) {
     string id = class_id(arg);
     string *names = ({ });
     if (!arg || query_verb() == "races") {
-        write(race ? "You are " + all[race][5] + ".\n" : "Choose with: race <name>. The choice is permanent. Until then you count as human.\n");
+        write(race ? "You are " + all[race][5] + ".\n" : "Choose with: race <name>. The choice is permanent." + (all[query_race()] ? " Until then you count as " + all[query_race()][5] + "." : "") + "\n");
         foreach (string each in sort_array(keys(all), 1)) {
             names = ({ });
             foreach (string c in all[each][4])

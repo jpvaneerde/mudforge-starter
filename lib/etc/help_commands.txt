@@ -69,7 +69,7 @@ hints	Settings	hints on|off	short tips for new players
 open	Things	open|close|lock|unlock <direction>	work a door; locking needs its key	
 light	Things	light <torch> | douse <torch>	a lit light shows a dark room to everyone in it	
 eat	Things	eat <food> | drink <drink>	a little health now and faster healing for a while	
-train	Progress	attributes | train <name>	Might, Agility, Vigor, Intellect, Spirit; a point to spend each level	
+train	Progress	attributes | train <name>	your attributes and a point to spend each level ('help attributes' lists them)	
 afk	Settings	afk [reason]	mark yourself away; any command brings you back	
 report	Settings	report <text>	tell the staff about a problem or a player	
 account	Settings	account | email <address> | verify | link <provider>	your sign-in and email	

@@ -10,7 +10,9 @@ mapping specs = ([ ]);      // file path : ([ field : value ])
 
 void create() { specs = store_load("olc.specs"); }
 
-private string *types() { return ({ "physical", "fire", "cold", "lightning", "poison", "shadow", "holy" }); }
+// the damage types and armour slots are the game's own (damage_types.txt, body.txt)
+private string *types() { return "/daemon/class_d"->query_damage_types(); }
+private string *slots() { return "/daemon/body_d"->query_slots(); }
 
 // the caller, when it is a wizard's own player object
 private string editor() {
@@ -368,7 +370,7 @@ string oedit(string arg) {
             "ids": ({ replace_string(id, "_", " "), explode(id, "_")[<1] }), "long": "", "value": 10 ]);
         switch (type) {
         case "weapon": specs[path] += ([ "damage": 4, "hands": 1 ]); break;
-        case "armour": specs[path] += ([ "slot": "body", "armour": 1, "resist": ([ ]) ]); break;
+        case "armour": specs[path] += ([ "slot": member(slots(), "body") >= 0 ? "body" : slots()[0], "armour": 1, "resist": ([ ]) ]); break;
         case "potion": specs[path] += ([ "heal": 20, "mana": 0 ]); break;
         case "container": specs[path] += ([ "capacity": 5 ]); break;
         }
@@ -399,8 +401,8 @@ string oedit(string arg) {
             return "/daemon/message_d"->text("olc_give_one_or_more_words", ({  })) + "\n";
         break;
     case "slot":
-        if (member(({ "head", "body", "hands", "legs", "feet", "shield", "neck", "ring" }), value) < 0)
-            return "slot head|body|hands|legs|feet|shield|neck|ring\n";
+        if (member(slots(), value) < 0)
+            return "slot " + implode(slots(), "|") + "\n";
         s["slot"] = value;
         break;
     case "resist": {
@@ -419,7 +421,7 @@ string oedit(string arg) {
         if (sscanf(value, "%d", n) != 1)
             return "/daemon/message_d"->text("olc_that_needs_a_number", ({  })) + "\n";
         if (field == "value" && (n < 0 || n > "/obj/rules"->days(30)) || field == "damage" && (n < 1 || n > 60)
-            || field == "hands" && (n < 1 || n > 2) || field == "armour" && (n < 0 || n > 20)
+            || field == "hands" && (n < 1 || n > "/daemon/body_d"->query_hands()) || field == "armour" && (n < 0 || n > 20)
             || (field == "heal" || field == "mana") && (n < 0 || n > 500) || field == "capacity" && (n < 1 || n > 20))
             return "/daemon/message_d"->text("olc_that_number_is_out_of", ({  })) + "\n";
         s[field] = n;

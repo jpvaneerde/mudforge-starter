@@ -12,7 +12,7 @@ The starter is a working game. The quickest way to your own is to change it a pi
    column of `skills.txt`; a skill's own name works as well: `cost:bash=50`), `cooldown:flee=100` doubles the wait for flee,
    `power:sneak=10` adds 10 to the strength a skill passes to `boost()` in `perform`, and `xp=5` gives 5% more experience.
    Tags: `caster` (counts for "silence" buffs), `discipline` (the class picks a discipline at level 10), `potion_bonus`.
-   A new skill needs a line in `skills.txt` and a case in `perform` in `lib/std/skills.c` saying what it does.
+   A new skill needs a line in `skills.txt` and a row in `skill_effects.txt` saying what it does.
 3. **Set the pace.** `lib/obj/rules.c`: the level cap, hours to the top level, prices and rent. Skill levels and monsters written
    for level 25 are scaled to a different cap.
 4. **Draw your map.** `lib/map/terrain.txt` is one letter per square. Name the places in `places.csv`, give each zone its levels and wild
@@ -26,7 +26,8 @@ The starter is a working game. The quickest way to your own is to change it a pi
 7. **Replace the demo** when you have your own area: delete `lib/area/demo`, point the items in `lib/etc/recipes.txt`,
    `game.txt` (`tinker_wares`) and the shop rooms at your own, and run the tests. Some tests use the demo as a fixture, so edit them with it.
 
-Things still written in code, not in data: what each skill does (`lib/std/skills.c`), the three disciplines, and the monster-kind names factions react to.
+Still written in code: the resource pools (health and mana), one currency (gold), one class per character, the timed combat round,
+the terrain letters, and most command words.
 A new kind of perk is one line in the code that reads it: ask `perk("kind", skill)` for a skill (or `perk_plain("key")` for a plain key) where the number matters.
 
 
@@ -69,8 +70,9 @@ ascend, smith, factions, achievements, crafting, tinkers and quests. `off` remov
 
 ## Adding a command with no code
 
-`etc/commands.txt` is the table of system commands: `feature|verbs|daemon|function|args|after`. The args letters are `w` (the rest of
-the line), `v` (the verb), `a` (the first word) and `h` (the player's name); `after` may be `settle`. A new command that calls an existing
+`etc/commands.txt` is the table of system commands: `feature|verbs|daemon|function|args|after`. The args letters are `w` (the player
+object), `v` (the verb typed), `a` (the rest of the line) and `h` ("house" or "hall", from the verb); `after` may be `settle`, which
+saves the player. A new command that calls an existing
 daemon function is one row.
 
 ## Data files are checked

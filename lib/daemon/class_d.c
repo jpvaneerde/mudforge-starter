@@ -33,6 +33,8 @@ mapping natural = ([ ]);         // monster kind : ([ damage type : percent ]), 
 mapping damage_words = ([ ]);    // skill or word : damage type, from /etc/damage_types.txt
 mapping starts = ([ ]);          // people : start room
 string *order = ({ });           // the classes in the order the file lists them
+string *race_order = ({ });
+string *type_order = ({ });      // damage types, in file order
 
 private string trim_text(string s) {
     while (strlen(s) && s[0] == ' ')
@@ -82,6 +84,7 @@ void create() {
         natural[f[0]] = pairs(f[1]);
     }
     foreach (string *f in "/daemon/data_d"->table("/etc/damage_types.txt")) {
+        type_order += ({ f[0] });
         foreach (string word in explode(f[1], ","))
             damage_words[word] = f[0];
     }
@@ -110,6 +113,7 @@ void create() {
         order += ({ f[0] });
     }
     foreach (string *f in "/daemon/data_d"->table("/etc/races.txt")) {
+        race_order += ({ f[0] });
         race_perks[f[0]] = pairs(f[8]);
         races[f[0]] = ({ to_int(f[2]), to_int(f[3]), f[9], pairs(f[4]), list_of(f[5]), f[1] });
         attr_race[f[0]] = pairs(f[6]);
@@ -121,6 +125,17 @@ void create() {
         skill_tags[f[0]] = sizeof(f) > 6 ? list_of(f[6]) : ({ });
     }
 }
+
+// whoever has not chosen a people counts as this one: default_race in game.txt, else "human", else the first in races.txt
+string query_default_race() {
+    string set = "/daemon/config_d"->get("default_race");
+    if (set && races[set])
+        return set;
+    return races["human"] || !sizeof(race_order) ? "human" : race_order[0];
+}
+
+// physical, then every type named in /etc/damage_types.txt
+string *query_damage_types() { return ({ "physical" }) + (type_order - ({ "physical" })); }
 
 mapping query_professions() { return professions + ([ ]); }
 mapping query_races() { return races + ([ ]); }

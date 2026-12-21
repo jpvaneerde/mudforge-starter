@@ -1,6 +1,6 @@
 // The wandering tinker bands. Each band holds two squares of the overland map: a wagon of wares (a shop)
 // and a mending fire next to it. Once a real day it packs up and moves a day's travel (a walk of about 6 to 14
-// squares) to a new square that is no city, village or site, and never in the Blight (the B and X ground). Where it stands is saved,
+// squares) to a new square that is no city, village or site, and never on poisoned ground (B and X). Where it stands is saved,
 // so a restart does not move it. The squares of the map ask here who is camped on them (see /std/overland).
 
 #define DAY 86400
