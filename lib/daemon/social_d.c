@@ -34,19 +34,19 @@ string ignore(object who, string arg) {
         if (!sizeof(ignoring[me]))
             m_delete(ignoring, me);
         store_sync("social.ignoring", ignoring);
-        return "You hear " + capitalize(arg) + " again.\n";
+        return "/daemon/message_d"->text("social_you_hear_again", ({ capitalize(arg) })) + "\n";
     }
     if (arg == me)
-        return "You can't ignore yourself.\n";
+        return "/daemon/message_d"->text("social_you_can_t_ignore_yourself", ({  })) + "\n";
     if ("/daemon/mod_d"->is_staff(arg))
-        return "The staff can't be ignored.\n";
+        return "/daemon/message_d"->text("social_the_staff_can_t_be", ({  })) + "\n";
     if (!"/daemon/mail_d"->exists(arg))
-        return "There is no such player.\n";
+        return "/daemon/message_d"->text("social_there_is_no_such_player", ({  })) + "\n";
     if (sizeof(list) >= 50)
-        return "You ignore 50 people already.\n";
+        return "/daemon/message_d"->text("social_you_ignore_people_already", ({  })) + "\n";
     ignoring[me] = list + ({ arg });
     store_sync("social.ignoring", ignoring);
-    return "You ignore " + capitalize(arg) + ". 'ignore " + arg + "' again hears them again.\n";
+    return "/daemon/message_d"->text("social_you_ignore_ignore_again_hears", ({ capitalize(arg), arg })) + "\n";
 }
 
 string *query_socials() { return sort_array(keys(socials), 1); }
@@ -70,9 +70,9 @@ string perform(object who, string verb, string arg) {
     if (arg && arg != "") {
         target = present(lower_case(arg), room);
         if (!target || !living(target))
-            return "There is no " + arg + " here.\n";
+            return "/daemon/message_d"->text("social_there_is_no_here", ({ arg })) + "\n";
         if (target->is_player() && target->ignores(who->query_name()))
-            return capitalize(target->short()) + " is not listening to you.\n";
+            return "/daemon/message_d"->text("social_is_not_listening_to_you", ({ capitalize(target->short()) })) + "\n";
         tell_room(room, fill(s[4], who, target) + "\n", ({ who, target }));
         if (target != who)
             tell_object(target, fill(s[3], who, target) + "\n");
@@ -88,11 +88,11 @@ string emote(object who, string text) {
     if (!trusted() || !objectp(who) || !environment(who))
         return 0;
     if (!text || text == "")
-        return "Emote what? For example: emote looks around nervously\n";
+        return "/daemon/message_d"->text("social_emote_what_for_example_emote", ({  })) + "\n";
     if (strlen(text) > 200)
         text = text[0..199];
     tell_room(environment(who), called(who) + " " + text + "\n", ({ who }));
-    return "You emote: " + called(who) + " " + text + "\n";
+    return "/daemon/message_d"->text("social_you_emote", ({ called(who), text })) + "\n";
 }
 
 string list() {
@@ -101,5 +101,5 @@ string list() {
     int i;
     for (i = 0; i < sizeof(names); i++)
         out += sprintf("%-11s%s", names[i], i % 7 == 6 ? "\n" : "");
-    return out + "\nAnd 'emote <text>' for anything else.\n";
+    return "/daemon/message_d"->text("social_nand_emote_text_for_anything", ({ out })) + "\n";
 }

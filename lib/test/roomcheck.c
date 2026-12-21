@@ -1,7 +1,7 @@
 // Loads every room, item, monster, daemon and base object, so a syntax error anywhere shows, and follows every exit. Run by tools/check_rooms.py.
 #define START "/obj/rules"->query_start_room()
 // rooms that are meant to have no way in
-#define HIDDEN ({ "/room/limbo" })
+#define HIDDEN ({ "/room/limbo", "/daemon/config_d"->get("limbo_room") })
 
 object who;
 string *queue = ({ });
@@ -56,7 +56,7 @@ void load_next() {
 }
 
 void check_exits() {
-    mapping back = ([ "north": "south", "south": "north", "east": "west", "west": "east", "up": "down", "down": "up", "in": "out", "out": "in", "ship": "dock", "dock": "ship", "ashore": "ship" ]);
+    mapping back = "/daemon/direction_d"->query_opposites();
     // new characters begin in the tutorial, which leads one way into the village
     mapping seen = ([ START: 1, "/obj/rules"->query_tutorial_room(): 1 ]);
     string *todo = ({ START, "/obj/rules"->query_tutorial_room(), "/daemon/config_d"->get("staff_room") || START }) + "/daemon/map_d"->query_entry_rooms();

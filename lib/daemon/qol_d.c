@@ -5,7 +5,7 @@
 
 mapping last_recall = ([ ]);    // player : time
 
-private mapping step() { return ([ "north": ({ 0, -1 }), "south": ({ 0, 1 }), "east": ({ 1, 0 }), "west": ({ -1, 0 }) ]); }
+private mapping step() { return "/daemon/direction_d"->query_steps(); }
 
 // the map in words, for screen readers: each way out and what lies a step and two beyond
 private string map_words(object who) {
@@ -205,7 +205,7 @@ string map(object who) {
     foreach (string dir in ({ "up", "down" }))
         if (environment(who)->query_exit(dir))
             extra += (extra == "" ? "" : ", ") + dir;
-    return out + (extra != "" ? "Also: " + extra + ".\n" : "") + "[@] is you.  " + environment(who)->short() + "\n";
+    return "/daemon/message_d"->text("qol_is_you", ({ out, (extra != "" ? "Also: " + extra + ".\n" : ""), environment(who)->short() })) + "\n";
 }
 
 string scan(object who) {
@@ -214,7 +214,7 @@ string scan(object who) {
     if (!trusted() || !environment(who))
         return 0;
     if (environment(who)->query_prop("outdoors") && "/daemon/time_d"->query_weather() == "fog")
-        return "Fog hides whatever lies nearby.\n";
+        return "/daemon/message_d"->text("qol_fog_hides_whatever_lies_nearby", ({  })) + "\n";
     exits = environment(who)->query_exits();
     foreach (string dir in sort_array(keys(exits), 1)) {
         object room = load_object(exits[dir]);
@@ -222,7 +222,7 @@ string scan(object who) {
         if (!room)
             continue;
         foreach (object ob in all_inventory(room))
-            if (living(ob) && ob->short() && !ob->query_effect("sneak"))
+            if (living(ob) && ob->short() && !ob->has_effect_kind("hidden"))
                 here += (here == "" ? "" : ", ") + ob->short();
         if (here != "")
             out += sprintf("%-6s %s\n", dir + ":", here);
@@ -235,11 +235,11 @@ string recall(object who) {
     if (!trusted())
         return 0;
     if (who->query_fell() || who->query_hp() <= 0)
-        return "You are in no state to do that. 'release' wakes you in the square.\n";
+        return "/daemon/message_d"->text("qol_you_are_in_no_state", ({  })) + "\n";
     if (who->query_attacker())
-        return "You can't concentrate while fighting.\n";
+        return "/daemon/message_d"->text("qol_you_can_t_concentrate_while", ({  })) + "\n";
     if (last_recall[name] + 300 > time())
-        return "You must wait " + (last_recall[name] + 300 - time()) + " more seconds.\n";
+        return "/daemon/message_d"->text("qol_you_must_wait_more_seconds", ({ (last_recall[name] + 300 - time()) })) + "\n";
     last_recall[name] = time();
     who->recall_to("/obj/rules"->query_race_start(who->query_race()));
     return "";

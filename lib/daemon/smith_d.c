@@ -33,13 +33,13 @@ string command(object who, string verb, string arg) {
         return 0;
     // a smithy mends and enchants; a tinker's fire only mends, and charges a fifth more
     if (!environment(who) || !environment(who)->query_prop("smith") && !environment(who)->query_prop("mender"))
-        return "There is no smithy here.\n";
+        return "/daemon/message_d"->text("smith_there_is_no_smithy_here", ({  })) + "\n";
     if (verb == "enchant" && !environment(who)->query_prop("smith"))
-        return "A tinker mends what is worn but knows nothing of enchanting. That is smith's work.\n";
+        return "/daemon/message_d"->text("smith_a_tinker_mends_what_is", ({  })) + "\n";
     list = wearable(who);
     if (!arg || arg == "" || arg == "list") {
         if (!sizeof(list))
-            return "The smith eyes your empty hands.\n";
+            return "/daemon/message_d"->text("smith_the_smith_eyes_your_empty", ({  })) + "\n";
         foreach (object ob in list)
             out += sprintf("%-32s wear %3d%%  repair %d gold%s\n", ob->short(), 100 - ob->query_durability(), repair_cost(ob, who),
                 ob->query_plus() < 5 ? ", next enchant " + enchant_cost(ob->query_plus()) + " gold" : ", fully enchanted");
@@ -69,12 +69,12 @@ string command(object who, string verb, string arg) {
         if (!ob->id(arg))
             continue;
         if (ob->query_plus() >= 5)
-            return "That cannot be improved further.\n";
+            return "/daemon/message_d"->text("smith_that_cannot_be_improved_further", ({  })) + "\n";
         cost = enchant_cost(ob->query_plus());
         if (!who->pay(cost))
-            return "The smith wants " + cost + " gold to enchant " + ob->short() + ".\n";
+            return "/daemon/message_d"->text("smith_the_smith_wants_gold_to", ({ cost, ob->short() })) + "\n";
         ob->enchant();
-        return "The smith works for a long time. You now have " + ob->short() + ".\n";
+        return "/daemon/message_d"->text("smith_the_smith_works_for_a", ({ ob->short() })) + "\n";
     }
-    return "You have no " + arg + " the smith can work on.\n";
+    return "/daemon/message_d"->text("smith_you_have_no_the_smith", ({ arg })) + "\n";
 }

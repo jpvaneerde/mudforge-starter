@@ -110,53 +110,53 @@ string command(object who, string arg) {
         out += "Name colours:\n";
         foreach (string c in sort_array(keys(colours), 1))
             out += sprintf("  %-14s %5d gold\n", c, price("colour", c));
-        return out + "Buy at the boutique: vanity buy <name>.\n";
+        return "/daemon/message_d"->text("vanity_buy_at_the_boutique_vanity", ({ out })) + "\n";
     case "buy":
         if (!environment(who)->query_prop("boutique"))
-            return "Vanity is sold at the boutique.\n";
+            return "/daemon/message_d"->text("vanity_vanity_is_sold_at_the", ({  })) + "\n";
         if (!rest)
-            return "Buy which? Type 'vanity list'.\n";
+            return "/daemon/message_d"->text("vanity_buy_which_type_vanity_list", ({  })) + "\n";
         foreach (string t in keys(titles))
             if (lower_case(t) == lower_case(rest)) {
                 if (member_array(t, v["titles"]) >= 0)
-                    return "You own that already.\n";
+                    return "/daemon/message_d"->text("vanity_you_own_that_already", ({  })) + "\n";
                 if (!who->pay(price("title", t)))
-                    return "That costs " + price("title", t) + " gold.\n";
+                    return "/daemon/message_d"->text("vanity_that_costs_gold", ({ price("title", t) })) + "\n";
                 v["titles"] += ({ t });
                 save();
-                return "You earn the right to be called " + t + ". 'vanity set " + t + "' to wear it.\n";
+                return "/daemon/message_d"->text("vanity_you_earn_the_right_to", ({ t, t })) + "\n";
             }
         if (colours[lower_case(rest)]) {
             rest = lower_case(rest);
             if (member_array(rest, v["colours"]) >= 0)
-                return "You own that already.\n";
+                return "/daemon/message_d"->text("vanity_you_own_that_already", ({  })) + "\n";
             if (!who->pay(price("colour", rest)))
-                return "That costs " + price("colour", rest) + " gold.\n";
+                return "/daemon/message_d"->text("vanity_that_costs_gold2", ({ price("colour", rest) })) + "\n";
             v["colours"] += ({ rest });
             save();
-            return "You may now wear " + rest + ". 'vanity set " + rest + "'.\n";
+            return "/daemon/message_d"->text("vanity_you_may_now_wear_vanity", ({ rest, rest })) + "\n";
         }
-        return "The boutique has no such thing.\n";
+        return "/daemon/message_d"->text("vanity_the_boutique_has_no_such", ({  })) + "\n";
     case "set":
         if (!rest)
-            return "Wear which?\n";
+            return "/daemon/message_d"->text("vanity_wear_which", ({  })) + "\n";
         foreach (string t in v["titles"])
             if (lower_case(t) == lower_case(rest)) {
                 v["title"] = t;
                 save();
-                return "You are now known as " + capitalize(name) + ", " + t + ".\n";
+                return "/daemon/message_d"->text("vanity_you_are_now_known_as", ({ capitalize(name), t })) + "\n";
             }
         if (member_array(lower_case(rest), v["colours"]) >= 0) {
             v["colour"] = lower_case(rest);
             save();
-            return "Your name shows " + lower_case(rest) + ".\n";
+            return "/daemon/message_d"->text("vanity_your_name_shows", ({ lower_case(rest) })) + "\n";
         }
-        return "You don't own that.\n";
+        return "/daemon/message_d"->text("vanity_you_don_t_own_that", ({  })) + "\n";
     case "off":
         v["title"] = "";
         v["colour"] = "";
         save();
-        return "You go plain.\n";
+        return "/daemon/message_d"->text("vanity_you_go_plain", ({  })) + "\n";
     }
-    return "Vanity: list, buy <thing>, set <thing>, off.\n";
+    return "/daemon/message_d"->text("vanity_vanity_list_buy_thing_set", ({  })) + "\n";
 }

@@ -122,52 +122,52 @@ string command(object who, string arg) {
         return d ? show(d, name) : "You are not trading.\n";
     case "cancel":
         if (!d)
-            return "You are not trading.\n";
+            return "/daemon/message_d"->text("trade_you_are_not_trading", ({  })) + "\n";
         drop(d, capitalize(name) + " calls the trade off.");
         return 0;
     case "add":
         if (!d)
-            return "You are not trading.\n";
+            return "/daemon/message_d"->text("trade_you_are_not_trading", ({  })) + "\n";
         ob = rest ? who->find_item(rest) : 0;
         if (!ob)
-            return "Add what? It must be in your hands or bag.\n";
+            return "/daemon/message_d"->text("trade_add_what_it_must_be", ({  })) + "\n";
         if (ob->query_unique() || ob->query_capacity() > 0)
-            return "That can't be traded.\n";
+            return "/daemon/message_d"->text("trade_that_can_t_be_traded", ({  })) + "\n";
         if (member_array(ob, d["items"][name]) >= 0)
-            return "It is already in the offer.\n";
+            return "/daemon/message_d"->text("trade_it_is_already_in_the", ({  })) + "\n";
         if (sizeof(d["items"][name]) >= 6)
-            return "Up to six things at a time.\n";
+            return "/daemon/message_d"->text("trade_up_to_six_things_at", ({  })) + "\n";
         d["items"][name] += ({ ob });
         changed(d);
         tell_object(find_player(other(d, name)), show(d, other(d, name)));
         return show(d, name);
     case "remove":
         if (!d)
-            return "You are not trading.\n";
+            return "/daemon/message_d"->text("trade_you_are_not_trading", ({  })) + "\n";
         ob = rest ? present(rest, who) || (who->find_item(rest)) : 0;
         if (!ob || member_array(ob, d["items"][name]) < 0)
-            return "That is not in your offer.\n";
+            return "/daemon/message_d"->text("trade_that_is_not_in_your", ({  })) + "\n";
         d["items"][name] -= ({ ob });
         changed(d);
         tell_object(find_player(other(d, name)), show(d, other(d, name)));
         return show(d, name);
     case "gold":
         if (!d)
-            return "You are not trading.\n";
+            return "/daemon/message_d"->text("trade_you_are_not_trading", ({  })) + "\n";
         if (!rest || sscanf(rest, "%d", n) != 1 || n < 0 || n > who->query_gold())
-            return "Offer how much gold? You have " + who->query_gold() + ".\n";
+            return "/daemon/message_d"->text("trade_offer_how_much_gold_you", ({ who->query_gold() })) + "\n";
         d["gold"][name] = n;
         changed(d);
         tell_object(find_player(other(d, name)), show(d, other(d, name)));
         return show(d, name);
     case "accept":
         if (!d)
-            return "You are not trading.\n";
+            return "/daemon/message_d"->text("trade_you_are_not_trading", ({  })) + "\n";
         d["ok"][name] = 1;
         d["at"] = time();
         if (!d["ok"][other(d, name)]) {
             tell_object(find_player(other(d, name)), capitalize(name) + " accepts the offer. 'trade accept' to agree.\n");
-            return "You accept. Waiting for " + capitalize(other(d, name)) + ".\n";
+            return "/daemon/message_d"->text("trade_you_accept_waiting_for", ({ capitalize(other(d, name)) })) + "\n";
         }
         with = finish(d);
         if (with) {
@@ -183,12 +183,12 @@ string command(object who, string arg) {
     }
     // trade <player>
     if (d)
-        return "You are already trading. 'trade cancel' first.\n";
+        return "/daemon/message_d"->text("trade_you_are_already_trading_trade", ({  })) + "\n";
     target = find_player(lower_case(verb));
     if (!target || target == who || environment(target) != environment(who))
-        return "There is no one like that here to trade with.\n";
+        return "/daemon/message_d"->text("trade_there_is_no_one_like", ({  })) + "\n";
     if (deal_of(target->query_name()))
-        return capitalize(target->query_name()) + " is already in a trade.\n";
+        return "/daemon/message_d"->text("trade_is_already_in_a_trade", ({ capitalize(target->query_name()) })) + "\n";
     if (asks[target->query_name()] && asks[target->query_name()]["to"] == name && asks[target->query_name()]["at"] + WAIT > time()) {
         map_delete(asks, target->query_name());
         d = ([ "a": target->query_name(), "b": name, "items": ([ target->query_name(): ({ }), name: ({ }) ]),
@@ -196,9 +196,9 @@ string command(object who, string arg) {
         deals[name] = d;
         deals[target->query_name()] = d;
         tell_object(target, "/daemon/message_d"->text("trade_agrees_to_trade_trade", ({ capitalize(name) })) + "\n");
-        return "You start trading with " + capitalize(target->query_name()) + ". 'trade add <thing>', 'trade gold <n>', 'trade accept'.\n";
+        return "/daemon/message_d"->text("trade_you_start_trading_with_trade", ({ capitalize(target->query_name()) })) + "\n";
     }
     asks[name] = ([ "to": target->query_name(), "at": time() ]);
     tell_object(target, "/daemon/message_d"->text("trade_asks_to_trade_type", ({ capitalize(name), name })) + "\n");
-    return "You ask " + capitalize(target->query_name()) + " to trade.\n";
+    return "/daemon/message_d"->text("trade_you_ask_to_trade", ({ capitalize(target->query_name()) })) + "\n";
 }

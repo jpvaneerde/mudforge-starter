@@ -35,16 +35,16 @@ string invite(string other) {
     if (!name)
         return 0;
     if (other == name || !find_player(other))
-        return "There is no such player to invite.\n";
+        return "/daemon/message_d"->text("party_there_is_no_such_player", ({  })) + "\n";
     if (leader_of[name] && leader_of[name] != name)
-        return "Only the party leader can invite.\n";
+        return "/daemon/message_d"->text("party_only_the_party_leader_can", ({  })) + "\n";
     if (leader_of[other])
-        return "They are already in a party.\n";
+        return "/daemon/message_d"->text("party_they_are_already_in_a", ({  })) + "\n";
     if (sizeof(members_of(name)) >= SIZE)
-        return "Your party is full.\n";
+        return "/daemon/message_d"->text("party_your_party_is_full", ({  })) + "\n";
     invites[other] = name;
-    tell_object(find_player(other), capitalize(name) + " invites you to a party. Type: join " + name + "\n");
-    return "You invite " + capitalize(other) + ".\n";
+    tell_object(find_player(other), "/daemon/message_d"->text("party_invites_you_to_a_party", ({ capitalize(name), name })) + "\n");
+    return "/daemon/message_d"->text("party_you_invite", ({ capitalize(other) })) + "\n";
 }
 
 string join(string host) {
@@ -52,13 +52,13 @@ string join(string host) {
     if (!name)
         return 0;
     if (leader_of[name])
-        return "Leave your party first.\n";
+        return "/daemon/message_d"->text("party_leave_your_party_first", ({  })) + "\n";
     if (invites[name] != host || !find_player(host))
-        return "You have no invitation from them.\n";
+        return "/daemon/message_d"->text("party_you_have_no_invitation_from", ({  })) + "\n";
     if (leader_of[host] && leader_of[host] != host)
-        return "They no longer lead that party.\n";
+        return "/daemon/message_d"->text("party_they_no_longer_lead_that", ({  })) + "\n";
     if (sizeof(members_of(host)) >= SIZE)
-        return "That party is full.\n";
+        return "/daemon/message_d"->text("party_that_party_is_full", ({  })) + "\n";
     m_delete(invites, name);
     leader_of[host] = host;
     leader_of[name] = host;
@@ -79,7 +79,7 @@ private void remove_member(string name) {
         foreach (string who in rest) {
             m_delete(leader_of, who);
             if (find_player(who))
-                tell_object(find_player(who), "The party is disbanded.\n");
+                tell_object(find_player(who), "/daemon/message_d"->text("party_the_party_is_disbanded", ({  })) + "\n");
         }
         return;
     }
@@ -106,9 +106,9 @@ string kick(string other) {
     if (!name)
         return 0;
     if (leader_of[name] != name)
-        return "Only the party leader can do that.\n";
+        return "/daemon/message_d"->text("party_only_the_party_leader_can2", ({  })) + "\n";
     if (other == name || leader_of[other] != name)
-        return "They are not in your party.\n";
+        return "/daemon/message_d"->text("party_they_are_not_in_your", ({  })) + "\n";
     announce(name, capitalize(other) + " is removed from the party.\n");
     remove_member(other);
     return "";

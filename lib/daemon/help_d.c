@@ -61,7 +61,7 @@ private string class_help(string id) {
         foreach (string skill in sort_array(keys(all), 1))
             if (all[skill][1] == lvl && member(all[skill][0], id) >= 0)
                 out += sprintf("  level %2d  %-10s %2d mana, %2d s   %s\n", all[skill][1], skill, all[skill][2], all[skill][3], all[skill][4]);
-    return out + "Choose with 'class " + id + "'.\n";
+    return "/daemon/message_d"->text("help_choose_with_class", ({ out, id })) + "\n";
 }
 
 private string race_help(string id) {
@@ -123,7 +123,7 @@ string help(object who, string arg) {
         text = "";
         foreach (string r in keys("/daemon/class_d"->query_races()))
             text += race_help(r) + "\n";
-        return text + "Choose with 'race <name>', once. 'classes' shows which paths your people follow.\n";
+        return "/daemon/message_d"->text("help_choose_with_race_name_once", ({ text })) + "\n";
     }
     if (arg == "classes") {
         text = "";
@@ -136,7 +136,7 @@ string help(object who, string arg) {
     if (arg == "socials")
         return "/daemon/social_d"->list();
     if (commands[arg])
-        return entry(commands[arg]) + "See also: 'help " + lower_case(explode(commands[arg][0], " ")[0]) + "' topics in 'help'.\n";
+        return "/daemon/message_d"->text("help_see_also_help_topics_in", ({ entry(commands[arg]), lower_case(explode(commands[arg][0], " ")[0]) })) + "\n";
     if (wizard && staff[arg])
         return entry(staff[arg]);
     foreach (string c in keys(commands))
@@ -144,7 +144,7 @@ string help(object who, string arg) {
             return entry(commands[c]);
     if ((text = topic_file(arg)) && (wizard || member(({ "wizard", "building", "builders", "admin", "modifiers" }), arg) < 0))
         return text;
-    return "No help on '" + arg + "'. Try 'help search " + arg + "', or 'help' for the index.\n";
+    return "/daemon/message_d"->text("help_no_help_on_try_help", ({ arg, arg })) + "\n";
 }
 
 string list_commands(object who) {
@@ -156,5 +156,5 @@ string list_commands(object who) {
     foreach (string cat in ({ "Getting around", "Things", "Fighting", "Talking", "Money", "Making", "Homes", "Progress", "Settings", "Building", "Staff" }))
         if (by[cat])
             out += sprintf("%-15s %s\n", cat, implode(sort_array(by[cat], 1), " "));
-    return out + "Plus your class's skills ('skills') and the socials ('socials'). 'help <command>' explains one.\n";
+    return "/daemon/message_d"->text("help_plus_your_class_s_skills", ({ out })) + "\n";
 }

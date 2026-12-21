@@ -2,7 +2,7 @@
 """Checks the game's data files without starting the server: every table against /etc/schema.txt, and the references between
 files (a skill's classes exist, a room path exists, a message key is defined, a command's daemon has its function...).
 Exit code 1 means problems."""
-import os, re, sys
+import glob, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LIB = sys.argv[1] if len(sys.argv) > 1 else ROOT + "/lib"   # a path to another lib can be given
@@ -86,6 +86,59 @@ game = settings("/etc/game.txt")
 rules = settings("/etc/rules.txt")
 FEATURES = {"bank", "housing", "clans", "vanity", "trade", "mail", "auction", "ascend", "smith", "factions", "achievements", "crafting", "tinkers", "quests"}
 
+# ---- formulas (the same grammar as /daemon/formula_d)
+FUNCS = {"min": 2, "max": 2, "abs": 1, "floor": 1, "sqrt": 1, "random": 1, "clamp": 3, "if": 3}
+
+def formula_error(text, names):
+    """'' when the formula is fine, otherwise what is wrong; names are the variables it may use"""
+    toks = re.findall(r"\d+(?:\.\d*)?|[a-z_]+|<=|>=|==|!=|[-+*/(),<>]|\S", text)
+    if "".join(toks) != re.sub(r"\s+", "", text):
+        return f"cannot read '{text}'"
+    pos = [0]
+    def peek(): return toks[pos[0]] if pos[0] < len(toks) else ""
+    def take(): pos[0] += 1; return toks[pos[0] - 1]
+    def primary():
+        t = peek()
+        if t == "": return "the formula ends too soon"
+        if t in "-+": take(); return primary()
+        if t == "(":
+            take(); e = cmp()
+            if e: return e
+            if peek() != ")": return "missing )"
+            take(); return ""
+        if re.fullmatch(r"\d+(\.\d*)?", t): take(); return ""
+        if re.fullmatch(r"[a-z_]+", t):
+            take()
+            if peek() == "(":
+                if t not in FUNCS: return f"unknown function {t}"
+                take()
+                for i in range(FUNCS[t]):
+                    if i:
+                        if peek() != ",": return f"{t} needs {FUNCS[t]} numbers"
+                        take()
+                    e = cmp()
+                    if e: return e
+                if peek() != ")": return "missing )"
+                take(); return ""
+            return "" if t in names else f"unknown name {t}"
+        return f"unexpected '{t}'"
+    def level(sub, ops):
+        def f():
+            e = sub()
+            while not e and peek() in ops:
+                take(); e = sub()
+            return e
+        return f
+    term = level(primary, ("*", "/")); total = level(term, ("+", "-"))
+    def cmp():
+        e = total()
+        if not e and peek() in ("<", ">", "<=", ">=", "==", "!="):
+            take(); e = total()
+        return e
+    e = cmp()
+    if not e and pos[0] < len(toks): e = f"unexpected '{peek()}'"
+    return e
+
 # ---- game.txt
 for k in game:
     if k.startswith("feature_") and k[8:] not in FEATURES:
@@ -139,22 +192,101 @@ for n, f in rows("/etc/classes.txt"): check_perks("/etc/classes.txt", n, f[0], f
 for n, f in rows("/etc/races.txt"): check_perks("/etc/races.txt", n, f[0], f[8] if len(f) > 8 else "")
 for n, f in rows("/etc/disciplines.txt"): check_perks("/etc/disciplines.txt", n, f[0], f[3])
 
+# ---- body: attributes, slots, hands
+attributes, slots = [], []
+for n, f in rows("/etc/body.txt"):
+    if f[0] == "attribute": attributes.append(f[1])
+    elif f[0] == "slot": slots.append(f[1])
+    elif f[0] == "hands":
+        if not f[1].isdigit() or int(f[1]) < 1: problem("/etc/body.txt", n, "hands needs a number from 1")
+    else: problem("/etc/body.txt", n, f"'{f[0]}' is not attribute, slot or hands")
+if not attributes: problem("/etc/body.txt", 0, "no attributes")
+if not slots: problem("/etc/body.txt", 0, "no slots")
+for key in ("attr_strike_percent", "attr_slip_percent", "attr_regen_percent", "attr_hp_percent", "attr_mana_percent"):
+    if key in rules:
+        err = formula_error(rules[key], set(attributes) | {"level"})
+        if err: problem("/etc/rules.txt", 0, f"{key}: {err}")
+for path in glob.glob(LIB + "/**/*.c", recursive=True):
+    for i, line in enumerate(open(path, errors="replace"), 1):
+        m = re.match(r'\s*slot\s*=\s*"([^"]*)"', line)
+        if m and m.group(1) not in slots:
+            problem(path[len(LIB):], i, f"slot '{m.group(1)}' is not in /etc/body.txt")
+
+# ---- effects
+HOOKS = {"avoid", "counter", "consume", "taken", "absorb", "share", "survive", "dealt", "strike_pct", "strike_add", "no_weapon", "armour", "resist",
+         "skip", "slow", "no_magic", "hidden", "light", "immune", "tick_hurt", "tick_heal", "none"}
+effects = {}
+MSGKEYS = set()       # (key, file, line): message keys named in data files, checked once the messages are read
+for n, f in rows("/etc/effects.txt"):
+    effects[f[0]] = f[1]
+    for clause in f[1].split(";"):
+        clause = clause.strip()
+        if not clause: continue
+        word, _, rest = clause.partition(" ")
+        if word not in HOOKS:
+            problem("/etc/effects.txt", n, f"{f[0]}: '{word}' is not a hook"); continue
+        pieces = [x.strip() for x in rest.split("=>")] if rest else []
+        want_formulas = {"avoid": 1, "counter": 2, "taken": 1, "dealt": 1, "strike_pct": 1, "strike_add": 1, "armour": 1, "resist": 1, "tick_hurt": 1, "tick_heal": 1, "share": 1}.get(word, 0)
+        for text in pieces[:want_formulas]:
+            err = formula_error(text, {"s", "level", "dmg", "strike"})
+            if err: problem("/etc/effects.txt", n, f"{f[0]}: {word} '{text}': {err}")
+        if word in ("avoid", "counter"):
+            msg = pieces[-1] if len(pieces) > want_formulas else ""
+            if not msg: problem("/etc/effects.txt", n, f"{f[0]}: {word} needs '=> message_key'")
+            else: MSGKEYS.add((msg, "/etc/effects.txt", n))
+
 # ---- skill effects
-ATTACK = {"hit": 4, "afflict": 4, "calm": 0}
-SUPPORT = {"restore": 2, "buff": 4, "buffdiv": 4, "cleanse": 0, "msg": -1, "msgself": -1, "tell": -1, "telloth": -1, "helped": -1}
-for n, f in rows("/etc/skill_effects.txt"):
+# step : (number of plain words, or "f" for a formula after N words). A formula may use these names:
+SKILL_NAMES = {"level", "hp", "max_hp", "mana", "max_mana", "strike", "hidden", "t_hp", "t_max_hp", "t_level"}
+STEPS = {"hit": 3, "dmg": "f0", "hits": "f1", "splash": "f1", "afflict": 4, "give": "f2", "self": "f2", "buff": 4, "buffdiv": 4, "restore": 2, "heal": "f0",
+         "cleanse": 0, "calm": 0, "taunt": 0, "disarm": 0, "revive": 0, "flee": 0, "unfight": 0, "recall": 0, "scan": 0, "helped": 1, "note": 1,
+         "msg": "t", "msgself": "t", "tell": "t", "telloth": "t"}
+TARGETS = {"foe", "area", "ally", "other", "self", "party", "fallen"}
+NEEDS = {"shield", "weapon", "exits", "hurt", "fresh", "unseen", "hidden"}
+NPC = {"never", "hurt", "no", "foe_no", "shield", "weapon", "foe_weapon", "foe_hurt", "foe_caster"}
+effect_names = set(effects)
+formula_names = SKILL_NAMES | set(attributes) | {f"me_{e}" for e in effect_names} | {f"t_{e}" for e in effect_names}
+effect_rows = rows("/etc/skill_effects.txt")
+for n, f in effect_rows:
     name, target, steps = f[0], f[1], f[2]
+    needs = [x.strip() for x in f[3].split(";") if x.strip()] if len(f) > 3 else []
+    npc = [x.strip() for x in f[4].split(";") if x.strip()] if len(f) > 4 else []
     if name not in skills: problem("/etc/skill_effects.txt", n, f"{name} is not a skill in skills.txt")
-    if target not in ("foe", "area", "ally", "self", "party"): problem("/etc/skill_effects.txt", n, f"{name}: target '{target}' is unknown")
+    base = target.split(":")[0]
+    if base not in TARGETS or (":" in target and (base != "area" or not target.split(":")[1].isdigit())):
+        problem("/etc/skill_effects.txt", n, f"{name}: target '{target}' is unknown")
+    for need in needs:
+        word = need.split(":")[0]
+        if word not in NEEDS: problem("/etc/skill_effects.txt", n, f"{name}: need '{need}' is unknown")
+        if word == "hurt" and not need.partition(":")[2].isdigit(): problem("/etc/skill_effects.txt", n, f"{name}: 'hurt' needs a percent: hurt:30")
+    for cond in npc:
+        word, _, what = cond.partition(":")
+        if word not in NPC: problem("/etc/skill_effects.txt", n, f"{name}: npc condition '{cond}' is unknown")
+        if word in ("no", "foe_no") and what not in effect_names: problem("/etc/skill_effects.txt", n, f"{name}: '{cond}': '{what}' is not an effect")
     for step in steps.split(";"):
         w = step.split()
         if not w: continue
-        table = ATTACK if target in ("foe", "area") else {**SUPPORT, **ATTACK}
-        if w[0] not in table:
-            problem("/etc/skill_effects.txt", n, f"{name}: step '{w[0]}' is unknown for a {target} skill"); continue
-        need = table[w[0]]
-        if need > 0 and len(w) - 1 < need and not (w[0] == "hit" and len(w) - 1 >= 3):
-            problem("/etc/skill_effects.txt", n, f"{name}: '{step.strip()}' needs {need} numbers or words")
+        if w[0] not in STEPS:
+            problem("/etc/skill_effects.txt", n, f"{name}: step '{w[0]}' is unknown"); continue
+        kind = STEPS[w[0]]
+        if kind == "t": continue
+        words = len(w) - 1
+        if isinstance(kind, str):
+            lead = int(kind[1:])
+            if words <= lead: problem("/etc/skill_effects.txt", n, f"{name}: '{step.strip()}' needs a formula")
+            else:
+                err = formula_error(" ".join(w[1 + lead:]), formula_names)
+                if err: problem("/etc/skill_effects.txt", n, f"{name}: '{step.strip()}': {err}")
+        elif words < kind and not (w[0] == "hit" and words >= 3):
+            problem("/etc/skill_effects.txt", n, f"{name}: '{step.strip()}' needs {kind} words")
+        if w[0] in ("afflict", "buff", "buffdiv", "give", "self") and len(w) > 1 and w[1] not in effect_names:
+            problem("/etc/skill_effects.txt", n, f"{name}: '{w[1]}' is not an effect of effects.txt")
+        if w[0] == "note" and len(w) > 1: MSGKEYS.add((w[1], "/etc/skill_effects.txt", n))
+        if w[0] == "hit" and len(w) > 5 and w[5] not in effect_names:
+            problem("/etc/skill_effects.txt", n, f"{name}: '{w[5]}' is not an effect")
+have_effect = {f[0] for _, f in effect_rows}
+for name in skills:
+    if name not in have_effect: problem("/etc/skill_effects.txt", 0, f"skill {name} has no row (every skill needs one)")
 
 # ---- resistances and damage types
 for n, f in rows("/etc/damage_types.txt"):
@@ -225,6 +357,8 @@ for n, f in rows("/etc/messages.txt"):
         problem("/etc/messages.txt", n, f"{key}: a colour is not closed with {{/}}")
     messages[key] = top
 defined = set(messages)
+for key, where, line in sorted(MSGKEYS):
+    if key not in defined: problem(where, line, f"message key '{key}' is not in messages.txt")
 
 def split_args(text):
     """the top-level pieces of an argument list, ignoring commas inside brackets and strings"""

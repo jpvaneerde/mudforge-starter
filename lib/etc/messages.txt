@@ -259,16 +259,6 @@ skills_the_do_not_follow2|The %1 do not follow the path of the %2.
 skills_you_are_now|You are now %1: %2.
 skills_you_take_the|You take the %1 %2.
 skills_your_rises_to|Your %1 rises to %2.
-skills_you_revive|You revive %1.
-skills_you_are_ready_to|You are ready to %1.
-skills_a_shield_wall_forms|A shield wall forms around you.
-skills_you_slip_into_the|You slip into the shadows.
-skills_you_are_ready_to2|You are ready to riposte.
-skills_you_step_in_front|You step in front of %1.
-skills_steps_in_front_of|%1 steps in front of you.
-skills_you_draw_on_your|You draw on your reserves and recover %1 health.
-skills_herb_lore_is_passive|Herb-lore is passive: your potions heal you more.
-skills_you_taunt|You taunt %1.
 skills_you_flee_to|You flee %1 to %2.
 
 # ----- torch -----
@@ -422,3 +412,376 @@ staff_burst_lightning_self|{lightning}Lightning arcs from your staff!{/}
 staff_burst_lightning_room|{lightning}Lightning arcs from the staff!{/}
 staff_burst_shadow_self|{shadow}Shadows lash out from your staff!{/}
 staff_burst_shadow_room|{shadow}Shadows lash out from the staff!{/}
+
+# Effects at work
+living_foresee|You foresee the blow and step aside.
+living_dodge|You dodge the attack.
+living_parry|You parry and counter!
+living_slip|You slip aside from the blow.
+living_guard_takes|%1 takes half of the blow.
+
+# ----- the rest of the game's own sentences (builders, housing, clans, staff, trading ...) -----
+admin_there_is_no_such_player|There is no such player.
+admin_that_player_is_not_in|That player is not in the game.
+admin_only_the_administrator_can_clear|Only the administrator can clear the reports.
+admin_the_report_log_is_empty|The report log is empty.
+admin_that_player_is_not_online|That player is not online.
+admin_you_are_here_already|You are here already.
+admin_you_are_nowhere|You are nowhere.
+admin_setgold_online_player_gold|setgold <online player> <gold>
+admin_that_player_must_be_online|That player must be online.
+admin_giveitem_online_player_item_path|giveitem <online player> <item path, under /area/>
+admin_item_paths_are_under_area|Item paths are under /area/.
+admin_that_is_not_an_item|That is not an item.
+admin_takeitem_online_player_thing|takeitem <online player> <thing>
+admin_no_such_house_or_hall|No such house or hall. See: houses
+admin_clanadmin_treasury_clan_gold|clanadmin treasury <clan> <gold>
+auction_the_auction_house_is_the|The auction house is the Market Hall, beside the market stall.
+auction_usage_auction_sell_thing_price|Usage: auction sell <thing> <price>
+auction_you_aren_t_carrying_that|You aren't carrying that.
+auction_that_can_t_be_sold|That can't be sold here.
+auction_buy_which_listing_give_its|Buy which listing? Give its number.
+auction_you_have_no_hand_or|You have no hand or bag room for it.
+auction_you_can_t_carry_that|You can't carry that (you may already hold a bag).
+auction_cancel_which_of_your_listings|Cancel which of your listings?
+auction_withdrawn_the_fee_is_not|Withdrawn. The fee is not refunded. Take it back with: auction collect
+bank_there_is_no_bank_here|There is no bank here. The bank is north of the Market Hall.
+bank_deposit_how_much_deposit_gold|Deposit how much? deposit <gold> or deposit all
+bank_you_don_t_have_that|You don't have that much.
+bank_withdraw_how_much_withdraw_gold|Withdraw how much? withdraw <gold> or withdraw all
+bank_your_purse_can_t_hold|Your purse can't hold that much at once.
+bank_there_is_no_such_player|There is no such player.
+clan_no_such_clan|No such clan.
+clan_you_are_already_in_a|You are already in a clan.
+clan_clans_are_founded_at_the|Clans are founded at the Estate Office.
+clan_give_a_name_of_to|Give a name of 3 to 20 letters and spaces.
+clan_that_name_is_taken|That name is taken.
+clan_only_a_clan_leader_can|Only a clan leader can invite.
+clan_invite_whom_they_must_be|Invite whom? They must be online.
+clan_they_are_in_a_clan|They are in a clan already.
+clan_a_clan_holds_at_most|A clan holds at most 30 members.
+clan_you_have_no_invitation|You have no invitation.
+clan_you_are_not_in_a|You are not in a clan.
+clan_a_leader_can_t_leave|A leader can't leave: 'clan disband' ends the clan.
+clan_you_leave_the_clan|You leave the clan.
+clan_only_a_clan_leader_can2|Only a clan leader can do that.
+clan_no_such_member|No such member.
+clan_only_the_leader_can_take|Only the leader can take gold out of the treasury.
+clan_withdraw_how_much_clan_withdraw|Withdraw how much? clan withdraw <gold>
+clan_your_purse_can_t_take|Your purse can't take that much.
+clan_only_the_leader_can_rent|Only the leader can rent the hall.
+clan_the_hall_is_rented_at|The hall is rented at the Estate Office.
+clan_only_the_leader_can_disband|Only the leader can disband the clan.
+clan_clan_commands_create_invite_join|Clan commands: create, invite, join, leave, kick, deposit, withdraw (leader), hall, info, disband. 'cc <text>' talks to the clan.
+craft_you_don_t_know_that|You don't know that recipe. Type 'recipes'.
+housing_visit_whom_visit_player_for|Visit whom? visit <player> for their house, visit <clan name> for a clan hall.
+housing_you_have_not_been_invited|You have not been invited there.
+housing_you_can_only_visit_from|You can only visit from the town.
+housing_do_that_standing_in_your|Do that standing in your own house, or in your clan's hall.
+housing_name_someone_else|Name someone else.
+housing_that_is_enough_invitations_for|That is enough invitations for now.
+housing_no_one_by_that_name|No one by that name is here in the game.
+housing_that_person_is_not_invited|That person is not invited.
+housing_invitation_withdrawn|Invitation withdrawn.
+housing_you_already_have_a_house|You already have a house.
+housing_the_clan_already_has_a|The clan already has a hall.
+housing_you_have_no_such_home|You have no such home.
+housing_you_can_only_go_home|You can only go home from the town (square, inn, market, estate office, boutique).
+housing_houses_are_sold_at_the|Houses are sold at the Estate Office.
+housing_claim_your_things_at_the|Claim your things at the Estate Office.
+housing_nothing_of_yours_is_waiting|Nothing of yours is waiting.
+housing_to_end_your_lease_house|To end your lease: house give up (your things go to the claim box).
+housing_you_can_only_decorate_your|You can only decorate your own house, or your clan's hall if you lead the clan, standing in it.
+housing_place_what_furniture_and_trophies|Place what? Furniture and trophies can be placed.
+housing_you_place_it|You place it.
+housing_you_can_only_do_that|You can only do that in your own house, or your clan's hall if you lead the clan.
+housing_there_is_no_such_placed|There is no such placed thing.
+housing_you_have_no_hand_or|You have no hand or bag room. Free one first.
+housing_house_commands_house_house_buy|House commands: house, house buy, house place <thing>, house unplace <thing>, house claim, house give up. 'home' goes there.
+housing_your_clan_has_no_hall|Your clan has no hall.
+housing_you_have_no_house_buy|You have no house. Buy one at the Estate Office.
+housing_pets_are_sold_at_the|Pets are sold at the boutique.
+housing_you_already_have_a_pet|You already have a pet.
+housing_you_have_no_pet|You have no pet.
+housing_your_pet_wanders_off_for|Your pet wanders off for now. 'pet call' brings it back.
+housing_you_let_your_pet_go|You let your pet go. You may buy another.
+housing_pet_commands_pet_pet_buy|Pet commands: pet, pet buy <kind> <name>, pet call, pet dismiss, pet release.
+legacy_you_can_rise_no_further|You can rise no further.
+mail_you_have_no_mail_send|You have no mail. Send some: mail send <player> <text>
+mail_read_which_give_a_number|Read which? Give a number from the list.
+mail_your_mail_is_cleared|Your mail is cleared.
+mail_delete_which_a_number_or|Delete which? A number, or 'all'.
+mail_you_are_muted_and_can|You are muted, and can't send mail either.
+mail_write_to_someone_else|Write to someone else.
+mod_nobody_by_that_name_is|Nobody by that name is banned.
+mod_say_what_you_are_reporting|Say what you are reporting: report <text>
+mod_you_have_made_five_reports|You have made five reports today. The wizards have them; please wait for an answer.
+mod_please_wait_a_minute_between|Please wait a minute between reports.
+mod_too_many_reports_have_been|Too many reports have been made today. Please try again tomorrow.
+mod_thank_you_a_wizard_will|Thank you. A wizard will look at it.
+mod_you_are_back|You are back.
+mod_you_are_the_administrator_already|You are the administrator already.
+mod_there_is_no_such_player|There is no such player.
+mod_you_are_now_a_helper|You are now a helper: stat, disconnect, mute, unmute, mutes, announce, reports.
+mod_that_player_is_not_a|That player is not a helper.
+mod_banip_online_player_days_why|banip <online player> [days] [why]
+mod_that_player_is_not_online|That player is not online with a connection. banip works on who is connected now.
+mod_that_is_your_own_address|That is your own address. Banning it would lock you out.
+mod_no_such_address_is_banned|No such address is banned. See: ipbans
+qol_fog_hides_whatever_lies_nearby|Fog hides whatever lies nearby.
+qol_you_are_in_no_state|You are in no state to do that. 'release' wakes you in the square.
+qol_you_can_t_concentrate_while|You can't concentrate while fighting.
+quest_only_the_quest_editor_loads|Only the quest editor loads quests.
+quest_that_is_not_a_quest|That is not a quest file.
+quest_the_quest_does_not_load|The quest does not load.
+quest_another_quest_already_has_that|Another quest already has that id.
+smith_there_is_no_smithy_here|There is no smithy here.
+smith_a_tinker_mends_what_is|A tinker mends what is worn but knows nothing of enchanting. That is smith's work.
+smith_the_smith_eyes_your_empty|The smith eyes your empty hands.
+smith_that_cannot_be_improved_further|That cannot be improved further.
+social_you_can_t_ignore_yourself|You can't ignore yourself.
+social_the_staff_can_t_be|The staff can't be ignored.
+social_there_is_no_such_player|There is no such player.
+social_you_ignore_people_already|You ignore 50 people already.
+social_emote_what_for_example_emote|Emote what? For example: emote looks around nervously
+trade_you_are_not_trading|You are not trading.
+trade_add_what_it_must_be|Add what? It must be in your hands or bag.
+trade_it_is_already_in_the|It is already in the offer.
+trade_up_to_six_things_at|Up to six things at a time.
+trade_that_is_not_in_your|That is not in your offer.
+trade_you_are_already_trading_trade|You are already trading. 'trade cancel' first.
+trade_there_is_no_one_like|There is no one like that here to trade with.
+vanity_vanity_is_sold_at_the|Vanity is sold at the boutique.
+vanity_you_own_that_already|You own that already.
+vanity_the_boutique_has_no_such|The boutique has no such thing.
+vanity_you_go_plain|You go plain.
+builder_you_can_t_build_here|You can't build here.
+builder_give_the_room_a_name|Give the room a name of letters and spaces, at most 40.
+builder_there_is_already_an_exit|There is already an exit that way.
+builder_a_room_with_that_name|A room with that name already exists.
+builder_it_is_already_there|It is already there.
+builder_a_room_holds_at_most|A room holds at most 10 of these.
+builder_added_it_is_put_out|Added. It is put out whenever the room loads.
+builder_that_isn_t_stocked_here|That isn't stocked here.
+builder_removed_it_goes_away_the|Removed. It goes away the next time the room loads.
+builder_that_is_not_a_dug|That is not a dug exit. Only exits made with 'dig' can be removed.
+builder_give_a_name_of_letters|Give a name of letters and spaces, at most 40.
+builder_this_room_is_not_a|This room is not a shop. 'shedit open' makes it one.
+builder_it_is_already_a_shop|It is already a shop.
+builder_this_room_is_now_a|This room is now a shop. 'shedit add <item path>' stocks it; players use 'list' and 'buy'.
+builder_it_is_not_a_shop|It is not a shop.
+builder_the_shop_is_closed|The shop is closed.
+builder_open_the_shop_first_shedit|Open the shop first: shedit open
+builder_that_doesn_t_load_or|That doesn't load, or it has no value so it can't be sold.
+builder_it_is_already_for_sale|It is already for sale.
+builder_a_shop_holds_at_most|A shop holds at most 20 kinds of goods.
+builder_that_isn_t_for_sale|That isn't for sale here.
+builder_detail_word_what_you_see|detail <word> = <what you see>
+builder_at_most_details_in_a|At most 12 details in a room.
+builder_that_needs_an_exit_that|That needs an exit that way and a state of open, closed or locked.
+builder_ambient_seconds_what_happens_it|ambient <seconds 30-3600> <what happens>   (it happens now and then, about that often)
+builder_at_most_ambient_lines_in|At most 6 ambient lines in a room.
+builder_done_anything_you_switched_off|Done. Anything you switched off shows once the room reloads ('update' it).
+olc_an_id_is_lower_case|An id is lower case letters, digits and _, such as cave_bat.
+olc_give_one_or_more_words|Give one or more words, separated by commas.
+olc_that_needs_a_number|That needs a number.
+olc_that_number_is_out_of|That number is out of range.
+olc_this_room_can_t_be|This room can't be added.
+olc_loot_item_path_percent_or|loot <item path> <percent 1-100>, or loot remove <path>
+olc_that_item_path_isn_t|That item path isn't yours.
+olc_at_most_kinds_of_loot|At most 8 kinds of loot.
+olc_that_number_is_out_of2|That number is out of range (level -50 to 50, the rest 0 to 1000 percent).
+olc_topic_words_what_it_says|topic <words> = <what it says>
+olc_no_such_field_medit_lists|No such field. 'medit' lists them.
+olc_an_id_is_lower_case2|An id is lower case letters, digits and _, such as iron_helm.
+olc_only_armour_resists|Only armour resists.
+party_there_is_no_such_player|There is no such player to invite.
+party_only_the_party_leader_can|Only the party leader can invite.
+party_they_are_already_in_a|They are already in a party.
+party_your_party_is_full|Your party is full.
+party_leave_your_party_first|Leave your party first.
+party_you_have_no_invitation_from|You have no invitation from them.
+party_they_no_longer_lead_that|They no longer lead that party.
+party_that_party_is_full|That party is full.
+party_the_party_is_disbanded|The party is disbanded.
+party_only_the_party_leader_can2|Only the party leader can do that.
+party_they_are_not_in_your|They are not in your party.
+player_you_are_too_busy_fighting|You are too busy fighting to follow.
+player_your_gear_lies_where_you|Your gear lies where you fell.
+player_you_wake_up_at_home|You wake up at home.
+qedit_an_id_is_lower_case|An id is lower case letters, digits and _, such as wolf_trouble.
+qedit_another_quest_already_has_that|Another quest already has that id.
+qedit_give_it_a_title|Give it a title.
+qedit_there_is_no_such_step|There is no such step.
+qedit_step_kill_monster_kind_text|step kill <monster kind> <1-50> <text>
+qedit_a_wizard_s_quests_pay|A wizard's quests pay nothing; the administrator sets rewards.
+qedit_add_at_least_one_step|Add at least one step first.
+qedit_no_such_field_qedit_lists|No such field. 'qedit' lists them.
+living_you_swing_wildly_in_the|You swing wildly in the dark and miss.
+account_wrong_password|Wrong password.
+account_that_address_can_t_be|That address can't be used.
+account_no_mail_was_sent_wait|No mail was sent. Wait a few minutes and try again.
+tutorial_you_leave_the_tutorial_help|You leave the tutorial. 'help newbie' has the short version of everything.
+wizard_you_are_no_longer_a|You are no longer a wizard.
+wizard_you_can_speak_again|You can speak again.
+admin_is_disconnected|%1 is disconnected.
+admin_is_called_to_you|%1 is called to you.
+admin_now_has_gold|%1 now has %2 gold.
+admin_can_t_make_that|Can't make that: %1
+admin_removed_from|Removed %1 from %2.
+admin_carries_nothing_like_that_items|%1 carries nothing like that (items inside bags are not searched; take the bag).
+admin_evicted_the_placed_things_wait|Evicted %1; the placed things wait at the Estate Office.
+admin_cleared_the_mailbox_of|Cleared the mailbox of %1.
+admin_saved_players_and_the_daemons|Saved %1 players and the daemons that keep their own data.
+auction_listing_withdrawn_the_item_waits|Listing %1 withdrawn; the item waits for %2 ('auction collect').
+auction_waiting_for_you_gold_returned|%1Waiting for you: %2 gold, %3 returned things.
+auction_you_may_have_listings_at|You may have %1 listings at once.
+auction_listed_for_gold_fee_it|Listed %1 for %2 gold (fee %3). It stays up %4 days.
+auction_that_is_your_own_listing|That is your own listing: auction cancel %1.
+auction_it_costs_gold|It costs %1 gold.
+auction_you_buy_for_gold|You buy %1 for %2 gold.
+bank_you_have_gold_in_the|You have %1 gold in the bank and %2 in your purse.
+bank_you_deposit_gold_your_balance|You deposit %1 gold. Your balance is %2.
+bank_you_only_have_gold_in|You only have %1 gold in the bank.
+bank_you_withdraw_gold_your_balance|You withdraw %1 gold. Your balance is %2.
+bank_you_only_have_gold_in2|You only have %1 gold in the bank.
+bank_you_transfer_gold_to|You transfer %1 gold to %2.
+clan_disbanded|Disbanded %1.
+clan_the_treasury_of_is_now|The treasury of %1 is now %2 gold.
+clan_you_found_the_clan_invite|You found the clan %1. Invite others with 'clan invite <name>'.
+clan_invites_you_to_join_the|%1 invites you to join the clan %2. Type: clan join
+clan_you_invite|You invite %1.
+clan_you_have_been_removed_from|You have been removed from the clan %1.
+clan_deposit_how_much_you_have|Deposit how much? You have %1 gold. The leader can take back a quarter of the treasury a day; deposits pay the hall's rent.
+clan_today_you_may_take_at|Today you may take at most %1 more gold (a quarter of the treasury per day).
+clan_this_ends_the_clan_its|This ends the clan, its hall and its treasury (%1 gold is lost). Type: clan disband confirm
+craft_gather_herbs_in_the_meadow|%1Gather herbs in the meadow, moss by the stream, pelts from wolves. Then: craft <recipe>
+craft_you_need_a_station_for|You need a %1 station for that. Look for a workshop.
+craft_the_workshop_wants_gold|The workshop wants %1 gold.
+housing_invites_you_to_visit_from|%1 invites you to %2: visit %3 (from the town, within two hours).
+housing_you_invite_for_two_hours|You invite %1 for two hours.
+housing_there_is_no_room_for|There is no room for more (%1).
+housing_you_take_down|You take down %1.
+housing_usage_pet_buy_name_of|Usage: pet buy <%1> <name of 2 to 12 letters>
+housing_you_take_home_the|You take home %1 the %2.
+legacy_you_need_gold|You need %1 gold.
+mail_you_have_sent_letters_in|You have sent %1 letters in the last hour. Wait a while.
+mail_you_have_written_to_times|You have written to %1 %2 times today already.
+mail_there_is_no_player_called|There is no player called %1.
+mail_does_not_want_your_mail|%1 does not want your mail.
+mail_s_mailbox_is_full|%1's mailbox is full.
+mod_this_character_is_banned|This character is banned%1: %2
+mod_is_banned|%1 is banned%2.
+mod_may_come_back|%1 may come back.
+mod_you_are_marked_away_any|You are marked away: %1. Any command returns you.
+mod_is_a_helper|%1 is a helper.
+mod_is_no_longer_a_helper|%1 is no longer a helper.
+mod_this_address_is_banned|This address is banned: %1
+mod_banned_the_address_of|Banned the address of %1%2. (%3)
+qol_is_you|%1%2[@] is you.  %3
+qol_you_must_wait_more_seconds|You must wait %1 more seconds.
+smith_the_smith_wants_gold_to|The smith wants %1 gold to enchant %2.
+smith_the_smith_works_for_a|The smith works for a long time. You now have %1.
+smith_you_have_no_the_smith|You have no %1 the smith can work on.
+social_you_hear_again|You hear %1 again.
+social_you_ignore_ignore_again_hears|You ignore %1. 'ignore %2' again hears them again.
+social_there_is_no_here|There is no %1 here.
+social_is_not_listening_to_you|%1 is not listening to you.
+social_you_emote|You emote: %1 %2
+social_nand_emote_text_for_anything|%1\nAnd 'emote <text>' for anything else.
+trade_offer_how_much_gold_you|Offer how much gold? You have %1.
+trade_you_accept_waiting_for|You accept. Waiting for %1.
+trade_is_already_in_a_trade|%1 is already in a trade.
+trade_you_start_trading_with_trade|You start trading with %1. 'trade add <thing>', 'trade gold <n>', 'trade accept'.
+trade_you_ask_to_trade|You ask %1 to trade.
+vanity_buy_at_the_boutique_vanity|%1Buy at the boutique: vanity buy <name>.
+vanity_that_costs_gold|That costs %1 gold.
+vanity_you_earn_the_right_to|You earn the right to be called %1. 'vanity set %2' to wear it.
+vanity_that_costs_gold2|That costs %1 gold.
+vanity_you_may_now_wear_vanity|You may now wear %1. 'vanity set %2'.
+vanity_you_are_now_known_as|You are now known as %1, %2.
+vanity_your_name_shows|Your name shows %1.
+builder_you_dig_and_make|You dig %1 and make %2.
+builder_give_a_path_of_your|Give a path of your own, such as /wizards/%1/mob/rat
+builder_that_file_doesn_t_load|That file doesn't load. Check it with 'update %1'.
+builder_the_way_is_closed|The way %1 is closed.
+builder_the_room_is_now_called|The room is now called %1.
+builder_give_the_path_of_an|Give the path of an item of yours, such as /wizards/%1/item/sword
+builder_for_sale_at_gold_the|For sale at %1 gold (the village's standing may change that).
+builder_a_locked_door_needs_a|A locked door needs a key id: door %1 locked iron key
+olc_there_is_no|There is no %1.
+olc_forgotten_the_file_c_stays|Forgotten. The file %1.c stays until you remove it ('rm').
+olc_that_already_exists_medit|That already exists: medit %1
+olc_there_is_no_monster_medit|There is no monster %1. 'medit' lists yours.
+olc_resist_to|resist <%1> <-100 to 100>
+olc_that_formula_does_not_work|That formula does not work: %1.
+olc_there_is_no2|There is no %1.
+olc_forgotten_the_file_c_stays2|Forgotten. The file %1.c stays until you remove it ('rm').
+olc_that_already_exists_oedit|That already exists: oedit %1
+olc_there_is_no_item_oedit|There is no item %1. 'oedit' lists yours.
+olc_a_has_no_oedit_shows|A %1 has no %2. 'oedit %3' shows its fields.
+olc_resist_to2|resist <%1> <-50 to 50>
+party_invites_you_to_a_party|%1 invites you to a party. Type: join %2
+party_you_invite|You invite %1.
+player_you_follow|You follow %1 %2.
+player_you_gather|You gather %1%2.
+player_you_take_from_your_locker|You take %1 from your locker.
+player_pvp_is_use_pvp_on|PvP is %1. Use 'pvp on' or 'pvp off'.
+player_gold_spills_from_your_purse|%1 gold spills from your purse.
+player_revives_you|%1 revives you.
+player_hints_are_use_hints_on|Hints are %1. Use 'hints on' or 'hints off'.
+player_you_have_attribute_point_s|You have %1 attribute point(s) to spend: 'attributes', 'train <name>'.
+player_you_are_now|You are now %1.
+qedit_there_is_no_quest|There is no quest %1.
+qedit_forgotten_the_file_c_stays|Forgotten. The file %1.c stays until you remove it ('rm').
+qedit_that_already_exists_qedit|That already exists: qedit %1
+qedit_there_is_no_quest_qedit|There is no quest %1. 'qedit' lists yours.
+qedit_published_have_a_monster_give|Published %1. Have a monster give it: medit <monster> quest %2
+account_character|Character: %1%2
+account_that_account_is_already_used|That %1 account is already used by another character.
+account_your_sign_in_is_now|Your %1 sign-in is now linked.
+account_email_set_to|Email set to %1.
+account_a_code_has_been_sent|A code has been sent to %1. Confirm it with: verify <code>
+shopping_accepted|Accepted: %1.
+psocial_what_your_client_reports_nscreen|What your client reports:\n%1Screen reader mode is %2, colour %3.
+wizard_is_no_longer_a_wizard|%1 is no longer a wizard.
+wizard_promoted_to|Promoted %1 to %2.
+wizard_you_are_now_a_your|You are now a %1. Your directory is %2
+wizard_you_have_been_muted_for|You have been muted for %1 h.
+wizard_account_must_sign_in_with|Account %1 must sign in with that password and then choose a new one.
+wizard_must_log_in_with_that|%1 must log in with that password and then choose a new one.
+admin_stat_player|stat <player>
+admin_disconnect_player_why|disconnect <player> [why]
+admin_announce_text|announce <text>
+admin_no_reports|No reports.
+admin_summon_player|summon <player>
+admin_between_and_gold|Between 0 and 100000000 gold.
+admin_mailpurge_player|mailpurge <player>
+bank_transfer_gold_to_player|transfer <gold> to <player>
+help_choose_with_class|%1Choose with 'class %2'.
+help_choose_with_race_name_once|%1Choose with 'race <name>', once. 'classes' shows which paths your people follow.
+help_see_also_help_topics_in|%1See also: 'help %2' topics in 'help'.
+help_no_help_on_try_help|No help on '%1'. Try 'help search %2', or 'help' for the index.
+help_plus_your_class_s_skills|%1Plus your class's skills ('skills') and the socials ('socials'). 'help <command>' explains one.
+housing_that_can_t_be_placed|That can't be placed.
+housing_you_whistle|You whistle.
+mail_usage_mail_send_player_text|Usage: mail send <player> <text>
+mail_up_to_characters|Up to 400 characters.
+trade_that_can_t_be_traded|That can't be traded.
+vanity_buy_which_type_vanity_list|Buy which? Type 'vanity list'.
+vanity_wear_which|Wear which?
+vanity_you_don_t_own_that|You don't own that.
+vanity_vanity_list_buy_thing_set|Vanity: list, buy <thing>, set <thing>, off.
+builder_dig_north_south_east_west|Dig north, south, east, west, up or down.
+builder_that_isn_t_a_monster|That isn't a monster.
+login_your_sign_in_is_linked|Your %1 sign-in is linked.
+login_wrong_password2|Wrong password.%1
+login_your_sign_in_is_now|Your %1 sign-in is now linked.
+login_link_what|Link what? %1
+login_that_sign_in_is_already|That %1 sign-in is already used by another account.
+login_is_a_level|%1 is a level %2 %3 %4.
+login_linked_to_your_which_has|Linked to your %1%2, which has the same email address.
+olc_at_most_topics|At most 20 topics.
+qedit_at_most_steps|At most 8 steps.
+qedit_step_visit_room_path_text|step visit <room path> <text>
+qedit_reward_xp_gold_each_to|reward <xp> <gold>, each 0 to 100000

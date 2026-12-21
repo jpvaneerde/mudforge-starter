@@ -132,8 +132,7 @@ string query_door_key(string dir) { return doors[dir] ? doors[dir][1] : 0; }
 int door_shut(string dir) { return doors[dir] && doors[dir][0] != "open"; }
 
 private string opposite(string dir) {
-    mapping back = ([ "north": "south", "south": "north", "east": "west", "west": "east", "up": "down", "down": "up", "in": "out", "out": "in" ]);
-    return back[dir];
+    return "/daemon/direction_d"->opposite(dir);
 }
 
 // anything may swing a door, but a locked one wants its key; the room beyond is kept in step
@@ -179,7 +178,7 @@ int lit_up() {
             return 1;
         if (living(ob)) {
             object held;
-            if (ob->query_effect("light"))
+            if (ob->has_effect_kind("light"))
                 return 1;
             foreach (held in all_inventory(ob))
                 if (held->is_lit())

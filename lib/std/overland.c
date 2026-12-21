@@ -76,10 +76,13 @@ string long() {
     string *ways = ({ });
     int at, i;
     // where the road goes on from here
-    for (i = 0; i < 4; i++) {
-        t = "/daemon/map_d"->query_terrain(sx + ({ 0, 0, 1, -1 })[i], sy + ({ -1, 1, 0, 0 })[i]);
+    mapping compass = "/daemon/direction_d"->query_steps();
+    foreach (string way in "/daemon/direction_d"->query_names()) {
+        if (!compass[way])
+            continue;
+        t = "/daemon/map_d"->query_terrain(sx + compass[way][0], sy + compass[way][1]);
         if (t == "=" || t == "#")
-            ways += ({ ({ "north", "south", "east", "west" })[i] });
+            ways += ({ way });
     }
     if (sizeof(ways) && w != "fog") {
         roads = ground_code == "=" || ground_code == "#" ? "The road runs on to the " : "A road leads off to the ";
@@ -120,7 +123,7 @@ void create() {
     mixed *zone, *look;
     string name = file_name(this_object()), text, near, entry, walls = "";
     string *info;
-    mapping dirs = ([ "north": ({ 0, -1 }), "south": ({ 0, 1 }), "east": ({ 1, 0 }), "west": ({ -1, 0 }) ]);
+    mapping dirs = "/daemon/direction_d"->query_steps();
     mixed *place, *ship;
     int variant;
     sscanf(name, "/world/%d_%d", sx, sy);

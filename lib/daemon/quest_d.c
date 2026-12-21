@@ -29,14 +29,14 @@ string load_built(string path) {
     object q;
     mixed err;
     if (previous_object() != find_object("/obj/qedit"))
-        return "Only the quest editor loads quests.\n";
-    if (!sizeof(regexp(({ path }), "^/(area/built|wizards/[a-z]+)/quest/[a-z0-9_]+$")))
-        return "That is not a quest file.\n";
+        return "/daemon/message_d"->text("quest_only_the_quest_editor_loads", ({  })) + "\n";
+    if (!sizeof(regexp(({ path }), "^/(" + ("/daemon/config_d"->get("built_dir") || "/area/built")[1..] + "|wizards/[a-z]+)/quest/[a-z0-9_]+$")))
+        return "/daemon/message_d"->text("quest_that_is_not_a_quest", ({  })) + "\n";
     err = catch(q = load_object(path));
     if (err || !q || !q->query_id())
-        return "The quest does not load.\n";
+        return "/daemon/message_d"->text("quest_the_quest_does_not_load", ({  })) + "\n";
     if (quests[q->query_id()] && quests[q->query_id()] != q)
-        return "Another quest already has that id.\n";
+        return "/daemon/message_d"->text("quest_another_quest_already_has_that", ({  })) + "\n";
     quests[q->query_id()] = q;
     return 0;
 }

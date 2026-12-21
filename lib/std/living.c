@@ -32,8 +32,8 @@ void set_resist(string type, int percent) { resists[type] = percent; }
 
 int query_resist(string type) {
     int r = resists[type];
-    if (type != "physical" && effects["warding"])
-        r += effects["warding"][1];
+    if (type != "physical")
+        r += "/daemon/effect_d"->total(this_object(), "resist");
     foreach (string slot in keys(worn))
         if (objectp(worn[slot]) && environment(worn[slot]) == this_object())
             r += worn[slot]->query_resist(type);
@@ -94,7 +94,7 @@ int query_hp() { return hp; }
 int query_max_hp() { return max_hp; }
 int query_level() { return level; }
 // players override this (see std/skills); everything else has the middle value
-int query_attr(string what) { return 10; }
+int query_attr(string what) { return "/obj/rules"->tune("attr_base", 10); }
 int query_mana() { return mana; }
 int query_max_mana() { return max_mana; }
 object query_weapon() { return weapon; }
@@ -102,10 +102,21 @@ object query_attacker() { return attacker; }
 void set_weapon(object ob) { weapon = ob; }
 
 int query_effect(string what) { return effects[what] ? effects[what][1] : 0; }
+mapping query_effect_list() { return effects + ([ ]); }
+// is something on this creature that does this (hidden, skip, slow, no_magic...)? See /etc/effects.txt
+int has_effect_kind(string kind) { return "/daemon/effect_d"->has(this_object(), kind); }
+
+// a shield wears down as it soaks damage (called by the effect daemon)
+void weaken_effect(string what, int amount) {
+    if (file_name(previous_object()) != "/daemon/effect_d" || !effects[what])
+        return;
+    effects[what][1] = effects[what][1] - amount;
+    if (effects[what][1] <= 0)
+        remove_effect(what);
+}
 
 void add_effect(string what, int duration, int strength, object source) {
-    // a guardian holding firm cannot be stunned
-    if (what == "stun" && effects["firm"])
+    if ("/daemon/effect_d"->immune(this_object(), what))
         return;
     effects[what] = ({ duration, strength, source });
     set_heart_beat(1);
@@ -121,7 +132,7 @@ void credit(object who) {
 
 // armour and weapons only count while you still carry them
 int query_armour() {
-    int total = query_effect("wall");
+    int total = "/daemon/effect_d"->total(this_object(), "armour");
     foreach (string slot in keys(worn))
         if (objectp(worn[slot]) && environment(worn[slot]) == this_object())
             total += worn[slot]->query_armour_points();
@@ -178,7 +189,7 @@ int pvp_with(object other) {
         && !peaceful() && !other->peaceful();
 }
 int query_pvp_until() { return pvp_until; }
-void pvp_touched() { pvp_until = time() + 60; }
+void pvp_touched() { pvp_until = time() + "/obj/rules"->tune("pvp_seconds", 60); }
 
 void attack(object target) {
     // nobody fights themselves, and nobody fights in a peaceful room
@@ -187,7 +198,7 @@ void attack(object target) {
     if (target->is_player() && this_object()->is_player()) {
         if (!pvp_with(target))
             return;
-        pvp_until = time() + 60;
+        pvp_until = time() + "/obj/rules"->tune("pvp_seconds", 60);
         target->pvp_touched();
     }
     attacker = target;
@@ -219,21 +230,17 @@ void hurt(object from) { }
 
 int strike_damage() {
     int damage;
-    if (weapon && environment(weapon) == this_object() && !query_effect("disarm")) {
+    if (weapon && environment(weapon) == this_object() && !has_effect_kind("no_weapon")) {
         damage = 1 + random(weapon->query_damage());
         if (this_object()->is_player())
             weapon->wear_out();
     } else
         damage = 1 + random(3);
-    damage += level - 1 + query_effect("bless");
-    if (query_effect("pack"))
-        damage += 2 + level / 4;
-    if (query_effect("disarm"))
-        damage = (damage + 1) / 2;
-    if (query_effect("hex"))
-        damage = damage * (100 - query_effect("hex")) / 100;
-    // Might adds 1 in 100 for every point over 10
-    damage = damage * (100 + query_attr("might") - 10) / 100;
+    damage += level - 1 + "/daemon/effect_d"->total(this_object(), "strike_add");
+    damage = "/daemon/effect_d"->percent(this_object(), "strike_pct", damage);
+    damage = "/daemon/effect_d"->percent(this_object(), "dealt", damage);
+    // what Might and the others do to a blow is in rules.txt (attr_strike_percent)
+    damage = damage * "/daemon/body_d"->figure(this_object(), "attr_strike_percent", "100") / 100;
     if (this_object()->is_player() && "/daemon/config_d"->feature("ascend"))
         damage = damage * (100 + 2 * "/daemon/legacy_d"->rank_of(query_name())) / 100;
     return damage;
@@ -257,7 +264,7 @@ void suffer(int damage, object from, string what) {
 }
 
 varargs void take_hit(int damage, object from, string type) {
-    int absorbed;
+    object guardian;
     if (!type)
         type = "physical";
     if (hp <= 0)
@@ -274,34 +281,22 @@ varargs void take_hit(int damage, object from, string type) {
     if (from && from->is_player() && this_object()->is_player()) {
         if (!pvp_with(from))
             return;
-        pvp_until = time() + 60;
+        pvp_until = time() + "/obj/rules"->tune("pvp_seconds", 60);
     }
-    if (query_effect("foresee")) {
-        remove_effect("foresee");
-        tell_object(this_object(), "You foresee the blow and step aside.\n");
+    if ("/daemon/effect_d"->avoided(this_object(), from))
+        return;
+    // Agility: the chance of slipping aside is attr_slip_percent in rules.txt
+    if (type == "physical" && random(100) < "/daemon/body_d"->figure(this_object(), "attr_slip_percent", "0")) {
+        "/daemon/message_d"->send(this_object(), "living_slip", ({ }));
         return;
     }
-    // Agility: a point over 10 is one chance in a hundred of slipping aside
-    if (query_attr("agility") > 10 && random(100) < query_attr("agility") - 10 && type == "physical") {
-        tell_object(this_object(), "You slip aside from the blow.\n");
-        return;
-    }
-    if (query_effect("dodge") && random(100) < 50) {
-        tell_object(this_object(), "You dodge the attack.\n");
-        return;
-    }
-    if (query_effect("parry") && from && living(from) && random(100) < 25 + 15 * query_effect("parry")) {
-        tell_object(this_object(), "You parry and counter!\n");
-        from->take_hit(strike_damage() * query_effect("parry"), this_object());
-        return;
-    }
-    // a guardian steps in and takes half of it
-    if (effects["guarded"] && objectp(effects["guarded"][2]) && effects["guarded"][2] != this_object()
-        && effects["guarded"][2]->query_hp() > 0 && environment(effects["guarded"][2]) == environment()) {
-        object guardian = effects["guarded"][2];
-        tell_object(this_object(), capitalize(guardian->short()) + " takes half of the blow.\n");
-        damage = damage - damage / 2;
-        guardian->take_hit(damage, from, type);
+    // whoever stands guard takes a share of it
+    guardian = "/daemon/effect_d"->guardian(this_object());
+    if (guardian) {
+        int share = "/daemon/effect_d"->share_percent(this_object());
+        "/daemon/message_d"->send(this_object(), "living_guard_takes", ({ capitalize(guardian->short()) }));
+        guardian->take_hit(damage * share / 100, from, type);
+        damage = damage - damage * share / 100;
     }
     // a sleeper is caught off guard
     if (position == "sleeping")
@@ -310,26 +305,12 @@ varargs void take_hit(int damage, object from, string type) {
     if (type == "physical")
         damage -= query_armour();
     damage = resisted(damage, type, from);
-    if (query_effect("block"))
-        damage = damage / 2;
-    if (query_effect("firm"))
-        damage = damage * (100 - query_effect("firm")) / 100;
-    if (query_effect("pack"))
-        damage = damage * 3 / 4;
-    if (query_effect("exposed"))
-        damage = damage * (100 + query_effect("exposed")) / 100;
+    damage = "/daemon/effect_d"->percent(this_object(), "taken", damage);
     if (damage < 1)
         damage = 1;
-    if (query_effect("ward")) {
-        absorbed = query_effect("ward") < damage ? query_effect("ward") : damage;
-        effects["ward"][1] = effects["ward"][1] - absorbed;
-        if (effects["ward"][1] <= 0)
-            remove_effect("ward");
-        damage -= absorbed;
-        "/daemon/message_d"->send(this_object(), "living_shield_absorbs", ({ absorbed }));
-    }
+    damage = "/daemon/effect_d"->absorb(this_object(), damage);
     hp -= damage;
-    if (hp <= 0 && query_effect("undying"))
+    if (hp <= 0 && has_effect_kind("survive"))
         hp = 1;
     if (from && living(from)) {
         credit(from);
@@ -356,11 +337,11 @@ varargs void take_hit(int damage, object from, string type) {
 void swing() {
     int damage = strike_damage();
     // swinging blind in the dark misses a good deal
-    if (this_object()->is_player() && environment() && environment()->dark_for(this_object()) && random(100) < 40) {
-        tell_object(this_object(), "You swing wildly in the dark and miss.\n");
+    if (this_object()->is_player() && environment() && environment()->dark_for(this_object()) && random(100) < "/obj/rules"->tune("dark_miss_percent", 40)) {
+        tell_object(this_object(), "/daemon/message_d"->text("living_you_swing_wildly_in_the", ({  })) + "\n");
         return;
     }
-    if (random(10) == 0) {
+    if (random("/obj/rules"->tune("critical_one_in", 10)) == 0) {
         damage = damage * 2;
         "/daemon/message_d"->send(this_object(), "living_critical", ({  }));
     }
@@ -369,7 +350,7 @@ void swing() {
     attacker->take_hit(damage, this_object());
     // some weapons do something extra
     if (objectp(target) && target->query_hp() > 0 && environment(target) == environment()
-        && weapon && environment(weapon) == this_object() && !query_effect("disarm"))
+        && weapon && environment(weapon) == this_object() && !has_effect_kind("no_weapon"))
         weapon->on_hit(this_object(), target);
 }
 
@@ -392,24 +373,20 @@ void heart_beat() {
     beats += 1;
     if (attacker && peaceful())
         attacker = 0;
-    foreach (string what in ({ "poison", "bleed", "burn" }))
-        if (effects[what] && hp > 0 && !peaceful())
-            suffer(effects[what][1], effects[what][2], what);
+    "/daemon/effect_d"->ticks(this_object(), !peaceful());
     // dying may have destructed us or knocked us down
     if (!this_object() || hp <= 0)
         return;
-    if (effects["regen"] && hp < max_hp)
-        restore_health(effects["regen"][1]);
     if (mana < max_mana) {
-        mana += (1 + max_mana / 50) * (attacker ? 1 : regen_factor()) * (100 + 3 * (query_attr("spirit") - 10)) / 100;
+        mana += (1 + max_mana / 50) * (attacker ? 1 : regen_factor()) * "/daemon/body_d"->figure(this_object(), "attr_regen_percent", "100") / 100;
         if (mana > max_mana)
             mana = max_mana;
     }
     if (attacker && environment(attacker) == environment()) {
         fighting = 1;
-        if (query_effect("stun"))
+        if (has_effect_kind("skip"))
             "/daemon/message_d"->send(this_object(), "living_stunned", ({  }));
-        else if (!query_effect("slow") || beats % 2 == 0)
+        else if (!has_effect_kind("slow") || beats % 2 == 0)
             swing();
     }
     if (!this_object() || hp <= 0)
@@ -419,7 +396,7 @@ void heart_beat() {
         return;
     attacker = 0;
     if (hp < max_hp)
-        restore_health((1 + max_hp / 50) * regen_factor() * (100 + 3 * (query_attr("spirit") - 10)) / 100);
+        restore_health((1 + max_hp / 50) * regen_factor() * "/daemon/body_d"->figure(this_object(), "attr_regen_percent", "100") / 100);
     else if (mana >= max_mana && !sizeof(keys(effects))) {
         hurt_by = ({ });
         set_heart_beat(0);

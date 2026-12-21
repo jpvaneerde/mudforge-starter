@@ -1,0 +1,48 @@
+# What a status effect does while it lasts, by kind. name|clauses (separated by ;)|what it is, for help
+# In a formula: s is the strength the effect was given, level is the bearer's level, dmg the blow in flight, strike the bearer's own blow.
+# Several effects may act on one blow; they are applied in the order of this file.
+#   Blows aimed at the bearer
+#     avoid CHANCE => MESSAGE       percent chance the blow is avoided; MESSAGE is told to the bearer
+#     counter CHANCE => DAMAGE => MESSAGE   as avoid, and the attacker is struck back for DAMAGE
+#     consume                       the effect ends the first time it avoids a blow
+#     taken PERCENT                 damage taken changes by this percent (-50 halves it, 25 makes it a quarter more)
+#     absorb                        takes damage into its strength, until that is used up
+#     share PERCENT                 the one who cast it takes this percent of every blow meant for the bearer
+#     survive                       the bearer cannot be brought below 1 health
+#   Blows the bearer deals
+#     dealt PERCENT                 all damage dealt changes by this percent (weapons and skills)
+#     strike_pct PERCENT            weapon blows only
+#     strike_add N                  a flat amount more on weapon blows
+#     no_weapon                     the weapon does not count
+#   What the bearer is
+#     armour N        resist N (against everything but physical blows)
+#     skip            cannot fight or use skills         slow     fights only every second round
+#     no_magic        cannot use magic skills            hidden   unseen; ends when the bearer attacks
+#     light           gives light                        immune NAME   the effect NAME cannot be put on the bearer
+#   Every round
+#     tick_hurt N     tick_heal N
+foresee|avoid 100 => living_foresee; consume|a warning of the next blow
+dodge|avoid 50 => living_dodge|a chance to step aside
+parry|counter 25 + 15 * s => strike * s => living_parry|a chance to turn a blow and strike back
+guarded|share 50|an ally takes half of every blow
+block|taken -50|half the damage from blows
+firm|immune stun; taken -s|holding firm: less damage taken, and no stun
+pack|taken -25; strike_add 2 + level / 4|the pack fights alongside
+exposed|taken s|takes more damage
+ward|absorb|a shield that soaks damage
+undying|survive|cannot fall
+bless|strike_add s|blows hit harder
+hex|dealt -s|deals less damage
+disarm|no_weapon; strike_pct -50|weapon knocked away
+stun|skip|cannot act
+slow|slow|acts every other round
+silence|no_magic|cannot use magic
+sneak|hidden|unseen
+wall|armour s|extra armour
+warding|resist s|resists everything but physical blows
+light|light|gives light
+poison|tick_hurt s|damage every round
+bleed|tick_hurt s|damage every round
+burn|tick_hurt s|damage every round
+regen|tick_heal s|health back every round
+fed|none|well fed (blocks eating more)

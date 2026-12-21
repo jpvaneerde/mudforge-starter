@@ -27,44 +27,44 @@ string command(object who, string verb, string arg) {
         return 0;
     name = who->query_name();
     if (!environment(who) || !environment(who)->query_prop("bank"))
-        return "There is no bank here. The bank is north of the Market Hall.\n";
+        return "/daemon/message_d"->text("bank_there_is_no_bank_here", ({  })) + "\n";
     switch (verb) {
     case "balance":
-        return "You have " + accounts[name] + " gold in the bank and " + who->query_gold() + " in your purse.\n";
+        return "/daemon/message_d"->text("bank_you_have_gold_in_the", ({ accounts[name], who->query_gold() })) + "\n";
     case "deposit":
         n = amount(who, arg, who->query_gold());
         if (n < 1)
-            return "Deposit how much? deposit <gold> or deposit all\n";
+            return "/daemon/message_d"->text("bank_deposit_how_much_deposit_gold", ({  })) + "\n";
         if (!who->pay(n))
-            return "You don't have that much.\n";
+            return "/daemon/message_d"->text("bank_you_don_t_have_that", ({  })) + "\n";
         accounts[name] += n;
         save(name);
         log_file("bank.log", sprintf("%d %s deposit %d\n", time(), name, n));
         who->save_me();
-        return "You deposit " + n + " gold. Your balance is " + accounts[name] + ".\n";
+        return "/daemon/message_d"->text("bank_you_deposit_gold_your_balance", ({ n, accounts[name] })) + "\n";
     case "withdraw":
         n = amount(who, arg, accounts[name]);
         if (n < 1)
-            return "Withdraw how much? withdraw <gold> or withdraw all\n";
+            return "/daemon/message_d"->text("bank_withdraw_how_much_withdraw_gold", ({  })) + "\n";
         if (n > accounts[name])
-            return "You only have " + accounts[name] + " gold in the bank.\n";
+            return "/daemon/message_d"->text("bank_you_only_have_gold_in", ({ accounts[name] })) + "\n";
         if (!who->receive_gold(n))
-            return "Your purse can't hold that much at once.\n";
+            return "/daemon/message_d"->text("bank_your_purse_can_t_hold", ({  })) + "\n";
         accounts[name] -= n;
         if (!accounts[name])
             m_delete(accounts, name);
         save(name);
         log_file("bank.log", sprintf("%d %s withdraw %d\n", time(), name, n));
         who->save_me();
-        return "You withdraw " + n + " gold. Your balance is " + accounts[name] + ".\n";
+        return "/daemon/message_d"->text("bank_you_withdraw_gold_your_balance", ({ n, accounts[name] })) + "\n";
     case "transfer":
         if (!arg || sscanf(arg, "%d to %s", n, to) != 2 || n < 1)
-            return "transfer <gold> to <player>\n";
+            return "/daemon/message_d"->text("bank_transfer_gold_to_player", ({  })) + "\n";
         to = lower_case(to);
         if (to == name || !"/daemon/mail_d"->exists(to))
-            return "There is no such player.\n";
+            return "/daemon/message_d"->text("bank_there_is_no_such_player", ({  })) + "\n";
         if (n > accounts[name])
-            return "You only have " + accounts[name] + " gold in the bank.\n";
+            return "/daemon/message_d"->text("bank_you_only_have_gold_in2", ({ accounts[name] })) + "\n";
         accounts[name] -= n;
         if (!accounts[name])
             m_delete(accounts, name);
@@ -72,7 +72,7 @@ string command(object who, string verb, string arg) {
         store_sync("bank.accounts", accounts, ({ name, to }));
         log_file("bank.log", sprintf("%d %s transfer %d to %s\n", time(), name, n, to));
         "/daemon/mail_d"->post(to, "the bank", capitalize(name) + " transferred " + n + " gold into your account.");
-        return "You transfer " + n + " gold to " + capitalize(to) + ".\n";
+        return "/daemon/message_d"->text("bank_you_transfer_gold_to", ({ n, capitalize(to) })) + "\n";
     }
     return 0;
 }

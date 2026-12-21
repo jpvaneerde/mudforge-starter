@@ -103,23 +103,23 @@ string guest_command(object who, string verb, string arg) {
         string target = arg ? lower_case(arg) : "";
         string home_key;
         if (target == "")
-            return "Visit whom? visit <player> for their house, visit <clan name> for a clan hall.\n";
+            return "/daemon/message_d"->text("housing_visit_whom_visit_player_for", ({  })) + "\n";
         home_key = homes["p:" + target] ? "p:" + target : homes["c:" + target] ? "c:" + target : 0;
         if (!home_key || !may_enter(home_key, name))
-            return "You have not been invited there.\n";
+            return "/daemon/message_d"->text("housing_you_have_not_been_invited", ({  })) + "\n";
         if (!environment(who) || !environment(who)->query_prop("town"))
-            return "You can only visit from the town.\n";
+            return "/daemon/message_d"->text("housing_you_can_only_visit_from", ({  })) + "\n";
         if (who->query_attacker() || who->query_hp() <= 0)
             return "Not now.\n";
         room = room_of(home_key);
         if (!room)
-            return "You have not been invited there.\n";
+            return "/daemon/message_d"->text("housing_you_have_not_been_invited", ({  })) + "\n";
         who->enter_home(room, homes[home_key]["kind"] == "hall" ? clans_name(homes[home_key]["owner"]) + " hall" : capitalize(homes[home_key]["owner"]) + "'s house");
         return 0;
     }
     key = host_key(who);
     if (!key)
-        return "Do that standing in your own house, or in your clan's hall.\n";
+        return "/daemon/message_d"->text("housing_do_that_standing_in_your", ({  })) + "\n";
     if (verb == "guests") {
         string out = "";
         if (invited[key])
@@ -130,29 +130,29 @@ string guest_command(object who, string verb, string arg) {
     }
     who_name = arg ? lower_case(arg) : "";
     if (who_name == "" || who_name == name)
-        return "Name someone else.\n";
+        return "/daemon/message_d"->text("housing_name_someone_else", ({  })) + "\n";
     if (verb == "allow") {
         if (!invited[key])
             invited[key] = ([ ]);
         if (sizeof(keys(invited[key])) >= 20)
-            return "That is enough invitations for now.\n";
+            return "/daemon/message_d"->text("housing_that_is_enough_invitations_for", ({  })) + "\n";
         guest = find_player(who_name);
         if (!guest)
-            return "No one by that name is here in the game.\n";
+            return "/daemon/message_d"->text("housing_no_one_by_that_name", ({  })) + "\n";
         invited[key][who_name] = time() + 7200;
-        tell_object(guest, capitalize(name) + " invites you to " + (homes[key]["kind"] == "hall" ? "their clan hall" : "their house") + ": visit " + (homes[key]["kind"] == "hall" ? homes[key]["owner"] : name) + " (from the town, within two hours).\n");
-        return "You invite " + capitalize(who_name) + " for two hours.\n";
+        tell_object(guest, "/daemon/message_d"->text("housing_invites_you_to_visit_from", ({ capitalize(name), (homes[key]["kind"] == "hall" ? "their clan hall" : "their house"), (homes[key]["kind"] == "hall" ? homes[key]["owner"] : name) })) + "\n");
+        return "/daemon/message_d"->text("housing_you_invite_for_two_hours", ({ capitalize(who_name) })) + "\n";
     }
     // disallow: and anyone not allowed who is inside goes out
     if (!invited[key] || !invited[key][who_name])
-        return "That person is not invited.\n";
+        return "/daemon/message_d"->text("housing_that_person_is_not_invited", ({  })) + "\n";
     map_delete(invited[key], who_name);
     guest = find_player(who_name);
     if (guest && environment(guest) == environment(who) && !may_enter(key, who_name)) {
         tell_object(guest, "/daemon/message_d"->text("housing_you_are_shown_out", ({  })) + "\n");
         guest->recall_to("/obj/rules"->query_race_start(guest->query_race()));
     }
-    return "Invitation withdrawn.\n";
+    return "/daemon/message_d"->text("housing_invitation_withdrawn", ({  })) + "\n";
 }
 
 private string clans_name(string id) { return "/daemon/clan_d"->clan_title(id) || id; }
@@ -322,7 +322,7 @@ string buy_house(object who) {
     if (!trusted())
         return 0;
     if (homes[key])
-        return "You already have a house.\n";
+        return "/daemon/message_d"->text("housing_you_already_have_a_house", ({  })) + "\n";
     if (!who->pay("/obj/rules"->query_house_price()))
         return "A house costs " + "/obj/rules"->query_house_price() + " gold.\n";
     "/daemon/achievement_d"->mark(who->query_name(), "house");
@@ -337,7 +337,7 @@ string buy_hall(object who, string clan) {
     if (!trusted())
         return 0;
     if (homes[key])
-        return "The clan already has a hall.\n";
+        return "/daemon/message_d"->text("housing_the_clan_already_has_a", ({  })) + "\n";
     if (!"/daemon/clan_d"->charge(clan, "/obj/rules"->query_hall_price()))
         return "A clan hall costs " + "/obj/rules"->query_hall_price() + " gold from the treasury (it holds " + "/daemon/clan_d"->treasury_of(clan) + ").\n";
     homes[key] = ([ "kind": "hall", "owner": clan, "due": time() + "/obj/rules"->query_rent_days() * DAY, "items": ({ }), "since": time() ]);
@@ -359,9 +359,9 @@ string hall_info(string clan) {
 private string go_home(object who, string key) {
     object room = room_of(key);
     if (!room)
-        return "You have no such home.\n";
+        return "/daemon/message_d"->text("housing_you_have_no_such_home", ({  })) + "\n";
     if (!environment(who) || !environment(who)->query_prop("town"))
-        return "You can only go home from the town (square, inn, market, estate office, boutique).\n";
+        return "/daemon/message_d"->text("housing_you_can_only_go_home", ({  })) + "\n";
     if (who->query_attacker() || who->query_hp() <= 0)
         return "Not now.\n";
     who->enter_home(room);
@@ -398,13 +398,13 @@ string command(object who, string arg) {
             (claims[name] ? "Things of yours wait in the claim box: house claim.\n" : "");
     case "buy":
         if (!environment(who)->query_prop("estate"))
-            return "Houses are sold at the Estate Office.\n";
+            return "/daemon/message_d"->text("housing_houses_are_sold_at_the", ({  })) + "\n";
         return buy_house(who);
     case "claim":
         if (!environment(who)->query_prop("estate"))
-            return "Claim your things at the Estate Office.\n";
+            return "/daemon/message_d"->text("housing_claim_your_things_at_the", ({  })) + "\n";
         if (!claims[name] || !sizeof(claims[name]["items"]))
-            return "Nothing of yours is waiting.\n";
+            return "/daemon/message_d"->text("housing_nothing_of_yours_is_waiting", ({  })) + "\n";
         fee = "/obj/rules"->query_claim_fee();
         got = 0;
         left = ({ });
@@ -423,36 +423,36 @@ string command(object who, string arg) {
         return "/daemon/message_d"->text(sizeof(left) ? "housing_claimed_more" : "housing_claimed", ({ got, fee, sizeof(left) })) + "\n";
     case "give":
         if (rest != "up" || !homes[key])
-            return "To end your lease: house give up (your things go to the claim box).\n";
+            return "/daemon/message_d"->text("housing_to_end_your_lease_house", ({  })) + "\n";
         evict(key, "you gave the house up");
         return 0;
     case "place":
         key = key_here(who);
         if (!key)
-            return "You can only decorate your own house, or your clan's hall if you lead the clan, standing in it.\n";
+            return "/daemon/message_d"->text("housing_you_can_only_decorate_your", ({  })) + "\n";
         ob = find_thing(who, rest);
         if (!ob || !(ob->is_furniture() || ob->query_trophy()))
-            return "Place what? Furniture and trophies can be placed.\n";
+            return "/daemon/message_d"->text("housing_place_what_furniture_and_trophies", ({  })) + "\n";
         path = blueprint(ob);
         if (!path)
-            return "That can't be placed.\n";
+            return "/daemon/message_d"->text("housing_that_can_t_be_placed", ({  })) + "\n";
         if (sizeof(homes[key]["items"]) >= slots(key))
-            return "There is no room for more (" + slots(key) + ").\n";
+            return "/daemon/message_d"->text("housing_there_is_no_room_for", ({ slots(key) })) + "\n";
         homes[key]["items"] += ({ path });
         destruct(ob);
         save();
         environment(who)->refresh();
-        return "You place it.\n";
+        return "/daemon/message_d"->text("housing_you_place_it", ({  })) + "\n";
     case "unplace":
         key = key_here(who);
         if (!key)
-            return "You can only do that in your own house, or your clan's hall if you lead the clan.\n";
+            return "/daemon/message_d"->text("housing_you_can_only_do_that", ({  })) + "\n";
         room = environment(who);
         ob = rest ? present(rest, room) : 0;
         if (!ob || !ob->is_fixed() || !ob->query_placed_path())
-            return "There is no such placed thing.\n";
+            return "/daemon/message_d"->text("housing_there_is_no_such_placed", ({  })) + "\n";
         if (who->free_places() < 1)
-            return "You have no hand or bag room. Free one first.\n";
+            return "/daemon/message_d"->text("housing_you_have_no_hand_or", ({  })) + "\n";
         path = ob->query_placed_path();
         left = ({ });
         at = 0;
@@ -468,9 +468,9 @@ string command(object who, string arg) {
         save();
         ob = clone_object(path);
         who->receive(ob);
-        return "You take down " + ob->short() + ".\n";
+        return "/daemon/message_d"->text("housing_you_take_down", ({ ob->short() })) + "\n";
     }
-    return "House commands: house, house buy, house place <thing>, house unplace <thing>, house claim, house give up. 'home' goes there.\n";
+    return "/daemon/message_d"->text("housing_house_commands_house_house_buy", ({  })) + "\n";
 }
 
 string home_command(object who, string kind) {
@@ -480,12 +480,12 @@ string home_command(object who, string kind) {
     if (kind == "hall") {
         string clan = "/daemon/clan_d"->clan_of(who->query_name());
         if (!clan || !homes["c:" + clan])
-            return "Your clan has no hall.\n";
+            return "/daemon/message_d"->text("housing_your_clan_has_no_hall", ({  })) + "\n";
         key = "c:" + clan;
     } else {
         key = "p:" + who->query_name();
         if (!homes[key])
-            return "You have no house. Buy one at the Estate Office.\n";
+            return "/daemon/message_d"->text("housing_you_have_no_house_buy", ({  })) + "\n";
     }
     return go_home(who, key);
 }
@@ -537,32 +537,32 @@ string pet_command(object who, string arg) {
             : "You have no pet. At the boutique: pet buy <" + pet_list() + "> <name> (" + "/obj/rules"->query_pet_price() + " gold).\n";
     case "buy":
         if (!environment(who)->query_prop("boutique"))
-            return "Pets are sold at the boutique.\n";
+            return "/daemon/message_d"->text("housing_pets_are_sold_at_the", ({  })) + "\n";
         if (pet_of[name])
-            return "You already have a pet.\n";
+            return "/daemon/message_d"->text("housing_you_already_have_a_pet", ({  })) + "\n";
         if (!rest || sscanf(rest, "%s %s", kind, called) != 2 || !pet_list() || !kinds[kind] || !sizeof(regexp(({ called }), "^[A-Za-z]{2,12}$")))
-            return "Usage: pet buy <" + pet_list() + "> <name of 2 to 12 letters>\n";
+            return "/daemon/message_d"->text("housing_usage_pet_buy_name_of", ({ pet_list() })) + "\n";
         if (!who->pay("/obj/rules"->query_pet_price()))
             return "A pet costs " + "/obj/rules"->query_pet_price() + " gold.\n";
         pet_of[name] = ([ "kind": kind, "name": capitalize(called) ]);
         save();
         call_pet(who);
-        return "You take home " + capitalize(called) + " the " + kind + ".\n";
+        return "/daemon/message_d"->text("housing_you_take_home_the", ({ capitalize(called), kind })) + "\n";
     case "call":
         if (!pet_of[name])
-            return "You have no pet.\n";
+            return "/daemon/message_d"->text("housing_you_have_no_pet", ({  })) + "\n";
         call_pet(who);
-        return "You whistle.\n";
+        return "/daemon/message_d"->text("housing_you_whistle", ({  })) + "\n";
     case "dismiss":
         dismiss(who);
-        return "Your pet wanders off for now. 'pet call' brings it back.\n";
+        return "/daemon/message_d"->text("housing_your_pet_wanders_off_for", ({  })) + "\n";
     case "release":
         if (!pet_of[name])
-            return "You have no pet.\n";
+            return "/daemon/message_d"->text("housing_you_have_no_pet", ({  })) + "\n";
         dismiss(who);
         map_delete(pet_of, name);
         save();
-        return "You let your pet go. You may buy another.\n";
+        return "/daemon/message_d"->text("housing_you_let_your_pet_go", ({  })) + "\n";
     }
-    return "Pet commands: pet, pet buy <kind> <name>, pet call, pet dismiss, pet release.\n";
+    return "/daemon/message_d"->text("housing_pet_commands_pet_pet_buy", ({  })) + "\n";
 }
