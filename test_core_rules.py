@@ -60,7 +60,7 @@ class C:
 def say(c,x,secs=1.0): return c.send(x,secs)
 
 lib=build("rich",
-    "critical_one_in|0\nmonster_health|60\nxp_per_kill|7\ndeath_drop|carried\ndeath_wake|here\n",
+    "critical_one_in|0\nmonster_health|24\nxp_per_kill|7\ndeath_drop|carried\ndeath_wake|here\n",
     "max_classes|2\nskill_ranks|on\n",
     {"/etc/coins.txt":"crown|100|crown|crowns\nmark|10|mark|marks\nbit|1|bit|bits\n",
      "/etc/pools.txt":"+rage|rage|rp|empty|100|0|10|5|\nammo|ammo|am|full|5|0|||\n",
