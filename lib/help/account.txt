@@ -1,4 +1,11 @@
 Account
   account, email <address>, verify [code], link <provider>, unlink <provider>
   colour on, colour off, hints on, hints off
-  {cmd:screenreader} on|off, {cmd:client}, {cmd:prompt} on|off, {cmd:brief}, {cmd:wimpy} <percent>   (help client, help combat)
+  {cmd:screenreader} on|off, {cmd:client}, {cmd:prompt} on|off|<text>, {cmd:brief}, {cmd:wimpy} <percent>   (help client, help combat)
+Make it yours:
+  {cmd:alias}          shortcuts: '{cmd:alias} k {cmd:kill} $*', '{cmd:alias} heal {cmd:drink} healing potion; {cmd:score}'
+  {cmd:prompt}         what stands before each input: '{cmd:prompt} %h/%H hp >'
+  {cmd:score}          other layouts: '{cmd:score} short', '{cmd:score} bars', or your own
+  {cmd:colour}         the colour of danger, of rewards, of each channel: '{cmd:colour} danger bold blue'
+  {cmd:description}    what others see when they look at you
+  {cmd:language}       the language the game speaks to you, where it has more than one

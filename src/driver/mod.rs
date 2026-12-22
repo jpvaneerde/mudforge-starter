@@ -67,6 +67,8 @@ struct Conn {
     buffer: String,
     /// send ANSI styles, or strip them
     colour: bool,
+    /// this player's own colours: number of a colour name (style_names) to its codes, empty for plain text
+    own_colours: HashMap<usize, String>,
     /// the client takes GMCP messages; the last one of each kind is remembered
     gmcp: bool,
     /// the player object makes up the prompt (query_prompt) instead of a plain "> "
@@ -133,6 +135,8 @@ pub struct Driver {
     started: Instant,
     next_id: u64,
     next_heart: u64,
+    /// the names of the game's colours, in the order they were first used; text carries the number
+    style_names: Vec<String>,
     heart_ms: u64,
     next_cleanup: u64,
     cleanup_after: u64,
@@ -164,6 +168,21 @@ pub struct Driver {
 }
 
 /// Removes ANSI style sequences (ESC [ ... m).
+/// "\x1b[#3:1;31m" is colour number 3 of the game, bold red unless this player chose otherwise. Turned into what a terminal knows.
+fn own_styles(text: &str, own: &HashMap<usize, String>) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut parts = text.split("\x1b[#");
+    out.push_str(parts.next().unwrap_or(""));
+    for part in parts {
+        let Some((head, rest)) = part.split_once('m') else { continue };
+        let (number, usual) = head.split_once(':').unwrap_or((head, ""));
+        let codes = number.parse().ok().and_then(|n: usize| own.get(&n)).map_or(usual, |c| c.as_str());
+        out.push_str(&format!("\x1b[{}m", if codes.is_empty() { "0" } else { codes }));
+        out.push_str(rest);
+    }
+    out
+}
+
 fn strip_styles(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut chars = text.chars();
@@ -239,7 +258,7 @@ impl Driver {
             objects: BTreeMap::new(), names: HashMap::new(), living_names: HashMap::new(),
             programs: HashMap::new(), loading: HashSet::new(), master: None, conns: BTreeMap::new(),
             callouts: vec![], hearts: BTreeMap::new(), sockets: HashMap::new(), databases: HashMap::new(), kv: kv::Kv::from_env(), store: None,
-            started: Instant::now(), next_id: 0, next_heart: HEART_MS, heart_ms: HEART_MS, next_cleanup: 0, stop: false,
+            started: Instant::now(), next_id: 0, style_names: vec![], next_heart: HEART_MS, heart_ms: HEART_MS, next_cleanup: 0, stop: false,
             now: 0, cost: 0, began: Instant::now(), clock_ticks: 0, timed_out: false, time_limit: crate::number("MUD_LPC_MS", 1000) as u128, slow_limit: crate::number("MUD_SLOW_MS", 100) as u128, recent_errors: Default::default(), boot_unix: std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs()), inherited: Default::default(), thrown: None, auth: None, mail: None,
             content: None, failures: HashMap::new(), hashers: Arc::new(tokio::sync::Semaphore::new(2)), memory_limit,
             leaks_freed: 0, collect_later: false, exempt: false, autosave_every,
@@ -814,6 +833,18 @@ impl Driver {
         Ok(())
     }
 
+    /// What a typed line stands for: the player object may turn a shortcut of its own into one or more commands (expand_line).
+    fn expand(&mut self, player: &Ob, line: &str) -> Vec<String> {
+        if line.is_empty() || !player.program.funcs.contains_key("expand_line") {
+            return vec![line.to_string()];
+        }
+        self.begin(Some(player.clone()), Default::default());
+        match self.call(player, "expand_line", vec![Value::str(line)]) {
+            Ok(Value::Array(list)) => list.borrow().iter().filter_map(|v| match v { Value::Str(s) => Some(s.to_string()), _ => None }).take(10).collect(),
+            _ => vec![line.to_string()],
+        }
+    }
+
     fn command(&mut self, player: &Ob, line: &str) -> Result<(), String> {
         let (verb, rest) = line.split_once(' ').unwrap_or((line, ""));
         let rest = rest.trim();
@@ -861,7 +892,7 @@ impl Driver {
             Some(c) => {
                 if c.buffer.len() + text.len() <= 4 * MAX_STR {
                     if c.colour {
-                        c.buffer.push_str(text);
+                        c.buffer.push_str(&own_styles(text, &c.own_colours));
                     } else {
                         c.buffer.push_str(&strip_styles(text));
                     }
@@ -891,7 +922,7 @@ impl Driver {
         let Some(master) = self.master.clone() else { return };
         let Some(Value::Object(ob)) = self.start(&master, "connect", vec![], None) else { return };
         ob.conn.set(Some(id));
-        let conn = Conn { heard: self.now, ob: ob.clone(), out, input: None, buffer: String::new(), ip, busy: false, queued: VecDeque::new(), colour: true, gmcp: false, custom_prompt: false, sent: HashMap::new(), client: BTreeMap::new() };
+        let conn = Conn { heard: self.now, ob: ob.clone(), out, input: None, buffer: String::new(), ip, busy: false, queued: VecDeque::new(), colour: true, own_colours: HashMap::new(), gmcp: false, custom_prompt: false, sent: HashMap::new(), client: BTreeMap::new() };
         let mut conn = conn;
         conn.out.try_send(vec![255, 251, GMCP]).ok();
         flush_conn(&mut conn);
@@ -943,11 +974,18 @@ impl Driver {
                 self.finish(result, Some(ob));
             }
             None => {
-                self.begin(Some(ob.clone()), Default::default());
-                let result = self.command(&ob, line.trim());
-                self.record(result.is_err());
-                if let Err(e) = result {
-                    self.report(&e, Some(ob));
+                for line in self.expand(&ob, line.trim()) {
+                    self.begin(Some(ob.clone()), Default::default());
+                    let result = self.command(&ob, line.trim());
+                    self.record(result.is_err());
+                    if let Err(e) = result {
+                        self.report(&e, Some(ob.clone()));
+                    }
+                    // a command that asks something, or ends the visit, takes the rest of an alias with it
+                    let waiting = self.conns.get(&id).is_none_or(|c| c.input.is_some() || c.busy || c.ob.id != ob.id);
+                    if ob.dead.get() || waiting {
+                        break;
+                    }
                 }
             }
         }
@@ -1016,7 +1054,7 @@ impl Driver {
                 let ob = c.ob.clone();
                 self.begin(None, Default::default());
                 if let Ok(Value::Str(s)) = self.call(&ob, "query_prompt", vec![]) {
-                    if s.len() <= 200 {
+                    if s.len() <= 600 {
                         text = s.to_string();
                     }
                 }
@@ -1028,6 +1066,7 @@ impl Driver {
             }
             match c.input {
                 None => {
+                    let text = if c.colour { own_styles(&text, &c.own_colours) } else { strip_styles(&text) };
                     c.buffer.push_str(&text);
                     // clients that asked for end-of-prompt marks learn where the prompt ends
                     if c.client.contains_key("eor") {

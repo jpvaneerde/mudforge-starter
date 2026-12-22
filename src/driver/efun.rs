@@ -15,6 +15,16 @@ pub enum Callback {
 fn arg(args: &[Value], i: usize) -> Value {
     args.get(i).cloned().unwrap_or(Value::Int(0))
 }
+/// "bold red" as terminal codes
+fn style_codes(words: &str) -> Result<Vec<&'static str>, String> {
+    words.split_whitespace().map(|word| Ok(match word {
+        "bold" => "1", "italic" => "3", "underline" => "4",
+        "red" => "31", "green" => "32", "yellow" => "33", "blue" => "34",
+        "magenta" => "35", "cyan" => "36", "white" => "37", "grey" => "90",
+        other => return Err(format!("unknown style '{other}'")),
+    })).collect()
+}
+
 fn string(args: &[Value], i: usize) -> Result<Rc<str>, String> {
     match args.get(i) {
         Some(Value::Str(s)) => Ok(s.clone()),
@@ -289,17 +299,20 @@ impl Driver {
 
             // ----- messages -----
             // style("text", "bold red"): ANSI colour and emphasis
+            // style(text, "bold red") or style(text, "bold red", "danger"): a colour of the game, which a player may have changed
             "style" => {
-                let mut codes = Vec::new();
-                for word in string(a, 1)?.split_whitespace() {
-                    codes.push(match word {
-                        "bold" => "1", "italic" => "3", "underline" => "4",
-                        "red" => "31", "green" => "32", "yellow" => "33", "blue" => "34",
-                        "magenta" => "35", "cyan" => "36", "white" => "37", "grey" => "90",
-                        other => return Err(format!("unknown style '{other}'")),
-                    });
-                }
+                let codes = style_codes(&string(a, 1)?)?;
                 let text = arg(a, 0).text();
+                if let Some(Value::Str(name)) = a.get(2) {
+                    let at = self.style_names.iter().position(|n| **n == **name);
+                    if at.is_some() || self.style_names.len() < 500 {
+                        let at = at.unwrap_or_else(|| {
+                            self.style_names.push(name.to_string());
+                            self.style_names.len() - 1
+                        });
+                        return Ok(Value::str(format!("\x1b[#{at}:{}m{text}\x1b[0m", codes.join(";"))));
+                    }
+                }
                 if codes.is_empty() { Value::str(text) } else { Value::str(format!("\x1b[{}m{text}\x1b[0m", codes.join(";"))) }
             }
             // whether this player's connection gets styles
@@ -337,6 +350,25 @@ impl Driver {
             "room_id" => {
                 let hash = string(a, 0)?.bytes().fold(0x811c9dc5u32, |h, b| (h ^ b as u32).wrapping_mul(0x01000193));
                 Value::Int((hash & 0x3fff_ffff).max(1) as i64)
+            }
+            // own_colours((["danger": "bold blue"])): how this player sees the game's colours; an empty style is plain text
+            "own_colours" => {
+                let Value::Map(m) = arg(a, 0) else { return Err("expected a mapping".into()) };
+                let mut own = std::collections::HashMap::new();
+                for (k, v) in m.borrow().values() {
+                    let name = k.text();
+                    let codes = style_codes(&v.text())?.join(";");
+                    if !self.style_names.contains(&name) && self.style_names.len() < 500 {
+                        self.style_names.push(name.clone());
+                    }
+                    if let Some(at) = self.style_names.iter().position(|n| *n == name) {
+                        own.insert(at, codes);
+                    }
+                }
+                if let Some(c) = this.conn.get().and_then(|id| self.conns.get_mut(&id)) {
+                    c.own_colours = own;
+                }
+                Value::Int(1)
             }
             "set_colour" => {
                 let on = arg(a, 0).truthy();
@@ -684,6 +716,21 @@ impl Driver {
                 let file = std::fs::OpenOptions::new()
                     .append(!replace).write(true).truncate(replace).create(true).open(path);
                 return flag(file.and_then(|mut f| f.write_all(text.as_bytes())).is_ok());
+            }
+            // the lines of a file of any size a table may have (read_file stops at the longest string), or 0 when it is not there
+            "file_lines" => {
+                let path = self.file_path(&string(a, 0)?, "read", name)?;
+                if std::fs::metadata(&path).is_ok_and(|m| m.len() > 4 * 1024 * 1024) {
+                    return Err("file too large".into());
+                }
+                match std::fs::read_to_string(path) {
+                    Ok(s) => self.new_array(s.lines().map(Value::str).collect())?,
+                    Err(_) => Value::Int(0),
+                }
+            }
+            "file_exists" => {
+                let path = self.file_path(&string(a, 0)?, "read", name)?;
+                return flag(path.is_file());
             }
             "get_dir" => {
                 let path = self.dir_path(&string(a, 0)?, "read", name)?;

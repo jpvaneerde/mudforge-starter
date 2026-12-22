@@ -11,7 +11,7 @@ private int rest_cmd(string arg) {
         if (position == "standing")
             return notify_fail("/daemon/message_d"->text("player_you_are_already_up", ({  })) + "\n");
         write(position == "sleeping" ? "/daemon/message_d"->text("resting_you_wake_and_get", ({ })) + "\n" : "/daemon/message_d"->text("resting_you_get_up", ({ })) + "\n");
-        say("/daemon/message_d"->text("resting_gets_up", ({ capitalize(name) })) + "\n");
+        "/daemon/message_d"->say("resting_gets_up", ({ capitalize(name) }));
         position = "standing";
         return 1;
     }
@@ -22,14 +22,14 @@ private int rest_cmd(string arg) {
             return notify_fail("/daemon/message_d"->text("player_you_are_already_resting", ({  })) + "\n");
         position = "resting";
         write("/daemon/message_d"->text("player_you_sit_down_and", ({  })) + "\n");
-        say("/daemon/message_d"->text("resting_sits_down_to_rest", ({ capitalize(name) })) + "\n");
+        "/daemon/message_d"->say("resting_sits_down_to_rest", ({ capitalize(name) }));
         return 1;
     }
     if (position == "sleeping")
         return notify_fail("/daemon/message_d"->text("player_you_are_already_asleep", ({  })) + "\n");
     position = "sleeping";
     write("/daemon/message_d"->text("resting_you_lie_down_and", ({ (environment()->query_prop("inn") || environment()->is_home() ? "four" : "three") })) + "\n");
-    say("/daemon/message_d"->text("resting_lies_down_and_falls", ({ capitalize(name) })) + "\n");
+    "/daemon/message_d"->say("resting_lies_down_and_falls", ({ capitalize(name) }));
     set_heart_beat(1);
     return 1;
 }

@@ -105,7 +105,7 @@ void clear_own() {
     foreach (object ob in all_inventory(this_object()))
         if (ob->query_belongs() == file_name(this_object()))
             destruct(ob);
-    tell_room(this_object(), "/daemon/message_d"->text("room_the_world_shimmers_and", ({ })) + "\n");
+    "/daemon/message_d"->send_room(this_object(), "room_the_world_shimmers_and", ({ }));
 }
 
 // exits written in the file, plus those added with "dig"

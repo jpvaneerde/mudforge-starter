@@ -660,7 +660,7 @@ private int perform(string skill, object target) {
     mixed fx = "/daemon/class_d"->query_effect_steps(skill);
     object *others;
     if (!this_object()->is_player())
-        tell_room(environment(), "/daemon/message_d"->text("skill_monster_uses", ({ capitalize(short()), skill })) + "\n", this_object());
+        "/daemon/message_d"->send_room(environment(), "skill_monster_uses", ({ capitalize(short()), skill }), this_object());
     current_skill = skill;
     practise(skill);
     change_pool(info[5], -cost_of(skill));
@@ -704,7 +704,7 @@ private void flee_away() {
     string *ways = keys(exits);
     string way = ways[random(sizeof(ways))];
     attacker = 0;
-    say("/daemon/message_d"->text("skills_flees", ({ capitalize(query_name()), way })) + "\n");
+    "/daemon/message_d"->say("skills_flees", ({ capitalize(query_name()), way }));
     move_object(exits[way]);
     me("/daemon/message_d"->text("skills_you_flee_to", ({ way, environment()->short() })) + "\n");
 }

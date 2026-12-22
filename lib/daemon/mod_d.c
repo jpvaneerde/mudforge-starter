@@ -169,7 +169,7 @@ string helper(object admin, string arg) {
         save();
         audit(admin->query_name(), "helper add", who);
         if (find_player(who))
-            tell_object(find_player(who), "/daemon/message_d"->text("mod_you_are_now_a_helper", ({  })) + "\n");
+            "/daemon/message_d"->send(find_player(who), "mod_you_are_now_a_helper", ({ }));
         return "/daemon/message_d"->text("mod_is_a_helper", ({ capitalize(who) })) + "\n";
     }
     if (verb == "remove") {
@@ -224,7 +224,7 @@ string ban_ip(object admin, string arg) {
     audit(admin->query_name(), "banip", lower_case(who) + " " + ip);
     foreach (object p in users())
         if (p != admin && interactive(p) && query_ip(p) == ip) {
-            tell_object(p, "/daemon/message_d"->text("mod_your_address_has_been", ({  })) + "\n");
+            "/daemon/message_d"->send(p, "mod_your_address_has_been", ({ }));
             p->leave();
         }
     return "/daemon/message_d"->text("mod_banned_the_address_of", ({ capitalize(who), (days > 0 ? "/daemon/message_d"->text("mod_for_days", ({ days })) : "/daemon/message_d"->text("mod_for_good", ({ }))), ip })) + "\n";

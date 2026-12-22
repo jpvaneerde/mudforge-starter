@@ -165,7 +165,7 @@ string command(object who, string arg) {
         d["ok"][name] = 1;
         d["at"] = time();
         if (!d["ok"][other(d, name)]) {
-            tell_object(find_player(other(d, name)), "/daemon/message_d"->text("trade_accepts_the_offer_trade", ({ capitalize(name) })) + "\n");
+            "/daemon/message_d"->send(find_player(other(d, name)), "trade_accepts_the_offer_trade", ({ capitalize(name) }));
             return "/daemon/message_d"->text("trade_you_accept_waiting_for", ({ capitalize(other(d, name)) })) + "\n";
         }
         with = finish(d);
@@ -194,10 +194,10 @@ string command(object who, string arg) {
                "gold": ([ target->query_name(): 0, name: 0 ]), "ok": ([ target->query_name(): 0, name: 0 ]), "at": time() ]);
         deals[name] = d;
         deals[target->query_name()] = d;
-        tell_object(target, "/daemon/message_d"->text("trade_agrees_to_trade_trade", ({ capitalize(name) })) + "\n");
+        "/daemon/message_d"->send(target, "trade_agrees_to_trade_trade", ({ capitalize(name) }));
         return "/daemon/message_d"->text("trade_you_start_trading_with_trade", ({ capitalize(target->query_name()) })) + "\n";
     }
     asks[name] = ([ "to": target->query_name(), "at": time() ]);
-    tell_object(target, "/daemon/message_d"->text("trade_asks_to_trade_type", ({ capitalize(name), name })) + "\n");
+    "/daemon/message_d"->send(target, "trade_asks_to_trade_type", ({ capitalize(name), name }));
     return "/daemon/message_d"->text("trade_you_ask_to_trade", ({ capitalize(target->query_name()) })) + "\n";
 }

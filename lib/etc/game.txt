@@ -4,6 +4,8 @@
 
 # shown at login and in the server's status
 name|MudForge Starter
+# the language of /etc/messages.txt; others are folders in /lang (tools/translate.py)
+language|en
 # what lists of games are told about this one
 listing_genre|Fantasy
 listing_gameplay|Adventure

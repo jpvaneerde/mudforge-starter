@@ -84,7 +84,7 @@ try:
     b.send("brief"); out=b.send("south")
     b.send("goto /area/testworld/room/village_square")
     check("brief hides the long text", len(b.send("brief")) < 200)
-    out=b.send("prompt on"); check("prompt on", "prompt now shows" in out)
+    out=b.send("prompt on"); check("prompt on", "prompt now looks" in out)
     check("prompt is shown", "hp" in b.send("") and "mp]" in LAST[0])
     b.send("prompt off")
     # -- report, afk

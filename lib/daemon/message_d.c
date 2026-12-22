@@ -12,6 +12,13 @@
 // What the code passes is never read as a tag, so chat lines and names are safe.
 //
 //   text(key, args)    the finished message          tint(text, name)   text in a colour of the table, for text built in code
+// Another language is a folder, /lang/<code>/, with a messages.txt of its own (tools/translate.py makes one). Whoever reads a message
+// gets it in the language they chose, and in the game's own where there is no translation. For that the message must know its reader:
+//   send(who, key, args)                    to one
+//   send_room(room, key, args, not_these)   to everyone there, each in their own language
+//   say(key, args)                          to everyone in the room but the player whose command this is
+//   text(key, args)                         for the player whose command this is (write, notify_fail)
+//   later(key, args)                        as a part of any of these: a message that is put into words only when its reader is known
 mapping texts = ([ ]);       // key : the text as written
 mapping parsed = ([ ]);      // key : the message as parts (see parse), made the first time it is shown: reading hundreds at start costs too much
 mapping colours = ([ ]);     // name : style
@@ -95,7 +102,7 @@ private mixed *parse(string key, string text) {
                 else if (inside[0..3] == "cmd:")
                     seen = ({ 7, inside[4..] });
                 else if (style_of(inside))
-                    seen = ({ 3, style_of(inside) });
+                    seen = ({ 3, style_of(inside), inside });
                 if (seen) {
                     if (lit != "")
                         parts += ({ lit });
@@ -133,10 +140,95 @@ void create() {
     }
     foreach (string *f in "/daemon/data_d"->table("/etc/messages.txt"))
         texts[f[0]] = implode(explode(f[1], "\\n"), "\n");
+    foreach (string base in ({ "/lang/", "/game/lang/" })) {
+        string *found = ({ });
+        catch(found = get_dir(base));
+        foreach (string dir in found)
+            if (dir[<1] == '/' && member(langs, dir[0..<2]) < 0)
+                langs += ({ dir[0..<2] });
+    }
+    own_lang = "/daemon/config_d"->get("language") || "en";
+    langs -= ({ own_lang });
 }
+
+// ----- languages -----
+string own_lang;                    // the one of /etc/messages.txt
+string *langs = ({ });              // the others
+nosave mapping spoken = ([ ]);      // code : ([ key : text ]), read when the first player uses it
+nosave mapping spoken_parsed = ([ ]);
+nosave mapping typed = ([ ]);       // code : ([ word : command ])
+nosave mapping shown = ([ ]);       // code : ([ command : word ])
+nosave object reader;               // who the message being made is for, when that is not the player whose command this is
+
+string *query_languages() { return ({ own_lang }) + langs; }
+
+private void learn(string code) {
+    spoken[code] = ([ ]);
+    spoken_parsed[code] = ([ ]);
+    typed[code] = ([ ]);
+    shown[code] = ([ ]);
+    foreach (string *f in "/daemon/data_d"->table("/lang/" + code + "/messages.txt"))
+        spoken[code][f[0]] = implode(explode(f[1], "\\n"), "\n");
+    foreach (string *f in "/daemon/data_d"->table("/lang/" + code + "/commands.txt")) {
+        string *some = explode(f[1], ",");
+        shown[code][f[0]] = some[0];
+        foreach (string word in some)
+            typed[code][word] = f[0];
+    }
+}
+
+// what a language calls itself (the message "language_name")
+string language_name(string code) {
+    if (code == own_lang)
+        return texts["language_name"] || code;
+    if (member(langs, code) < 0)
+        return 0;
+    if (!spoken[code])
+        learn(code);
+    return spoken[code]["language_name"] || code;
+}
+
+// the language of whoever reads this, or 0 for the game's own
+private string lang() {
+    object who;
+    string code;
+    if (!sizeof(langs))
+        return 0;
+    who = reader || this_player();
+    code = who ? who->query_language() : 0;
+    if (!code || member(langs, code) < 0)
+        return 0;
+    if (!spoken[code])
+        learn(code);
+    return code;
+}
+
+// a word typed in someone's language as the command it stands for, or 0
+string command_in(string code, string word) {
+    if (!code || member(langs, code) < 0)
+        return 0;
+    if (!spoken[code])
+        learn(code);
+    return typed[code][word];
+}
+
+// a help page in the reader's language, or 0
+string page(string topic) {
+    string code = lang();
+    return code ? read_file("/lang/" + code + "/help/" + topic + ".txt") || read_file("/game/lang/" + code + "/help/" + topic + ".txt") : 0;
+}
+
+// everything made until reading(0) is for this one: for text that is put together by someone else, such as a room's
+void reading(object who) { reader = who; }
 
 // the text of a message, with its parts filled in and its colours set
 string text(string key, mixed *args) {
+    string code = lang();
+    if (code && spoken[code][key]) {
+        if (!spoken_parsed[code][key])
+            spoken_parsed[code][key] = parse(key, spoken[code][key]);
+        return render(spoken_parsed[code][key], args);
+    }
     if (!texts[key])
         return key;
     if (!parsed[key])
@@ -144,8 +236,16 @@ string text(string key, mixed *args) {
     return render(parsed[key], args);
 }
 
+mixed *later(string key, mixed *args) { return ({ "later:", key, args }); }
+
+// a part as it is shown: a message that waited for its reader, or the thing itself
+private mixed part(mixed v) { return pointerp(v) && sizeof(v) == 3 && v[0] == "later:" ? text(v[1], v[2]) : v; }
+
 // a text written in code or in an area with colour tags in it ("{fire}Flames burst out!{/}"), as it is shown
 string paint(string text) { return render(parse("paint", text), ({ })); }
+
+// a colour of colours.txt goes out by name, so that a player may see it in another; a bare style ("bold red") is what it is
+private string in_colour(string text, mixed *p) { return colours[p[2]] ? style(text, p[1], p[2]) : style(text, p[1]); }
 
 private string render(mixed *parts, mixed *args) {
     mixed v;
@@ -156,18 +256,18 @@ private string render(mixed *parts, mixed *args) {
         else
             switch (p[0]) {
             case 1:
-                add = p[1] <= sizeof(args) ? "" + args[p[1] - 1] : "%" + p[1];
+                add = p[1] <= sizeof(args) ? "" + part(args[p[1] - 1]) : "%" + p[1];
                 if (p[2])
                     add = pad(add, p[2], p[3]);
                 break;
             case 2:
-                v = p[1] <= sizeof(args) ? args[p[1] - 1] : 0;
+                v = p[1] <= sizeof(args) ? part(args[p[1] - 1]) : 0;
                 add = (p[2] ? (v && v != "") : v == 1) ? p[3] : p[4];
                 break;
             case 3:
                 out += seg;
                 seg = "";
-                open = p[1];
+                open = p;
                 add = "";
                 break;
             case 5:
@@ -183,7 +283,7 @@ private string render(mixed *parts, mixed *args) {
                 break;
             default:
                 if (open)
-                    out += style(seg, open);
+                    out += in_colour(seg, open);
                 else
                     out += seg;
                 seg = "";
@@ -193,13 +293,15 @@ private string render(mixed *parts, mixed *args) {
         seg += add;
     }
     if (open)
-        return out + style(seg, open);
+        return out + in_colour(seg, open);
     return out + seg;
 }
 
 // what players type for a command; its own name when nobody can type it
 private string command_word(string name) {
-    string word = "/daemon/command_d"->word(name);
+    string word = "/daemon/command_d"->word(name), code = lang();
+    if (code && shown[code][name] && word != "-")
+        return shown[code][name];
     return word == "-" ? name : word;
 }
 
@@ -219,11 +321,58 @@ string command_words(string text) {
 // text in a colour of the table (or a style), for lines that are built in code. Unknown names give the text as it is.
 string tint(string text, string name) {
     string spec = style_of(name);
-    return spec ? style(text, spec) : text;
+    return !spec ? text : colours[name] ? style(text, spec, name) : style(text, spec);
+}
+
+mapping query_colours() { return colours + ([ ]); }
+int is_style(string spec) { return known_style(spec); }
+
+// a message made for this reader
+string text_for(object who, string key, mixed *args) {
+    object before = reader;
+    string out;
+    reader = who;
+    out = text(key, args);
+    reader = before;
+    return out;
 }
 
 // shows a message to someone, with the line break the message leaves out
 void send(object who, string key, mixed *args) {
     if (who)
-        tell_object(who, text(key, args) + "\n");
+        tell_object(who, text_for(who, key, args) + "\n");
+}
+
+// the same in a colour of the table
+void send_tinted(object who, string key, mixed *args, string colour) {
+    if (who)
+        tell_object(who, tint(text_for(who, key, args), colour) + "\n");
+}
+
+// to everyone in a room, except the one or the ones named
+varargs void send_room(object room, string key, mixed *args, mixed except) {
+    object *not_these = pointerp(except) ? except : objectp(except) ? ({ except }) : ({ });
+    if (stringp(room))
+        room = load_object(room);
+    if (!objectp(room))
+        return;
+    // one language: one text for all
+    if (!sizeof(langs)) {
+        tell_room(room, text(key, args) + "\n", not_these);
+        return;
+    }
+    foreach (object ob in all_inventory(room))
+        if (objectp(ob) && living(ob) && member(not_these, ob) < 0)
+            send(ob, key, args);
+}
+
+// to everyone in the room but the player whose command this is
+void say(string key, mixed *args) {
+    object who = this_player() || previous_object();
+    if (environment(who))
+        send_room(environment(who), key, args, who);
+    // and what the speaker carries, if it can hear (a talking sword)
+    foreach (object ob in all_inventory(who))
+        if (living(ob))
+            send(ob, key, args);
 }

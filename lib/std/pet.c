@@ -47,9 +47,9 @@ void tick() {
     call_out("tick", 3);
     if (here != environment(boss)) {
         if (here)
-            tell_room(here, "/daemon/message_d"->text("pet_trots_after", ({ capitalize(short()), capitalize(owner) })) + "\n", this_object());
+            "/daemon/message_d"->send_room(here, "pet_trots_after", ({ capitalize(short()), capitalize(owner) }), this_object());
         move_object(environment(boss));
-        tell_room(environment(boss), "/daemon/message_d"->text("pet_trots_in", ({ capitalize(short()) })) + "\n", this_object());
+        "/daemon/message_d"->send_room(environment(boss), "pet_trots_in", ({ capitalize(short()) }), this_object());
     } else if (random(100) < 8)
         tell_room(here, capitalize(pet_name) + " " + emote() + ".\n");
 }

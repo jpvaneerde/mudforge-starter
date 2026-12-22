@@ -24,9 +24,9 @@ void burn_out() {
     object holder = environment();
     lit = 0;
     if (holder && living(holder))
-        tell_object(holder, "/daemon/message_d"->text("torch_your_sputters_and_goes", ({ short_desc })) + "\n");
+        "/daemon/message_d"->send(holder, "torch_your_sputters_and_goes", ({ short_desc }));
     else if (holder)
-        tell_room(holder, "/daemon/message_d"->text("torch_a_sputters_and_goes", ({ short_desc })) + "\n");
+        "/daemon/message_d"->send_room(holder, "torch_a_sputters_and_goes", ({ short_desc }));
     destruct(this_object());
 }
 
@@ -39,7 +39,7 @@ int light_it(string arg) {
     started = time();
     call_out("burn_out", fuel);
     write("/daemon/message_d"->text("torch_you_light_the", ({ short_desc })) + "\n");
-    say("/daemon/message_d"->text("torch_lights_a", ({ capitalize(this_player()->query_name()), short_desc })) + "\n");
+    "/daemon/message_d"->say("torch_lights_a", ({ capitalize(this_player()->query_name()), short_desc }));
     return 1;
 }
 

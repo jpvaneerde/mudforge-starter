@@ -9,6 +9,7 @@ inherit "std/player/movement";
 inherit "std/player/inventory";
 inherit "std/player/lockers";
 inherit "std/player/death";
+inherit "std/player/personal";
 
 string name;
 string password_hash;
@@ -169,7 +170,7 @@ void enter_game() {
     if (hp <= 0)
         hp = max_hp;
     fell_at = 0;
-    set_colour(!colour_off);
+    use_colours();
     call_out("client_ready", 2);
     commands();
     if (prompt_on)
@@ -185,7 +186,7 @@ void enter_game() {
             tutorial = 2;      // a character from before the tutorial
         move_object("/obj/rules"->query_race_start(query_race()));
     }
-    say("/daemon/message_d"->text("player_arrives", ({ capitalize(name) })) + "\n");
+    "/daemon/message_d"->say("player_arrives", ({ capitalize(name) }));
     write("/daemon/message_d"->text("player_type_help_for_commands", ({  })) + "\n");
     look(0);
     "/daemon/event_d"->emit("login", environment(), this_object());
@@ -206,20 +207,7 @@ void commands() {
 }
 
 // the driver asks this before it looks for a command: what a player types becomes the command's name
-string command_word(string typed) { return "/daemon/command_d"->canonical(typed); }
-
-int prompt_on;              // 'prompt on': a status prompt before each input
-
-string query_prompt() {
-    return "[" + pool_text(1) + "] ";
-}
-
-private int prompt_cmd(string arg) {
-    prompt_on = arg == "on" ? 1 : arg == "off" ? 0 : !prompt_on;
-    custom_prompt(prompt_on);
-    write(prompt_on ? "/daemon/message_d"->text("player_your_prompt_now_shows", ({ })) + "\n" : "/daemon/message_d"->text("player_plain_prompt", ({ })) + "\n");
-    return 1;
-}
+string command_word(string typed) { return "/daemon/message_d"->command_in(query_language(), typed) || "/daemon/command_d"->canonical(typed); }
 
 private int report_cmd(string arg) { write("/daemon/mod_d"->report(this_object(), arg)); return 1; }
 private int afk_cmd(string arg) { write("/daemon/mod_d"->afk(this_object(), arg)); return 1; }
@@ -332,7 +320,7 @@ private int ask(string arg) {
         write(capitalize(npc->short()) + (sizeof(list) ? "/daemon/message_d"->text("player_might_talk_about", ({ implode(list, ", ") })) + "\n" : "/daemon/message_d"->text("player_has_little_to_say", ({ })) + "\n"));
         return 1;
     }
-    say("/daemon/message_d"->text("player_talks_quietly_with", ({ capitalize(name), npc->short() })) + "\n");
+    "/daemon/message_d"->say("player_talks_quietly_with", ({ capitalize(name), npc->short() }));
     "/daemon/message_d"->send(this_object(), "player_you_ask", ({ npc->short(), topic }));
     write(npc->answer(this_object(), topic) + "\n");
     return 1;
@@ -361,7 +349,7 @@ private int talk_cmd(string arg) {
     // someone without a conversation may still have topics: the same as 'ask <who>'
     if (!npc->can_talk())
         return ask(arg);
-    say("/daemon/message_d"->text("player_talks_quietly_with", ({ capitalize(name), npc->short() })) + "\n");
+    "/daemon/message_d"->say("player_talks_quietly_with", ({ capitalize(name), npc->short() }));
     write(npc->talk(this_object()));
     return 1;
 }
@@ -462,7 +450,7 @@ private int say_cmd(string arg) {
     if (!arg)
         return notify_fail("/daemon/message_d"->text("player_say_what", ({  })) + "\n");
     write("/daemon/message_d"->text("player_you_say", ({ arg })) + "\n");
-    say("/daemon/message_d"->text("player_says", ({ capitalize(name), arg })) + "\n");
+    "/daemon/message_d"->say("player_says", ({ capitalize(name), arg }));
     return 1;
 }
 
@@ -524,9 +512,9 @@ void tutorial_done(int finished) {
             write("/daemon/message_d"->text("player_the_gatekeeper_tosses_you", ({ "/obj/rules"->tune("tutorial_reward", 20) })) + "\n");
         "/obj/chat"->announce("newbie", "/daemon/message_d"->text("world_arrived", ({ capitalize(name) })));
     }
-    say("/daemon/message_d"->text("world_leaves", ({ capitalize(name) })) + "\n");
+    "/daemon/message_d"->say("world_leaves", ({ capitalize(name) }));
     move_object("/obj/rules"->query_race_start(query_race()));
-    say("/daemon/message_d"->text("player_arrives_from_the_gate", ({ capitalize(name) })) + "\n");
+    "/daemon/message_d"->say("player_arrives_from_the_gate", ({ capitalize(name) }));
     look(0);
     "/daemon/event_d"->emit("enter", environment(), this_object(), 0);
 }
@@ -554,7 +542,7 @@ private int hints(string arg) {
 // login, which carries on with the same things.
 private void log_out(int keep) {
     "/obj/party"->leave_party();
-    say("/daemon/message_d"->text("player_leaves", ({ capitalize(name) })) + "\n");
+    "/daemon/message_d"->say("player_leaves", ({ capitalize(name) }));
     "/daemon/event_d"->emit("quit", environment(), this_object());
     foreach (object ob in all_inventory(this_object()))
         if (!keep || ob->query_unique())
@@ -631,7 +619,7 @@ void gmcp_channel(string channel, string from, string text) {
 void net_dead() {
     int minutes = "/obj/rules"->query_link_dead_minutes();
     save_me();
-    say("/daemon/message_d"->text("player_has_lost_their_connection", ({ capitalize(name) })) + "\n");
+    "/daemon/message_d"->say("player_has_lost_their_connection", ({ capitalize(name) }));
     call_out("link_expired", 60 * minutes);
 }
 
@@ -645,8 +633,8 @@ void reconnect() {
     if (!from_login())
         return;
     remove_call_out("link_expired");
-    set_colour(!colour_off);
-    say("/daemon/message_d"->text("player_is_back", ({ capitalize(name) })) + "\n");
+    use_colours();
+    "/daemon/message_d"->say("player_is_back", ({ capitalize(name) }));
     write("/daemon/message_d"->text("player_you_pick_up_where", ({  })) + "\n");
     look(0);
 }
@@ -660,7 +648,7 @@ private void level_up() {
         "/daemon/message_d"->send(this_object(), "player_level_up", ({ level }));
         "/daemon/event_d"->emit("level", environment(), this_object(), level);
         if (attr_points_left())
-            tell_object(this_object(), "/daemon/message_d"->text("player_you_have_attribute_point_s", ({ attr_points_left() })) + "\n");
+            "/daemon/message_d"->send(this_object(), "player_you_have_attribute_point_s", ({ attr_points_left() }));
         hint("level", "/daemon/message_d"->text("player_score_shows_your_strength", ({ })));
     }
 }
@@ -746,23 +734,30 @@ void set_level(int n) {
     level_up();
 }
 
-private int score_cmd(string arg) {
-    string next = level < "/obj/rules"->query_max_level()
+// parts of the score (see /etc/score.txt)
+string next_level_text() {
+    return level < "/obj/rules"->query_max_level()
         ? "/daemon/message_d"->text("player_next_level_at", ({ "/obj/rules"->xp_for(level + 1) })) : "/daemon/message_d"->text("player_highest_level", ({ }));
+}
+string people_and_class() {
     string *who = ({ });
-    string title;
     if (has_races())
         who += ({ race_name() });
     foreach (string id in query_classes())
         who += ({ class_name(id) });
     if (has_classes() && !profession)
         who += ({ "adventurer" });
-    title = implode(who, " ");
-    if (has_levels())
-        title = "/daemon/message_d"->text("player_level_experience", ({ level, (title == "" ? "" : " " + title), xp, next }));
-    write("/daemon/message_d"->text("player_armour", ({ title == "" ? capitalize(name) : title, capitalize(pool_text(0)), query_armour(), "/daemon/money_d"->word(), "/daemon/money_d"->bare(gold) })) + "\n" + "/daemon/system_d"->text("score_lines", ({ this_object() })));
-    return 1;
+    return implode(who, " ");
 }
+string score_title() {
+    string title = people_and_class();
+    if (has_levels())
+        return "/daemon/message_d"->text("player_level_experience", ({ level, (title == "" ? "" : " " + title), xp, next_level_text() }));
+    return title == "" ? capitalize(name) : title;
+}
+
+// what someone sees who looks at a player: their own words, if they have written any
+string long() { return query_description() ? query_description() + "\n" : long_desc; }
 
 // the administrator can change anyone's class, their own included
 void set_profession(string id) {
@@ -776,7 +771,7 @@ void set_profession(string id) {
     ready = ([ ]);
     effects = ([ ]);
     set_stats();
-    tell_object(this_object(), "/daemon/message_d"->text("player_you_are_now", ({ a_class(id) })) + "\n");
+    "/daemon/message_d"->send(this_object(), "player_you_are_now", ({ a_class(id) }));
 }
 
 // ---------- armour ----------

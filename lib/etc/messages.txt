@@ -703,11 +703,9 @@ qol_also|Also: %1.
 qol_nothing_stirs_nearby|Nothing stirs nearby.
 shutdown_the_game_restarts_now|The game restarts now. Your character is saved. Please reconnect in a minute.
 shutdown_minutes|%1 minutes
-shutdown_second| second
-shutdown_seconds| seconds
 shutdown_for| for %1
 shutdown_the_game_restarts_in|The game restarts in %1%2.
-shutdown_seconds2|%1 seconds
+shutdown_seconds2|%1 {%1|second|seconds}
 shutdown_the_game_restarts_in2|The game restarts in %1%2. Find a safe place.
 shutdown_the_restart_is_cancelled|The restart is cancelled.
 social_you_ignore|You ignore: %1.
@@ -804,8 +802,6 @@ party_leaves_the_party|%1 leaves the party.
 party_is_removed_from_the|%1 is removed from the party.
 player_arrives|%1 arrives.
 player_walk_with_n_s|Walk with n, s, e, w. '{cmd:look}' shows the room, '{cmd:help} basics' the rest. Before a fight, 'assess <thing>' tells you the odds.
-player_your_prompt_now_shows|Your prompt now shows health and mana.
-player_plain_prompt|Plain prompt.
 player_fighting_is_not_allowed|Fighting is not allowed here.
 player_fighting_another_player_needs|Fighting another player needs '{cmd:pvp} on' from both of you.
 player_skills_lists_what_your|'{cmd:skills}' lists what your class can do in a fight, and 'flee' (if you have it) gets you out. Potions: '{cmd:help} potions'.
@@ -832,7 +828,6 @@ player_score_shows_your_strength|'{cmd:score}' shows your strength. '{cmd:classe
 player_next_level_at|next level at %1
 player_highest_level|highest level
 player_level_experience|Level %1%2, %3 experience (%4)
-player_armour|%1.\n%2, armour %3, %4 %5.
 player_it_is|It is %1.
 qedit_the_file_was_written|The file was written but does not load: %1
 qedit_published|  (published)
@@ -852,8 +847,8 @@ qedit_done|Done.\n%1
 limbo_you_lie_senseless_someone|You lie senseless. Someone may revive you, or type '{cmd:release}' to wake in the square.
 armour_broken| (broken)
 armour_worn| (worn)
-living_resists| resists 
-living_is_weak_to| is weak to 
+living_resists|%1 resists %2.
+living_is_weak_to|%1 is weak to %2.
 living_with| with %1
 money_some|some %1
 money_a_coin|a %1 coin
@@ -949,8 +944,8 @@ inventory_takes|%1 takes %2.
 inventory_wielded| (wielded)
 inventory_worn| (worn)
 inventory_of_places_used| (%1 of %2 places used)
-lockers_goes_to_visit| goes to visit %1.
-lockers_goes_home| goes home.
+lockers_goes_to_visit|%1 goes to visit %2.
+lockers_goes_home|%1 goes home.
 lockers_arrives|%1 arrives.
 lockers_you_already_carry_a|You already carry a bag.
 lockers_your_hands_are_full|Your hands are full and there is no room in a bag.
@@ -1001,7 +996,6 @@ social_a_helper_on_the|A helper on the staff.
 social_usage_screenreader_on_off|Usage: screenreader on|off (now %1)
 social_screen_reader_mode_on|Screen reader mode on: no colour, no drawings, maps in words.
 social_screen_reader_mode_off|Screen reader mode off.
-social_usage_colour_on_off|Usage: colour on|off (now %1)
 potion_you_can_t_drink|You can't drink another %1 potion for %2 seconds.
 potion_a_cool_tingle_fills|A cool tingle fills your mind.
 potion_warmth_spreads_through_you|Warmth spreads through you.
@@ -1100,3 +1094,36 @@ post_reset_subject|%1: password reset
 post_reset|Your code to reset the password of the %2 character "%1":\n\n    %3\n\nType it at the Code: prompt.\nIt works for 15 minutes. If you did not ask for this, ignore it and tell nobody the code.
 post_confirm_subject|%1: confirm your email
 post_confirm|Your code to confirm the email address of the %2 character "%1":\n\n    %3\n\nIn the game, type: {cmd:verify} <code>\nIt works for 15 minutes. If you did not ask for this, ignore it and tell nobody the code.
+language_name|English
+prompt_default|[%p]
+score_full|%T.\n%P, armour %a, %W %g.\n%s
+player_your_prompt_now_shows|Your prompt now looks like this:
+player_plain_prompt|Plain prompt.
+prompt_help|Yours: %1\n{cmd:prompt} on | {cmd:prompt} off | {cmd:prompt} usual | {cmd:prompt} <text>, for example: {cmd:prompt} %h/%H hp %m/%M mana >\nIn the text: %h health, %H the most of it, %m mana, %M the most of it, %p all of those, %x experience, %X still to go, %l level, %g {coin},\n%a armour, %r room, %t time, %w weather, %f your foe's health in percent, and colours: %2...%3.
+personal_too_long|That is too long: %1 characters is the most.
+personal_bad_colour|%1 is not a colour here. '{cmd:colour}' lists them.
+alias_none|You have no shortcuts. For example: {cmd:alias} k {cmd:kill} $* | {cmd:alias} bag {cmd:put} $1 in bag; {cmd:inventory}
+alias_line|  %1:12 %2
+alias_help|{cmd:alias} <word> <what it stands for>   ($* all that you type after it, $1 the first word of that, ; between commands)
+alias_bad_word|A shortcut is one word of at most 16 letters or digits, and not '{cmd:alias}' or '{cmd:unalias}'.
+alias_too_many|You have %1 shortcuts, which is the most. '{cmd:unalias}' one first.
+alias_too_much|A shortcut can hold at most %1 commands.
+alias_set|%1 now stands for: %2
+alias_gone|%1 is no longer a shortcut.
+alias_no_such|You have no shortcut '%1'.
+score_layouts|Layouts: %1. Yours: %2.\n{cmd:score} <layout> chooses one; {cmd:score} own <text> makes your own ('{cmd:prompt}' lists what may go in it, and %n name, %k people and class, %N next level, %s more lines).
+colour_line|  %1:14 %2
+colour_help|Colours are %1. {cmd:colour} on | {cmd:colour} off | {cmd:colour} <name> <style> | {cmd:colour} <name> plain | {cmd:colour} <name> usual | {cmd:colour} usual\nStyles: bold italic underline red green yellow blue magenta cyan white grey, one or more.
+colour_set|You now see it like this: %1
+colour_reset|You see the usual colours again.
+colour_bad_style|That is not a style. '{cmd:colour}' lists the words.
+description_yours|Others see: %1
+description_none|You have not described yourself. {cmd:description} <text>, or {cmd:description} clear.
+description_set|Others now see: %1
+description_cleared|Cleared.
+language_list|Languages: %1. {cmd:language} <code> chooses one.
+language_only|This game speaks %1.
+language_set|You now play in %1.
+language_no_such|There is no such language. '{cmd:language}' lists them.
+login_languages|%1 (type: language <code>)\n
+description_muted|You have been silenced, and that goes for this too.

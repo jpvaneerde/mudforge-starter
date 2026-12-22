@@ -158,6 +158,23 @@ from the main map when the folder has none. Get there by an exit, a ship (`ships
 `add_talk` and `add_choice` in a monster (or a text file read with `load_talk`) make a conversation with choices, with what each choice needs
 and does (start a quest, give or take a thing, call a function). Players use `talk <who>` and `talk <number>`. See the header in `lib/std/monster.c`.
 
+## What players shape for themselves
+
+`alias k kill $*` (shortcuts), `prompt %h/%H >`, `score short` or `score own ...`, `colour danger bold blue`, `description <text>` and `language <code>`.
+The game decides the starting point: the first row of `score.txt` and the message `prompt_default` are what a new player has, `colours.txt` the usual colours,
+and `alias_most`, `alias_commands`, `prompt_length` and `description_length` in `rules.txt` the limits. `description clear <player>` lets the staff take one away.
+The code is `std/player/personal.c`.
+
+## Another language
+
+`python3 tools/translate.py nl --name Nederlands` makes a file with every message of the game, each behind a `#`. Translate a line and take the `#` away; what you
+leave is shown in the first language. Run it again after an update for the new messages. Next to it, `commands.txt` (`look|kijk,k`) gives commands,
+directions and skills words in that language, and `help/<page>.txt` translates a help page. Players choose with `language nl`, also at the sign-in.
+Everyone reads what happens in a room in their own language. What is written in rooms, items, monsters and skills is not translated.
+
+In code, let a message know its reader: `send(who, key, args)`, `send_room(room, key, args, except)` or `say(key, args)` of `/daemon/message_d`, and
+`later(key, args)` for a message inside another. `tell_room(room, text(...))` gives everyone the language of the player who acts.
+
 ## Commands
 
 `etc/commands.txt` is the table of every command: `name|words|handler|function|args|feature|after`.

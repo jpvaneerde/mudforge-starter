@@ -91,6 +91,10 @@ psay|psay,p|self|party_say|||
 # settings, account and help
 colour|colour,color|self|colour_cmd|||
 screenreader||self|screenreader_cmd|||
+alias||self|alias_cmd|||
+unalias||self|unalias_cmd|||
+description||self|description_cmd|||
+language||self|language_cmd|||
 client||self|client_cmd|||
 commands||self|commands_cmd|||
 time||self|time_cmd|||

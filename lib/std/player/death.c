@@ -40,8 +40,8 @@ private void leave_gear() {
         return;
     foreach (object ob in gear)
         set_down(ob, "/obj/rules"->query_death_minutes());
-    tell_object(this_object(), "/daemon/message_d"->text("player_your_gear_lies_where_you", ({  })) + "\n");
-    tell_room(room, "/daemon/message_d"->text("death_s_gear_spills_to", ({ capitalize(name) })) + "\n", this_object());
+    "/daemon/message_d"->send(this_object(), "player_your_gear_lies_where_you", ({ }));
+    "/daemon/message_d"->send_room(room, "death_s_gear_spills_to", ({ capitalize(name) }), this_object());
 }
 
 // a fall leaves a share of the purse (fall_gold_percent in /etc/rules.txt) where you lie (at most a play day's worth); the bank keeps the rest safe
@@ -57,16 +57,16 @@ private void drop_gold() {
     pile->set_amount(n);
     move_object(pile, environment());
     pile->lie(1800);
-    tell_object(this_object(), "/daemon/message_d"->text("player_gold_spills_from_your_purse", ({ n })) + "\n");
+    "/daemon/message_d"->send(this_object(), "player_gold_spills_from_your_purse", ({ n }));
 }
 
 void die(object killer) {
     if (fell_at || hp > 0)
         return;
-    "/daemon/message_d"->send(this_object(), "player_you_fall", ({ "/daemon/message_d"->text("player_release_hint", ({  })) }));
+    "/daemon/message_d"->send(this_object(), "player_you_fall", ({ "/daemon/message_d"->later("player_release_hint", ({ })) }));
     if ("/obj/rules"->tune_text("death_drop", "all") == "all")
         hint("fall", "/daemon/message_d"->text("death_your_gear_stays_where", ({ })));
-    tell_room(environment(), "/daemon/message_d"->text("death_falls", ({ capitalize(name) })) + "\n", this_object());
+    "/daemon/message_d"->send_room(environment(), "death_falls", ({ capitalize(name) }), this_object());
     attacker = 0;
     hurt_by = ({ });
     effects = ([ ]);
@@ -88,7 +88,7 @@ private void get_up(string where, int health) {
     fell_at = 0;
     hp = health;
     move_object(where);
-    say("/daemon/message_d"->text("death_gets_up", ({ capitalize(name) })) + "\n");
+    "/daemon/message_d"->say("death_gets_up", ({ capitalize(name) }));
     set_heart_beat(1);
 }
 
@@ -105,7 +105,7 @@ private void start_over() {
     level = 1;
     forget_self();
     set_stats();
-    tell_object(this_object(), "/daemon/message_d"->text("player_you_begin_again", ({  })) + "\n");
+    "/daemon/message_d"->send(this_object(), "player_you_begin_again", ({ }));
     get_up("/obj/rules"->query_race_start(query_race()), max_hp);
     save_me();
 }
@@ -119,7 +119,7 @@ void wake() {
     }
     // death_wake in rules.txt: start (the game's start room), here (where you fell) or the path of a room
     string where = "/obj/rules"->tune_text("death_wake", "start");
-    tell_object(this_object(), "/daemon/message_d"->text(where == "start" ? "player_you_wake_up_at_home" : "player_you_wake_up", ({  })) + "\n");
+    "/daemon/message_d"->send(this_object(), where == "start" ? "player_you_wake_up_at_home" : "player_you_wake_up", ({ }));
     get_up(where == "start" ? "/obj/rules"->query_race_start(query_race()) : "/obj/rules"->usable_room(where == "here" ? fell_at : where), max_hp / 2);
 }
 
@@ -135,6 +135,6 @@ private int release(string arg) {
 void revive() {
     if (!fell_at || !previous_object() || !interactive(previous_object()))
         return;
-    tell_object(this_object(), "/daemon/message_d"->text("player_revives_you", ({ capitalize(previous_object()->query_name()) })) + "\n");
+    "/daemon/message_d"->send(this_object(), "player_revives_you", ({ capitalize(previous_object()->query_name()) }));
     get_up(fell_at, max_hp / 3);
 }

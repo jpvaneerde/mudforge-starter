@@ -23,7 +23,7 @@ void teach(object who) {
 
 // leave the tutorial at once, for those who know their way around
 int skip(string arg) {
-    tell_object(this_player(), "/daemon/message_d"->text("tutorial_you_leave_the_tutorial_help", ({  })) + "\n");
+    "/daemon/message_d"->send(this_player(), "tutorial_you_leave_the_tutorial_help", ({ }));
     this_player()->tutorial_done(0);
     return 1;
 }

@@ -73,11 +73,11 @@ void speak(object who, string text) {
         return;
     id = member_of[who->query_name()];
     if (!id) {
-        tell_object(who, "/daemon/message_d"->text("clan_you_are_not_in", ({  })) + "\n");
+        "/daemon/message_d"->send(who, "clan_you_are_not_in", ({ }));
         return;
     }
     if (!text || text == "") {
-        tell_object(who, "/daemon/message_d"->text("clan_say_what_to_your", ({  })) + "\n");
+        "/daemon/message_d"->send(who, "clan_say_what_to_your", ({ }));
         return;
     }
     tell_clan(id, capitalize(who->query_name()) + ": " + text);
@@ -187,7 +187,7 @@ string command(object who, string arg) {
         if (sizeof(clans[id]["members"]) >= 30)
             return "/daemon/message_d"->text("clan_a_clan_holds_at_most", ({  })) + "\n";
         invites[other->query_name()] = id;
-        tell_object(other, "/daemon/message_d"->text("clan_invites_you_to_join_the", ({ capitalize(name), clans[id]["name"] })) + "\n");
+        "/daemon/message_d"->send(other, "clan_invites_you_to_join_the", ({ capitalize(name), clans[id]["name"] }));
         return "/daemon/message_d"->text("clan_you_invite", ({ capitalize(other->query_name()) })) + "\n";
     case "join":
         if (id)
@@ -217,7 +217,7 @@ string command(object who, string arg) {
             return "/daemon/message_d"->text("clan_no_such_member", ({  })) + "\n";
         leave_now(target, id);
         if (find_player(target))
-            tell_object(find_player(target), "/daemon/message_d"->text("clan_you_have_been_removed_from", ({ clans[id]["name"] })) + "\n");
+            "/daemon/message_d"->send(find_player(target), "clan_you_have_been_removed_from", ({ clans[id]["name"] }));
         return "/daemon/message_d"->text("clan_is_out", ({ capitalize(target) })) + "\n";
     case "deposit":
         if (!id)

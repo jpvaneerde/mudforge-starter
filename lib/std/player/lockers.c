@@ -10,9 +10,12 @@ void enter_home(object room, string visiting) {
     if (!trusted() || !objectp(room))
         return;
     "/daemon/event_d"->emit("leave", from, this_object(), file_name(room));
-    say(capitalize(name) + (visiting ? "/daemon/message_d"->text("lockers_goes_to_visit", ({ visiting })) + "\n" : "/daemon/message_d"->text("lockers_goes_home", ({ })) + "\n"));
+    if (visiting)
+        "/daemon/message_d"->say("lockers_goes_to_visit", ({ capitalize(name), visiting }));
+    else
+        "/daemon/message_d"->say("lockers_goes_home", ({ capitalize(name) }));
     move_object(room);
-    say("/daemon/message_d"->text("lockers_arrives", ({ capitalize(name) })) + "\n");
+    "/daemon/message_d"->say("lockers_arrives", ({ capitalize(name) }));
     look(0);
     "/daemon/event_d"->emit("enter", room, this_object(), from);
 }

@@ -140,7 +140,7 @@ string guest_command(object who, string verb, string arg) {
         if (!guest)
             return "/daemon/message_d"->text("housing_no_one_by_that_name", ({  })) + "\n";
         invited[key][who_name] = time() + 7200;
-        tell_object(guest, "/daemon/message_d"->text("housing_invites_you_to_visit_from", ({ capitalize(name), (homes[key]["kind"] == "hall" ? "/daemon/message_d"->text("housing_their_clan_hall", ({ })) : "/daemon/message_d"->text("housing_their_house", ({ }))), (homes[key]["kind"] == "hall" ? homes[key]["owner"] : name) })) + "\n");
+        "/daemon/message_d"->send(guest, "housing_invites_you_to_visit_from", ({ capitalize(name), (homes[key]["kind"] == "hall" ? "/daemon/message_d"->later("housing_their_clan_hall", ({ })) : "/daemon/message_d"->later("housing_their_house", ({ }))), (homes[key]["kind"] == "hall" ? homes[key]["owner"] : name) }));
         return "/daemon/message_d"->text("housing_you_invite_for_two_hours", ({ capitalize(who_name) })) + "\n";
     }
     // disallow: and anyone not allowed who is inside goes out
@@ -149,7 +149,7 @@ string guest_command(object who, string verb, string arg) {
     map_delete(invited[key], who_name);
     guest = find_player(who_name);
     if (guest && environment(guest) == environment(who) && !may_enter(key, who_name)) {
-        tell_object(guest, "/daemon/message_d"->text("housing_you_are_shown_out", ({  })) + "\n");
+        "/daemon/message_d"->send(guest, "housing_you_are_shown_out", ({ }));
         guest->recall_to("/obj/rules"->query_race_start(guest->query_race()));
     }
     return "/daemon/message_d"->text("housing_invitation_withdrawn", ({  })) + "\n";
@@ -262,7 +262,7 @@ void evict(string key, string why) {
     if (objectp(room)) {
         foreach (object ob in all_inventory(room))
             if (ob->is_player()) {
-                tell_object(ob, "/daemon/message_d"->text("housing_you_are_shown_out", ({  })) + "\n");
+                "/daemon/message_d"->send(ob, "housing_you_are_shown_out", ({ }));
                 move_object(ob, "/obj/rules"->query_race_start(ob->query_race()));
             }
         destruct(room);

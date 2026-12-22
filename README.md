@@ -34,6 +34,8 @@ you create with the name in `MUD_ADMIN` is the administrator. The web client is 
 | Optional systems, each a folder you can delete or add to | `lib/systems/` |
 | Every command, its words and aliases | `lib/etc/commands.txt` |
 | What the game says | `lib/etc/messages.txt` and each system's `messages.txt` |
+| Other languages | `lib/lang/`, made with `tools/translate.py` |
+| How the score can look | `lib/etc/score.txt` |
 | The steps of making a character | `lib/etc/login.txt` |
 | Levels, pacing, prices, rent, timers | `lib/obj/rules.c` |
 | The overland map and its places | `lib/map/` (see the header of `lib/std/worldmap.c`) |

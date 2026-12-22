@@ -12,6 +12,8 @@ nosave int resetting;       // choosing a new password after a reset
 nosave string acct;         // the account being signed in to
 nosave int pick;
 nosave string fresh;        // a character being made
+nosave string language;     // chosen here with 'language <code>'
+string query_language() { return language; }
 nosave string people;
 nosave string *peoples;
 nosave string *paths;
@@ -23,7 +25,9 @@ nosave mapping chosen;      // key : answer, from the 'choose' steps
 nosave string entered;      // the password just typed, so a temporary one isn't kept
 
 private void ask_name() {
-    string *providers = auth_providers();
+    string *providers = auth_providers(), *tongues = "/daemon/message_d"->query_languages();
+    if (sizeof(tongues) > 1)
+        write("/daemon/message_d"->text("login_languages", ({ implode(map(tongues, (: $1 + " " + "/daemon/message_d"->language_name($1) :)), ", ") })));
     write("/daemon/message_d"->text("login_name_or_emailnew_here", ({ (sizeof(providers) ? "/daemon/message_d"->text("login_or_type", ({ implode(providers, "/daemon/message_d"->text("login_or", ({ }))) })) : "") })));
     input_to("get_name");
 }
@@ -51,7 +55,13 @@ private void ask_password() {
 }
 
 private void get_name(string s) {
+    string code;
     s = lower_case(s);
+    if (sscanf(s, "language %s", code) == 1 && "/daemon/message_d"->language_name(code)) {
+        language = code;
+        ask_name();
+        return;
+    }
     if (member(auth_providers(), s) >= 0) {
         start_sign_in(s);
         return;
@@ -803,7 +813,7 @@ private void set_new_password(string hash) {
     old = find_player(name);
     // save the old session first, or it would write the old password back
     if (old) {
-        tell_object(old, "/daemon/message_d"->text("login_your_password_was_reset", ({  })) + "\n");
+        "/daemon/message_d"->send(old, "login_your_password_was_reset", ({ }));
         old->hand_over();
     }
     player->load(name);
@@ -941,17 +951,21 @@ private void enter() {
     if (old) {
         // the character is still in the world: give it this connection
         if (interactive(old)) {
-            tell_object(old, "/daemon/message_d"->text("login_you_logged_in_from", ({  })) + "\n");
+            "/daemon/message_d"->send(old, "login_you_logged_in_from", ({ }));
             exec(player, old);      // closed along with the spare object
         }
         destruct(player);
         exec(old, this_object());
+        if (language)
+            old->set_language(language);
         old->reconnect();
         destruct(this_object());
         return;
     }
     // a new character is only saved once it enters the game
     exec(player, this_object());
+    if (language)
+        player->set_language(language);
     player->enter_game();
     destruct(this_object());
 }

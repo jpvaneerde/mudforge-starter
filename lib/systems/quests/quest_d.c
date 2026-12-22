@@ -72,12 +72,12 @@ int start(object who, string id) {
     if (!q || !objectp(who) || !who->is_player() || query_state(who, id) != "none" || !trusted())
         return 0;
     if (q->query_requires_faction() && "/daemon/system_d"->ask("faction_d", "points", ({ who->query_name(), q->query_requires_faction() })) < q->query_requires_points()) {
-        tell_object(who, "/daemon/message_d"->text("quest_they_look_you_over", ({  })) + "\n");
+        "/daemon/message_d"->send(who, "quest_they_look_you_over", ({ }));
         return 0;
     }
     // one that comes after another
     if (q->query_after() && query_state(who, q->query_after()) != "done") {
-        tell_object(who, "/daemon/message_d"->text("quest_not_yet", ({ })) + "\n");
+        "/daemon/message_d"->send(who, "quest_not_yet", ({ }));
         return 0;
     }
     all = story(who);

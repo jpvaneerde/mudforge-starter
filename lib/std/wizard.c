@@ -63,8 +63,8 @@ void lose_wizard() {
         return;
     wizard = 0;
     builder = 0;
-    tell_object(this_object(), "/daemon/message_d"->text("wizard_you_are_no_longer_a", ({  })) + "\n");
-    tell_object(previous_object(), "/daemon/message_d"->text("wizard_is_no_longer_a_wizard", ({ capitalize(name) })) + "\n");
+    "/daemon/message_d"->send(this_object(), "wizard_you_are_no_longer_a", ({ }));
+    "/daemon/message_d"->send(previous_object(), "wizard_is_no_longer_a_wizard", ({ capitalize(name) }));
 }
 
 private int is_admin() { return name == query_admin(); }
@@ -77,7 +77,7 @@ void make_wizard(string rank) {
     builder = rank == "builder";
     mkdir("/wizards/" + name);
     write("/daemon/message_d"->text("wizard_promoted_to", ({ name, (builder ? "builder" : "wizard") })) + "\n");
-    tell_object(this_object(), "/daemon/message_d"->text("wizard_you_are_now_a_your", ({ (builder ? "builder" : "wizard"), OWN })) + "\n");
+    "/daemon/message_d"->send(this_object(), "wizard_you_are_now_a_your", ({ (builder ? "builder" : "wizard"), OWN }));
 }
 
 // Turns what was typed into a full path, or 0 if it is off limits.
@@ -565,7 +565,7 @@ private int mute_cmd(string arg) {
     "/obj/chat"->set_mute(who, hours);
     write("/daemon/message_d"->text("wizard_is_muted_for_h", ({ capitalize(who), hours })) + "\n");
     if (find_player(who))
-        tell_object(find_player(who), "/daemon/message_d"->text("wizard_you_have_been_muted_for", ({ hours })) + "\n");
+        "/daemon/message_d"->send(find_player(who), "wizard_you_have_been_muted_for", ({ hours }));
     return 1;
 }
 
@@ -608,11 +608,11 @@ void reset_hashed(mixed hash) {
         foreach (string c in chars) {
             target = find_player(c);
             if (target) {
-                tell_object(target, "/daemon/message_d"->text("wizard_your_account_password_was", ({  })) + "\n");
+                "/daemon/message_d"->send(target, "wizard_your_account_password_was", ({ }));
                 target->leave();
             }
         }
-        tell_object(this_object(), "/daemon/message_d"->text("wizard_account_must_sign_in_with", ({ capitalize(reset_who) })) + "\n");
+        "/daemon/message_d"->send(this_object(), "wizard_account_must_sign_in_with", ({ capitalize(reset_who) }));
         reset_who = 0;
         return;
     }
@@ -621,10 +621,10 @@ void reset_hashed(mixed hash) {
     // whoever is using the character now is logged out
     target = find_player(reset_who);
     if (target) {
-        tell_object(target, "/daemon/message_d"->text("wizard_your_password_was_reset", ({  })) + "\n");
+        "/daemon/message_d"->send(target, "wizard_your_password_was_reset", ({ }));
         target->leave();
     }
-    tell_object(this_object(), "/daemon/message_d"->text("wizard_must_log_in_with_that", ({ capitalize(reset_who) })) + "\n");
+    "/daemon/message_d"->send(this_object(), "wizard_must_log_in_with_that", ({ capitalize(reset_who) }));
     reset_who = 0;
 }
 
@@ -667,7 +667,7 @@ private int unmute_cmd(string who) {
     "/obj/chat"->set_mute(who, 0);
     write("/daemon/message_d"->text("wizard_can_speak_again", ({ capitalize(who) })) + "\n");
     if (find_player(who))
-        tell_object(find_player(who), "/daemon/message_d"->text("wizard_you_can_speak_again", ({  })) + "\n");
+        "/daemon/message_d"->send(find_player(who), "wizard_you_can_speak_again", ({ }));
     return 1;
 }
 

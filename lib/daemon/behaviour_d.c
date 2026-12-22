@@ -60,7 +60,7 @@ void hunt(object monster) {
 
 void beg(object monster) {
     if (sizeof(players_in(environment(monster))) && random(4) == 0)
-        tell_room(environment(monster), "/daemon/message_d"->text("behaviour_begs", ({ capitalize(monster->short()) })) + "\n");
+        "/daemon/message_d"->send_room(environment(monster), "behaviour_begs", ({ capitalize(monster->short()) }));
 }
 
 int outnumbered(object monster, int value) { return sizeof(players_in(environment(monster))) >= value; }

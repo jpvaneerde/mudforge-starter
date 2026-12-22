@@ -100,7 +100,7 @@ private string raw_topic(string topic) {
     string text;
     if (!sizeof(regexp(({ topic }), "^[a-z]{2,20}$")) || off_topic(topic))
         return 0;
-    text = read_file("/help/" + topic + ".txt");
+    text = "/daemon/message_d"->page(topic) || read_file("/help/" + topic + ".txt");
     foreach (string dir in "/daemon/system_d"->folders())
         text = text || read_file(dir + "help/" + topic + ".txt");
     return text;

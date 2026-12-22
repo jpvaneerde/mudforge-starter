@@ -38,3 +38,6 @@
 /etc/world_events.txt|pipe|8|xiixssss
 /etc/blow.txt|pipe|1|xss
 /etc/behaviours.txt|pipe|4|xxxxs|2
+/lang/messages.txt|pipe|2|xr
+/lang/commands.txt|pipe|2|xl
+/etc/score.txt|pipe|2|xr

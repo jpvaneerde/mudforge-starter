@@ -11,7 +11,7 @@ int running;
 int query_left() { return left; }
 string query_reason() { return reason; }
 
-private void say(string text) {
+private void say(mixed text) {
     foreach (object who in users())
         "/daemon/message_d"->send(who, "shutdown_banner", ({ text }));
 }
@@ -25,12 +25,12 @@ void tick() {
     }
     left--;
     if (left <= 0) {
-        say("/daemon/message_d"->text("shutdown_the_game_restarts_now", ({ })));
+        say("/daemon/message_d"->later("shutdown_the_game_restarts_now", ({ })));
         shutdown();
         return;
     }
     if (member_array(left, ({ 300, 120, 60, 30, 10, 5, 4, 3, 2, 1 })) >= 0)
-        say("/daemon/message_d"->text("shutdown_the_game_restarts_in", ({ (left >= 120 ? "/daemon/message_d"->text("shutdown_minutes", ({ (left / 60) })) : left + (left == 1 ? "/daemon/message_d"->text("shutdown_second", ({ })) : "/daemon/message_d"->text("shutdown_seconds", ({ })))), (reason ? "/daemon/message_d"->text("shutdown_for", ({ reason })) : "") })));
+        say("/daemon/message_d"->later("shutdown_the_game_restarts_in", ({ (left >= 120 ? "/daemon/message_d"->later("shutdown_minutes", ({ (left / 60) })) : "/daemon/message_d"->later("shutdown_seconds2", ({ left }))), (reason ? "/daemon/message_d"->later("shutdown_for", ({ reason })) : "") })));
     call_out("tick", 1);
 }
 
@@ -39,7 +39,7 @@ int start(int seconds, string why) {
         return 0;
     left = seconds;
     reason = why;
-    say("/daemon/message_d"->text("shutdown_the_game_restarts_in2", ({ (seconds >= 120 ? "/daemon/message_d"->text("shutdown_minutes", ({ (seconds / 60) })) : "/daemon/message_d"->text("shutdown_seconds2", ({ seconds }))), (why ? "/daemon/message_d"->text("shutdown_for", ({ why })) : "") })));
+    say("/daemon/message_d"->later("shutdown_the_game_restarts_in2", ({ (seconds >= 120 ? "/daemon/message_d"->later("shutdown_minutes", ({ (seconds / 60) })) : "/daemon/message_d"->later("shutdown_seconds2", ({ seconds }))), (why ? "/daemon/message_d"->later("shutdown_for", ({ why })) : "") })));
     if (!running) {
         running = 1;
         call_out("tick", 1);
@@ -51,6 +51,6 @@ int cancel() {
     if (!trusted() || !left)
         return 0;
     left = 0;
-    say("/daemon/message_d"->text("shutdown_the_restart_is_cancelled", ({ })));
+    say("/daemon/message_d"->later("shutdown_the_restart_is_cancelled", ({ })));
     return 1;
 }

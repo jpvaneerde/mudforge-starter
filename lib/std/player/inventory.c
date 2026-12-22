@@ -171,7 +171,7 @@ private int gather(string arg) {
         found += 1;
         where = room_for(load_object(here[what][0]));
     }
-    say("/daemon/message_d"->text("inventory_searches_the_ground_for", ({ capitalize(name) })) + "\n");
+    "/daemon/message_d"->say("inventory_searches_the_ground_for", ({ capitalize(name) }));
     "/daemon/event_d"->emit("gather", environment(), this_object(), what);
     return 1;
 }
@@ -212,7 +212,7 @@ int take_from(object ob, string what) {
             return notify_fail("/daemon/message_d"->text("player_your_purse_can_t", ({  })) + "\n");
         destruct(ob);
         write("/daemon/message_d"->text("player_you_pick_up_gold", ({ n })) + "\n");
-        say("/daemon/message_d"->text("inventory_picks_up_some", ({ capitalize(name), "/daemon/money_d"->word() })) + "\n");
+        "/daemon/message_d"->say("inventory_picks_up_some", ({ capitalize(name), "/daemon/money_d"->word() }));
         return 1;
     }
     if (is_bag(ob) && my_bag())
@@ -223,7 +223,7 @@ int take_from(object ob, string what) {
     ob->stop_rot();
     hint("hands", "/daemon/message_d"->text("inventory_your_hands_hold_only", ({ })));
     write("/daemon/message_d"->text("player_you_take", ({ ob->short() })) + "\n");
-    say("/daemon/message_d"->text("inventory_takes", ({ capitalize(name), ob->short() })) + "\n");
+    "/daemon/message_d"->say("inventory_takes", ({ capitalize(name), ob->short() }));
     "/daemon/event_d"->emit("get", environment(), this_object(), ob);
     return 1;
 }
@@ -376,7 +376,7 @@ private int give_cmd(string arg) {
     move_object(ob, where);
     ob->stop_rot();
     write("/daemon/message_d"->text("player_you_give_to", ({ ob->short(), target->short() })) + "\n");
-    tell_object(target, "/daemon/message_d"->text("player_gives_you", ({ capitalize(name), ob->short() })) + "\n");
+    "/daemon/message_d"->send(target, "player_gives_you", ({ capitalize(name), ob->short() }));
     "/daemon/event_d"->emit("give", environment(), this_object(), target, ob);
     return 1;
 }

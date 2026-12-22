@@ -13,7 +13,7 @@ void summon(object user, object subject, string *words, string skill) {
     helper = clone_object(words[0]);
     helper->serve(user, user->work_out(implode(words[2..], " "), subject), user->work_out(words[1], subject));
     move_object(helper, environment(user));
-    tell_room(environment(user), "/daemon/message_d"->text("step_appears", ({ capitalize(helper->short()), capitalize(user->short()) })) + "\n");
+    "/daemon/message_d"->send_room(environment(user), "step_appears", ({ capitalize(helper->short()), capitalize(user->short()) }));
     if (foe && environment(foe) == environment(user))
         helper->attack(foe);
 }

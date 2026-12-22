@@ -10,10 +10,10 @@ void command_look() { look(0); }
 void recall_to(string path) {
     if (!trusted())
         return;
-    say("/daemon/message_d"->text("movement_vanishes_in_a_flash", ({ capitalize(name) })) + "\n");
+    "/daemon/message_d"->say("movement_vanishes_in_a_flash", ({ capitalize(name) }));
     attacker = 0;
     move_object(path);
-    say("/daemon/message_d"->text("movement_appears_in_a_flash", ({ capitalize(name) })) + "\n");
+    "/daemon/message_d"->say("movement_appears_in_a_flash", ({ capitalize(name) }));
     look(0);
     "/daemon/event_d"->emit("enter", environment(), this_object(), 0);
 }
@@ -23,10 +23,10 @@ void summoned_to(object room, string by) {
     if (!trusted() || !objectp(room))
         return;
     "/daemon/message_d"->send(this_object(), "player_calls_you", ({ by }));
-    say("/daemon/message_d"->text("movement_vanishes_in_a_flash", ({ capitalize(name) })) + "\n");
+    "/daemon/message_d"->say("movement_vanishes_in_a_flash", ({ capitalize(name) }));
     attacker = 0;
     move_object(room);
-    say("/daemon/message_d"->text("movement_appears_in_a_flash", ({ capitalize(name) })) + "\n");
+    "/daemon/message_d"->say("movement_appears_in_a_flash", ({ capitalize(name) }));
     look(0);
     "/daemon/event_d"->emit("enter", environment(), this_object(), 0);
 }
@@ -152,7 +152,7 @@ private int door_cmd(string arg) {
     }
     room->set_door(dir, state);
     write("/daemon/message_d"->text("player_you_the_door", ({ verb, dir })) + "\n");
-    say("/daemon/message_d"->text("movement_s_the_door", ({ capitalize(name), verb, dir })) + "\n");
+    "/daemon/message_d"->say("movement_s_the_door", ({ capitalize(name), verb, dir }));
     return 1;
 }
 
@@ -202,10 +202,10 @@ private void travel(string dir, string path) {
     object from = environment();
     "/daemon/event_d"->emit("leave", from, this_object(), path);
     if (!has_effect_kind("hidden") && !query_invisible())
-        say("/daemon/message_d"->text("movement_leaves", ({ capitalize(name), dir })) + "\n");
+        "/daemon/message_d"->say("movement_leaves", ({ capitalize(name), dir }));
     move_object(path);
     if (!has_effect_kind("hidden") && !query_invisible())
-        say("/daemon/message_d"->text("movement_arrives", ({ capitalize(name) })) + "\n");
+        "/daemon/message_d"->say("movement_arrives", ({ capitalize(name) }));
     look(0);
     "/daemon/event_d"->emit("enter", environment(), this_object(), from);
     foreach (object ob in group)
@@ -213,19 +213,27 @@ private void travel(string dir, string path) {
             ob->follow_move(dir, path);
 }
 
+private void follow_along(string dir, string path);
+
 object query_following() { return following; }
 
+// what is put together below is for this player, though it is the leader's command
 private void travel_as_follower(string dir, string path) {
+    "/daemon/message_d"->reading(this_object());
+    catch(follow_along(dir, path));
+    "/daemon/message_d"->reading(0);
+}
+private void follow_along(string dir, string path) {
     object *group = all_inventory(environment());
     object room;
     object from = environment();
     "/daemon/event_d"->emit("leave", from, this_object(), path);
     if (!has_effect_kind("hidden"))
-        tell_room(environment(), "/daemon/message_d"->text("movement_leaves", ({ capitalize(name), dir })) + "\n", this_object());
+        "/daemon/message_d"->send_room(environment(), "movement_leaves", ({ capitalize(name), dir }), this_object());
     move_object(path);
     room = environment();
     if (!has_effect_kind("hidden"))
-        tell_room(room, "/daemon/message_d"->text("movement_arrives", ({ capitalize(name) })) + "\n", this_object());
+        "/daemon/message_d"->send_room(room, "movement_arrives", ({ capitalize(name) }), this_object());
     tell_object(this_object(), room->short() + "\n" + room->long());
     foreach (object ob in all_inventory(room))
         if (ob != this_object() && ob->short() && !ob->has_effect_kind("hidden"))
@@ -247,7 +255,7 @@ void follow_move(string dir, string path) {
         return;
     }
     if (attacker && environment(attacker) == environment()) {
-        tell_object(this_object(), "/daemon/message_d"->text("player_you_are_too_busy_fighting", ({  })) + "\n");
+        "/daemon/message_d"->send(this_object(), "player_you_are_too_busy_fighting", ({ }));
         return;
     }
     no = "/daemon/event_d"->may("move", this_object(), dir, path);
@@ -255,6 +263,6 @@ void follow_move(string dir, string path) {
         tell_object(this_object(), no);
         return;
     }
-    tell_object(this_object(), "/daemon/message_d"->text("player_you_follow", ({ capitalize(lead->query_name()), dir })) + "\n");
+    "/daemon/message_d"->send(this_object(), "player_you_follow", ({ capitalize(lead->query_name()), dir }));
     travel_as_follower(dir, path);
 }

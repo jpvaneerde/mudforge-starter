@@ -52,10 +52,10 @@ void set_state(string next) {
     if (next == "sleep") {
         attacker = 0;
         if (environment())
-            tell_room(environment(), "/daemon/message_d"->text("monster_falls_asleep", ({ capitalize(short()) })) + "\n", this_object());
+            "/daemon/message_d"->send_room(environment(), "monster_falls_asleep", ({ capitalize(short()) }), this_object());
     }
     if (was == "sleep" && environment())
-        tell_room(environment(), "/daemon/message_d"->text("monster_wakes_up", ({ capitalize(short()) })) + "\n", this_object());
+        "/daemon/message_d"->send_room(environment(), "monster_wakes_up", ({ capitalize(short()) }), this_object());
     if (function_exists("enter_" + next))
         call_other(this_object(), "enter_" + next);
     // a state with something to do while it lasts needs the clock
@@ -234,7 +234,7 @@ void disarmed() {
     lost = weapon;
     weapon = 0;
     move_object(lost, environment());
-    tell_room(environment(), "/daemon/message_d"->text("monster_loses_which_clatters_to", ({ capitalize(short()), lost->short() })) + "\n");
+    "/daemon/message_d"->send_room(environment(), "monster_loses_which_clatters_to", ({ capitalize(short()), lost->short() }));
 }
 
 // picks its weapon up again if nobody has taken it
@@ -243,7 +243,7 @@ void heart_beat() {
         move_object(lost, this_object());
         weapon = lost;
         lost = 0;
-        tell_room(environment(), "/daemon/message_d"->text("monster_snatches_up", ({ capitalize(short()), weapon->short() })) + "\n");
+        "/daemon/message_d"->send_room(environment(), "monster_snatches_up", ({ capitalize(short()), weapon->short() }));
     }
     if (hp > 0 && environment())
         choose_target();
@@ -409,7 +409,7 @@ void pounce(object who) {
     if (state == "sleep")
         return;
     if (objectp(who) && who->is_player() && "/daemon/system_d"->first("spares", ({ who, kind }))) {
-        tell_object(who, "/daemon/message_d"->text("monster_knows_you_for_a", ({ capitalize(short()) })) + "\n");
+        "/daemon/message_d"->send(who, "monster_knows_you_for_a", ({ capitalize(short()) }));
         return;
     }
     // in fog, outdoors, a creature often loses sight of you before it strikes
@@ -440,7 +440,7 @@ void on_enter(object who, object from) {
 void on_hit(object who, object target, int damage) {
     if (state == "guard" && who && who != this_object() && who->is_player() && target != this_object() &&
         !attacker && hp > 0 && environment(who) == environment()) {
-        tell_room(environment(), "/daemon/message_d"->text("monster_steps_in", ({ capitalize(short()) })) + "\n", this_object());
+        "/daemon/message_d"->send_room(environment(), "monster_steps_in", ({ capitalize(short()) }), this_object());
         attack(who);
     }
 }
@@ -478,7 +478,7 @@ void hurt(object from) {
     if (pack)
         foreach (object friend in all_inventory(environment()))
             if (friend != this_object() && friend->query_pack() == pack && !friend->query_attacker()) {
-                tell_room(environment(), "/daemon/message_d"->text("monster_joins_the_fight", ({ capitalize(friend->short()) })) + "\n");
+                "/daemon/message_d"->send_room(environment(), "monster_joins_the_fight", ({ capitalize(friend->short()) }));
                 friend->attack(from);
             }
     if (flee_below && hp <= flee_below) {
@@ -558,7 +558,7 @@ private void turn_on(object who) {
     if (who == attacker)
         return;
     if (attacker && environment(attacker) == environment())
-        tell_room(environment(), "/daemon/message_d"->text("monster_turns_on", ({ capitalize(short()), capitalize(who->query_name()) })) + "\n", this_object());
+        "/daemon/message_d"->send_room(environment(), "monster_turns_on", ({ capitalize(short()), capitalize(who->query_name()) }), this_object());
     attacker = who;
 }
 
@@ -580,7 +580,7 @@ void taunted(object by) {
         if (!attacker || environment(attacker) != environment())
             attack(by);
         else
-            tell_room(environment(), "/daemon/message_d"->text("monster_ignores_the_taunt", ({ capitalize(short()) })) + "\n", this_object());
+            "/daemon/message_d"->send_room(environment(), "monster_ignores_the_taunt", ({ capitalize(short()) }), this_object());
         return;
     }
     foreach (string id in keys(threat))
@@ -641,7 +641,7 @@ void die(object killer) {
     object room = environment();
     object *fighters = ({ });
     int count;
-    tell_room(room, "/daemon/message_d"->text("monster_dies", ({ capitalize(short()) })) + "\n");
+    "/daemon/message_d"->send_room(room, "monster_dies", ({ capitalize(short()) }));
     foreach (object who in hurt_by)
         if (objectp(who) && who->is_player() && environment(who) == room)
             fighters += ({ who });
@@ -666,7 +666,7 @@ void die(object killer) {
             object item = clone_object(path);
             move_object(item, room);
             item->lie(60 * "/obj/rules"->query_litter_minutes());
-            tell_room(room, "/daemon/message_d"->text("monster_drops", ({ capitalize(short()), item->short() })) + "\n");
+            "/daemon/message_d"->send_room(room, "monster_drops", ({ capitalize(short()), item->short() }));
         }
     if (home)
         home->respawn_later();

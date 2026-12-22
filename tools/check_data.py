@@ -29,6 +29,10 @@ def rows(path):
     """(line number, fields) for each data row of a table: what the systems add, the starter's file, and the game's changes in
     /game, laid over each other as /daemon/data_d does it."""
     if path not in _cache:
+        if path.startswith("/lang/"):       # a translation: laid out like the file it translates; it may be in two places, or nowhere
+            shape = "/lang/" + path.split("/")[-1]
+            _cache[path] = [r for p in (path, "/game" + path) if path != shape and read(p) is not None for r in _rows(p, shape)]
+            return _cache[path]
         if path.startswith("/map/"):       # another map's files (/map/<name>/) are laid out like the main map's
             _cache[path] = _rows(own(path), "/map/" + path.split("/")[-1])
             return _cache[path]
@@ -442,8 +446,10 @@ for n, f in rows("/etc/colours.txt"):
 def style_ok(name):
     return name in colours or (name.split() and all(w in STYLE_WORDS for w in name.split()))
 
+LANGS = sorted({os.path.basename(d) for g in ("", "/game") for d in glob.glob(LIB + g + "/lang/*") if os.path.isdir(d)})
 messages = {}      # key : the highest %n it uses
-for n, f in rows("/etc/messages.txt"):
+translated = [(f"/lang/{code}/messages.txt", n, f) for code in LANGS for n, f in rows(f"/lang/{code}/messages.txt")]
+for where, n, f in [("/etc/messages.txt", n, f) for n, f in rows("/etc/messages.txt")] + translated:
     key, text = f[0], f[1]
     top = 0
     for m in re.finditer(r"%(\d+)", text):
@@ -455,7 +461,7 @@ for n, f in rows("/etc/messages.txt"):
         inside = m.group(1)
         if inside == "/":
             depth -= 1
-            if depth < 0: problem("/etc/messages.txt", n, f"{key}: {{/}} closes nothing"); depth = 0
+            if depth < 0: problem(where, n, f"{key}: {{/}} closes nothing"); depth = 0
         elif inside.startswith("cmd:"):
             pass
         elif inside in ("coin", "Coin") or re.fullmatch(r"\$\d+", inside):
@@ -463,17 +469,19 @@ for n, f in rows("/etc/messages.txt"):
         elif inside.startswith("%"):
             c = re.fullmatch(r"%(\d+)([|?])(.*)", inside)
             if not c or len(c.group(3).split("|")) != 2:
-                problem("/etc/messages.txt", n, f"{key}: '{{{inside}}}' is not a choice: {{%1|one|many}} or {{%1?yes|no}}")
+                problem(where, n, f"{key}: '{{{inside}}}' is not a choice: {{%1|one|many}} or {{%1?yes|no}}")
             else:
                 top = max(top, int(c.group(1)))
         elif style_ok(inside):
-            if depth >= 1: problem("/etc/messages.txt", n, f"{key}: colours do not nest ('{{{inside}}}' inside another)")
+            if depth >= 1: problem(where, n, f"{key}: colours do not nest ('{{{inside}}}' inside another)")
             depth += 1
         else:
-            problem("/etc/messages.txt", n, f"{key}: '{{{inside}}}' is not a colour of colours.txt, nor a style")
+            problem(where, n, f"{key}: '{{{inside}}}' is not a colour of colours.txt, nor a style")
     if depth > 0:
-        problem("/etc/messages.txt", n, f"{key}: a colour is not closed with {{/}}")
-    messages[key] = top
+        problem(where, n, f"{key}: a colour is not closed with {{/}}")
+    if where == "/etc/messages.txt": messages[key] = top
+    elif key not in messages: problem(where, n, f"'{key}' is not a message of messages.txt (any more)")
+    elif top > messages[key]: problem(where, n, f"'{key}' uses %{top}, but the message has only {messages[key]} part(s)")
 defined = set(messages)
 for key, where, line in sorted(MSGKEYS):
     if key not in defined: problem(where, line, f"message key '{key}' is not in messages.txt")
@@ -488,6 +496,13 @@ def names_command(where, line, text):
 HELPED = {f[0] for _, f in rows("/etc/help_commands.txt")} | {w for f in glob.glob(ROOT + "/lib/etc/commands.txt") + glob.glob(ROOT + "/lib/systems/*/commands.txt") for w in re.findall(r"(?m)^([a-z]+)\|", open(f).read())}
 for n, f in rows("/etc/messages.txt"):
     if not f[0].startswith("login_"): names_command("/etc/messages.txt", n, f"{f[1]}")
+for code in LANGS:
+    for n, f in rows(f"/lang/{code}/commands.txt"):
+        if f[0] not in LAST and f[0] not in {d[0] for _, d in rows("/etc/directions.txt")} | set(skills): problem(f"/lang/{code}/commands.txt", n, f"'{f[0]}' is not a command, a direction or a skill")
+TOKENS = set("hHmMpPxXlgarntwfTNskW%")
+for n, f in rows("/etc/score.txt") + [(n, ["prompt", f[1]]) for n, f in rows("/etc/messages.txt") if f[0] == "prompt_default"]:
+    for t in re.findall(r"%(\{[a-z_]+\}|.)", f[1]):
+        if len(t) == 1 and t not in TOKENS: problem("/etc/score.txt", n, f"{f[0]}: '%{t}' means nothing (see the head of the file)")
 for n, f in rows("/etc/help_commands.txt"): names_command("/etc/help_commands.txt", n, f[3])
 for path in glob.glob(LIB + "/help/*.txt") + glob.glob(LIB + "/systems/*/help/*.txt") + glob.glob(LIB + "/game/**/help/*.txt", recursive=True):
     for i, line in enumerate(open(path, errors="replace"), 1): names_command(path[len(LIB):], i, line)
@@ -533,11 +548,11 @@ for dp, _, fs in os.walk(LIB):
         if not fn.endswith(".c"): continue
         where = os.path.relpath(dp + "/" + fn, LIB)
         src = open(dp + "/" + fn, encoding="utf-8", errors="replace").read()
-        for m in re.finditer(r'message_d"->(text|send)\(', src):
+        for m in re.finditer(r'message_d"->(text_for|text|later|say|send_room|send_tinted|send)\(', src):
             inner = balanced(src, m.end() - 1)
             if inner is None: continue
             parts = split_args(inner)
-            at = 0 if m.group(1) == "text" else 1
+            at = 0 if m.group(1) in ("text", "later", "say") else 1
             if len(parts) <= at + 1: continue
             keypart = parts[at].split("?", 1)[1] if "?" in parts[at] else parts[at]      # a condition before ? is not a key
             keys = re.findall(r'"(\w+)"', keypart)
