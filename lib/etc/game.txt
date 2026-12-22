@@ -21,9 +21,11 @@ raid_boss|/area/demo/mob/raid_boss
 built_dir|/area/built
 limbo_room|/room/limbo
 
-# the weather chances (a name twice is twice as likely) and the length of a game hour in real seconds
-weather|clear,clear,clear,cloudy,cloudy,rain,fog,storm
+# the length of a game hour in real seconds, and how many hours a day has. How long weather lasts at least, in seconds.
+# (the kinds of weather, the parts of the day and the seasons: weather.txt, phases.txt, seasons.txt)
 seconds_per_hour|120
+hours_per_day|24
+weather_seconds|900
 
 # the wandering tinker bands live in /etc/tinkers.txt; this is what they sell (a list of item paths)
 tinker_wares|/area/demo/item/torch,/area/demo/item/lantern,/area/demo/item/bread,/area/demo/item/stew,/area/demo/item/ale,/area/demo/item/healing_potion,/area/demo/item/leather_bag,/area/demo/item/leather_cap

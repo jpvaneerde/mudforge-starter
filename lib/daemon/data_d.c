@@ -62,7 +62,7 @@ string *query_problems() { return problems + ({ }); }
 
 // the lines of a file that are instructions, not rows: "-key" and "!replace"
 private string *marks(string file) {
-    return filter(explode(read_file(file) || "", "\n"), (: $1 != "" && ($1[0] == '-' || $1 == "!replace") :));
+    return filter(explode(read_file(file) || "", "\n"), (: $1 != "" && ($1[0] == '-' && $1[0..1] != "-|" || $1 == "!replace") :));
 }
 
 private mixed *rows(string file, string as) {
@@ -92,7 +92,8 @@ private mixed *rows(string file, string as) {
         string bad = 0;
         int i;
         number += 1;
-        if (line == "" || line[0] == '#' || line[0] == '-' || line == "!replace")
+        // ("#|" and "-|" are rows all the same: of the ground of a map, whose letters may be anything)
+        if (line == "" || (line[0] == '#' || line[0] == '-') && line[0..1] != line[0..0] + sep || line == "!replace")
             continue;
         f = explode(line, sep);
         if (strlen(types) && types[<1] == 'r' && sizeof(f) >= strlen(types))
@@ -154,8 +155,9 @@ private mixed *lay(mixed *base, string file, string as) {
 mixed *table(string file) {
     mixed *out = ({ });
     // a map is one drawing: the game's own file stands in for the starter's (the driver sees to that)
+    // (another map's files, in /map/<name>/, are laid out like the main map's)
     if (strsrch(file, "/map/") == 0)
-        return rows(file, file);
+        return rows(file, "/map/" + explode(file, "/")[<1]);
     if (strsrch(file, "/etc/") == 0)
         foreach (string dir in "/daemon/system_d"->folders()) {
             if (read_file(dir + file[5..]))

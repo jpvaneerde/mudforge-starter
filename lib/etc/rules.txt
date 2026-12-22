@@ -40,21 +40,8 @@ death_xp_loss_percent|50    # a death costs this percent of what the current lev
 sell_percent|50    # the trader buys things for this percent of their value
 
 # ----- the overland map -----
-# the chance (in percent) that a square holds wild things, by ground. Letters are those in /map/terrain.txt.
-clear_ground|=#    # these are kept clear
-danger_ground|BX    # these are crowded
-spawn_clear|0
-spawn_danger|70
-spawn_default|38
+# (how fast each kind of ground is and how much lives there: /map/ground.txt; what bad weather adds: weather.txt)
 quiet_radius|1    # squares around a named place where the country is quiet (0: nowhere)
-# seconds a step takes, by ground, and extra seconds in bad weather
-step_road|1
-step_plain|2
-step_forest|3
-step_other|3
-weather_delay_storm|2
-weather_delay_rain|1
-weather_delay_fog|1
 
 # ----- classes -----
 discipline_level|10    # the level a class with a discipline chooses it at

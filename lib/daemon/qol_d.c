@@ -144,9 +144,9 @@ string map(object who) {
         return map_words(who);
     if (environment(who)->query_square()) {
         sq = environment(who)->query_square();
-        if ("/daemon/time_d"->query_weather() == "fog")
-            return "/daemon/message_d"->text("qol_levels_to_fog_hides", ({ "/daemon/map_d"->window(sq[0], sq[1], 4, 2) + "/daemon/message_d"->text("map_legend", ({  })), environment(who)->query_prop("zone"), environment(who)->query_prop("level_lo"), environment(who)->query_prop("level_hi") })) + "\n";
-        return "/daemon/message_d"->text("qol_levels_to", ({ "/daemon/map_d"->window(sq[0], sq[1], 15, 6) + "/daemon/message_d"->text("map_legend", ({  })), environment(who)->query_prop("zone"), environment(who)->query_prop("level_lo"), environment(who)->query_prop("level_hi") })) + "\n";
+        if ("/daemon/time_d"->weather_is("hides"))
+            return "/daemon/message_d"->text("qol_levels_to_fog_hides", ({ environment(who)->query_map()->window(sq[0], sq[1], 4, 2) + environment(who)->query_map()->legend(), environment(who)->query_prop("zone"), environment(who)->query_prop("level_lo"), environment(who)->query_prop("level_hi") })) + "\n";
+        return "/daemon/message_d"->text("qol_levels_to", ({ environment(who)->query_map()->window(sq[0], sq[1], 15, 6) + environment(who)->query_map()->legend(), environment(who)->query_prop("zone"), environment(who)->query_prop("level_lo"), environment(who)->query_prop("level_hi") })) + "\n";
     }
     at[r + "," + r] = file_name(environment(who));
     dist[r + "," + r] = 0;
@@ -211,7 +211,7 @@ string scan(object who) {
     mapping exits;
     if (!trusted() || !environment(who))
         return 0;
-    if (environment(who)->query_prop("outdoors") && "/daemon/time_d"->query_weather() == "fog")
+    if (environment(who)->query_prop("outdoors") && "/daemon/time_d"->weather_is("hides"))
         return "/daemon/message_d"->text("qol_fog_hides_whatever_lies_nearby", ({  })) + "\n";
     exits = environment(who)->query_exits();
     foreach (string dir in sort_array(keys(exits), 1)) {

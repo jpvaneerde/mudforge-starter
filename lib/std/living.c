@@ -59,18 +59,10 @@ int query_resist(string type) {
     return capped(r);
 }
 
-// Out in the open the weather matters: rain and storm damp fire, and a storm makes lightning cut deeper.
+// Out in the open the weather matters: rain damps fire, a storm makes lightning cut deeper (the resistances in /etc/weather.txt).
 int weather_shift(string type) {
     object here = environment();
-    string w;
-    if (!here || !here->query_prop("outdoors"))
-        return 0;
-    w = "/daemon/time_d"->query_weather();
-    if (type == "fire" && (w == "rain" || w == "storm"))
-        return 25;
-    if (type == "lightning" && w == "storm")
-        return -25;
-    return 0;
+    return here && here->query_prop("outdoors") ? "/daemon/time_d"->weather_resist(type) : 0;
 }
 
 // what a damage type does after resistance; tells the attacker when it mattered

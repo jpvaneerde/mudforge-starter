@@ -1,0 +1,5 @@
+# The parts of the day: name|from this hour|dark or light|message when it begins (a key of messages.txt)
+dawn|5|light|time_the_sky_grows_pale
+day|7|light|time_the_sun_climbs_high
+dusk|18|light|time_the_light_fades_toward
+night|20|dark|time_night_falls

@@ -59,7 +59,9 @@ void check_exits() {
     mapping back = "/daemon/direction_d"->query_opposites();
     // new characters begin in the tutorial, which leads one way into the village
     mapping seen = ([ START: 1, "/obj/rules"->query_tutorial_room(): 1 ]);
-    string *todo = ({ START, "/obj/rules"->query_tutorial_room(), "/daemon/config_d"->get("staff_room") || START }) + "/daemon/map_d"->query_entry_rooms();
+    string *todo = ({ START, "/obj/rules"->query_tutorial_room(), "/daemon/config_d"->get("staff_room") || START }) + ({ });
+    foreach (object grid in "/daemon/map_d"->all_maps())
+        todo += grid->query_entry_rooms();
     foreach (string path in rooms) {
         object room;
         mapping exits;

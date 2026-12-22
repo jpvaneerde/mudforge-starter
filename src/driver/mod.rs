@@ -175,27 +175,33 @@ fn strip_styles(text: &str) -> String {
     out
 }
 
-/// "/obj//goblin.c" -> "/obj/goblin". Rejects anything that could leave the mudlib.
-/// "/world/12_34": a square of the overland map, made on demand from a shared program.
-/// "/world/inn_12_34": the inn of a village on the map, made from its own shared program.
+/// Rooms of a map are made on demand from a shared program: "/world/12_34" is a square, "/world/inn_12_34" the inn of a village
+/// there. On another map they are "/world/<name>/12_34" and so on, and "/world/<name>/map" is that map itself.
 fn map_program(path: &str) -> Option<&'static str> {
-    if is_map_square(path) {
-        return Some("/std/overland");
-    }
-    match path.strip_prefix("/world/inn_") {
-        Some(rest) if is_map_square(&format!("/world/{rest}")) => Some("/std/overland_inn"),
+    let rest = path.strip_prefix("/world/")?;
+    let rest = match rest.split_once('/') {
+        Some((name, "map")) if is_map_name(name) => return Some("/std/othermap"),
+        Some((name, rest)) if is_map_name(name) => rest,
+        Some(_) => return None,
+        None => rest,
+    };
+    match rest.strip_prefix("inn_") {
+        Some(at) if is_map_square(at) => Some("/std/overland_inn"),
+        None if is_map_square(rest) => Some("/std/overland"),
         _ => None,
     }
 }
 
-fn is_map_square(path: &str) -> bool {
-    match path.strip_prefix("/world/").and_then(|r| r.split_once('_')) {
-        Some((x, y)) => !x.is_empty() && !y.is_empty() && x.len() < 4 && y.len() < 4
-            && x.bytes().all(|b| b.is_ascii_digit()) && y.bytes().all(|b| b.is_ascii_digit()),
-        None => false,
-    }
+fn is_map_name(name: &str) -> bool {
+    !name.is_empty() && name.len() <= 20 && name.bytes().all(|b| b.is_ascii_lowercase())
 }
 
+fn is_map_square(at: &str) -> bool {
+    let number = |n: &str| !n.is_empty() && n.len() < 4 && n.bytes().all(|b| b.is_ascii_digit());
+    at.split_once('_').is_some_and(|(x, y)| number(x) && number(y))
+}
+
+/// "/obj//goblin.c" -> "/obj/goblin". Rejects anything that could leave the mudlib.
 fn normalize(path: &str) -> Result<String, String> {
     let path = path.strip_suffix(".c").unwrap_or(path);
     let parts: Vec<&str> = path.split('/').filter(|p| !p.is_empty()).collect();

@@ -29,8 +29,8 @@ def rows(path):
     """(line number, fields) for each data row of a table: what the systems add, the starter's file, and the game's changes in
     /game, laid over each other as /daemon/data_d does it."""
     if path not in _cache:
-        if path.startswith("/map/"):
-            _cache[path] = _rows(own(path), path)
+        if path.startswith("/map/"):       # another map's files (/map/<name>/) are laid out like the main map's
+            _cache[path] = _rows(own(path), "/map/" + path.split("/")[-1])
             return _cache[path]
         out = []
         if path.startswith("/etc/"):
@@ -46,7 +46,7 @@ def rows(path):
 
 def lay(base, path, as_path):
     more, count = _rows(path, as_path), schema[as_path][3] if as_path in schema else 1
-    extra = [l for l in (read(path) or "").split("\n") if l.startswith("-") or l == "!replace"]
+    extra = [l for l in (read(path) or "").split("\n") if l.startswith("-") and l[1:2] != "|" or l == "!replace"]
     if extra and extra[0] == "!replace":
         return more
     key = lambda f: "|".join(f[:count])
@@ -70,7 +70,7 @@ def _rows(path, as_path):
     sep, low, types = rule[:3]
     out = []
     for n, line in enumerate(text.split("\n"), 1):
-        if line == "" or line[0] in "#-" or line == "!replace":
+        if line == "" or line[0] in "#-" and line[1:2] != sep or line == "!replace":
             continue
         f = line.split(sep)
         if types.endswith("r") and len(f) >= len(types):
@@ -187,7 +187,7 @@ for k in ("raid_rooms", "inn_wares", "tinker_wares"):
     for p in filter(None, game.get(k, "").split(",")):
         if not exists_c(p):
             problem("/etc/game.txt", 0, f"{k}: {p} is not a file")
-for k in ("name", "start_room", "weather", "seconds_per_hour"):
+for k in ("name", "start_room", "seconds_per_hour"):
     if not game.get(k):
         problem("/etc/game.txt", 0, f"{k} is missing")
 
@@ -277,6 +277,20 @@ for n, f in rows("/etc/effects.txt"):
             msg = pieces[-1] if len(pieces) > want_formulas else ""
             if not msg: problem("/etc/effects.txt", n, f"{f[0]}: {word} needs '=> message_key'")
             else: MSGKEYS.add((msg, "/etc/effects.txt", n))
+
+# ---- the day, the seasons, the weather, the ground
+season_names = {f[0] for _, f in rows("/etc/seasons.txt")}
+for n, f in rows("/etc/phases.txt"):
+    if f[2] not in ("dark", "light"): problem("/etc/phases.txt", n, f"{f[0]}: is dark or light")
+    if f[3] != "-": MSGKEYS.add((f[3], "/etc/phases.txt", n))
+for n, f in rows("/etc/weather.txt"):
+    for key in (f[6], f[7]):
+        if key: MSGKEYS.add((key, "/etc/weather.txt", n))
+    for s in filter(None, f[2].split(",")):
+        if s.split("=")[0] not in season_names: problem("/etc/weather.txt", n, f"{f[0]}: '{s}' is not a season")
+for n, f in rows("/map/ground.txt"):
+    if f[1] not in ("yes", "no"): problem("/map/ground.txt", n, f"{f[0]}: walk is yes or no")
+    if f[6]: MSGKEYS.add((f[6], "/map/ground.txt", n))
 
 # ---- skill effects
 # step : (number of plain words, or "f" for a formula after N words). A formula may use these names:
@@ -507,22 +521,35 @@ for dp, _, fs in os.walk(LIB):
                 elif count is not None and messages[k] > count:
                     problem(where, line, f"message '{k}' uses %{messages[k]} but the call gives {count} part(s)")
 
-# ---- the map
-terrain = [l for l in (read(own("/map/terrain.txt")) or "").split("\n") if l]
-zonemap = [l for l in (read(own("/map/zonemap.txt")) or "").split("\n") if l]
-if terrain:
-    if len({len(l) for l in terrain}) > 1: problem("/map/terrain.txt", 0, "rows are not all the same length")
-    if len(zonemap) != len(terrain) or any(len(a) != len(b) for a, b in zip(zonemap, terrain)):
-        problem("/map/zonemap.txt", 0, "is not the same size as terrain.txt")
-    zones = {f[0] for _, f in rows("/map/zones.txt")}
+# ---- the maps: the main one and each folder under /map
+MAPS = ["/map/"] + sorted({"/map/" + os.path.basename(d) + "/" for g in ("", "/game") for d in glob.glob(LIB + g + "/map/*") if os.path.isdir(d)})
+for base in MAPS:
+    def there(name): return read(own(base + name)) is not None
+    def shared(name): return rows((base if there(name) else "/map/") + name)
+    terrain = [l for l in (read(own(base + "terrain.txt")) or "").split("\n") if l]
+    zonemap = [l for l in (read(own(base + "zonemap.txt")) or "").split("\n") if l]
+    if not terrain:
+        if base != "/map/": problem(base + "terrain.txt", 0, "is missing")
+        continue
+    grounds = {f[0] for _, f in shared("ground.txt")}
+    kinds = {f[0] for _, f in shared("place_kinds.txt")}
+    for ch in sorted({c for l in terrain for c in l} - grounds):
+        problem(base + "terrain.txt", 0, f"letter '{ch}' is not in ground.txt")
+    if len({len(l) for l in terrain}) > 1: problem(base + "terrain.txt", 0, "rows are not all the same length")
+    if (zonemap or base == "/map/") and (len(zonemap) != len(terrain) or any(len(a) != len(b) for a, b in zip(zonemap, terrain))):
+        problem(base + "zonemap.txt", 0, "is not the same size as terrain.txt")
+    zones = {f[0] for _, f in shared("zones.txt")}
     for l in zonemap:
         for ch in set(l) - zones - {" ", "."}:
-            problem("/map/zonemap.txt", 0, f"zone letter '{ch}' is not in zones.txt"); break
-    for path, kind in (("/map/places.csv", "place"), ("/map/entries.txt", "entry"), ("/map/ships.txt", "ship")):
-        for n, f in rows(path):
+            problem(base + "zonemap.txt", 0, f"zone letter '{ch}' is not in zones.txt"); break
+    for name, kind in (("places.csv", "place"), ("entries.txt", "entry"), ("ships.txt", "ship")):
+        path = base + name
+        for n, f in rows(path) if there(name) else []:
             x, y = (int(f[1]), int(f[2])) if path.endswith("csv") else (int(f[0]), int(f[1]))
             if not (0 <= y < len(terrain) and 0 <= x < len(terrain[0])): problem(path, n, f"{kind} at {x},{y} is off the map")
-            if not path.endswith("csv") and not exists_c(f[2]): problem(path, n, f"room {f[2]} is not a file")
+            if path.endswith("csv"):
+                if f[3] not in kinds: problem(path, n, f"kind '{f[3]}' is not in place_kinds.txt")
+            elif not exists_c(f[2]) and not f[2].startswith("/world/"): problem(path, n, f"room {f[2]} is not a file")
 
 if problems:
     print("\n".join(problems))

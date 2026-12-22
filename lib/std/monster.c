@@ -70,7 +70,7 @@ private int test(string condition, int value) {
         return attacker && environment(attacker) == environment();
     if (condition == "calm")
         return !attacker || environment(attacker) != environment();
-    if (member(({ "dawn", "day", "dusk", "night" }), condition) >= 0)
+    if ("/daemon/time_d"->is_phase(condition))
         return "/daemon/time_d"->query_phase() == condition;
     if (condition == "player_near" || condition == "alone") {
         foreach (object ob in all_inventory(environment()))
@@ -319,7 +319,7 @@ void pounce(object who) {
         return;
     }
     // in fog, outdoors, a creature often loses sight of you before it strikes
-    if (objectp(who) && environment() && environment()->query_prop("outdoors") && "/daemon/time_d"->query_weather() == "fog" && random(100) < 40)
+    if (objectp(who) && environment() && environment()->query_prop("outdoors") && "/daemon/time_d"->weather_is("hides") && random(100) < 40)
         return;
     if (objectp(who) && !peaceful() && environment(who) == environment() && !attacker && !who->has_effect_kind("hidden") && who->query_hp() > 0) {
         "/daemon/message_d"->send(who, "monster_attacks_you", ({ capitalize(short()) }));

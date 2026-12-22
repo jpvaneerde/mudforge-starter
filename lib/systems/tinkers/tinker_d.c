@@ -27,7 +27,7 @@ private int ok_square(int x, int y, string *taken) {
     if (!"/daemon/map_d"->on_map(x, y) || !"/daemon/map_d"->passable(x, y) || "/daemon/map_d"->query_place(x, y))
         return 0;
     t = "/daemon/map_d"->query_terrain(x, y);
-    if (t == "B" || t == "X" || t == "S" || t == "~")
+    if ("/daemon/map_d"->ground_is(t, "nocamp"))
         return 0;
     return member(taken, x + "_" + y) < 0;
 }
@@ -247,10 +247,11 @@ void camp(object room, int announce) {
 // a square of the map was made: is there a camp on it?
 void square_made(object square) {
     int *at = square->query_square();
-    if (query_at(at[0], at[1]))
+    // the bands walk the main map
+    if (square->query_map() == find_object("/daemon/map_d") && query_at(at[0], at[1]))
         camp(square, 0);
 }
-string horizon(int x, int y) { return smoke_near(x, y); }
+string horizon(int x, int y, object grid) { return grid == find_object("/daemon/map_d") ? smoke_near(x, y) : 0; }
 
 // where the bands are camped; the administrator can send them on
 string tinkers(object who, string arg) {
