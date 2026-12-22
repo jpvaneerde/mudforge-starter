@@ -532,7 +532,11 @@ private int use_skill(string arg) {
     problem = unmet(fx[2], target);
     if (problem)
         return notify_fail("/daemon/message_d"->text(problem, ({ })) + "\n");
-    return perform(skill, target);
+    if (!perform(skill, target))
+        return 0;
+    if (this_object()->is_player())
+        "/daemon/event_d"->emit("skill", environment(), this_object(), skill, objectp(target) ? target : 0);
+    return 1;
 }
 
 private int has_step(mixed steps, string word) {

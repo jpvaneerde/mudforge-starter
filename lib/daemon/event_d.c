@@ -6,6 +6,14 @@
 //   on_death(victim, killer, fighters)
 //   on_hit(attacker, victim, damage)
 //   on_give(giver, taker, item)
+//   on_attack(attacker, victim)     a player starts a fight
+//   on_skill(who, skill, target)    a player used a skill (target may be 0)
+//   on_level(who, level)            a player reached a new level
+//   on_quest_done(who, quest_id)
+//   on_get(who, item)   on_drop(who, item)   on_wear(who, item)   on_wield(who, item)
+//   on_buy(who, item, price)        on_sell(who, item, price)
+//   on_gather(who, material)        on_craft(who, item)
+//   on_login(who)       on_quit(who)
 //
 // The room and everything in it hear room events. An object can also listen("event", this_object())
 // to hear an event wherever it happens; "phase" and "weather" (from /daemon/time_d) have no room.

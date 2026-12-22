@@ -185,6 +185,7 @@ void enter_game() {
     say(capitalize(name) + " arrives.\n");
     write("/daemon/message_d"->text("player_type_help_for_commands", ({  })) + "\n");
     look(0);
+    "/daemon/event_d"->emit("login", environment(), this_object());
     if ("/daemon/config_d"->feature("housing"))
         "/daemon/system_d"->ask("housing_d", "login", ({ this_object() }));
     if ("/daemon/config_d"->feature("mail"))
@@ -291,6 +292,7 @@ private int kill(string arg) {
     "/daemon/effect_d"->broken_by_attack(this_object());
     hint("fight", "'skills' lists what your class can do in a fight, and 'flee' (if you have it) gets you out. Potions: 'help potions'.");
     write("/daemon/message_d"->text("player_you_attack", ({ target->short() })) + "\n");
+    "/daemon/event_d"->emit("attack", environment(), this_object(), target);
     attack(target);
     return 1;
 }
@@ -506,6 +508,7 @@ private int hints(string arg) {
 private void log_out(int keep) {
     "/obj/party"->leave_party();
     say(capitalize(name) + " leaves.\n");
+    "/daemon/event_d"->emit("quit", environment(), this_object());
     foreach (object ob in all_inventory(this_object()))
         if (!keep || ob->query_unique())
             set_down(ob, "/obj/rules"->query_litter_minutes());
@@ -608,6 +611,7 @@ private void level_up() {
         level += 1;
         set_stats();
         "/daemon/message_d"->send(this_object(), "player_level_up", ({ level }));
+        "/daemon/event_d"->emit("level", environment(), this_object(), level);
         if (attr_points_left())
             tell_object(this_object(), "/daemon/message_d"->text("player_you_have_attribute_point_s", ({ attr_points_left() })) + "\n");
         hint("level", "'score' shows your strength. 'classes' lists paths you can pick, and 'help crafting' shows how to make your own potions.");
@@ -667,6 +671,7 @@ void reward(int experience, int money, string kind) {
         done += ({ id });
         m_delete(quests, id);
         "/daemon/message_d"->send(this_object(), "player_quest_complete", ({ id, q["xp"], q["gold"] }));
+        "/daemon/event_d"->emit("quest_done", environment(), this_object(), id);
     }
     level_up();
     set_heart_beat(1);

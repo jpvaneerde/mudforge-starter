@@ -102,6 +102,7 @@ void advance(object who, string id) {
         if (pays)
             who->grant(q->query_xp(), q->query_gold());
         "/daemon/system_d"->ask("achievement_d", "count", ({ who->query_name(), "quests", 1 }));
+        "/daemon/event_d"->emit("quest_done", environment(who), who, id);
     } else
         say_step(who, q, st["step"]);
     who->set_prop("story", all);

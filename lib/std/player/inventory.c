@@ -167,6 +167,7 @@ private int gather(string arg) {
         write("/daemon/message_d"->text("player_a_keen_eye_finds", ({ item->short() })) + "\n");
     }
     say(capitalize(name) + " searches the ground for something.\n");
+    "/daemon/event_d"->emit("gather", environment(), this_object(), what);
     return 1;
 }
 
@@ -208,6 +209,7 @@ int take_from(object ob, string what) {
     hint("hands", "Your hands hold only so much ('inventory' shows how many are free). A bag takes none: buy one at the inn, then 'put X in bag'. See 'help items'.");
     write("/daemon/message_d"->text("player_you_take", ({ ob->short() })) + "\n");
     say(capitalize(name) + " takes " + ob->short() + ".\n");
+    "/daemon/event_d"->emit("get", environment(), this_object(), ob);
     return 1;
 }
 
@@ -245,6 +247,7 @@ private int drop(string arg) {
         return notify_fail("/daemon/message_d"->text("player_drop_what", ({  })) + "\n");
     set_down(ob, "/obj/rules"->query_litter_minutes());
     write("/daemon/message_d"->text("player_you_drop", ({ ob->short() })) + "\n");
+    "/daemon/event_d"->emit("drop", environment(), this_object(), ob);
     return 1;
 }
 
@@ -314,6 +317,7 @@ private int wear_cmd(string arg) {
         return notify_fail("/daemon/message_d"->text("player_wear_what", ({  })) + "\n");
     worn[ob->query_slot()] = ob;
     write("/daemon/message_d"->text("player_you_wear", ({ ob->short() })) + "\n");
+    "/daemon/event_d"->emit("wear", environment(), this_object(), ob);
     return 1;
 }
 

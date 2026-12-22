@@ -330,7 +330,10 @@ admin sees anyone's with `lockerof <player>`, online or not.
 
 `/daemon/event_d` announces what happens and any object can react by defining a function:
 `on_enter(who, from)`, `on_leave(who, to)`, `on_death(victim, killer, fighters)`,
-`on_hit(attacker, victim, damage)`, `on_give(giver, taker, item)`. A room and everything in it hear
+`on_hit(attacker, victim, damage)`, `on_give(giver, taker, item)`, `on_attack(attacker, victim)`, `on_skill(who, skill, target)`,
+`on_level(who, level)`, `on_quest_done(who, id)`, `on_get`/`on_drop`/`on_wear`/`on_wield(who, item)`,
+`on_buy`/`on_sell(who, item, price)`, `on_gather(who, material)`, `on_craft(who, item)`, `on_login(who)` and `on_quit(who)`.
+`skill`, `attack`, `buy` and the other player events come from players only. A room and everything in it hear
 the room's events. `"/daemon/event_d"->listen("phase", this_object())` hears an event anywhere (the
 clock sends `phase` and `weather`). A handler that fails is logged to `data/log/events.log` and
 nothing else is affected. `give <thing> to <someone>` is the new command behind `on_give`.

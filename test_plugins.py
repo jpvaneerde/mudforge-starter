@@ -19,6 +19,22 @@ w("messages.txt","barometer_reads|The glass reads %1.\n")
 w("help_commands.txt","barometer\tSettings\tbarometer\tread the glass\n")
 w("help_topics.txt","Starting out|weather|player\n")
 w("help/weather.txt","All about the glass.\n")
+# a second new folder only listens: it hears what players do without a line changed anywhere else
+os.makedirs(L+"/systems/diary")
+open(L+"/systems/diary/diary_d.c","w").write('''string *seen = ({ });
+void create() { foreach (string e in ({ "login", "skill", "level", "buy", "sell", "get", "drop", "wear", "wield", "attack" })) "/daemon/event_d"->listen(e, this_object()); }
+private void note(string e) { if (member(seen, e) < 0) seen += ({ e }); }
+void on_login(object who) { note("login"); }
+void on_buy(object who, object item, int price) { note("buy"); }
+void on_sell(object who, object item, int price) { note("sell"); }
+void on_get(object who, object item) { note("get"); }
+void on_drop(object who, object item) { note("drop"); }
+void on_wear(object who, object item) { note("wear"); }
+void on_wield(object who, object item) { note("wield"); }
+void on_attack(object who, object target) { note("attack"); }
+string command(object who, string arg) { return "HEARD " + implode(sort_array(seen, 1), " ") + "\\n"; }
+''')
+open(L+"/systems/diary/commands.txt","w").write("diary||/systems/diary/diary_d|command|wa||\n")
 env=dict(os.environ,MUD_BIND="127.0.0.1:5490",MUD_LIB=L,MUD_LEGACY_LOGIN="1",MUD_ADMIN="boss")
 p=subprocess.Popen([os.environ.get("MUD_BIN","target/release/mudforge")],env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True); p.stdout.readline()
 failed=[]
@@ -51,6 +67,10 @@ try:
     check("the new folder's command and message work", "The glass reads steady. no bank" in a.send("barometer"))
     check("and its alias", "steady" in a.send("baro"))
     check("its help topic", "All about the glass." in a.send("help weather") and "weather" in a.send("help",1.0))
+    for x in ("goto /area/demo/room/village_square","get crooked wand","drop wand","get wand","drop wand","clone /area/demo/item/quarter_staff","get staff","wield staff","clone /area/demo/item/leather_cap","wear cap","goto /area/demo/room/dark_forest"): a.send(x)
+    a.send("kill goblin",2)
+    heard=a.send("diary")
+    check("the listening folder heard what happened", all(w in heard for w in ("login","get","drop","wear","wield","attack")))
     listed=a.send("commands",1.5)
     check("the command list has it and nothing of the deleted ones", "barometer" in listed and not re.search(r"\b(auction|balance|craft|house|clan|mail|quests)\b",listed))
 finally:

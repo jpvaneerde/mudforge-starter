@@ -100,5 +100,6 @@ string craft(object who, string name) {
     who->receive(item);
     "/daemon/system_d"->ask("achievement_d", "count", ({ who->query_name(), "crafted", 1 }));
     "/systems/crafting/profession_d"->add(who->query_name(), "crafting", r["lvl"]);
+    "/daemon/event_d"->emit("craft", environment(who), who, item);
     return "You make " + item->short() + ".\n";
 }

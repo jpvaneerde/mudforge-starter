@@ -44,6 +44,7 @@ private int buy_cmd(string arg) {
         gold -= shop_price(item);
         item = clone_object(path);
         move_object(item, where);
+        "/daemon/event_d"->emit("buy", environment(), this_object(), item, shop_price(item));
         write("You buy " + item->short() + (where != this_object() ? " and put it in your bag" : "") + ".\n");
         hint("buy", "Drink potions with 'drink healing potion' (from your hands, not the bag). Each kind has a cooldown.");
         save_me();
@@ -79,6 +80,7 @@ private int sell_cmd(string arg) {
     }
     gold += price;
     write("/daemon/message_d"->text("player_you_sell_for_gold", ({ ob->short(), price })) + "\n");
+    "/daemon/event_d"->emit("sell", environment(), this_object(), ob, price);
     destruct(ob);
     save_me();
     return 1;
