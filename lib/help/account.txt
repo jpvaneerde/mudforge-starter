@@ -1,4 +1,4 @@
 Account
   account, email <address>, verify [code], link <provider>, unlink <provider>
   colour on, colour off, hints on, hints off
-  screenreader on|off, client, prompt on|off, brief, wimpy <percent>   (help client, help combat)
+  {cmd:screenreader} on|off, {cmd:client}, {cmd:prompt} on|off, {cmd:brief}, {cmd:wimpy} <percent>   (help client, help combat)

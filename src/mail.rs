@@ -90,7 +90,8 @@ impl Mailer {
     }
 
     /// Makes a code and returns the message to send, or None if a limit says no.
-    pub fn prepare(&self, purpose: &str, name: &str, address: &str, ip: IpAddr) -> Option<Message> {
+    /// `text` is the subject and the letter, from the game's messages; {code} in the letter is where the code goes.
+    pub fn prepare(&self, purpose: &str, name: &str, address: &str, ip: IpAddr, text: (&str, &str)) -> Option<Message> {
         let to: Mailbox = address.parse().ok()?;
         let mut state = self.state.lock().unwrap();
         state.sent.retain(|s| s.0.elapsed() < DAY);
@@ -106,19 +107,12 @@ impl Mailer {
             return None;
         }
         let code = short_code();
-        let (subject, what, how) = match purpose {
-            "reset" => ("password reset", "reset the password of", "Type it at the Code: prompt."),
-            _ => ("confirm your email", "confirm the email address of", "In the game, type: verify <code>"),
-        };
         let message = Message::builder()
             .from(self.from.clone())
             .to(to)
-            .subject(format!("MudForge: {subject}"))
+            .subject(text.0.replace(['\r', '\n'], " "))
             .header(ContentType::TEXT_PLAIN)
-            .body(format!(
-                "Your code to {what} the MudForge character \"{name}\":\n\n    {code}\n\n{how}\n\
-                 It works for 15 minutes. If you did not ask for this, ignore it and tell nobody the code.\n"
-            ))
+            .body(if text.1.contains("{code}") { text.1.replace("{code}", &code) } else { format!("{}\n\n{code}\n", text.1) })
             .ok()?;
         state.sent.push((Instant::now(), address.to_string(), ip));
         state.codes.insert((purpose.to_string(), name.to_string()),

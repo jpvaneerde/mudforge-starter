@@ -38,7 +38,7 @@ class W:
     def send(s,x,secs=0.5): s.ws.send(x); return s.read(secs)
 try:
     page=urllib.request.urlopen("http://127.0.0.1:5381/play").read().decode()
-    check("the page is served", "<title>MudForge</title>" in page and "WebSocket" in page)
+    check("the page is served", "<title>MudForge Starter</title>" in page and "WebSocket" in page)
     b=W("bob", forwarded="203.0.113.7, 10.0.0.1")
     check("a browser plays", "Square" in b.send("look"))
     check("GMCP comes with it", b"Room.Info" in b.raw and b"Char.Vitals" in b.raw)

@@ -1,5 +1,5 @@
 // How the world's groups feel about a player. Fighting a group's enemies raises standing with it,
-// fighting its friends lowers it. Standing changes what the village shops charge.
+// fighting its friends lowers it. Standing changes what the shops charge.
 //
 //   reputation
 
@@ -80,7 +80,7 @@ string level_name(int p) {
 }
 
 // the faction whose standing sets the shop prices (shop_faction in /etc/rules.txt; "none" for no such link)
-string shop_faction() { return "/obj/rules"->tune_text("shop_faction", "village"); }
+string shop_faction() { return "/obj/rules"->tune_text("shop_faction", "none"); }
 
 // shopkeepers refuse to serve someone this far down with that faction (shop_refuse_points)
 int shop_refuses(string who) {

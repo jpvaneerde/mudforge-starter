@@ -743,7 +743,8 @@ impl Driver {
             "mail_code" => {
                 self.check("mail", "", name)?;
                 let (purpose, who, address) = (string(a, 0)?.to_string(), string(a, 1)?.to_string(), string(a, 2)?.to_string());
-                Value::Int(self.mail_code(&purpose, &who, &address) as i64)
+                let (subject, letter) = (string(a, 3)?.to_string(), string(a, 4)?.to_string());
+                Value::Int(self.mail_code(&purpose, &who, &address, (&subject, &letter)) as i64)
             }
             // the address if the code is right, 0 if wrong, -1 if none is waiting
             "mail_check" => {

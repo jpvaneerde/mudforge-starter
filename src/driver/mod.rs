@@ -527,9 +527,15 @@ impl Driver {
 
     /// A line of the game's settings (etc/game.txt, or the game's own game/etc/game.txt).
     pub fn setting(lib: &std::path::Path, key: &str) -> Option<String> {
-        ["game/etc/game.txt", "etc/game.txt"].iter().find_map(|file| {
-            let text = std::fs::read_to_string(lib.join(file)).ok()?;
-            text.lines().filter_map(|l| l.split_once('|')).find(|(k, v)| *k == key && !v.is_empty()).map(|(_, v)| v.to_string())
+        Self::value_in(lib, "game.txt", key)
+    }
+
+    /// The value of a key in a key|value file; the game's own version of the file comes first. A note after # is left out.
+    fn value_in(lib: &std::path::Path, file: &str, key: &str) -> Option<String> {
+        ["game/etc", "etc"].iter().find_map(|dir| {
+            let text = std::fs::read_to_string(lib.join(dir).join(file)).ok()?;
+            let line = text.lines().filter_map(|l| l.split_once('|')).filter(|(k, _)| *k == key).last()?.1;
+            Some(line.split(" #").next().unwrap_or("").trim().to_string()).filter(|v| !v.is_empty())
         })
     }
 
@@ -954,18 +960,28 @@ impl Driver {
     fn mssp(&mut self, id: u64) {
         let players = self.conns.values().filter(|c| self.living_names.values().any(|o| o.id == c.ob.id)).count();
         let env = |k: &str, d: &str| std::env::var(k).unwrap_or_else(|_| d.to_string());
+        // what a listing says about the game: the environment first, then game.txt
+        let game = |k: &str, d: &str| Self::setting(&self.lib, k).unwrap_or_else(|| d.to_string());
+        let rows = |file: &str| -> usize {
+            [format!("game/etc/{file}"), format!("etc/{file}")].iter().find_map(|f| std::fs::read_to_string(self.lib.join(f)).ok())
+                .map_or(0, |t| t.lines().filter(|l| !l.is_empty() && !l.starts_with(['#', '-', '!'])).count())
+        };
+        let has = |system: &str| {
+            let there = self.lib.join("systems").join(system).is_dir() || self.lib.join("game/systems").join(system).is_dir();
+            if there && !matches!(game(&format!("feature_{system}"), "on").as_str(), "off" | "0" | "no" | "false") { "1" } else { "0" }
+        };
         let mut fields: Vec<(String, String)> = vec![
-            ("NAME".into(), env("MUD_NAME", "MudForge")),
+            ("NAME".into(), env("MUD_NAME", &game("name", "MudForge"))),
             ("PLAYERS".into(), players.to_string()),
             ("UPTIME".into(), self.boot_unix.to_string()),
             ("CODEBASE".into(), "MudForge".into()),
             ("FAMILY".into(), "Custom".into()),
-            ("LANGUAGE".into(), "English".into()),
-            ("GENRE".into(), "Fantasy".into()),
-            ("GAMEPLAY".into(), "Adventure".into()),
+            ("LANGUAGE".into(), game("listing_language", "English")),
+            ("GENRE".into(), game("listing_genre", "Fantasy")),
+            ("GAMEPLAY".into(), game("listing_gameplay", "Adventure")),
             ("STATUS".into(), env("MUD_STATUS", "Alpha")),
-            ("LEVELS".into(), "25".into()),
-            ("CLASSES".into(), "4".into()),
+            ("LEVELS".into(), Self::value_in(&self.lib, "rules.txt", "max_level").unwrap_or_else(|| "25".into())),
+            ("CLASSES".into(), rows("classes.txt").to_string()),
             ("ANSI".into(), "1".into()),
             ("UTF-8".into(), "1".into()),
             ("GMCP".into(), "1".into()),
@@ -973,9 +989,9 @@ impl Driver {
             ("MSSP".into(), "1".into()),
             ("PAY TO PLAY".into(), "0".into()),
             ("PAY FOR PERKS".into(), "0".into()),
-            ("PLAYER CLANS".into(), "1".into()),
-            ("PLAYER CRAFTING".into(), "1".into()),
-            ("PLAYER HOUSING".into(), "1".into()),
+            ("PLAYER CLANS".into(), has("clans").into()),
+            ("PLAYER CRAFTING".into(), has("crafting").into()),
+            ("PLAYER HOUSING".into(), has("housing").into()),
             ("EQUIPMENT SYSTEM".into(), "Both".into()),
             ("QUEST SYSTEM".into(), "Integrated".into()),
             ("ROLEPLAYING".into(), "Accepted".into()),
@@ -1051,10 +1067,10 @@ impl Driver {
     // ---------- passwords ----------
 
     /// Sends a code in the background. false if mail is off or a limit was reached.
-    pub fn mail_code(&mut self, purpose: &str, name: &str, address: &str) -> bool {
+    pub fn mail_code(&mut self, purpose: &str, name: &str, address: &str, text: (&str, &str)) -> bool {
         let ip = self.player.as_ref().and_then(|p| p.conn.get()).and_then(|id| self.conns.get(&id)).map(|c| c.ip);
         let (Some(mailer), Some(ip)) = (self.mail.clone(), ip) else { return false };
-        let Some(message) = mailer.prepare(purpose, name, address, ip) else { return false };
+        let Some(message) = mailer.prepare(purpose, name, address, ip, text) else { return false };
         self.runtime.spawn(async move { mailer.deliver(message).await });
         true
     }

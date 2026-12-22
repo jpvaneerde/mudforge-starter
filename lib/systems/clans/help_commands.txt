@@ -1,1 +1,1 @@
-clan	Homes	clan create|invite|join|leave|deposit|withdraw|hall|info	clans; 'cc <text>' talks to yours	
+clan	Homes	clan create|invite|join|leave|deposit|withdraw|hall|info	clans; '{cmd:cc} <text>' talks to yours	

@@ -4,6 +4,10 @@
 
 # shown at login and in the server's status
 name|MudForge Starter
+# what lists of games are told about this one
+listing_genre|Fantasy
+listing_gameplay|Adventure
+listing_language|English
 
 # where staff go with "wizhall" (a room in your game, or leave it out to use the start room)
 staff_room|/area/wizhall/room/hall

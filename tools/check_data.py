@@ -398,7 +398,7 @@ for n, f in table_of("factions", "factions.txt"):
     if f[0] == "kind":
         for g in f[2::2]:
             if g not in groups: problem("/systems/factions/factions.txt", n, f"group '{g}' is not defined")
-sf = rules.get("shop_faction", "village")
+sf = rules.get("shop_faction", "none")
 if sf != "none" and "/systems/factions" in SYSTEMS and sf not in groups: problem("/etc/rules.txt", 0, f"shop_faction '{sf}' is not a group in factions.txt")
 for n, f in table_of("crafting", "recipes.txt"):
     if not exists_c(f[5]): problem("/systems/crafting/recipes.txt", n, f"{f[0]} makes {f[5]}, which is not a file")
@@ -456,6 +456,8 @@ for n, f in rows("/etc/messages.txt"):
         if inside == "/":
             depth -= 1
             if depth < 0: problem("/etc/messages.txt", n, f"{key}: {{/}} closes nothing"); depth = 0
+        elif inside.startswith("cmd:"):
+            pass
         elif inside in ("coin", "Coin") or re.fullmatch(r"\$\d+", inside):
             pass
         elif inside.startswith("%"):
@@ -475,6 +477,20 @@ for n, f in rows("/etc/messages.txt"):
 defined = set(messages)
 for key, where, line in sorted(MSGKEYS):
     if key not in defined: problem(where, line, f"message key '{key}' is not in messages.txt")
+
+# ---- a command named in text is written {cmd:look}, so that it follows commands.txt
+def names_command(where, line, text):
+    for m in re.finditer(r"\{cmd:([^}]*)\}", text):
+        if m.group(1) not in LAST and m.group(1) not in OPTIONAL: problem(where, line, f"'{m.group(0)}' is not a command of commands.txt")
+    for m in re.finditer(r"(?<![A-Za-z>}\\])'([a-z]+)(?=[ '])(?=[^'\n]*')", text):
+        if m.group(1) in LAST: problem(where, line, f"names the command '{m.group(1)}': write '{{cmd:{m.group(1)}}}, so that it follows a rename")
+OPTIONAL = {"bank", "balance", "deposit"} | {w for t in ("clan cc house home hall visit allow disallow guests pet mail auction trade craft recipes ascend repair enchant reputation "
+    "achievements ranking vanity professions quests accept abandon qedit tinkers gather withdraw transfer top houses evicthouse clanadmin auctionadmin mailpurge",) for w in t.split()}   # of systems a game may have deleted
+for n, f in rows("/etc/messages.txt"):
+    if not f[0].startswith("login_"): names_command("/etc/messages.txt", n, f"{f[1]}")
+for n, f in rows("/etc/help_commands.txt"): names_command("/etc/help_commands.txt", n, f[3])
+for path in glob.glob(LIB + "/help/*.txt") + glob.glob(LIB + "/systems/*/help/*.txt") + glob.glob(LIB + "/game/**/help/*.txt", recursive=True):
+    for i, line in enumerate(open(path, errors="replace"), 1): names_command(path[len(LIB):], i, line)
 
 def split_args(text):
     """the top-level pieces of an argument list, ignoring commas inside brackets and strings"""

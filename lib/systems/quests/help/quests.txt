@@ -1,5 +1,5 @@
 Quests and talking
-  ask X about Y       ask someone here about a thing; 'ask X' lists what they might know
-  quests              what you have taken on
-  accept, abandon     for the simple quests posted on boards
-Some people offer work when you talk to them: try 'ask monk about favour'.
+  {cmd:ask} X about Y       ask someone here about a thing; '{cmd:ask} X' lists what they might know
+  {cmd:quests}              what you have taken on
+  {cmd:accept}, {cmd:abandon}     for the simple quests posted on boards
+Some people offer work when you talk to them: try '{cmd:ask} monk about favour'.

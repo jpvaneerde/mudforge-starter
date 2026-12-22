@@ -519,8 +519,9 @@ void tutorial_done(int finished) {
     tutorial = 2;
     if (finished && !query_prop("tutorial_reward")) {
         set_prop("tutorial_reward", 1);
-        receive_gold(20);
-        write("/daemon/message_d"->text("player_the_gatekeeper_tosses_you", ({  })) + "\n");
+        // tutorial_reward in rules.txt
+        if (receive_gold("/obj/rules"->tune("tutorial_reward", 20)))
+            write("/daemon/message_d"->text("player_the_gatekeeper_tosses_you", ({ "/obj/rules"->tune("tutorial_reward", 20) })) + "\n");
         "/obj/chat"->announce("newbie", "/daemon/message_d"->text("world_arrived", ({ capitalize(name) })));
     }
     say("/daemon/message_d"->text("world_leaves", ({ capitalize(name) })) + "\n");

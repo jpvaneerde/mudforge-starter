@@ -171,7 +171,7 @@ private void new_email(string s) {
             input_to("new_email");
             return;
         }
-        if (mail_enabled() && mail_code("confirm", name, email))
+        if (mail_enabled() && "/daemon/post_d"->code("confirm", name, email))
             write("/daemon/message_d"->text("login_a_code_has_been", ({ email })) + "\n");
     }
     enter();
@@ -368,7 +368,7 @@ private void hall_account(string verb, string rest) {
         else if (mail_enabled() && ACCOUNTS->can_claim(acct, address)) {
             if (!ACCOUNTS->is_verified(acct))
                 ACCOUNTS->set_email(acct, address, 0);
-            if (mail_code("confirm", acct, address))
+            if ("/daemon/post_d"->code("confirm", acct, address))
                 write("/daemon/message_d"->text("login_a_code_has_been", ({ address })) + "\n");
             else
                 write("/daemon/message_d"->text("login_mail_is_busy_try", ({  })) + "\n");
@@ -390,7 +390,7 @@ private void hall_account(string verb, string rest) {
             else if (ACCOUNTS->is_verified(acct))
                 write("/daemon/message_d"->text("login_is_already_confirmed", ({ address })) + "\n");
             else
-                write(mail_code("confirm", acct, address) ? "/daemon/message_d"->text("login_a_code_has_been2", ({ address })) + "\n" : "/daemon/message_d"->text("login_mail_is_busy_try2", ({ })) + "\n");
+                write("/daemon/post_d"->code("confirm", acct, address) ? "/daemon/message_d"->text("login_a_code_has_been2", ({ address })) + "\n" : "/daemon/message_d"->text("login_mail_is_busy_try2", ({ })) + "\n");
             return;
         }
         address = mail_check("confirm", acct, rest);
@@ -759,7 +759,7 @@ void password_result(int ok) {
 private void start_reset() {
     linking = 0;
     if (ACCOUNTS->is_verified(name))
-        mail_code("reset", name, ACCOUNTS->email_of(name));
+        "/daemon/post_d"->code("reset", name, ACCOUNTS->email_of(name));
     ask_reset_code();
 }
 

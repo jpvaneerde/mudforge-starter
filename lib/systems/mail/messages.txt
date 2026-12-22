@@ -14,7 +14,7 @@ mail_does_not_want_your_mail|%1 does not want your mail.
 mail_s_mailbox_is_full|%1's mailbox is full.
 mail_usage_mail_send_player_text|Usage: mail send <player> <text>
 mail_up_to_characters|Up to 400 characters.
-mail_your_mail_read_one|Your mail (read one with 'mail read <n>'):
+mail_your_mail_read_one|Your mail (read one with '{cmd:mail} read <n>'):
 mail_deleted|Deleted.
 mail_sent_to|Sent to %1.
 mail_mail_mail_mail_read|Mail: mail, mail read <n>, mail delete <n|all>, mail send <player> <text>.

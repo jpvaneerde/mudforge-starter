@@ -1,35 +1,35 @@
 The world around you
 Doors and keys
   Some doors are shut. The exits line says so: north (closed door), south (locked door).
-  open <direction>, close <direction>          a closed door opens; a door you opened can be closed again
-  unlock <direction>, lock <direction>         needs the right key in your hands or bag; you lock a shut door, not an open one
+  {cmd:open} <direction>, {cmd:close} <direction>          a closed door opens; a door you opened can be closed again
+  {cmd:unlock} <direction>, {cmd:lock} <direction>         needs the right key in your hands or bag; you lock a shut door, not an open one
   A door you open or unlock here is open or unlocked on the far side too. Doors close again when the room is rebuilt.
 Light and dark
   Caves, cellars and the like are dark. In the dark you see nothing and swing wildly (four in ten blows miss).
   A lit torch or lantern, carried or lying in the room, lights it for everyone there. A light spell does the same.
-  light <torch>, douse <torch>                 a torch burns ten minutes, a lantern an hour; doused, it keeps what is left
+  {cmd:light} <torch>, {cmd:douse} <torch>                 a torch burns ten minutes, a lantern an hour; doused, it keeps what is left
   The inn sells torches and lanterns. Out in the open it is never too dark to see.
 Food
-  eat <food>, drink <drink>                    a little health at once, and faster healing for a short while
+  {cmd:eat} <food>, {cmd:drink} <drink>                    a little health at once, and faster healing for a short while
   One meal at a time: you stay full for a minute or so. Nobody starves; food is a comfort, not a chore.
   The inn sells bread, stew and ale.
 Weather
   Storm, rain and fog slow you on the road. Rain and storm damp fire (a quarter off, out in the open); a storm makes
   lightning cut a quarter deeper, for you and for what you fight.
   Fog hides the land: out of doors the map shows only a few squares, the places named as near are not mentioned,
-  'scan' shows nothing, and creatures that would strike you lose sight of you about four times in ten.
+  '{cmd:scan}' shows nothing, and creatures that would strike you lose sight of you about four times in ten.
 Roads and directions
   Roads join the cities, villages and start towns of the map. They are
-  quick to walk; off the road the going is slower. 'where <place>' (or asking a person about it) tells you which way a
+  quick to walk; off the road the going is slower. '{cmd:where} <place>' (or asking a person about it) tells you which way a
   place lies on the compass and how far: close by, a day or so on foot, several days away, far away, very far away.
 Wandering tinkers
   Two bands of tinkers roam the country, one wagon of wares and one mending fire each, side by side on two squares.
   They never camp in a city, village or site, and every day they move on a day's walk. The camp is safe ground: no
-  fighting. 'list' and 'buy' at the wagon; 'repair' at the fire (a fifth dearer than a smith, and no enchanting).
+  fighting. '{cmd:list}' and '{cmd:buy}' at the wagon; '{cmd:repair}' at the fire (a fifth dearer than a smith, and no enchanting).
   You may see their smoke from three squares away, unless fog hides it. Look for them off the roads.
 Standing
-  Fighting a group's friends or enemies changes how its people see you ('reputation'). Friendly or better: that
-  group's own creatures leave you alone, and some of its leaders will trust you with work. Hated by the village:
+  Fighting a group's friends or enemies changes how its people see you ('{cmd:reputation}'). Friendly or better: that
+  group's own creatures leave you alone, and some of its leaders will trust you with work. Hated by those who keep the shops:
   the shops will not serve you. A guarded road may stay shut until you are known.
 Creatures and damage types
   Kinds differ: snakes shrug off poison, shades fear holy fire, crabs conduct lightning. 'assess <thing>' tells you

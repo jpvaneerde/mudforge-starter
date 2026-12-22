@@ -3,7 +3,7 @@ inherit "std/room";
 
 string lesson;
 
-void set_lesson(string text) { lesson = text; }
+void set_lesson(string text) { lesson = text; }     // {cmd:look} in it is the word this game uses for that command
 
 void create() {
     set_prop("no_combat", 1);

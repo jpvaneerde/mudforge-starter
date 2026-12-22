@@ -15,4 +15,4 @@ Monster modifiers (for builders)
   Operators + - * / and brackets, numbers with up to three decimals; functions min, max, abs, floor, sqrt.
   The answer is rounded. Percentages are kept between 10 and 1000 (xp and gold 0 to 500), the level offset between -50 and 50.
   With medit: medit <id> mod hp 100 + plevel * 2   (or  mod hp none  to remove it).
-  Before the fight starts, 'consider' shows the monster without its formulas.
+  Before the fight starts, '{cmd:consider}' shows the monster without its formulas.

@@ -1,28 +1,28 @@
 Staff tools
 Helpers, builders, wizards and the administrator all have:
-  stat <player>, finger <player>        everything about a player, online or not
-  announce <text>                       a message to everyone
-  disconnect <player> [why]             end a connection
-  mute <player> <hours>, unmute, mutes  silence someone on channels, socials and mail
-  reports [clear]                       what players reported
-  invis, vis                            go unseen or show yourself (wizards and helpers)
-  threat <monster>                      who a monster in this room is angry at (wizards)
-  aggro <monster> threat|first|weakest|random|off|default   how it picks targets, until it dies (wizards)
-  wizhall                               the Hall of Wizards
+  {cmd:stat} <player>, {cmd:finger} <player>        everything about a player, online or not
+  {cmd:announce} <text>                       a message to everyone
+  {cmd:disconnect} <player> [why]             end a connection
+  {cmd:mute} <player> <hours>, {cmd:unmute}, {cmd:mutes}  silence someone on channels, socials and mail
+  {cmd:reports} [clear]                       what players reported
+  {cmd:invis}, {cmd:vis}                            go unseen or show yourself (wizards and helpers)
+  {cmd:threat} <monster>                      who a monster in this room is angry at (wizards)
+  {cmd:aggro} <monster> threat|first|weakest|random|off|default   how it picks targets, until it dies (wizards)
+  {cmd:wizhall}                               the Hall of Wizards
 Administrator only
-  goto <player>, summon <player>        move to someone, or call them to you
-  promote <player> [builder|wizard], demote <player>   name or remove a wizard
-  helper add|remove|list <player>       name or remove helpers
-  advance <player> <level>              raise a level (only upwards, at most the top level)
-  setclass <player> <class>             change a class
-  resetpw <player>                      a temporary password for a character or an account (accounts can also reset by mail)
-  worldevent <name>|stop                start or end a world event
+  {cmd:goto} <player>, {cmd:summon} <player>        move to someone, or call them to you
+  {cmd:promote} <player> [builder|wizard], {cmd:demote} <player>   name or remove a wizard
+  {cmd:helper} add|remove|list <player>       name or remove helpers
+  {cmd:advance} <player> <level>              raise a level (only upwards, at most the top level)
+  {cmd:setclass} <player> <class>             change a class
+  {cmd:resetpw} <player>                      a temporary password for a character or an account (accounts can also reset by mail)
+  {cmd:worldevent} <name>|stop                start or end a world event
   ban, unban, bans, banip, unbanip, ipbans
   setgold, giveitem, takeitem, houses, evicthouse, clanadmin, auctionadmin, mailpurge, lockerof
   economy, saveall, errors, audit, shutdown
-  clone <path>                          make a thing in this room (clone /area/demo/item/torch); 'ls /area/demo/item' lists them
+  {cmd:clone} <path>                          make a thing in this room (clone /area/demo/item/torch); '{cmd:ls} /area/demo/item' lists them
 Accounts
   A login is an account that holds up to five characters. The administrator is the character whose name is set in MUD_ADMIN.
   Players reset an account password with 'forgot' at the login prompt; the administrator cannot read passwords.
-Everything that changes something is written to the administrators' log ('audit').
-See also: 'help wizard' (ranks and rules), 'help builders', 'help building'.
+Everything that changes something is written to the administrators' log ('{cmd:audit}').
+See also: '{cmd:help} wizard' (ranks and rules), '{cmd:help} builders', '{cmd:help} building'.

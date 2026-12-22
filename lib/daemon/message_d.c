@@ -6,6 +6,7 @@
 //   %1 %2 ...        the parts that change, as given by the code.  %1:12 pads to 12 wide (left aligned), %1:>6 right aligns in 6.
 //   {%1|coin|coins}  the first text when part 1 is the number 1, else the second.   {%1||s}: nothing, or an s.
 //   {%1?yes|no}      the first text when part 1 is anything but 0 or empty, else the second.
+//   {cmd:look}       the word players type for that command (commands.txt may have given it another)
 //   {danger}...{/}   a colour by meaning, from /etc/colours.txt (the style itself, {bold red}, works too). Players who turned colour
 //                    off get the plain text. Tags do not nest; a tag left open ends with the message.
 // What the code passes is never read as a tag, so chat lines and names are safe.
@@ -91,6 +92,8 @@ private mixed *parse(string key, string text) {
                     seen = ({ 5, to_int(inside[1..]) });      // {$1}: part 1 as money (see /etc/coins.txt)
                 else if (inside == "coin" || inside == "Coin")
                     seen = ({ 6, inside == "Coin" });
+                else if (inside[0..3] == "cmd:")
+                    seen = ({ 7, inside[4..] });
                 else if (style_of(inside))
                     seen = ({ 3, style_of(inside) });
                 if (seen) {
@@ -113,6 +116,7 @@ private mixed *parse(string key, string text) {
 }
 
 private string render(mixed *parts, mixed *args);
+private string command_word(string name);
 
 private string pad(string s, int width, int right) {
     while (strlen(s) < width)
@@ -174,6 +178,9 @@ private string render(mixed *parts, mixed *args) {
                 if (p[1])
                     add = capitalize(add);
                 break;
+            case 7:
+                add = command_word(p[1]);
+                break;
             default:
                 if (open)
                     out += style(seg, open);
@@ -188,6 +195,26 @@ private string render(mixed *parts, mixed *args) {
     if (open)
         return out + style(seg, open);
     return out + seg;
+}
+
+// what players type for a command; its own name when nobody can type it
+private string command_word(string name) {
+    string word = "/daemon/command_d"->word(name);
+    return word == "-" ? name : word;
+}
+
+// {cmd:look} in any other text: a help page, the description of a room, what someone says
+string command_words(string text) {
+    int at, end;
+    if (!text)
+        return text;
+    while ((at = strsrch(text, "{cmd:")) >= 0) {
+        end = strsrch(text[at..], "}");
+        if (end < 0)
+            return text;
+        text = text[0..at - 1] + command_word(text[at + 5..at + end - 1]) + text[at + end + 1..];
+    }
+    return text;
 }
 
 // text in a colour of the table (or a style), for lines that are built in code. Unknown names give the text as it is.
