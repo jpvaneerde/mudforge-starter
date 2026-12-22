@@ -22,24 +22,24 @@ _rt(house_days=2,house_rent_pm=250,hall_days=20,hall_rent_pm=1500,clan_days=5,pe
 open(tmp+"/lib/room/purse.c","w").write('''inherit "std/room";
 void create() { set_short("Purse"); }
 void init() { add_action("rich","rich"); add_action("late","late"); add_action("hour","hour"); add_action("lateclan","lateclan"); }
-int lateclan(string days) { int n; sscanf(days, "%d", n); "/daemon/housing_d"->test_shift_clan("c:iron wolves", n); return 1; }
+int lateclan(string days) { int n; sscanf(days, "%d", n); "/systems/housing/housing_d"->test_shift_clan("c:iron wolves", n); return 1; }
 int rich() { load_object("/room/payer")->pay(this_player()); return 1; }
 int late(string days) { int n; sscanf(days, "%d", n); "/room/shift"->shift(this_player()->query_name(), n); return 1; }
-int hour() { "/daemon/housing_d"->hourly(); return 1; }
+int hour() { "/systems/housing/housing_d"->hourly(); return 1; }
 ''')
 open(tmp+"/lib/room/payer.c","w").write('''inherit "std/monster";
 void create() { ::create(); set_short("a payer"); }
 void pay(object p) { p->reward(0, 100, "test"); }
 ''')
-open(tmp+"/lib/room/shift.c","w").write('''void shift(string who, int days) { "/daemon/housing_d"->test_shift("p:" + who, days); }
+open(tmp+"/lib/room/shift.c","w").write('''void shift(string who, int days) { "/systems/housing/housing_d"->test_shift("p:" + who, days); }
 ''')
 # a test hook in a copy of the daemon only
-d=open(tmp+"/lib/daemon/housing_d.c").read()
+d=open(tmp+"/lib/systems/housing/housing_d.c").read()
 d+='''
 void test_shift(string key, int days) { if (homes[key]) homes[key]["due"] -= days * 86400; save(); }
 void test_shift_clan(string key, int days) { if (homes[key]) homes[key]["due"] -= days * 86400; save(); }
 '''
-open(tmp+"/lib/daemon/housing_d.c","w").write(d)
+open(tmp+"/lib/systems/housing/housing_d.c","w").write(d)
 env=dict(os.environ,MUD_BIND="127.0.0.1:5210",MUD_LIB=tmp+"/lib",MUD_LEGACY_LOGIN="1",MUD_ADMIN="boss")
 log=open(tmp+"/server.log","w")
 p=subprocess.Popen([os.environ.get("MUD_BIN","target/release/mudforge")],env=env,stdout=log,stderr=subprocess.STDOUT,text=True); time.sleep(1.5)

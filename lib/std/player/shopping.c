@@ -8,14 +8,14 @@ string *done = ({ });
 
 // village shops charge by standing with the villagers
 private int shop_price(object item) {
-    int price = item->query_value() * "/daemon/faction_d"->shop_percent(name) / 100;
+    int price = item->query_value() * ("/daemon/system_d"->ask("faction_d", "shop_percent", ({ name })) || 100) / 100;
     return price < 1 ? 1 : price;
 }
 
 private int list_cmd(string arg) {
     if (!environment()->is_shop())
         return notify_fail("/daemon/message_d"->text("player_there_is_no_shop", ({  })) + "\n");
-    if ("/daemon/faction_d"->shop_refuses(name))
+    if ("/daemon/system_d"->ask("faction_d", "shop_refuses", ({ name })))
         return notify_fail("/daemon/message_d"->text("player_the_shopkeeper_turns_their", ({  })) + "\n");
     foreach (string path in environment()->query_stock()) {
         object item = load_object(path);
@@ -104,7 +104,7 @@ private int quests_cmd(string arg) {
             if (!quests[id] && member(done, id) < 0)
                 "/daemon/message_d"->send(this_object(), "player_quest_offered", ({ id, offers[id]["title"], offers[id]["xp"], offers[id]["gold"] }));
     }
-    story = "/daemon/quest_d"->summary(this_object());
+    story = ("/daemon/system_d"->ask("quest_d", "summary", ({ this_object() })) || "");
     if (story != "")
         write("Stories:\n" + story);
     if (sizeof(done))

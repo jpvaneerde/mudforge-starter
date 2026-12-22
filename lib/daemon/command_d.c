@@ -5,13 +5,19 @@ mapping shown = ([ ]);      // name : the first of its words, or "-" when nobody
 mapping others = ([ ]);     // name : its other words
 
 private void load() {
+    mapping all = ([ ]);    // name : its words
     foreach (string *f in "/daemon/data_d"->table("/etc/commands.txt")) {
-        string name = f[0], words = f[1] == "" ? f[0] : f[1];
+        string name = f[0];
+        // a later row replaces an earlier one: /etc/commands.txt is read after the systems'
         rows[name] = ({ f[2], f[3], sizeof(f) > 4 ? f[4] : "", sizeof(f) > 5 ? f[5] : "", sizeof(f) > 6 ? f[6] : "" });
-        shown[name] = explode(words, ",")[0];
-        others[name] = explode(words, ",")[1..];
-        if (words != "-")
-            foreach (string word in explode(words, ","))
+        all[name] = f[1] == "" ? name : f[1];
+    }
+    foreach (string name in keys(all)) {
+        string *words = explode(all[name], ",");
+        shown[name] = words[0];
+        others[name] = words[1..];
+        if (all[name] != "-")
+            foreach (string word in words)
                 names[word] = name;
     }
 }

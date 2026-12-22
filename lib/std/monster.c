@@ -257,19 +257,19 @@ void add_topic(string words, string reply) {
 }
 void set_topic_default(string reply) { topic_default = reply; }
 
-// a monster that gives a quest when asked about work (set_quest("quest_id"); see /daemon/quest_d)
+// a monster that gives a quest when asked about work (set_quest("quest_id"); see /systems/quests/quest_d)
 nosave string quest_id;
 void set_quest(string id) {
     quest_id = id;
     add_topic("work|job|jobs|quest|quests|help|task|trouble", "@quest_talk");
 }
 string quest_talk(object who) {
-    string state = "/daemon/quest_d"->query_state(who, quest_id);
+    string state = "/daemon/system_d"->ask("quest_d", "query_state", ({ who, quest_id }));
     if (state == "active")
         return "Finish what I asked first. 'quests' will remind you.";
     if (state == "done")
         return "You have done all I asked, and I thank you.";
-    if (!"/daemon/quest_d"->start(who, quest_id))
+    if (!"/daemon/system_d"->ask("quest_d", "start", ({ who, quest_id })))
         return "I have work, but not for someone I don't trust yet.";
     return "Since you ask: yes. Your quest log has the details.";
 }
@@ -314,7 +314,7 @@ void init() {
 void pounce(object who) {
     if (state == "sleep")
         return;
-    if (objectp(who) && who->is_player() && "/daemon/config_d"->feature("factions") && "/daemon/faction_d"->friendly(who->query_name(), kind)) {
+    if (objectp(who) && who->is_player() && "/daemon/config_d"->feature("factions") && "/daemon/system_d"->ask("faction_d", "friendly", ({ who->query_name(), kind }))) {
         tell_object(who, "/daemon/message_d"->text("monster_knows_you_for_a", ({ capitalize(short()) })) + "\n");
         return;
     }

@@ -1,0 +1,3 @@
+gather	Making	gather	pick what grows here	
+craft	Making	craft <recipe> | recipes	make potions and bags; better with practice	
+professions	Making	professions	your gathering and crafting levels	

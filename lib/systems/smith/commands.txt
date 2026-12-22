@@ -1,0 +1,2 @@
+repair||/systems/smith/smith_d|command|wva|smith|settle
+enchant||/systems/smith/smith_d|command|wva|smith|settle

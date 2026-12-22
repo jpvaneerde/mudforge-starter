@@ -156,7 +156,7 @@ void set_stats() {
         max_mana = max_mana * (100 + folk[1]) / 100;
     }
     if (this_object()->is_player() && "/daemon/config_d"->feature("ascend")) {
-        int rank = "/daemon/legacy_d"->rank_of(query_name());
+        int rank = "/daemon/system_d"->ask("legacy_d", "rank_of", ({ query_name() }));
         max_hp = max_hp * (100 + 4 * rank) / 100;
         max_mana = max_mana * (100 + 4 * rank) / 100;
     }

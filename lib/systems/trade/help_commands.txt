@@ -1,0 +1,1 @@
+trade	Money	trade <player>, then add/remove/{coin}/show/accept/cancel	a safe swap with someone beside you	

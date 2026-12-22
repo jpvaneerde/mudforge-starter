@@ -1,0 +1,3 @@
+quests||self|quests_cmd||quests|
+accept||self|accept_cmd||quests|
+abandon||self|abandon_cmd||quests|

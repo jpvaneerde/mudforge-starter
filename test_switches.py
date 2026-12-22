@@ -8,8 +8,8 @@ L=tmp+"/lib"
 g=open(L+"/etc/game.txt").read()
 for f in ("housing","tinkers","vanity"): g=g.replace("feature_%s|on"%f,"feature_%s|off"%f)
 open(L+"/etc/game.txt","w").write(g)
-open(L+"/etc/commands.txt","a").write("post||/daemon/mail_d|command|wa|mail|\n")
-open(L+"/etc/recipes.txt","a").write("broken recipe|one|herb=2|1|alchemy|/area/demo/item/healing_potion\n")
+open(L+"/etc/commands.txt","a").write("post||/systems/mail/mail_d|command|wa|mail|\n")
+open(L+"/systems/crafting/recipes.txt","a").write("broken recipe|one|herb=2|1|alchemy|/area/demo/item/healing_potion\n")
 env=dict(os.environ,MUD_BIND="127.0.0.1:5430",MUD_LIB=L,MUD_LEGACY_LOGIN="1",MUD_ADMIN="boss")
 p=subprocess.Popen([os.environ.get("MUD_BIN","target/release/mudforge")],env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True); p.stdout.readline()
 failed=[]

@@ -38,7 +38,6 @@ wear||self|wear_cmd|||
 list||self|list_cmd|||
 buy||self|buy_cmd|||
 sell||self|sell_cmd|||
-gather||self|gather||crafting|
 
 # fighting, resting and the character
 kill||self|kill|||
@@ -59,9 +58,6 @@ class||self|class_cmd||classes|
 classes||self|class_cmd||classes|
 race||self|race_cmd||races|
 races||self|race_cmd||races|
-quests||self|quests_cmd||quests|
-accept||self|accept_cmd||quests|
-abandon||self|abandon_cmd||quests|
 
 # talking and other players
 say||self|say_cmd|||
@@ -107,33 +103,6 @@ help||self|help|||
 quit||self|quit|||
 
 # the optional systems: handler is the daemon, args and after as described above
-balance||/daemon/bank_d|command|wva|bank|
-deposit||/daemon/bank_d|command|wva|bank|
-withdraw||/daemon/bank_d|command|wva|bank|
-transfer||/daemon/bank_d|command|wva|bank|
-house||/daemon/housing_d|command|wa|housing|settle
-home||/daemon/housing_d|home_command|wh|housing|settle
-hall||/daemon/housing_d|home_command|wh|housing|settle
-visit||/daemon/housing_d|guest_command|wva|housing|
-allow||/daemon/housing_d|guest_command|wva|housing|
-disallow||/daemon/housing_d|guest_command|wva|housing|
-guests||/daemon/housing_d|guest_command|wva|housing|
-pet||/daemon/housing_d|pet_command|wa|housing|settle
-clan||/daemon/clan_d|command|wa|clans|settle
-cc||/daemon/clan_d|speak|wa|clans|
-vanity||/daemon/vanity_d|command|wa|vanity|settle
-trade||/daemon/trade_d|command|wa|trade|settle
-mail||/daemon/mail_d|command|wa|mail|
-auction||/daemon/auction_d|command|wa|auction|settle
-ascend||/daemon/legacy_d|command|wa|ascend|settle
-repair||/daemon/smith_d|command|wva|smith|settle
-enchant||/daemon/smith_d|command|wva|smith|settle
-reputation||/daemon/faction_d|command|w|factions|
-achievements||/daemon/achievement_d|command|wa|achievements|
-top||/daemon/achievement_d|top|a|achievements|
-craft||/daemon/craft_d|craft|wa|crafting|
-recipes||/daemon/craft_d|list_for|w|crafting|
-professions||/daemon/profession_d|command|w|crafting|
 
 # builders and staff (each command checks the player's rights itself)
 clone||self|clone_cmd|||
@@ -173,7 +142,6 @@ vis||self|vis_cmd|||
 qedit||self|qedit_cmd|||
 shedit||self|shedit_cmd|||
 redit||self|redit_cmd|||
-tinkers||self|tinkers_cmd|||
 stat||self|staff_cmd|||
 disconnect||self|staff_cmd|||
 announce||self|staff_cmd|||

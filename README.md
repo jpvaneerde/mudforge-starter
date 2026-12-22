@@ -27,7 +27,9 @@ you create with the name in `MUD_ADMIN` is the administrator. The web client is 
 | The game's name, start and tutorial rooms, weather, the raid boss | `lib/etc/game.txt` |
 | Classes, peoples (races), skills and their perks (cheaper, quicker, stronger, more experience) | `lib/etc/classes.txt`, `races.txt`, `skills.txt` |
 | What a skill does when used | `lib/std/skills.c` (`perform`) |
-| Factions, crafting recipes, wandering bands | `lib/etc/factions.txt`, `recipes.txt`, `tinkers.txt` |
+| Factions, crafting recipes, wandering bands | `lib/systems/factions/`, `crafting/`, `tinkers/` |
+| Optional systems, each a folder you can delete or add to | `lib/systems/` |
+| Every command, its words and aliases | `lib/etc/commands.txt` |
 | Levels, pacing, prices, rent, timers | `lib/obj/rules.c` |
 | The overland map and its places | `lib/map/` (see the header of `lib/daemon/map_d.c`) |
 | Rooms, monsters, items, quests | `lib/area/<area>/room|mob|item|quest/` |

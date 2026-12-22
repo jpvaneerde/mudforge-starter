@@ -1,0 +1,1 @@
+vanity||/systems/vanity/vanity_d|command|wa|vanity|settle

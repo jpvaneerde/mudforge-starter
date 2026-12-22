@@ -338,9 +338,9 @@ nothing else is affected. `give <thing> to <someone>` is the new command behind 
 ## Story quests
 
 Quest files live in `/area/<area>/quest/` and inherit `std/quest` (see its header for the format):
-steps of type `kill`, `visit` or `manual`, and a reward. `/daemon/quest_d` loads them at start,
+steps of type `kill`, `visit` or `manual`, and a reward. `/systems/quests/quest_d` loads them at start,
 follows the events, and keeps progress in the player's `story` property. Start one with
-`"/daemon/quest_d"->start(player, id)` (the old monk does it on arrival); `quests` lists progress.
+`"/systems/quests/quest_d"->start(player, id)` (the old monk does it on arrival); `quests` lists progress.
 Only trusted code (no wizard code in the call chain) can start or advance quests, and rewards are
 capped, so a wizard's script cannot hand them out. The notice board quests work as before.
 
@@ -462,7 +462,7 @@ In `ed`, type `h` for help.
 
 - **PvP** is off by default. `pvp on` from both players allows fighting outside safe rooms; it can't be switched off for a minute after a blow, and winning gives nothing.
 - **Talking:** `ask monk` lists topics, `ask monk about well` answers. Monsters set them with `add_topic("a|b", "text")`, `"@func"` for an answer that calls a function, and `set_topic_default`.
-- **Gathering and crafting:** a room with prop `gather` ([ "herb": ({ path }) ]) lets `gather` find materials. A room with prop `crafting` ({ "alchemy" }) is a station: `recipes` lists them, `craft <recipe>` makes the thing for materials and a gold fee. Recipes are in `lib/daemon/craft_d.c`.
+- **Gathering and crafting:** a room with prop `gather` ([ "herb": ({ path }) ]) lets `gather` find materials. A room with prop `crafting` ({ "alchemy" }) is a station: `recipes` lists them, `craft <recipe>` makes the thing for materials and a gold fee. Recipes are in `lib/systems/crafting/craft_d.c`.
 - **Help and hints:** `help <topic>` reads `lib/help/<topic>.txt`. Characters below level 7 get a one-time hint at the first fight, pickup, purchase, fall and level; `hints off` silences them.
 
 ## The world's mechanics: doors, light, food, attributes, weather, standing
@@ -479,9 +479,9 @@ In `ed`, type `h` for help.
 
 **Roads and directions.** Roads are `=` squares in `lib/map/terrain.txt` (a bridge or ford is `#`). They are quick to walk and kept clear of wild creatures. A square beside or on a road says where it goes on. `where <place>` (or asking a person) gives a compass bearing and a rough distance.
 
-**Wandering tinkers.** Bands listed in `lib/etc/tinkers.txt` camp on the overland map, each on two neighbouring squares: a wagon of wares (a shop) and a mending fire. The camp is no-combat ground. Once a real day a band moves on a day's travel and its place is saved. An empty file means no bands.
+**Wandering tinkers.** Bands listed in `lib/systems/tinkers/tinkers.txt` camp on the overland map, each on two neighbouring squares: a wagon of wares (a shop) and a mending fire. The camp is no-combat ground. Once a real day a band moves on a day's travel and its place is saved. An empty file means no bands.
 
-**Standing.** `/daemon/faction_d`: a group's own creatures do not attack someone it holds dear (`friendly`); `add_gate(dir, faction, points, why)` closes an exit to those it doesn't; a quest can ask for standing (`set_requires`); the village's shops refuse the Hated.
+**Standing.** `/systems/factions/faction_d`: a group's own creatures do not attack someone it holds dear (`friendly`); `add_gate(dir, faction, points, why)` closes an exit to those it doesn't; a quest can ask for standing (`set_requires`); the village's shops refuse the Hated.
 
 **Staff.** Ranks: helper, builder (the online editors only), wizard, administrator (`promote <player> [builder|wizard]`). `invis` and `vis` hide staff from players in rooms, `who` and `tell`.
 

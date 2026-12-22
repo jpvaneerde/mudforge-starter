@@ -23,11 +23,11 @@ int query_travel_delay() {
 
 // a wandering band's camp here: a shop at the wagon, mending at the fire
 int is_shop() { return tinker_role == "wares" || ::is_shop(); }
-string *query_stock() { return (tinker_role == "wares" ? "/daemon/tinker_d"->query_wares() : ({ })) + ::query_stock(); }
+string *query_stock() { return (tinker_role == "wares" ? ("/daemon/system_d"->ask("tinker_d", "query_wares", ({ })) || ({ })) : ({ })) + ::query_stock(); }
 
 // called when a band has come or gone (and once when the square is made)
 void tinker_update(int announce) {
-    mixed *t = "/daemon/tinker_d"->query_at(sx, sy);
+    mixed *t = "/daemon/system_d"->ask("tinker_d", "query_at", ({ sx, sy }));
     string had = tinker_role;
     object npc;
     string half;
@@ -40,7 +40,7 @@ void tinker_update(int announce) {
     set_prop("mender", t && t[1] == "mending" ? 1 : 0);
     tinker_note = "";
     if (t) {
-        half = "/daemon/tinker_d"->other_half(sx, sy);
+        half = "/daemon/system_d"->ask("tinker_d", "other_half", ({ sx, sy }));
         tinker_note = t[1] == "wares"
             ? "The " + t[0] + " tinkers have drawn their painted wagon off the road, and everything a traveller might need hangs from its sides. Their mending fire smokes a step to the " + half + ". "
             : "A tinker's mending fire burns here beside a small anvil, and the ring of a hammer carries a long way. Their wagon of wares stands a step to the " + half + ". ";
@@ -93,7 +93,7 @@ string long() {
     }
     // smoke on the horizon, unless fog hides it
     if (w != "fog" && !tinker_role) {
-        smoke = "/daemon/tinker_d"->smoke_near(sx, sy);
+        smoke = "/daemon/system_d"->ask("tinker_d", "smoke_near", ({ sx, sy }));
         at = strsrch(text, "Exits:");
         if (smoke != "" && at > 0)
             text = text[0..at - 2] + smoke + "\n" + text[at..];

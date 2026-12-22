@@ -19,15 +19,15 @@ int probe() {
         viper->weather_shift("fire"), viper->weather_shift("lightning"), 0));
     return 1;
 }
-int friend() { "/daemon/faction_d"->test_set(this_player()->query_name(), "goblins", 200); write("FRIEND " + ("/daemon/faction_d"->friendly(this_player()->query_name(), "goblin") ? "yes" : "no") + "\\n"); return 1; }
+int friend() { "/systems/factions/faction_d"->test_set(this_player()->query_name(), "goblins", 200); write("FRIEND " + ("/systems/factions/faction_d"->friendly(this_player()->query_name(), "goblin") ? "yes" : "no") + "\\n"); return 1; }
 ''')
 # test hooks
 t=open(tmp+"/lib/daemon/time_d.c").read()
 t=t.replace("string query_weather()","void set_weather(string w) { weather = w; weather_until = time() + 9999; }\nstring query_weather()",1)
 open(tmp+"/lib/daemon/time_d.c","w").write(t)
-f=open(tmp+"/lib/daemon/faction_d.c").read()
+f=open(tmp+"/lib/systems/factions/faction_d.c").read()
 f=f.replace("int points(string who, string faction) {","void test_set(string who, string fac, int n) { if (!standing[who]) standing[who] = ([ ]); standing[who][fac] = n; }\nint points(string who, string faction) {",1)
-open(tmp+"/lib/daemon/faction_d.c","w").write(f)
+open(tmp+"/lib/systems/factions/faction_d.c","w").write(f)
 env=dict(os.environ,MUD_BIND="127.0.0.1:5170",MUD_LIB=tmp+"/lib",MUD_LEGACY_LOGIN="1",MUD_ADMIN="boss")
 p=subprocess.Popen([os.environ.get("MUD_BIN","target/release/mudforge")],env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True); p.stdout.readline()
 failed=[]

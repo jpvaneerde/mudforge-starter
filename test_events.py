@@ -52,7 +52,7 @@ int go() { return "/daemon/schedule_d"->schedule("/wizards/bob/job", "ring", 3, 
 int other() { return "/daemon/schedule_d"->schedule("/area/demo/room/inn", "create", 3, 0); }
 int go2() { return "/daemon/schedule_d"->schedule("/wizards/bob/job", "ring", 6, "again"); }
 int cancelled() { int id = "/daemon/schedule_d"->schedule("/wizards/bob/job", "ring", 60, "never"); return "/daemon/schedule_d"->cancel(id); }
-int forged() { return "/daemon/quest_d"->start(this_player(), "quiet_favour"); }
+int forged() { return "/systems/quests/quest_d"->start(this_player(), "quiet_favour"); }
 string data() { save_data("mine", ([ "a": 1 ])); return "ok"; }
 void init() {
     add_action("c1", "s1"); add_action("c2", "s2"); add_action("c3", "s3"); add_action("c4", "s4"); add_action("c5", "s5"); add_action("c6", "s6");

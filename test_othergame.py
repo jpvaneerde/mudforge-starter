@@ -20,7 +20,7 @@ r=re.sub(r"attr_strike_percent\|.*","attr_strike_percent|100 + strength - 10",r)
 r=re.sub(r"attr_regen_percent\|.*","attr_regen_percent|100",r); r=re.sub(r"attr_hp_percent\|.*","attr_hp_percent|100",r); r=re.sub(r"attr_mana_percent\|.*","attr_mana_percent|100 + tech",r)
 w("/etc/rules.txt",r+"\nshop_faction|none\n")
 w("/etc/directions.txt","fore|aft|f||\naft|fore|a||\nport|starboard|p||\nstarboard|port|sb||\n")
-for f in("factions","recipes","achievements","tinkers"): w(f"/etc/{f}.txt","")
+shutil.rmtree(T+"/systems")     # no optional system at all: the folders are simply not there
 for f in("zones.txt","places.csv","entries.txt","fauna.txt","terrain.txt","zonemap.txt","terrain_text.txt","givers.txt","ships.txt"): w("/map/"+f,"")
 g=open(T+"/etc/game.txt").read(); g=re.sub(r"(feature_(?!classes|races|levels)\w+)\|on",r"\1|off",g)
 g=re.sub(r"(?m)^(staff_room|tutorial_room|start_room|raid_rooms|raid_boss|tinker_wares|inn_wares|name|weather)\|.*\n","",g)

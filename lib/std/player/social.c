@@ -154,10 +154,10 @@ private int finger_cmd(string arg) {
     object p;
     mapping b;
     string clan, out;
-    if (!who || !"/daemon/mail_d"->exists(who))
+    if (!who || !"/daemon/social_d"->exists(who))
         return notify_fail("/daemon/message_d"->text("player_finger_whom_there_is", ({  })) + "\n");
     p = find_player(who);
-    b = "/daemon/achievement_d"->board_of(who);
+    b = "/daemon/system_d"->ask("achievement_d", "board_of", ({ who }));
     out = capitalize(who);
     if (p && interactive(p))
         out += " is online now" + ("/daemon/mod_d"->away_note(who) ? " (away: " + "/daemon/mod_d"->away_note(who) + ")" : "") + ".\n";
@@ -173,9 +173,9 @@ private int finger_cmd(string arg) {
         out += "Level " + b["level"] + " " + (b["class"] && b["class"] != "" ? b["class"] : "adventurer") + ".\n";
     if (b && b["legacy"])
         out += "Ascended " + b["legacy"] + " times.\n";
-    clan = "/daemon/clan_d"->clan_of(who);
+    clan = "/daemon/system_d"->ask("clan_d", "clan_of", ({ who }));
     if (clan)
-        out += "Member of " + "/daemon/clan_d"->clan_title(clan) + ".\n";
+        out += "Member of " + "/daemon/system_d"->ask("clan_d", "clan_title", ({ clan })) + ".\n";
     if ("/daemon/mod_d"->is_staff(who))
         out += who == query_admin() ? "The administrator.\n" : "A helper on the staff.\n";
     write(out);

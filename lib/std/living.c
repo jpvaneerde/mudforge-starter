@@ -325,7 +325,7 @@ int strike_damage() {
     // what Might and the others do to a blow is in rules.txt (attr_strike_percent)
     damage = damage * "/daemon/body_d"->figure(this_object(), "attr_strike_percent", "100") / 100;
     if (this_object()->is_player() && "/daemon/config_d"->feature("ascend"))
-        damage = damage * (100 + 2 * "/daemon/legacy_d"->rank_of(query_name())) / 100;
+        damage = damage * (100 + 2 * "/daemon/system_d"->ask("legacy_d", "rank_of", ({ query_name() }))) / 100;
     return damage;
 }
 

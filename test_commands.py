@@ -1,16 +1,18 @@
 """Every command is a row in /etc/commands.txt: rename one, give it aliases or take it away, and help follows."""
-import os,re,shutil,socket,subprocess,sys,tempfile,time
+import glob,os,re,shutil,socket,subprocess,sys,tempfile,time
 tmp=tempfile.mkdtemp(); shutil.copytree("lib",tmp+"/lib",ignore=shutil.ignore_patterns("data"))
 _rp=tmp+"/lib/obj/rules.c"; _t=open(_rp).read(); open(_rp,"w").write(_t.replace('string query_tutorial_room() { return "/daemon/config_d"->get("tutorial_room"); }','string query_tutorial_room() { return 0; }'))
 L=tmp+"/lib"
-c=open(L+"/etc/commands.txt").read()
 def words(name,w):
-    global c
-    c,n=re.subn(r"(?m)^%s\|[^|]*\|"%name, "%s|%s|"%(name,w), c); assert n==1,name
+    for f in [L+"/etc/commands.txt"]+glob.glob(L+"/systems/*/commands.txt"):
+        c,n=re.subn(r"(?m)^%s\|[^|]*\|"%name, "%s|%s|"%(name,w), open(f).read())
+        if n: open(f,"w").write(c); return
+    raise AssertionError(name)
 words("look","peek,pk"); words("balance","purse"); words("say","-"); words("skills","powers"); words("goto","warp")
 words("wield","ready")
-c=re.sub(r"(?m)^who\|.*\n","",c)
-open(L+"/etc/commands.txt","w").write(c)
+c=re.sub(r"(?m)^who\|.*\n","",open(L+"/etc/commands.txt").read())
+# a row in /etc wins over the system's own row
+open(L+"/etc/commands.txt","w").write(c+"mail|post|/systems/mail/mail_d|command|wa|mail|\n")
 env=dict(os.environ,MUD_BIND="127.0.0.1:5480",MUD_LIB=L,MUD_LEGACY_LOGIN="1",MUD_ADMIN="boss")
 p=subprocess.Popen([os.environ.get("MUD_BIN","target/release/mudforge")],env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True); p.stdout.readline()
 failed=[]
@@ -46,6 +48,7 @@ try:
     check("a builder command can be renamed (warp = goto)", "What?" in a.send("goto /area/demo/room/square") and "What?" not in a.send("warp /area/demo/room/square"))
     a.send("warp /area/demo/room/square")
     check("a thing's own command can be renamed (ready = wield)", "What?" not in a.send("ready nothing") and "What?" in a.send("wield nothing"))
+    check("a row in /etc replaces a system's own (post, no longer mail)", "What?" not in a.send("post") and "What?" in a.send("mail"))
     listed=a.send("commands",1.5)
     check("the command list shows the new names", re.search(r"\bpeek\b",listed) and re.search(r"\bpurse\b",listed) and re.search(r"\bwarp\b",listed))
     check("and none of the old or removed ones", not re.search(r"\b(look|balance|say|who|goto)\b",listed))

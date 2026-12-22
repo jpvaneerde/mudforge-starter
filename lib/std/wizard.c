@@ -142,9 +142,9 @@ private int tinkers_cmd(string arg) {
         if (!is_admin())
             return notify_fail("/daemon/message_d"->text("wizard_only_the_administrator_can", ({  })) + "\n");
         "/daemon/mod_d"->audit(name, "tinkers", "move");
-        "/daemon/tinker_d"->move_all();
+        "/daemon/system_d"->daemon("tinker_d")->move_all();
     }
-    write("/daemon/tinker_d"->report());
+    write("/daemon/system_d"->ask("tinker_d", "report", ({ })));
     return 1;
 }
 

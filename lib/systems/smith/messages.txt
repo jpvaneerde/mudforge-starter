@@ -1,0 +1,7 @@
+smith_there_is_no_smithy_here|There is no smithy here.
+smith_a_tinker_mends_what_is|A tinker mends what is worn but knows nothing of enchanting. That is smith's work.
+smith_the_smith_eyes_your_empty|The smith eyes your empty hands.
+smith_that_cannot_be_improved_further|That cannot be improved further.
+smith_the_smith_wants_gold_to|The smith wants {$1} to enchant %2.
+smith_the_smith_works_for_a|The smith works for a long time. You now have %1.
+smith_you_have_no_the_smith|You have no %1 the smith can work on.

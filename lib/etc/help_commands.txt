@@ -37,30 +37,10 @@ history	Talking	history [channel] [n]	what was said lately on a channel
 ignore	Talking	ignore [player]	stop (or start again) hearing someone: tells, channels, socials, mail	
 who	Talking	who	who is playing now	
 finger	Talking	finger <player>	when someone was last seen, their level, class and clan (also: last, seen)	
-mail	Talking	mail | mail read <n> | mail send <player> <text> | mail delete <n|all>	letters, kept while you are away	
 ask	Talking	ask <someone> [about <topic>]	what a person of the world knows	
 list	Money	list | buy <thing> | sell <thing>	in a shop; your standing with the villagers changes the prices	
-balance	Money	balance | deposit <amount|all> | withdraw <amount|all>	at the bank; banked {coin} is safe when you fall	
-transfer	Money	transfer <amount> to <player>	at the bank, into someone else's account	
-trade	Money	trade <player>, then add/remove/{coin}/show/accept/cancel	a safe swap with someone beside you	
-auction	Money	auction | sell <thing> <price> | buy <id> | cancel <id> | mine | collect	the auction house in the Market Hall	
 store	Money	store <thing> | retrieve <thing> | locker	your locker at the inn	
-repair	Money	repair <thing>|all | enchant <thing>	at the smithy	
-gather	Making	gather	pick what grows here	
-craft	Making	craft <recipe> | recipes	make potions and bags; better with practice	
-professions	Making	professions	your gathering and crafting levels	
-house	Homes	house | house buy | house place <thing> | house take <thing>	your own house, from the Estate Office	
-home	Homes	home | hall	go to your house, or your clan's hall, from the town	
-allow	Homes	allow <player> | disallow <player> | guests | visit <player or clan>	guests in your house or hall	
-clan	Homes	clan create|invite|join|leave|deposit|withdraw|hall|info	clans; 'cc <text>' talks to yours	
-pet	Homes	pet | pet buy <kind> | pet name <name>	a companion that follows you	
-vanity	Homes	vanity	titles, name colours and other things to show	
 score	Progress	score	your level, health, experience and more	
-achievements	Progress	achievements	what you have done, and titles it earned	
-top	Progress	top [clans|kills|rich]	the rankings	
-reputation	Progress	reputation	how the world's groups see you	
-ascend	Progress	ascend	at the top level, start again for a lasting gift	
-quests	Progress	quests	your quests and how far along they are	
 prompt	Settings	prompt on|off	health and mana before each input	
 colour	Settings	colour on|off	colours on or off (also: color)	
 screenreader	Settings	screenreader on|off	no colour or drawings, maps in words; turns on by itself if your client reports a screen reader	
@@ -87,7 +67,6 @@ shedit	Building	shedit open|close|list|add <path>|remove <path>	turn this room i
 redit	Building	redit info|dark|nocombat|nomagic|detail|door|ambient	set what this room is like, without LPC	staff
 invis	Staff	invis | vis	go unseen, or show yourself again	staff
 where	Movement	where <place>	which way a city, village or other named place lies and how far, e.g. 'where Northwatch'; people you meet will tell you too if you ask them about it	staff
-tinkers	Staff	tinkers [move]	where the two wandering tinker bands are camped; 'move' (administrator) sends them on now	staff
 wizhall	Staff	wizhall	go to the Hall of Wizards; the stair up to the office is the administrator's	staff
 promote	Staff	promote <player> [builder|wizard] | demote <player>	name or remove a wizard (administrator)	staff
 advance	Staff	advance <player> <level> | setclass <player> <class>	raise a player's level or change their class (administrator)	staff

@@ -1,0 +1,2 @@
+achievement_earned|{reward}Achievement: %1{/}
+achievement_earned_title|{reward}Achievement: %1{/} (title: %2)

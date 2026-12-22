@@ -16,9 +16,9 @@ string work_talk(object who) {
     string state;
     int open;
     foreach (string id in jobs) {
-        state = "/daemon/quest_d"->query_state(who, id);
+        state = "/daemon/system_d"->ask("quest_d", "query_state", ({ who, id }));
         if (state == "none") {
-            if (!"/daemon/quest_d"->start(who, id))
+            if (!"/daemon/system_d"->ask("quest_d", "start", ({ who, id })))
                 return "I have work, but not for someone I don't trust yet. Earn the goodwill of my people first.";
             return "Since you ask: yes. Your quest log has the details.";
         }

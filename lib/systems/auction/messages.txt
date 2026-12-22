@@ -1,0 +1,16 @@
+auction_the_auction_house_is_the|The auction house is the Market Hall, beside the market stall.
+auction_usage_auction_sell_thing_price|Usage: auction sell <thing> <price>
+auction_you_aren_t_carrying_that|You aren't carrying that.
+auction_that_can_t_be_sold|That can't be sold here.
+auction_buy_which_listing_give_its|Buy which listing? Give its number.
+auction_you_have_no_hand_or|You have no hand or bag room for it.
+auction_you_can_t_carry_that|You can't carry that (you may already hold a bag).
+auction_cancel_which_of_your_listings|Cancel which of your listings?
+auction_withdrawn_the_fee_is_not|Withdrawn. The fee is not refunded. Take it back with: auction collect
+auction_listing_withdrawn_the_item_waits|Listing %1 withdrawn; the item waits for %2 ('auction collect').
+auction_waiting_for_you_gold_returned|%1Waiting for you: {$2}, %3 returned things.
+auction_you_may_have_listings_at|You may have %1 listings at once.
+auction_listed_for_gold_fee_it|Listed %1 for {$2} (fee %3). It stays up %4 days.
+auction_that_is_your_own_listing|That is your own listing: auction cancel %1.
+auction_it_costs_gold|It costs {$1}.
+auction_you_buy_for_gold|You buy %1 for {$2}.

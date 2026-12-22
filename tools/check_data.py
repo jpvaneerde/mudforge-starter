@@ -19,14 +19,22 @@ def read(path):
 
 _cache = {}
 
+SYSTEMS = sorted(d[len(LIB):] for d in glob.glob(LIB + "/systems/*") if os.path.isdir(d))
+SHARED = ("/etc/commands.txt", "/etc/help_commands.txt", "/etc/help_topics.txt", "/etc/messages.txt")   # every system may add to these
+
 def rows(path):
-    """(line number, fields) for each data row of a table file, by its schema."""
+    """(line number, fields) for each data row of a table file, by its schema; a shared table includes the systems' rows, first."""
     if path not in _cache:
-        _cache[path] = _rows(path)
+        out = []
+        if path in SHARED:
+            for d in SYSTEMS:
+                if os.path.isfile(LIB + d + path[4:]):
+                    out += _rows(d + path[4:], path)
+        _cache[path] = out + _rows(path, path)
     return _cache[path]
 
-def _rows(path):
-    rule = schema.get(path)
+def _rows(path, as_path):
+    rule = schema.get(as_path)
     text = read(path)
     if rule is None:
         problem(path, 0, "has no row in /etc/schema.txt")
@@ -63,10 +71,14 @@ def _rows(path):
     return out
 
 schema = {}
-for line in (read("/etc/schema.txt") or "").split("\n"):
+for line in "\n".join(read(d + "/schema.txt") or "" for d in ["/etc"] + SYSTEMS).split("\n"):
     f = line.split("|")
     if line and line[0] != "#" and len(f) >= 4:
         schema[f[0]] = ("\t" if f[1] == "tab" else "|", int(f[2]), f[3])
+
+def table_of(system, name):
+    """the rows of a system's own data file, or none when the game does not have the system"""
+    return rows(f"/systems/{system}/{name}") if "/systems/" + system in SYSTEMS else []
 
 def exists_c(path):
     return os.path.isfile(LIB + path + ".c")
@@ -314,20 +326,23 @@ for n, f in rows("/etc/damage_types.txt"):
     for s in filter(None, f[1].split(",")): pass
 
 # ---- factions, recipes, achievements
-groups = {f[1] for _, f in rows("/etc/factions.txt") if f[0] == "group"}
-for n, f in rows("/etc/factions.txt"):
-    if f[0] not in ("group", "kind"): problem("/etc/factions.txt", n, f"row type '{f[0]}' is not group or kind")
+groups = {f[1] for _, f in table_of("factions", "factions.txt") if f[0] == "group"}
+for n, f in table_of("factions", "factions.txt"):
+    if f[0] not in ("group", "kind"): problem("/systems/factions/factions.txt", n, f"row type '{f[0]}' is not group or kind")
     if f[0] == "kind":
         for g in f[2::2]:
-            if g not in groups: problem("/etc/factions.txt", n, f"group '{g}' is not defined")
+            if g not in groups: problem("/systems/factions/factions.txt", n, f"group '{g}' is not defined")
 sf = rules.get("shop_faction", "village")
-if sf != "none" and sf not in groups: problem("/etc/rules.txt", 0, f"shop_faction '{sf}' is not a group in factions.txt")
-for n, f in rows("/etc/recipes.txt"):
-    if not exists_c(f[5]): problem("/etc/recipes.txt", n, f"{f[0]} makes {f[5]}, which is not a file")
+if sf != "none" and "/systems/factions" in SYSTEMS and sf not in groups: problem("/etc/rules.txt", 0, f"shop_faction '{sf}' is not a group in factions.txt")
+for n, f in table_of("crafting", "recipes.txt"):
+    if not exists_c(f[5]): problem("/systems/crafting/recipes.txt", n, f"{f[0]} makes {f[5]}, which is not a file")
 
 # ---- commands
 TYPED = {}
+LAST = {}
 for n, f in rows("/etc/commands.txt"):
+    LAST[f[0]] = (n, f)
+for n, f in LAST.values():
     f = f + [""] * (7 - len(f))
     name, words, handler, fn, args, feature, after = f[:7]
     for w in ((words or name).split(",") if words != "-" else []):
@@ -348,7 +363,7 @@ for n, f in rows("/etc/commands.txt"):
 # ---- help
 for n, f in rows("/etc/help_topics.txt"):
     for t in f[1].split(","):
-        if t != "classes" and not os.path.isfile(f"{LIB}/help/{t}.txt"):   # "classes" is made from classes.txt
+        if t != "classes" and not any(os.path.isfile(f"{LIB}{d}/help/{t}.txt") for d in [""] + SYSTEMS):   # "classes" is made from classes.txt
             problem("/etc/help_topics.txt", n, f"topic file help/{t}.txt is missing")
 
 # ---- colours and messages

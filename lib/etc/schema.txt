@@ -9,11 +9,6 @@
 /etc/disciplines.txt|pipe|4|xssp
 /etc/resistances.txt|pipe|2|xp
 /etc/damage_types.txt|pipe|2|xl
-/etc/factions.txt|pipe|3|xxs
-/etc/recipes.txt|pipe|6|xipixx
-/etc/vanity.txt|pipe|3|xxsn
-/etc/achievements.txt|pipe|5|xxxis
-/etc/tinkers.txt|pipe|3|xxx
 /etc/channels.txt|pipe|3|xxx
 /etc/socials.txt|pipe|6|xssssss
 /etc/messages.txt|pipe|2|xr

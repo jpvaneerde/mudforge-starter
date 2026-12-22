@@ -1,0 +1,2 @@
+clan||/systems/clans/clan_d|command|wa|clans|settle
+cc||/systems/clans/clan_d|speak|wa|clans|

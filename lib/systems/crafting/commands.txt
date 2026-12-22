@@ -1,0 +1,4 @@
+gather||self|gather||crafting|
+craft||/systems/crafting/craft_d|craft|wa|crafting|
+recipes||/systems/crafting/craft_d|list_for|w|crafting|
+professions||/systems/crafting/profession_d|command|w|crafting|

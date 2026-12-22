@@ -115,7 +115,7 @@ string qedit(string arg) {
         }
         if (specs[path] || read_file(path + ".c"))
             return "/daemon/message_d"->text("qedit_that_already_exists_qedit", ({ id })) + "\n";
-        if ("/daemon/quest_d"->query_quest(qid(name, id)))
+        if ("/daemon/system_d"->ask("quest_d", "query_quest", ({ qid(name, id) })))
             return "/daemon/message_d"->text("qedit_another_quest_already_has_that", ({  })) + "\n";
         specs[path] = ([ "title": replace_string(id, "_", " "), "intro": "", "steps": ({ }), "xp": 0, "gold": 0, "faction": "", "points": 0, "published": 0 ]);
         err = write_it(name, id);
@@ -189,7 +189,7 @@ string qedit(string arg) {
         err = write_it(name, id);
         if (err)
             return err;
-        err = "/daemon/quest_d"->load_built(path);
+        err = "/daemon/system_d"->daemon("quest_d")->load_built(path);
         if (err)
             return err;
         s["published"] = 1;

@@ -147,7 +147,7 @@ void save_me() {
             carried += ({ record(ob, 0) });
     save_object("/data/players/" + name);
     if ("/daemon/config_d"->feature("achievements"))
-        "/daemon/achievement_d"->note(this_object());
+        "/daemon/system_d"->ask("achievement_d", "note", ({ this_object() }));
 }
 
 void enter_game() {
@@ -183,9 +183,9 @@ void enter_game() {
     write("/daemon/message_d"->text("player_type_help_for_commands", ({  })) + "\n");
     look(0);
     if ("/daemon/config_d"->feature("housing"))
-        "/daemon/housing_d"->login(this_object());
+        "/daemon/system_d"->ask("housing_d", "login", ({ this_object() }));
     if ("/daemon/config_d"->feature("mail"))
-        "/daemon/mail_d"->login(this_object());
+        "/daemon/system_d"->ask("mail_d", "login", ({ this_object() }));
     hint("welcome", "Walk with n, s, e, w. 'look' shows the room, 'help basics' the rest. Before a fight, 'assess <thing>' tells you the odds.");
 }
 
@@ -678,8 +678,8 @@ private int gather(string arg) {
     item = clone_object(here[what][0]);
     move_object(item, where);
     write("/daemon/message_d"->text("player_you_gather", ({ item->short(), (where != this_object() ? " and put it in your bag" : "") })) + "\n");
-    "/daemon/profession_d"->add(name, "gathering", 1);
-    if ("/daemon/profession_d"->bonus_finds(name) && (where = room_for(load_object(here[what][0])))) {
+    "/daemon/system_d"->ask("profession_d", "add", ({ name, "gathering", 1 }));
+    if ("/daemon/system_d"->ask("profession_d", "bonus_finds", ({ name })) && (where = room_for(load_object(here[what][0])))) {
         item = clone_object(here[what][0]);
         move_object(item, where);
         write("/daemon/message_d"->text("player_a_keen_eye_finds", ({ item->short() })) + "\n");
@@ -1234,7 +1234,7 @@ private int memory(string arg) {
 private int who(string arg) {
     foreach (object ob in users())
         if (ob->short() && (!ob->query_invisible() || is_wizard() || "/daemon/mod_d"->is_staff(name)))
-            write("  " + ("/daemon/config_d"->feature("vanity") ? "/daemon/vanity_d"->display(ob) : capitalize(ob->query_name())) + (ob->query_invisible() ? " (invisible)" : "") + "\n");
+            write("  " + ("/daemon/config_d"->feature("vanity") ? "/daemon/system_d"->ask("vanity_d", "display", ({ ob })) : capitalize(ob->query_name())) + (ob->query_invisible() ? " (invisible)" : "") + "\n");
     return 1;
 }
 
@@ -1552,7 +1552,7 @@ private int remove_cmd(string arg) {
 
 // a reward from a quest; only the quest daemon may hand these out
 void grant(int experience, int money) {
-    if (previous_object() != find_object("/daemon/quest_d") || !trusted())
+    if (previous_object() != "/daemon/system_d"->daemon("quest_d") || !trusted())
         return;
     if (experience > 500)
         experience = 500;

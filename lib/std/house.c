@@ -1,4 +1,4 @@
-// A private home, made for one owner by /daemon/housing_d. One door, south, to the village square.
+// A private home, made for one owner by /systems/housing/housing_d. One door, south, to the village square.
 inherit "std/room";
 
 string key;
@@ -46,7 +46,7 @@ void refresh() {
         if (objectp(ob))
             destruct(ob);
     things = ({ });
-    foreach (string path in "/daemon/housing_d"->items_of(key)) {
+    foreach (string path in "/daemon/system_d"->ask("housing_d", "items_of", ({ key }))) {
         object item;
         if (catch(item = clone_object(path)) || !item)
             continue;

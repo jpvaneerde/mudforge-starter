@@ -1,0 +1,2 @@
+balance	Money	balance | deposit <amount|all> | withdraw <amount|all>	at the bank; banked {coin} is safe when you fall	
+transfer	Money	transfer <amount> to <player>	at the bank, into someone else's account	

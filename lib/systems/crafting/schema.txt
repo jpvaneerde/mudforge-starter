@@ -1,0 +1,1 @@
+/systems/crafting/recipes.txt|pipe|6|xipixx

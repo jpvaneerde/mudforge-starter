@@ -1,4 +1,4 @@
-// A quest is a file under /area/<area>/quest/ that inherits this. /daemon/quest_d finds it at boot.
+// A quest is a file under /area/<area>/quest/ that inherits this. /systems/quests/quest_d finds it at boot.
 //
 //   inherit "std/quest";
 //   void create() {
@@ -9,7 +9,7 @@
 //   }
 //
 // Step types: "kill" (counts monsters of that kind), "visit" (a room path), and "manual",
-// which some script finishes with "/daemon/quest_d"->advance(player, id).
+// which some script finishes with "/daemon/system_d"->ask("quest_d", "advance", ({ player, id })).
 
 string id;
 string title;

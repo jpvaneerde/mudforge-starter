@@ -1,0 +1,1 @@
+repair	Money	repair <thing>|all | enchant <thing>	at the smithy	

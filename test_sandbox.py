@@ -11,8 +11,8 @@ _q=open(L+"/obj/rules.c").read()
 open(L+"/obj/rules.c","w").write(_q.replace('return all[race] || query_start_room();','return "/area/demo/room/village_square";').replace('"/area/emonds_field/room/green"; }','"/area/demo/room/village_square"; }'))
 r=open(L+"/obj/rules.c").read()
 open(L+"/obj/rules.c","w").write(r.replace("int play_day() { return gold_after(180 * play_hours_per_day) / 180; }","int play_day() { return 100; }"))
-m=open(L+"/daemon/mail_d.c").read()
-open(L+"/daemon/mail_d.c","w").write(m.replace("int LIMIT = 30;","int LIMIT = 4;"))
+m=open(L+"/systems/mail/mail_d.c").read()
+open(L+"/systems/mail/mail_d.c","w").write(m.replace("int LIMIT = 30;","int LIMIT = 4;"))
 os.makedirs(L+"/wizards/bob",exist_ok=True)
 open(L+"/wizards/bob/zapper.c","w").write('''inherit "std/object";
 void create() { set_short("a zapper"); set_ids(({ "zapper", "tool" })); }
@@ -33,8 +33,8 @@ int zap(string arg) {
     case "ip": err = catch(query_ip(p)); break;
     case "reward": err = catch(p->reward(10, 5000, "test")); break;
     case "raid": err = catch("/daemon/world_event_d"->start_raid()); break;
-    case "unlisten": err = catch("/daemon/event_d"->unlisten("death", find_object("/daemon/achievement_d"))); break;
-    case "clonedaemon": err = catch(clone_object("/daemon/clan_d")); break;
+    case "unlisten": err = catch("/daemon/event_d"->unlisten("death", find_object("/systems/achievements/achievement_d"))); break;
+    case "clonedaemon": err = catch(clone_object("/systems/clans/clan_d")); break;
     case "sethp": err = catch(p->set_prop("hacked", 1)); break;
     }
     write("zap " + verb + ": " + (err ? "denied " + err : "done") + "\\n");
@@ -52,8 +52,8 @@ void got(string s) { log_file("phish.log", s); }
 open(L+"/room/poster.c","w").write('''inherit "std/room";
 void create() { set_short("Post room"); }
 void init() { add_action("gamepost", "gamepost"); add_action("biglog", "biglog"); add_action("rank", "rank"); }
-int rank(string who) { write("rank of " + who + " is " + "/daemon/legacy_d"->rank_of(who) + "\\n"); return 1; }
-int gamepost(string to) { "/daemon/mail_d"->post(to, "estate office", "Rent is due"); return 1; }
+int rank(string who) { write("rank of " + who + " is " + "/systems/ascend/legacy_d"->rank_of(who) + "\\n"); return 1; }
+int gamepost(string to) { "/systems/mail/mail_d"->post(to, "estate office", "Rent is due"); return 1; }
 int biglog() { int i; string s = ""; for (i = 0; i < 100; i++) s += "xxxxxxxxxx"; for (i = 0; i < 1100; i++) log_file("big.log", s); write("logged\\n"); return 1; }
 ''')
 # an old single-file save, to check the move into the record store

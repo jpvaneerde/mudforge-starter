@@ -26,9 +26,9 @@ private void load_help() {
     }
     foreach (string *f in "/daemon/data_d"->table("/etc/help_topics.txt")) {
         if (sizeof(f) > 2 && f[2] == "staff")
-            staff_topics[f[0]] = explode(f[1], ",");
+            staff_topics[f[0]] = (staff_topics[f[0]] || ({ })) + explode(f[1], ",");
         else
-            topics[f[0]] = explode(f[1], ",");
+            topics[f[0]] = (topics[f[0]] || ({ })) + explode(f[1], ",");
     }
 }
 
@@ -94,6 +94,8 @@ private string topic_file(string topic) {
     if (!sizeof(regexp(({ topic }), "^[a-z]{2,20}$")) || off_topic(topic))
         return 0;
     text = read_file("/help/" + topic + ".txt");
+    foreach (string dir in "/daemon/system_d"->folders())
+        text = text || read_file(dir + "help/" + topic + ".txt");
     return text ? filled(text) : 0;
 }
 
