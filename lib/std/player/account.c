@@ -87,24 +87,24 @@ private void email_password(string password) {
 
 private void confirm_email(int ok) {
     if (!ok)
-        tell_object(this_object(), "/daemon/message_d"->text("account_wrong_password", ({  })) + "\n");
+        "/daemon/message_d"->send(this_object(), "account_wrong_password", ({ }));
     else if (mail_enabled() && "/obj/accounts"->can_claim(acct_key(), new_email)) {
         // a confirmed address stays until the new one is confirmed too
         if (!"/obj/accounts"->is_verified(acct_key()))
             "/obj/accounts"->set_email(acct_key(), new_email, 0);
         send_code(new_email);
     } else if (!mail_enabled() && "/obj/accounts"->set_email(acct_key(), new_email, 0))
-        tell_object(this_object(), "/daemon/message_d"->text("account_email_set_to", ({ new_email })) + "\n");
+        "/daemon/message_d"->send(this_object(), "account_email_set_to", ({ new_email }));
     else
-        tell_object(this_object(), "/daemon/message_d"->text("account_that_address_can_t_be", ({  })) + "\n");
+        "/daemon/message_d"->send(this_object(), "account_that_address_can_t_be", ({ }));
     new_email = 0;
 }
 
 private void send_code(string address) {
     if ("/daemon/post_d"->code("confirm", acct_key(), address))
-        tell_object(this_object(), "/daemon/message_d"->text("account_a_code_has_been_sent", ({ address })) + "\n");
+        "/daemon/message_d"->send(this_object(), "account_a_code_has_been_sent", ({ address }));
     else
-        tell_object(this_object(), "/daemon/message_d"->text("account_no_mail_was_sent_wait", ({  })) + "\n");
+        "/daemon/message_d"->send(this_object(), "account_no_mail_was_sent_wait", ({ }));
 }
 
 // "verify" sends a code to your address, "verify <code>" confirms it

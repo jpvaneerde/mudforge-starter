@@ -43,7 +43,7 @@ string invite(string other) {
     if (sizeof(members_of(name)) >= SIZE)
         return "/daemon/message_d"->text("party_your_party_is_full", ({  })) + "\n";
     invites[other] = name;
-    tell_object(find_player(other), "/daemon/message_d"->text("party_invites_you_to_a_party", ({ capitalize(name), name })) + "\n");
+    "/daemon/message_d"->send(find_player(other), "party_invites_you_to_a_party", ({ capitalize(name), name }));
     return "/daemon/message_d"->text("party_you_invite", ({ capitalize(other) })) + "\n";
 }
 
@@ -79,7 +79,7 @@ private void remove_member(string name) {
         foreach (string who in rest) {
             m_delete(leader_of, who);
             if (find_player(who))
-                tell_object(find_player(who), "/daemon/message_d"->text("party_the_party_is_disbanded", ({  })) + "\n");
+                "/daemon/message_d"->send(find_player(who), "party_the_party_is_disbanded", ({ }));
         }
         return;
     }

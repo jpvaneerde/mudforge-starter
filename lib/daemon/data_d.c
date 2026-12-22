@@ -62,7 +62,7 @@ string *query_problems() { return problems + ({ }); }
 
 // the lines of a file that are instructions, not rows: "-key" and "!replace"
 private string *marks(string file) {
-    return filter(explode(read_file(file) || "", "\n"), (: $1 != "" && ($1[0] == '-' && $1[0..1] != "-|" || $1 == "!replace") :));
+    return filter(file_lines(file) || ({ }), (: $1 != "" && ($1[0] == '-' && $1[0..1] != "-|" || $1 == "!replace") :));
 }
 
 private mixed *rows(string file, string as) {
@@ -70,7 +70,7 @@ private mixed *rows(string file, string as) {
     string *lines;
     int kept = 0;
     mixed rule = schema[as];
-    string text = read_file(file);
+    string *text = file_lines(file);        // a table may be longer than a string can be
     string sep, types;
     int min, number = 0;
     if (!rule) {
@@ -84,7 +84,7 @@ private mixed *rows(string file, string as) {
         problem(file, 0, "cannot be read");
         return out;
     }
-    lines = explode(text, "\n");
+    lines = text;
     // the rows are filled in place: adding to an array one row at a time costs the square of the rows
     out = allocate(sizeof(lines));
     foreach (string line in lines) {
@@ -158,19 +158,24 @@ mixed *table(string file) {
     // (another map's files, in /map/<name>/, are laid out like the main map's)
     if (strsrch(file, "/map/") == 0)
         return rows(file, "/map/" + explode(file, "/")[<1]);
+    // another language: laid out like the file it translates, and never required
+    if (strsrch(file, "/lang/") == 0) {
+        string as = "/lang/" + explode(file, "/")[<1];
+        return (file_exists(file) ? rows(file, as) : ({ })) + (file_exists("/game" + file) ? rows("/game" + file, as) : ({ }));
+    }
     if (strsrch(file, "/etc/") == 0)
         foreach (string dir in "/daemon/system_d"->folders()) {
-            if (read_file(dir + file[5..]))
+            if (file_exists(dir + file[5..]))
                 out += rows(dir + file[5..], file);
-            else if (read_file("/game" + dir + file[5..]))
+            else if (file_exists("/game" + dir + file[5..]))
                 out += rows("/game" + dir + file[5..], file);
         }
-    if (read_file(file)) {
+    if (file_exists(file)) {
         // messages are thousands of rows and their reader keeps the last of each key anyway
         out = !sizeof(out) || file == "/etc/messages.txt" ? out + rows(file, file) : lay(out, file, file);
-    } else if (!read_file("/game" + file))
+    } else if (!file_exists("/game" + file))
         problem(file, 0, "cannot be read");
-    if (read_file("/game" + file))
+    if (file_exists("/game" + file))
         out = file == "/etc/messages.txt" ? out + rows("/game" + file, file) : lay(out, "/game" + file, file);
     return out;
 }
@@ -179,6 +184,6 @@ mixed *table(string file) {
 string *lines(string file) {
     string *out = ({ });
     foreach (string dir in "/daemon/system_d"->folders())
-        out += explode(read_file(dir + file[5..]) || read_file("/game" + dir + file[5..]) || "", "\n");
-    return out + explode(read_file(file) || "", "\n") + explode(read_file("/game" + file) || "", "\n");
+        out += file_lines(dir + file[5..]) || file_lines("/game" + dir + file[5..]) || ({ });
+    return out + (file_lines(file) || ({ })) + (file_lines("/game" + file) || ({ }));
 }

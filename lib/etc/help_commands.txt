@@ -40,9 +40,9 @@ finger	Talking	finger <player>	when someone was last seen, their level, class an
 ask	Talking	ask <someone> [about <topic>]	what a person of the world knows	
 list	Money	list | buy <thing> | sell <thing>	in a shop; your standing may change the prices	
 store	Money	store <thing> | retrieve <thing> | locker	your locker at the inn	
-score	Progress	score	your level, health, experience and more	
-prompt	Settings	prompt on|off	health and mana before each input	
-colour	Settings	colour on|off	colours on or off (also: color)	
+score	Progress	score [<layout> | own <text>]	your level, health, experience and more, laid out as you like	
+prompt	Settings	prompt on|off|usual|<text>	what stands before each input; '{cmd:prompt}' shows what you can put in it	
+colour	Settings	colour [on|off | <name> <style>]	colours on or off, and how you see each of them (also: color)	
 screenreader	Settings	screenreader on|off	no colour or drawings, maps in words; turns on by itself if your client reports a screen reader	
 client	Settings	client	what your client told the game: window size, terminal, colour support	
 hints	Settings	hints on|off	short tips for new players	
@@ -86,3 +86,7 @@ audit	Staff	audit	the administrators' log	staff
 economy	Staff	economy | setgold | giveitem | takeitem	{coin} in the game, and fixing mistakes (administrator)	staff
 pass	Fighting	pass	let your turn go by, in a game where fights go by turns
 talk	Talking	talk <who> | talk <number>	a conversation: pick what you say by its number
+alias	Settings	alias [<word> <what it stands for>] | unalias <word>	shortcuts of your own, with $* for what you type after them and ; between commands	
+unalias	Settings	unalias <word>	takes a shortcut away	
+description	Settings	description [<text> | clear]	what others see when they look at you	
+language	Settings	language [<code>]	the language the game speaks to you, where it has more than one	

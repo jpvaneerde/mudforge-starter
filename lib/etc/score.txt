@@ -1,0 +1,10 @@
+# How 'score' can look: name|text. The first is what players see until they choose another ('score <name>').
+# In the text: \n a new line, and
+#   %h %H health, the most of it   %m %M mana, the most of it   %p all pools, short   %P all pools, in words   %a armour
+#   %l level   %x experience   %X experience still to go   %N what the next level needs   %T level, people, class and experience
+#   %n name   %k people and class   %g money   %W what money is called   %r room   %t time   %w weather   %f your foe's health in percent
+#   %{rage} a pool of pools.txt by its id   %s the lines of the systems   %% a percent sign, and colours: {good}...{/}
+# =key uses a message of messages.txt as the text, so that it can be translated.
+full|=score_full
+short|%n: level %l, %p, %g %W
+bars|{notice}%n{/}, %k of level %l\n  {hurt}health{/} %h of %H\n  {frost}mana{/}   %m of %M\n  {thing}%W{/}   %g\n  %X experience to go\n%s

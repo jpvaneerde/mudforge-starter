@@ -196,17 +196,8 @@ private int screenreader_cmd(string arg) {
         return notify_fail("/daemon/message_d"->text("social_usage_screenreader_on_off", ({ (reader_mode ? "on" : "off") })) + "\n");
     reader_mode = arg == "on";
     reader_set = 1;
-    set_colour(!colour_off && !reader_mode);
+    this_object()->use_colours();
     write(reader_mode ? "/daemon/message_d"->text("social_screen_reader_mode_on", ({ })) + "\n" : "/daemon/message_d"->text("social_screen_reader_mode_off", ({ })) + "\n");
-    return 1;
-}
-
-private int colour_cmd(string arg) {
-    if (arg != "on" && arg != "off")
-        return notify_fail("/daemon/message_d"->text("social_usage_colour_on_off", ({ (colour_off ? "off" : "on") })) + "\n");
-    colour_off = arg == "off";
-    set_colour(!colour_off);
-    "/daemon/message_d"->send(this_object(), "player_colour_is", ({ arg }));
     return 1;
 }
 

@@ -44,7 +44,7 @@ private void announce(string key, mixed *args) {
     if (key == "")
         return;
     foreach (object p in users())
-        tell_object(p, "/daemon/message_d"->tint("/daemon/message_d"->text(key, args), "reward") + "\n");
+        "/daemon/message_d"->send_tinted(p, key, args, "reward");
 }
 
 int begin(string name) {

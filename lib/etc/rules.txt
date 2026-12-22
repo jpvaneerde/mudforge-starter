@@ -98,3 +98,9 @@ combat_mode|rounds    # rounds: everyone fights on by themselves; turns: a comma
 turn_seconds|30    # with turns: a player who waits longer loses the turn
 dual_wield|off    # on: a one-handed weapon in each hand
 second_hand_percent|50    # how strong the other hand's blows are
+
+# ----- what players may shape for themselves -----
+alias_most|40    # shortcuts one player may have
+alias_commands|5    # commands one shortcut may hold (10 at most)
+prompt_length|120
+description_length|400

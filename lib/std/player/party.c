@@ -74,7 +74,7 @@ private int follow_cmd(string who) {
         return notify_fail("/daemon/message_d"->text("player_you_can_only_follow", ({  })) + "\n");
     following = target;
     write("/daemon/message_d"->text("player_you_now_follow", ({ capitalize(target->query_name()) })) + "\n");
-    tell_object(target, "/daemon/message_d"->text("player_starts_following_you", ({ capitalize(name) })) + "\n");
+    "/daemon/message_d"->send(target, "player_starts_following_you", ({ capitalize(name) }));
     return 1;
 }
 

@@ -24,7 +24,7 @@ void serve(object who, int rank, int seconds) {
 
 void leave() {
     if (environment())
-        tell_room(environment(), "/daemon/message_d"->text("step_fades", ({ capitalize(short()) })) + "\n");
+        "/daemon/message_d"->send_room(environment(), "step_fades", ({ capitalize(short()) }));
     destruct(this_object());
 }
 

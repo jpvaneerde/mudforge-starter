@@ -66,7 +66,7 @@ void rot() {
         if (holder->is_player())
             return;
     if (environment() && environment()->is_room())
-        tell_room(environment(), "/daemon/message_d"->text("object_crumbles_to_dust", ({ capitalize(short()) })) + "\n");
+        "/daemon/message_d"->send_room(environment(), "object_crumbles_to_dust", ({ capitalize(short()) }));
     scrap(this_object());
 }
 string long() { return long_desc; }

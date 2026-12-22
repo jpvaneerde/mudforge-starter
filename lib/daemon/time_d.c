@@ -85,10 +85,10 @@ string clock() {
     return sprintf("%02d:%02d, %s, %s, %s", query_hour(), query_minute() / 6 * 6, query_phase(), weather, query_season());
 }
 
-private void tell_outdoors(string text) {
+private void tell_outdoors(string key) {
     foreach (object who in users())
         if (environment(who) && environment(who)->query_prop("outdoors"))
-            tell_object(who, "/daemon/message_d"->tint(text, "faint") + "\n");
+            "/daemon/message_d"->send_tinted(who, key, ({ }), "faint");
 }
 
 void tick() {
@@ -98,7 +98,7 @@ void tick() {
     call_out("tick", 20);
     if (now[0] != last_phase) {
         if (last_phase && now[3] != "-")
-            tell_outdoors("/daemon/message_d"->text(now[3], ({ })));
+            tell_outdoors(now[3]);
         last_phase = now[0];
         "/daemon/event_d"->emit("phase", 0, last_phase);
     }
@@ -108,7 +108,7 @@ void tick() {
         weather = draw_weather();
         weather_until = time() + least + random(least);
         if (weather != was && last_phase) {
-            tell_outdoors("/daemon/message_d"->text(kinds[weather][5], ({ })));
+            tell_outdoors(kinds[weather][5]);
             "/daemon/event_d"->emit("weather", 0, weather);
         }
     }

@@ -73,7 +73,7 @@ private int resisted(int damage, string type, object from) {
     if (!r)
         return damage;
     if (from && from != this_object() && !armoured(type))
-        tell_object(from, capitalize(short()) + (r > 0 ? "/daemon/message_d"->text("living_resists", ({ })) : "/daemon/message_d"->text("living_is_weak_to", ({ }))) + type + ".\n");
+        "/daemon/message_d"->send(from, r > 0 ? "living_resists" : "living_is_weak_to", ({ capitalize(short()), type }));
     damage = damage * (100 - r) / 100;
     return damage < 0 ? 0 : damage;
 }
@@ -540,7 +540,7 @@ void swing() {
     int damage = strike_damage();
     // swinging blind in the dark misses a good deal
     if (this_object()->is_player() && environment() && environment()->dark_for(this_object()) && random(100) < "/obj/rules"->tune("dark_miss_percent", 40)) {
-        tell_object(this_object(), "/daemon/message_d"->text("living_you_swing_wildly_in_the", ({  })) + "\n");
+        "/daemon/message_d"->send(this_object(), "living_you_swing_wildly_in_the", ({ }));
         return;
     }
     // "hit_percent" in rules.txt: from level, t_level and the attributes (without it every blow lands, unless avoided)

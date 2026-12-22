@@ -7,6 +7,8 @@ mapping others = ([ ]); // the other channels : lines like the above
 
 // channel : ({ label, style }), from /etc/channels.txt
 mapping channels = ([ ]);
+// a channel's label in its colour, as this reader sees it; 0 for no such channel
+string sample(string channel) { return channels[channel] ? style(channels[channel][0], channels[channel][1], channel) : 0; }
 string *query_channels() { return sort_array(keys(channels), 1); }
 mapping muted = ([ ]);  // name : when the mute ends
 
@@ -57,7 +59,7 @@ void announce(string channel, string text) {
         return;
     foreach (object listener in users())
         if (listener->query_listening(channel))
-            tell_object(listener, style(channels[channel][0], channels[channel][1]) + " " + text + "\n");
+            tell_object(listener, style(channels[channel][0], channels[channel][1], channel) + " " + text + "\n");
 }
 
 varargs mixed *query_lines(int n, string channel) {
@@ -90,7 +92,7 @@ varargs void post(string text, string channel) {
     foreach (object listener in users())
         if (listener->query_listening(channel) && !listener->ignores(name))
         {
-            tell_object(listener, style(channels[channel][0], channels[channel][1]) + " " + label + ": " + text + "\n");
+            tell_object(listener, style(channels[channel][0], channels[channel][1], channel) + " " + label + ": " + text + "\n");
             listener->gmcp_channel(channel == "chat" ? "world" : channel, capitalize(name), text);
         }
 }
