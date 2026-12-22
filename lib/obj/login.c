@@ -319,7 +319,7 @@ private void show_menu() {
     mapping info;
     remove_call_out("expire");
     call_out("expire", 900);
-    write("/daemon/message_d"->text("login_nthe_hall_of_faces", ({  })) + "\n");
+    write("/daemon/message_d"->text("login_the_hall_of_faces", ({  })) + "\n");
     write("/daemon/message_d"->text("login_a_round_hall_of", ({  })) + "\n");
     if (!sizeof(list))
         write("/daemon/message_d"->text("login_the_hall_is_empty", ({  })) + "\n");
@@ -598,7 +598,7 @@ private void show_step() {
                     open_to += ({ id });
             peoples = open_to;
         }
-        write("/daemon/message_d"->text("login_nchoose_a_people_the", ({ })) + "\n");
+        write("/daemon/message_d"->text("login_choose_a_people_the", ({ })) + "\n");
         for (int i = 0; i < sizeof(peoples); i += 1)
             write(sprintf("  %d. %-9s %s\n", i + 1, all[peoples[i]][5], all[peoples[i]][2]));
         write("/daemon/message_d"->text("login_number", ({ back_word() })));
@@ -606,7 +606,7 @@ private void show_step() {
     case "class":
         all = folk("class");
         paths = people != "" && folk("race")[people] ? folk("race")[people][4] : sort_array(keys(all), 1);
-        write("/daemon/message_d"->text("login_nchoose_a_class_the", ({ })) + "\n");
+        write("/daemon/message_d"->text("login_choose_a_class_the", ({ })) + "\n");
         for (int i = 0; i < sizeof(paths); i += 1)
             write(sprintf("  %d. %-12s %s\n", i + 1, all[paths[i]][5], all[paths[i]][4]));
         write("/daemon/message_d"->text("login_number", ({ back_word() })));
@@ -858,8 +858,7 @@ private void get_code(string s) {
             return;
         }
         if (who) {
-            write("/daemon/message_d"->text("login_the_character", ({ capitalize(who), " uses your email address.\n"
-                  "Enter its password to link them, or press enter to make a new character.\n" })));
+            write("/daemon/message_d"->text("login_uses_your_email", ({ capitalize(who) })) + "\n");
             linking = 1;
             if (ACCT->exists(who)) {
                 acct = who;
@@ -926,7 +925,7 @@ private void finish_sign_up() {
 // -----
 
 private void expire() {
-    write("/daemon/message_d"->text("login_nlogin_took_too_long", ({  })) + "\n");
+    write("/daemon/message_d"->text("login_login_took_too_long", ({  })) + "\n");
     give_up();
 }
 

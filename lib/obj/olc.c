@@ -346,9 +346,7 @@ string oedit(string arg) {
     if (!name)
         return 0;
     if (!arg || arg == "" || arg == "list")
-        return list(name, "item") + "oedit new <id> weapon|armour|potion|container|item | oedit <id> | oedit <id> <field> <value> | oedit delete <id>\n" +
-            "Fields: short, long, ids, value; weapon: damage, hands, damage_type; armour: slot, armour, resist <type> <percent>;\n" +
-            "        potion: heal, mana; container: capacity\n";
+        return list(name, "item") + "/daemon/message_d"->text("olc_oedit_help", ({ })) + "\n";
     if (sscanf(arg, "new %s %s", id, type) == 2 || sscanf(arg, "delete %s", id) == 1) {
         if (!good_id(id))
             return "/daemon/message_d"->text("olc_an_id_is_lower_case2", ({  })) + "\n";

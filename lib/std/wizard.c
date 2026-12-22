@@ -389,10 +389,7 @@ private void ed_command(string line) {
     }
     switch (cmd) {
     case "h":
-        write("p  print\na  append at the end\ni N  insert before line N\n"
-              "c N  replace line N\nd N  delete line N\nw  save\n"
-              "q  quit\nQ  quit without saving\n"
-              "Finish typed text with a single . on its own line.\n");
+        write("/daemon/message_d"->text("wizard_editor_help", ({ })) + "\n");
         break;
     case "p":
         for (i = 0; i < sizeof(ed_lines); i++)

@@ -38,9 +38,7 @@ string command(object who, string arg) {
     if (!trusted())
         return 0;
     if (arg != "yes")
-        return sprintf("Ascension: start again from level 1 and keep a lasting gift (rank %d now, +%d%% health and mana, +%d%% damage).\n"
-            "It needs level %d and %s%s. You keep your things, classes and housing. Type 'ascend yes' to do it.\n",
-            rank, rank * 4, rank * 2, "/obj/rules"->query_max_level(), "/daemon/money_d"->text(cost(rank)), rank >= 10 ? "/daemon/message_d"->text("legacy_you_are_at_the", ({ })) : "");
+        return "/daemon/message_d"->text("legacy_start_again", ({ rank, rank * 4, rank * 2, "/obj/rules"->query_max_level(), "/daemon/money_d"->text(cost(rank)), rank >= 10 ? "/daemon/message_d"->text("legacy_you_are_at_the", ({ })) : "" })) + "\n";
     if (rank >= 10)
         return "/daemon/message_d"->text("legacy_you_can_rise_no_further", ({  })) + "\n";
     if (who->query_level() < "/obj/rules"->query_max_level())

@@ -59,7 +59,7 @@ login_wrong_password|Wrong password.
 login_that_name_was_just|That name was just taken.
 login_a_code_has_been|A code has been sent to %1. Confirm it with: verify <code>
 login_account_created_it_can|Account %1 created. It can hold up to %2 characters.
-login_nthe_hall_of_faces|\nThe Hall of Faces
+login_the_hall_of_faces|\nThe Hall of Faces
 login_a_round_hall_of|A round hall of pale stone, hung with lamps that never gutter. A stair climbs into the light; the doors stand open on the world.
 login_the_hall_is_empty|The hall is empty. Nobody here is yours yet.
 login_account_of_places|Account %1: %2 of %3 places.
@@ -79,8 +79,8 @@ login_every_place_in_the|Every place in the hall is taken. Retire someone first.
 login_nobody_here_by_that|Nobody here by that name.
 login_has_not_set_out|%1 has not set out yet and has no story.
 login_the_account_is_full|The account is full.
-login_nchoose_a_people_the|\nChoose a people. The choice is permanent.
-login_nchoose_a_class_the|\nChoose a class. The choice is permanent.
+login_choose_a_people_the|\nChoose a people. The choice is permanent.
+login_choose_a_class_the|\nChoose a class. The choice is permanent.
 login_not_deleted|Not deleted.
 login_is_still_in_the|%1 is still in the world. Try again in a moment.
 login_is_retired_and_its|%1 is retired and its place is free. The name stays taken; an admin can bring the character back.
@@ -89,7 +89,7 @@ login_your_password_was_reset|Your password was reset.
 login_sign_in_is_busy|Sign-in is busy. Try again shortly.
 login_that_sign_in_was|That sign-in was cancelled.
 login_that_character_no_longer|That character no longer exists.
-login_nlogin_took_too_long|\nLogin took too long.
+login_login_took_too_long|\nLogin took too long.
 login_you_logged_in_from|You logged in from somewhere else.
 
 # ----- player -----
@@ -789,7 +789,6 @@ login_that_isn_t_the3|That isn't the code. Code:
 login_open_this_link_in2|Open this link in your browser:\n  %1\nThen type the code it shows: 
 login_account|account 
 login_character|character 
-login_the_character|The character %1%2
 login_new_here_if_you|New here. If you already have an account, log in with its password and type: link %1\nChoose an account name (3-16 letters): 
 login_choose_a_password_too2|Choose a password too, so you can also log in without %1: 
 olc_an|an 
@@ -1078,3 +1077,7 @@ wizard_temporary_password_for_or|Temporary password for %1%2 (8 or more characte
 wizard_s_locker|%1's locker:
 wizard_s_locker_is_empty|%1's locker is empty.
 wizard_min_left|  %1: %2 min left
+login_uses_your_email|The character %1 uses your email address.\nEnter its password to link them, or press enter to make a new character.
+wizard_editor_help|p  print\na  append at the end\ni N  insert before line N\nc N  replace line N\nd N  delete line N\nw  save\nq  quit\nQ  quit without saving\nFinish typed text with a single . on its own line.
+
+olc_oedit_help|oedit new <id> weapon|armour|potion|container|item | oedit <id> | oedit <id> <field> <value> | oedit delete <id>\nFields: short, long, ids, value; weapon: damage, hands, damage_type; armour: slot, armour, resist <type> <percent>;\n        potion: heal, mana; container: capacity

@@ -57,7 +57,5 @@ int bonus_finds(string who) {
 
 string command(object who) {
     string n = who->query_name();
-    return sprintf("Gathering level %d (%d uses), crafting level %d (%d uses).\n"
-        "Gathering level 3 and up sometimes finds a second item; crafting level 2, 3 unlock the bag and the greater potions.\n",
-        level_of(n, "gathering"), points[n] ? points[n]["gathering"] : 0, level_of(n, "crafting"), points[n] ? points[n]["crafting"] : 0);
+    return "/daemon/message_d"->text("profession_levels", ({ level_of(n, "gathering"), points[n] ? points[n]["gathering"] : 0, level_of(n, "crafting"), points[n] ? points[n]["crafting"] : 0 })) + "\n";
 }
