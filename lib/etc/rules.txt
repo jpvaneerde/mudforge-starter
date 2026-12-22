@@ -37,6 +37,8 @@ colour_days|4    # plain colours; special ones cost more (see vanity_d)
 
 # ----- fighting and dying -----
 death_xp_loss_percent|50    # a death costs this percent of what the current level took to reach
+quest_xp_most|500    # the most experience one quest may pay
+quest_gold_most|1000    # and the most money
 sell_percent|50    # the trader buys things for this percent of their value
 
 # ----- the overland map -----

@@ -1,0 +1,9 @@
+# What happens in the world now and then, for everyone:
+#   name|chance|minutes|kind|value|places|message when it begins|message when it ends
+# chance: against the others; 0 only when the administrator starts it ('worldevent <name>'). Times between events: game.txt.
+# kind:  boss    a monster turns up. value: its path, places: rooms it may come to (both empty: raid_boss and raid_rooms of game.txt)
+#        call    value: the path of an object of yours; event_begins(name) and event_ends(name) are called in it
+#        or a number that adjust() in /daemon/event_d knows, and value the percent it becomes: xp, gold, price, sale, damage, heal, finds...
+# messages: keys of messages.txt (%1 the room, %2 the minutes), or empty.
+raid|1|30|boss|||world_event_raid_begins|world_event_raid_ends
+festival|1|30|xp|150||world_event_festival_begins|world_event_festival_ends

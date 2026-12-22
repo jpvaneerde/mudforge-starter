@@ -35,3 +35,4 @@
 /etc/phases.txt|pipe|4|xixx
 /etc/seasons.txt|pipe|2|xi
 /etc/weather.txt|pipe|8|xipspixs
+/etc/world_events.txt|pipe|8|xiixssss

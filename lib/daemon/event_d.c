@@ -14,6 +14,7 @@
 //   on_buy(who, item, price)        on_sell(who, item, price)
 //   on_gather(who, material)        on_craft(who, item)
 //   on_login(who)       on_quit(who)
+//   on_world_event(name, begins)    one of /etc/world_events.txt began (1) or ended (0)
 //
 // The daemons of the systems hear every event, without signing up.
 //
@@ -91,6 +92,9 @@ varargs string may(string event, object who, mixed a, mixed b) {
 // a number, after everyone with an interest has had a hand in it
 varargs int adjust(string event, int value, object who, mixed a, mixed b) {
     string fn = "adjust_" + event;
+    int now_on = "/daemon/world_event_d"->percent(event);
+    if (now_on != 100)
+        value = value * now_on / 100;
     foreach (object ob in asked(fn, event, who)) {
         mixed now = value;
         string err = catch(now = call_other(ob, fn, value, who, a, b));

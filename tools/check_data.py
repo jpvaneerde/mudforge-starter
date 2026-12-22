@@ -292,6 +292,14 @@ for n, f in rows("/map/ground.txt"):
     if f[1] not in ("yes", "no"): problem("/map/ground.txt", n, f"{f[0]}: walk is yes or no")
     if f[6]: MSGKEYS.add((f[6], "/map/ground.txt", n))
 
+for n, f in rows("/etc/world_events.txt"):
+    for key in (f[6], f[7]):
+        if key: MSGKEYS.add((key, "/etc/world_events.txt", n))
+    if f[3] in ("boss", "call"):
+        for p in filter(None, [f[4]] + f[5].split(",")):
+            if not exists_c(p): problem("/etc/world_events.txt", n, f"{f[0]}: {p} is not a file")
+    elif not f[4].isdigit(): problem("/etc/world_events.txt", n, f"{f[0]}: value is a percent, such as 150")
+
 # ---- skill effects
 # step : (number of plain words, or "f" for a formula after N words). A formula may use these names:
 POOLS = [f[0] for _, f in rows("/etc/pools.txt") if f[0] not in ("health", "mana")]

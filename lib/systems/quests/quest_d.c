@@ -43,8 +43,6 @@ string load_built(string path) {
 
 void create() {
     load_quests();
-    "/daemon/event_d"->listen("death", this_object());
-    "/daemon/event_d"->listen("enter", this_object());
 }
 
 object query_quest(string id) { return quests[id]; }
@@ -58,7 +56,8 @@ private mapping story(object who) {
 // "none", "active" or "done"
 string query_state(object who, string id) {
     mapping st = story(who)[id];
-    if (!st)
+    // one that may be done again is as good as new after its hours
+    if (!st || st["done"] && quests[id] && quests[id]->query_repeat() && st["at"] + 3600 * quests[id]->query_repeat() <= time())
         return "none";
     return st["done"] ? "done" : "active";
 }
@@ -76,13 +75,27 @@ int start(object who, string id) {
         tell_object(who, "/daemon/message_d"->text("quest_they_look_you_over", ({  })) + "\n");
         return 0;
     }
+    // one that comes after another
+    if (q->query_after() && query_state(who, q->query_after()) != "done") {
+        tell_object(who, "/daemon/message_d"->text("quest_not_yet", ({ })) + "\n");
+        return 0;
+    }
     all = story(who);
     all[id] = ([ "step": 0, "count": 0, "done": 0 ]);
     who->set_prop("story", all);
     if (q->query_intro() != "")
         tell_object(who, q->query_intro() + "\n");
     say_step(who, q, 0);
+    check_level(who);
     return 1;
+}
+
+void advance(object who, string id);
+
+private void check_level(object who) {
+    foreach (string id in active(who, "level"))
+        if (who->query_level() >= to_int(quests[id]->query_steps()[story(who)[id]["step"]]["target"]))
+            advance(who, id);
 }
 
 void advance(object who, string id) {
@@ -99,13 +112,20 @@ void advance(object who, string id) {
         pays = strsrch(file_name(q), "/area/") == 0;
         st["done"] = 1;
         "/daemon/message_d"->send(who, pays ? "quest_done_pays" : "quest_done", ({ q->query_title(), q->query_xp(), q->query_gold() }));
-        if (pays)
+        if (pays) {
             who->grant(q->query_xp(), q->query_gold());
+            foreach (string path in q->query_items())
+                who->receive(clone_object(path));
+        }
         "/daemon/system_d"->ask("achievement_d", "count", ({ who->query_name(), "quests", 1 }));
+        st["at"] = time();
+        who->set_prop("story", all);
         "/daemon/event_d"->emit("quest_done", environment(who), who, id);
-    } else
-        say_step(who, q, st["step"]);
+        return;
+    }
+    say_step(who, q, st["step"]);
     who->set_prop("story", all);
+    check_level(who);
 }
 
 // the progress text for the quests command
@@ -125,7 +145,7 @@ string summary(object who) {
         }
         step = q->query_steps()[st["step"]];
         text += "  " + q->query_title() + ": " + step["text"];
-        if (step["type"] == "kill")
+        if (step["need"] > 1)
             text += "/daemon/message_d"->text("quest_count", ({ st["count"], step["need"] }));
         text += "\n";
     }
@@ -144,34 +164,70 @@ private string *active(object who, string type) {
     return ids;
 }
 
-void on_death(object victim, object killer, mixed fighters) {
-    object *who = pointerp(fighters) ? fighters : ({ killer });
-    if (!trusted() || !objectp(victim))
+// is this the thing the step asks for? a word: that word; an object: one that answers to it, or whose file it is; no target: anything
+private int fits(string target, mixed thing) {
+    string path;
+    if (!target || target == "" || target == "any")
+        return 1;
+    if (stringp(thing))
+        return thing == target;
+    if (!objectp(thing))
+        return 0;
+    path = explode(file_name(thing), "#")[0];
+    return path == target || thing->id(target);
+}
+
+// Someone did something that a step of this type may be waiting for. A system with steps of its own calls this too:
+//   "/daemon/system_d"->ask("quest_d", "progress", ({ player, "fish", item }))      for a step of type "fish"
+void progress(object who, string type, mixed thing) {
+    if (!trusted() || !objectp(who) || !who->is_player())
         return;
-    foreach (object p in who) {
-        if (!objectp(p) || !p->is_player())
+    foreach (string id in active(who, type)) {
+        mapping all = story(who);
+        mapping step = quests[id]->query_steps()[all[id]["step"]];
+        int need = step["need"] ? step["need"] : 1;
+        if (!fits(step["target"], thing))
             continue;
-        foreach (string id in active(p, "kill")) {
-            mapping all = story(p);
-            mapping step = quests[id]->query_steps()[all[id]["step"]];
-            if (step["target"] != victim->query_kind())
-                continue;
-            all[id]["count"] = all[id]["count"] + 1;
-            p->set_prop("story", all);
-            if (all[id]["count"] >= step["need"])
-                advance(p, id);
-            else
-                "/daemon/message_d"->send(p, "quest_progress", ({ quests[id]->query_title(), all[id]["count"], step["need"] }));
+        all[id]["count"] = all[id]["count"] + 1;
+        who->set_prop("story", all);
+        if (all[id]["count"] >= need)
+            advance(who, id);
+        else
+            "/daemon/message_d"->send(who, "quest_progress", ({ quests[id]->query_title(), all[id]["count"], need }));
+    }
+}
+
+// what the rest of the game announces, as steps (see steps.txt)
+void on_death(object victim, object killer, mixed fighters) {
+    if (!trusted() || !objectp(victim) || victim->is_player())
+        return;
+    foreach (object p in pointerp(fighters) ? fighters : ({ killer }))
+        progress(p, "kill", victim->query_kind());
+}
+void on_enter(object who, object from) { if (objectp(who) && environment(who)) progress(who, "visit", file_name(environment(who))); }
+void on_get(object who, object item) { progress(who, "get", item); }
+void on_wear(object who, object item) { progress(who, "wear", item); }
+void on_wield(object who, object item) { progress(who, "wield", item); }
+void on_buy(object who, object item, int price) { progress(who, "buy", item); }
+void on_gather(object who, string material) { progress(who, "gather", material); }
+void on_craft(object who, object item) { progress(who, "craft", item); }
+void on_skill(object who, string skill, object target) { progress(who, "skill", skill); }
+void on_ask(object who, object monster, string topic) { progress(who, "talk", monster); }
+
+// "deliver": the target is "<who>:<what>"
+void on_give(object who, object to, object item) {
+    string *active_ids = active(who, "deliver");
+    if (!trusted() || !objectp(who) || !who->is_player())
+        return;
+    foreach (string id in active_ids) {
+        string person, thing;
+        string target = quests[id]->query_steps()[story(who)[id]["step"]]["target"];
+        if (sscanf(target, "%s:%s", person, thing) == 2 && fits(person, to) && fits(thing, item)) {
+            progress(who, "deliver", target);
+            return;
         }
     }
 }
 
-void on_enter(object who, object from) {
-    if (!trusted() || !objectp(who) || !who->is_player() || !environment(who))
-        return;
-    foreach (string id in active(who, "visit")) {
-        mapping all = story(who);
-        if (quests[id]->query_steps()[all[id]["step"]]["target"] == file_name(environment(who)))
-            advance(who, id);
-    }
-}
+// "level": the target is a number. Someone who is there already is past it at once.
+void on_level(object who, int level) { check_level(who); }

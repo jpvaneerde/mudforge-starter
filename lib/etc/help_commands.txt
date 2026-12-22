@@ -72,7 +72,7 @@ advance	Staff	advance <player> <level> | setclass <player> <class>	raise a playe
 resetpw	Staff	resetpw <player>	give a character or an account a new temporary password (administrator)	staff
 threat	Staff	threat <monster> | aggro <monster> threat|first|weakest|random|off|default	see a monster's threat table or change how it picks targets (wizards)	staff
 lockerof	Staff	lockerof <player>	look into someone's inn locker (administrator)	staff
-worldevent	Staff	worldevent raid|festival|stop	start or end a world event (administrator)	staff
+worldevent	Staff	worldevent <name>|stop	start or end a world event (administrator)	staff
 helper	Staff	helper add|remove|list <player>	name staff who can look, mute and disconnect (administrator)	staff
 saveall	Staff	saveall | errors | shutdown	save everything, read the error log, stop the game (administrator)	staff
 stat	Staff	stat <player>	everything about a player	staff

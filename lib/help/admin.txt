@@ -16,7 +16,7 @@ Administrator only
   advance <player> <level>              raise a level (only upwards, at most the top level)
   setclass <player> <class>             change a class
   resetpw <player>                      a temporary password for a character or an account (accounts can also reset by mail)
-  worldevent raid|festival|stop         start or end a world event
+  worldevent <name>|stop                start or end a world event
   ban, unban, bans, banip, unbanip, ipbans
   setgold, giveitem, takeitem, houses, evicthouse, clanadmin, auctionadmin, mailpurge, lockerof
   economy, saveall, errors, audit, shutdown

@@ -34,7 +34,7 @@ int zap(string arg) {
     case "move": err = catch(move_object(p, environment(this_player()))); break;
     case "ip": err = catch(query_ip(p)); break;
     case "reward": err = catch(p->reward(10, 5000, "test")); break;
-    case "raid": err = catch("/daemon/world_event_d"->start_raid()); break;
+    case "raid": err = catch("/daemon/world_event_d"->begin("raid")); break;
     case "unlisten": err = catch("/daemon/event_d"->unlisten("death", find_object("/systems/achievements/achievement_d"))); break;
     case "clonedaemon": err = catch(clone_object("/systems/clans/clan_d")); break;
     case "sethp": err = catch(p->set_prop("hacked", 1)); break;
@@ -110,7 +110,7 @@ try:
     check("nor take one away", "zap move: denied" in b.send("zap move alice"))
     check("nor change a player", "zap sethp: denied" in b.send("zap sethp alice"))
     check("nor read an address", "zap ip: denied" in b.send("zap ip alice"))
-    check("nor start a raid", "Bog King" not in (b.send("zap raid") + al.read(0.5)))
+    check("nor start a raid", "terrible has come" not in (b.send("zap raid") + al.read(0.5)))
     b.send("zap unlisten")
     g=gold(al); b.send("zap reward alice"); check("nor pay a player", gold(al) == g)
     # -- trading what a wizard made

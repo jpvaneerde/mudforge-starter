@@ -12,7 +12,10 @@ staff_room|/area/wizhall/room/hall
 tutorial_room|/area/tutorial/room/waking
 start_room|/area/demo/room/village_square
 
-# the world event: where the raid boss turns up, and what it is
+# world events (what they are: world_events.txt): the first comes 1 to 3 times this many minutes after a start, the next ones 1 to 2 times
+# the second figure after the last. Where the raid's boss turns up, and what it is:
+world_event_first_minutes|60
+world_event_minutes|120
 raid_rooms|/area/demo/room/village_square,/area/demo/room/market_hall
 raid_boss|/area/demo/mob/raid_boss
 

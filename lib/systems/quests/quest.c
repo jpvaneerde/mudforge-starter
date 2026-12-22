@@ -8,8 +8,11 @@
 //       set_reward(40, 20);
 //   }
 //
-// Step types: "kill" (counts monsters of that kind), "visit" (a room path), and "manual",
-// which some script finishes with "/daemon/system_d"->ask("quest_d", "advance", ({ player, id })).
+// Step types are in steps.txt: "kill", "visit", "get", "deliver", "talk" and more, each with a target and, when more than one is wanted,
+// "need". "manual" is finished by a script, with "/daemon/system_d"->ask("quest_d", "advance", ({ player, id })). A type of your own needs
+// only a row there and a call to progress() in quest_d when it happens.
+//   set_items(({ path, path }))   things given at the end        set_after("other_quest")   only for those who have done that one
+//   set_repeat(24)                may be done again after this many hours
 
 string id;
 string title;
@@ -37,3 +40,13 @@ string query_intro() { return intro; }
 mixed *query_steps() { return steps; }
 int query_xp() { return reward_xp; }
 int query_gold() { return reward_gold; }
+
+string *items = ({ });
+string after;
+int repeat;
+void set_items(string *paths) { items = paths; }
+void set_after(string other) { after = other; }
+void set_repeat(int hours) { repeat = hours; }
+string *query_items() { return items; }
+string query_after() { return after; }
+int query_repeat() { return repeat; }

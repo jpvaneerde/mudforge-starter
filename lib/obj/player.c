@@ -632,10 +632,9 @@ void reward(int experience, int money, string kind) {
         experience = experience * (above >= 5 ? 10 : 100 - above * 18) / 100;
     most = 2 * "/obj/rules"->xp_per_kill(level);
     // the raid boss is the one thing worth far more than the usual cap
-    raid = previous_object() == "/daemon/world_event_d"->query_boss();
+    raid = "/daemon/world_event_d"->is_boss(previous_object());
     if (experience > most && !raid)
         experience = most;
-    experience = experience * "/daemon/world_event_d"->festival_percent() / 100;
     experience = experience * (100 + perk_plain("xp")) / 100;   // perks of kind "xp", in percent
     experience = "/daemon/event_d"->adjust("xp", experience, this_object());
     if (experience < 1)
@@ -738,10 +737,11 @@ void set_profession(string id) {
 void grant(int experience, int money) {
     if (!"/daemon/system_d"->is_system(previous_object()) || !trusted())
         return;
-    if (experience > 500)
-        experience = 500;
-    if (money > 1000)
-        money = 1000;
+    // the most one reward may be: quest_xp_most and quest_gold_most in rules.txt
+    if (experience > "/obj/rules"->tune("quest_xp_most", 500))
+        experience = "/obj/rules"->tune("quest_xp_most", 500);
+    if (money > "/obj/rules"->tune("quest_gold_most", 1000))
+        money = "/obj/rules"->tune("quest_gold_most", 1000);
     experience = "/daemon/event_d"->adjust("xp", experience, this_object());
     money = "/daemon/event_d"->adjust("gold", money, this_object());
     if (experience > 0 && xp_cap() > xp)
