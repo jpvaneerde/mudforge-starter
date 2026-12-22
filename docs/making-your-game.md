@@ -23,8 +23,10 @@ The starter is a working game. The quickest way to your own is to change it a pi
    can build with `redit` (rooms), `medit` (monsters), `oedit` (items) and `qedit` (quests); see `help builders`.
 6. **Set the start.** `lib/etc/game.txt`: `tutorial_room` (where new characters begin; delete the line to skip the tutorial), `start_room`
    (where everyone goes afterwards) and `raid_rooms`/`raid_boss` for the world event.
-7. **Replace the demo** when you have your own area: delete `lib/area/demo`, point the items in `lib/systems/crafting/recipes.txt`,
-   `game.txt` (`tinker_wares`) and the shop rooms at your own, and run the tests. Some tests use the demo as a fixture, so edit them with it.
+7. **Start without the demo.** `tools/new_game.py ../my-mud --name "My Mud"` copies the starter into a new folder, leaves
+   `lib/area/demo` out and gives you `lib/area/start`: a square with an inn, shop, market hall, bank, smithy, estate office and
+   boutique around it. It has no monsters, quests or raid boss. The tests keep working there, because they play in a world of
+   their own (`testworld/`), whatever yours looks like.
 
 Still written in code: the timed combat round and the terrain letters.
 A new kind of perk is one line in the code that reads it: ask `perk("kind", skill)` for a skill (or `perk_plain("key")` for a plain key) where the number matters.
@@ -101,6 +103,8 @@ A folder holds only what it needs:
 `barometer|barometer,baro|/systems/weather/barometer_d|command|wa||`. A row in `etc/` with the same command name or message key
 replaces the system's row, so you can change its words without editing its folder.
 
+A system's quest and house base files live in its folder too, so a quest file starts with `inherit "systems/quests/quest";`.
+
 **Code never calls a system by path.** Use `"/daemon/system_d"->ask("bank_d", "total", ({ }))`, which gives 0 when the game has no
 such system, so write the call so that 0 makes sense (`ask(...) || 100`). A function that checks who is calling it needs
 `"/daemon/system_d"->daemon("quest_d")->...`, which calls it directly.
@@ -118,6 +122,17 @@ such system, so write the call so that 0 makes sense (`ask(...) || 100`). A func
 
 Directions, skills and socials are named in their own tables. Text that mentions a command ("type 'look'") is in `messages.txt` and the
 help files, so change it there when you rename.
+
+## Signing up
+
+`etc/login.txt` lists the steps of making a character, in order: `kind|key|message|choices`. `race` and `class` are the two
+built-in choices; `show` shows a message, `agree` goes on only if the player types yes, and `choose` asks a question and keeps the
+answer on the character (`query_prop("choice_<key>")`). For example, to add rules to accept and a question:
+
+    agree|rules|login_rules|
+    choose|gender|login_gender|woman,man,other
+
+and add `login_rules` and `login_gender` to `messages.txt`.
 
 ## Data files are checked
 
@@ -150,7 +165,7 @@ out (`{bold green}`) works too. Colour tags do not nest. What the code passes is
 
 In code: `"/daemon/message_d"->send(who, "key", ({ parts }))` shows a message with its line break, `->text("key", ({ parts }))` gives the
 text, `->paint("a {fire}burst{/}")` gives a text with tags written in an area file, and `->tint(text, "danger")` colours text that is
-built in code. `python3 tools/check_data.py` checks that every key used in code exists, that no message needs a part the call does not
+built in code. The system folders have their own `messages.txt`. `python3 tools/check_data.py` checks that every key used in code exists, that no message needs a part the call does not
 give, that every tag is a known colour and closed, and that choices have both halves.
 
 Area content (rooms, items, monsters) keeps its own text in its own files and uses the same tags through `paint`. The crackling staff

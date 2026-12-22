@@ -30,6 +30,8 @@ you create with the name in `MUD_ADMIN` is the administrator. The web client is 
 | Factions, crafting recipes, wandering bands | `lib/systems/factions/`, `crafting/`, `tinkers/` |
 | Optional systems, each a folder you can delete or add to | `lib/systems/` |
 | Every command, its words and aliases | `lib/etc/commands.txt` |
+| What the game says | `lib/etc/messages.txt` and each system's `messages.txt` |
+| The steps of making a character | `lib/etc/login.txt` |
 | Levels, pacing, prices, rent, timers | `lib/obj/rules.c` |
 | The overland map and its places | `lib/map/` (see the header of `lib/daemon/map_d.c`) |
 | Rooms, monsters, items, quests | `lib/area/<area>/room|mob|item|quest/` |
@@ -47,11 +49,13 @@ lists which room shows what.
 ## Making your game
 
 `docs/making-your-game.md` walks through it: name the game, rewrite the classes, draw your own map, replace the demo.
+To start without the demo, run `tools/new_game.py ../my-mud --name "My Mud"`.
 
 ## Test
 
 `python3 tools/run_tests.py -j 2` runs every play test (each starts its own server on its own port). `python3 tools/check_rooms.py`
-loads every room and checks the exits, and `python3 tools/check_data.py` checks the data files (formats and cross-references) without starting a server. `tools/select_tests.py` picks the tests a change needs; CI uses it.
+loads every room and checks the exits, and `python3 tools/check_data.py` checks the data files (formats and cross-references) without starting a server. The play tests use their own small world in `testworld/`, so changing the demo or your own
+areas does not break them. `tools/select_tests.py` picks the tests a change needs; CI uses it.
 
 ## Licence
 
