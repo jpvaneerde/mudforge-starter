@@ -104,6 +104,8 @@ private mapping record(object ob, int depth) {
     // a wizard's item stays a wizard's item through saves
     if (query_maker(ob) != "root")
         entry["maker"] = query_maker(ob);
+    if (ob == second)
+        entry["second"] = 1;
     if (ob == weapon)
         entry["wielded"] = 1;
     else if (is_equipped(ob))
@@ -131,7 +133,9 @@ private int rebuild(mapping entry, object where) {
     }
     if (entry["wielded"])
         weapon = item;
-    if (entry["worn"])
+    if (entry["second"])
+        second = item;
+    if (entry["worn"] && item->query_slot())
         worn[item->query_slot()] = item;
     foreach (mapping inner in entry["inside"])
         if (!rebuild(inner, item))
@@ -288,12 +292,27 @@ private int kill(string arg) {
         return notify_fail("/daemon/message_d"->text("skill_you_are_asleep_wake", ({  })) + "\n");
     if ((no = "/daemon/event_d"->may("attack", this_object(), target)))
         return notify_fail(no);
+    // taking turns: one more blow at whoever you fight already
+    if (target == attacker && in_fight() && turns_on()) {
+        take_turn(0);
+        return 1;
+    }
     position = "standing";
     "/daemon/effect_d"->broken_by_attack(this_object());
     hint("fight", "/daemon/message_d"->text("player_skills_lists_what_your", ({ })));
     write("/daemon/message_d"->text("player_you_attack", ({ target->short() })) + "\n");
     "/daemon/event_d"->emit("attack", environment(), this_object(), target);
     attack(target);
+    take_turn(0);
+    return 1;
+}
+
+// with combat_mode|turns: let your turn go by
+private int pass_cmd(string arg) {
+    if (!turns_on() || !in_fight())
+        return notify_fail("/daemon/message_d"->text("player_nothing_to_wait_for", ({ })) + "\n");
+    write("/daemon/message_d"->text("player_pass", ({ })) + "\n");
+    take_turn(1);
     return 1;
 }
 
@@ -316,6 +335,34 @@ private int ask(string arg) {
     say("/daemon/message_d"->text("player_talks_quietly_with", ({ capitalize(name), npc->short() })) + "\n");
     "/daemon/message_d"->send(this_object(), "player_you_ask", ({ npc->short(), topic }));
     write(npc->answer(this_object(), topic) + "\n");
+    return 1;
+}
+
+// talk <who>: a conversation with choices; talk <number>: say that line
+private int talk_cmd(string arg) {
+    string text;
+    int n;
+    object npc;
+    if (!arg)
+        return notify_fail("/daemon/message_d"->text("player_talk_to_whom", ({ })) + "\n");
+    sscanf(arg, "to %s", arg);
+    if (sscanf(arg, "%d", n) == 1) {
+        foreach (object ob in all_inventory(environment()))
+            if (!text && living(ob) && !ob->is_player() && ob->query_talking(this_object()))
+                text = ob->talk_choose(this_object(), n);
+        if (!text)
+            return notify_fail("/daemon/message_d"->text("player_talk_to_whom", ({ })) + "\n");
+        write(text);
+        return 1;
+    }
+    npc = present(arg, environment());
+    if (!npc || !living(npc) || npc->is_player())
+        return notify_fail("/daemon/message_d"->text("player_there_is_no_one", ({ })) + "\n");
+    // someone without a conversation may still have topics: the same as 'ask <who>'
+    if (!npc->can_talk())
+        return ask(arg);
+    say("/daemon/message_d"->text("player_talks_quietly_with", ({ capitalize(name), npc->short() })) + "\n");
+    write(npc->talk(this_object()));
     return 1;
 }
 

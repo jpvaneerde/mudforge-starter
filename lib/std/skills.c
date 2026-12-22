@@ -544,6 +544,8 @@ private int use_skill(string arg) {
     if (!perform(skill, target))
         return 0;
     if (this_object()->is_player())
+        take_turn(1);
+    if (this_object()->is_player())
         "/daemon/event_d"->emit("skill", environment(), this_object(), skill, objectp(target) ? target : 0);
     return 1;
 }

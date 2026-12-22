@@ -42,6 +42,7 @@ int drink(string arg) {
     foreach (string id in keys(extra))
         me->change_pool(id, extra[id]);
     write(refresh && !heal ? "/daemon/message_d"->text("potion_a_cool_tingle_fills", ({ })) + "\n" : "/daemon/message_d"->text("potion_warmth_spreads_through_you", ({ })) + "\n");
+    me->take_turn(1);
     destruct(this_object());
     return 1;
 }

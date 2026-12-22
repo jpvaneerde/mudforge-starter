@@ -41,8 +41,10 @@ sell||self|sell_cmd|||
 
 # fighting, resting and the character
 kill||self|kill|||
+pass||self|pass_cmd|||
 pvp||self|pvp|||
 ask||self|ask|||
+talk||self|talk_cmd|||
 consider|consider,con,assess|self|assess|||
 rest||self|rest_cmd|||
 sleep||self|rest_cmd|||

@@ -177,6 +177,7 @@ private int go(string arg) {
         return notify_fail(no);
     if (attacker && environment(attacker) == environment() && random(3) == 0) {
         write("/daemon/message_d"->text("player_you_fail_to_get", ({  })) + "\n");
+        take_turn(1);
         return 1;
     }
     // open country takes time to cross: the ground you step onto sets the pace

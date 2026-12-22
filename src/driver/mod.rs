@@ -21,6 +21,7 @@ use std::sync::mpsc::{Receiver, Sender};
 use std::time::Instant;
 use value::*;
 
+/// How often heart_beat runs: a round of fighting. round_ms in the game's etc/game.txt.
 const HEART_MS: u64 = 2000;
 const MAX_OBJECTS: usize = 20_000;
 /// kept back so that people can still log in when a script has used up the rest
@@ -132,6 +133,7 @@ pub struct Driver {
     started: Instant,
     next_id: u64,
     next_heart: u64,
+    heart_ms: u64,
     next_cleanup: u64,
     cleanup_after: u64,
     stop: bool,
@@ -237,7 +239,7 @@ impl Driver {
             objects: BTreeMap::new(), names: HashMap::new(), living_names: HashMap::new(),
             programs: HashMap::new(), loading: HashSet::new(), master: None, conns: BTreeMap::new(),
             callouts: vec![], hearts: BTreeMap::new(), sockets: HashMap::new(), databases: HashMap::new(), kv: kv::Kv::from_env(), store: None,
-            started: Instant::now(), next_id: 0, next_heart: HEART_MS, next_cleanup: 0, stop: false,
+            started: Instant::now(), next_id: 0, next_heart: HEART_MS, heart_ms: HEART_MS, next_cleanup: 0, stop: false,
             now: 0, cost: 0, began: Instant::now(), clock_ticks: 0, timed_out: false, time_limit: crate::number("MUD_LPC_MS", 1000) as u128, slow_limit: crate::number("MUD_SLOW_MS", 100) as u128, recent_errors: Default::default(), boot_unix: std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs()), inherited: Default::default(), thrown: None, auth: None, mail: None,
             content: None, failures: HashMap::new(), hashers: Arc::new(tokio::sync::Semaphore::new(2)), memory_limit,
             leaks_freed: 0, collect_later: false, exempt: false, autosave_every,
@@ -245,6 +247,7 @@ impl Driver {
         };
         d.content = content::Content::from_env(&d.lib);
         d.content_at_start();
+        d.heart_ms = Self::setting(&d.lib, "round_ms").and_then(|v| v.trim().parse().ok()).unwrap_or(HEART_MS).clamp(100, 60_000);
         d.master = Some(d.load_object("/master")?);
         // the master starts the daemons that run on their own
         if let Some(master) = d.master.clone() {
@@ -1169,7 +1172,7 @@ impl Driver {
             self.finish(result, player);
         }
         if self.now >= self.next_heart {
-            self.next_heart = self.now + HEART_MS;
+            self.next_heart = self.now + self.heart_ms;
             let beating: Vec<(Ob, Auth)> = self.hearts.values().cloned().collect();
             for (ob, auth) in beating {
                 if ob.dead.get() || !ob.heart.get() {

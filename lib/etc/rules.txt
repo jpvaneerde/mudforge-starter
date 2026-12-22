@@ -91,3 +91,9 @@ death_drop|all    # what stays where you fell: all, carried (not what you wear o
 death_wake|start    # where you wake: start (the game's start room), here, or the path of a room
 permadeath|off    # on: unless someone revives you in time, the character starts over (bank and houses stay)
 # skill_rank_percent|rank / 2    # with skill_ranks|on in game.txt: how much stronger a practised skill is
+
+# ----- how fights go (the order of a blow's steps: blow.txt; the length of a round: round_ms in game.txt) -----
+combat_mode|rounds    # rounds: everyone fights on by themselves; turns: a command is a turn, then the foes have theirs
+turn_seconds|30    # with turns: a player who waits longer loses the turn
+dual_wield|off    # on: a one-handed weapon in each hand
+second_hand_percent|50    # how strong the other hand's blows are

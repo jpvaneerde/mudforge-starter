@@ -23,7 +23,7 @@ private int loose_things(object not_counted) {
 }
 
 private int hands_in_use() {
-    return weapon && environment(weapon) == this_object() ? weapon->query_hands() : 0;
+    return (weapon && environment(weapon) == this_object() ? weapon->query_hands() : 0) + (query_second() ? 1 : 0);
 }
 
 private int hands_free() { return "/daemon/body_d"->query_hands() - hands_in_use() - loose_things(0); }
@@ -186,6 +186,8 @@ int can_wield(object ob) {
     }
     if (weapon && weapon != ob && environment(weapon) == this_object())
         others++;
+    if (query_second() && second != ob)
+        others++;
     if (others > "/daemon/body_d"->query_hands() - ob->query_hands()) {
         notify_fail(ob->query_hands() == 2 ? "/daemon/message_d"->text("inventory_you_need_both_hands", ({ })) + "\n"
                                            : "/daemon/message_d"->text("inventory_you_need_a_free", ({ })) + "\n");
@@ -305,7 +307,7 @@ private int put(string arg) {
 private int inventory(string arg) {
     "/daemon/message_d"->send(this_object(), "player_inventory_head", ({ pool_words(), "/daemon/money_d"->bare(gold) }));
     foreach (object ob in all_inventory(this_object())) {
-        write("  " + ob->short() + (ob == weapon ? "/daemon/message_d"->text("inventory_wielded", ({ })) : is_equipped(ob) ? "/daemon/message_d"->text("inventory_worn", ({ })) : "") +
+        write("  " + ob->short() + (ob == weapon ? "/daemon/message_d"->text("inventory_wielded", ({ })) : ob == second ? "/daemon/message_d"->text("inventory_wielded", ({ })) + "/daemon/message_d"->text("inventory_second", ({ })) : is_equipped(ob) ? "/daemon/message_d"->text("inventory_worn", ({ })) : "") +
               (is_bag(ob) ? "/daemon/message_d"->text("inventory_of_places_used", ({ sizeof(all_inventory(ob)), ob->query_capacity() })) : "") + "\n");
         if (is_bag(ob))
             foreach (object inside in all_inventory(ob))
@@ -386,7 +388,7 @@ object hold_place(object ob) {
 
 // stop wielding: a two-handed weapon then takes one hand instead of both
 private int unwield_cmd(string arg) {
-    object ob = weapon;
+    object ob = arg && query_second() && second->id(arg) && !(weapon && weapon->id(arg)) ? second : weapon;
     if (!ob || environment(ob) != this_object() || arg && !ob->id(arg))
         return notify_fail("/daemon/message_d"->text("player_you_are_not_wielding", ({  })) + "\n");
     unequip(ob);

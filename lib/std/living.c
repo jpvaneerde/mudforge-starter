@@ -7,6 +7,7 @@ int mana = 20;
 int max_mana = 20;
 int level = 1;
 nosave object weapon;
+nosave object second;         // a weapon in the other hand (dual_wield in rules.txt)
 nosave object attacker;
 nosave mapping worn = ([ ]);
 // everyone who has hurt us in this fight, so experience can be shared
@@ -110,7 +111,20 @@ int query_mana() { return mana; }
 int query_max_mana() { return max_mana; }
 object query_weapon() { return weapon; }
 object query_attacker() { return attacker; }
-void set_weapon(object ob) { weapon = ob; }
+object query_second() { return second && environment(second) == this_object() ? second : 0; }
+void set_weapon(object ob) {
+    // with dual_wield on, a one-handed weapon taken up beside another goes in the other hand
+    if (weapon && weapon != ob && environment(weapon) == this_object() && "/obj/rules"->tune_text("dual_wield", "off") == "on"
+        && weapon->query_hands() == 1 && ob->query_hands() == 1 && "/daemon/body_d"->query_hands() > 1) {
+        second = ob;
+        return;
+    }
+    if (ob == second)
+        second = 0;
+    weapon = ob;
+    if (ob->query_hands() > 1)
+        second = 0;
+}
 
 int query_effect(string what) { return effects[what] ? effects[what][1] : 0; }
 mapping query_effect_list() { return effects + ([ ]); }
@@ -156,12 +170,17 @@ int is_equipped(object ob) {
     foreach (string slot in keys(worn))
         if (worn[slot] == ob)
             return 1;
-    return ob == weapon;
+    return ob == weapon || ob == second;
 }
 
 void unequip(object ob) {
-    if (ob == weapon)
-        weapon = 0;
+    if (ob == second)
+        second = 0;
+    if (ob == weapon) {
+        // the other hand's weapon takes its place
+        weapon = query_second();
+        second = 0;
+    }
     foreach (string slot in keys(worn))
         if (worn[slot] == ob)
             m_delete(worn, slot);
@@ -366,33 +385,62 @@ varargs void take_hit(int damage, object from, string type) {
             return;
         pvp_until = time() + "/obj/rules"->tune("pvp_seconds", 60);
     }
-    if ("/daemon/effect_d"->avoided(this_object(), from))
-        return;
-    // Agility: the chance of slipping aside is attr_slip_percent in rules.txt
-    if (armoured(type) && random(100) < "/daemon/body_d"->figure(this_object(), "attr_slip_percent", "0")) {
-        "/daemon/message_d"->send(this_object(), "living_slip", ({ }));
-        return;
+    // what stands between a blow and its victim, in the order of /etc/blow.txt
+    foreach (mixed *step in "/daemon/combat_d"->query_blow()) {
+        switch (step[0]) {
+        case "avoid":
+            if ("/daemon/effect_d"->avoided(this_object(), from))
+                return;
+            break;
+        case "slip":
+            // Agility: the chance of slipping aside is attr_slip_percent in rules.txt
+            if (armoured(type) && random(100) < "/daemon/body_d"->figure(this_object(), "attr_slip_percent", "0")) {
+                "/daemon/message_d"->send(this_object(), "living_slip", ({ }));
+                return;
+            }
+            break;
+        case "guard":
+            // whoever stands guard takes a share of it
+            guardian = "/daemon/effect_d"->guardian(this_object());
+            if (guardian) {
+                int share = "/daemon/effect_d"->share_percent(this_object());
+                "/daemon/message_d"->send(this_object(), "living_guard_takes", ({ capitalize(guardian->short()) }));
+                guardian->take_hit(damage * share / 100, from, type);
+                damage = damage - damage * share / 100;
+            }
+            break;
+        case "asleep":
+            if (position == "sleeping")
+                damage = damage * "/obj/rules"->tune("sleep_damage_percent", 150) / 100;
+            break;
+        case "armour":
+            if (armoured(type))
+                damage = "/obj/rules"->formula("armour_damage", ([ "damage": damage, "armour": query_armour(), "level": level ]), damage - query_armour());
+            break;
+        case "resist":
+            damage = resisted(damage, type, from);
+            break;
+        case "taken":
+            damage = "/daemon/effect_d"->percent(this_object(), "taken", damage);
+            break;
+        case "adjust":
+            damage = "/daemon/event_d"->adjust("damage", damage, this_object(), from, type);
+            break;
+        case "least":
+            if (damage < 1)
+                damage = 1;
+            break;
+        case "absorb":
+            damage = "/daemon/effect_d"->absorb(this_object(), damage);
+            break;
+        default:
+            // one of the game's own: the new damage, or below nought when the blow does not land
+            damage = call_other(step[1], step[2], damage, this_object(), from, type);
+            if (damage < 0 || !this_object())
+                return;
+        }
     }
-    // whoever stands guard takes a share of it
-    guardian = "/daemon/effect_d"->guardian(this_object());
-    if (guardian) {
-        int share = "/daemon/effect_d"->share_percent(this_object());
-        "/daemon/message_d"->send(this_object(), "living_guard_takes", ({ capitalize(guardian->short()) }));
-        guardian->take_hit(damage * share / 100, from, type);
-        damage = damage - damage * share / 100;
-    }
-    // a sleeper is caught off guard
-    if (position == "sleeping")
-        damage = damage * "/obj/rules"->tune("sleep_damage_percent", 150) / 100;
     roused();
-    if (armoured(type))
-        damage = "/obj/rules"->formula("armour_damage", ([ "damage": damage, "armour": query_armour(), "level": level ]), damage - query_armour());
-    damage = resisted(damage, type, from);
-    damage = "/daemon/effect_d"->percent(this_object(), "taken", damage);
-    damage = "/daemon/event_d"->adjust("damage", damage, this_object(), from, type);
-    if (damage < 1)
-        damage = 1;
-    damage = "/daemon/effect_d"->absorb(this_object(), damage);
     hp -= damage;
     if (hp <= 0 && has_effect_kind("survive"))
         hp = 1;
@@ -420,6 +468,73 @@ varargs void take_hit(int damage, object from, string type) {
         hurt(from);
 }
 
+// a blow with the weapon in the other hand, at second_hand_percent of its strength
+private void second_swing() {
+    object first = weapon;
+    int damage;
+    if (!query_second() || !attacker || environment(attacker) != environment() || attacker->query_hp() <= 0 || has_effect_kind("no_weapon"))
+        return;
+    weapon = second;
+    damage = strike_damage() * "/obj/rules"->tune("second_hand_percent", 50) / 100;
+    damage = damage < 1 ? 1 : damage;
+    "/daemon/message_d"->send(this_object(), "living_second_hand", ({ attacker->short(), damage, second->short() }));
+    attacker->take_hit(damage, this_object(), strike_type());
+    weapon = first;
+}
+
+// ----- taking turns (combat_mode|turns in rules.txt) -----
+// In a fight nobody acts by themselves: a player's command is their turn, and then each foe that fights them has one. A player who
+// waits longer than turn_seconds loses the turn.
+nosave int acting;
+nosave int skipping;            // this turn was a skill or a potion, not a blow
+int turns_on() { return "/obj/rules"->tune_text("combat_mode", "rounds") == "turns"; }
+int in_fight() { return attacker && environment() && environment(attacker) == environment() && attacker->query_hp() > 0 && hp > 0; }
+
+// one round of its life, now
+void act_now(int no_blow) {
+    if (!trusted())
+        return;
+    acting = 1;
+    skipping = no_blow;
+    catch(this_object()->heart_beat());
+    if (this_object()) {
+        acting = 0;
+        skipping = 0;
+    }
+}
+
+void turn_waits();
+
+// a player did something that takes a turn: with a blow, or (no_blow) instead of one
+void take_turn(int no_blow) {
+    object room = environment();
+    if (!trusted() || !turns_on() || !in_fight())
+        return;
+    while (find_call_out("too_slow") >= 0)
+        remove_call_out("too_slow");
+    act_now(no_blow);
+    foreach (object ob in all_inventory(room))
+        if (this_object() && hp > 0 && objectp(ob) && ob != this_object() && living(ob) && !ob->is_player() && ob->query_attacker() == this_object())
+            ob->act_now(0);
+    if (this_object())
+        turn_waits();
+}
+// the game waits for a player's move
+void turn_waits() {
+    if (!in_fight())
+        return;
+    while (find_call_out("too_slow") >= 0)
+        remove_call_out("too_slow");
+    "/daemon/message_d"->send(this_object(), "living_your_turn", ({ }));
+    call_out("too_slow", "/obj/rules"->tune("turn_seconds", 30));
+}
+void too_slow() {
+    if (!in_fight())
+        return;
+    "/daemon/message_d"->send(this_object(), "living_too_slow", ({ }));
+    take_turn(1);
+}
+
 // one round of fighting
 void swing() {
     int damage = strike_damage();
@@ -440,10 +555,11 @@ void swing() {
     "/daemon/message_d"->send(this_object(), "living_you_hit", ({ attacker->short(), damage }));
     object target = attacker;
     attacker->take_hit(damage, this_object(), strike_type());
-    // some weapons do something extra
+    // some weapons do something extra; then the other hand
     if (objectp(target) && target->query_hp() > 0 && environment(target) == environment()
         && weapon && environment(weapon) == this_object() && !has_effect_kind("no_weapon"))
         weapon->on_hit(this_object(), target);
+    second_swing();
 }
 
 private void wear_off() {
@@ -458,6 +574,8 @@ private void wear_off() {
 
 void heart_beat() {
     int fighting, busy;
+    if (!acting && in_fight() && turns_on())
+        return;
     if (hp <= 0) {
         set_heart_beat(0);
         return;
@@ -478,7 +596,7 @@ void heart_beat() {
         fighting = 1;
         if (has_effect_kind("skip"))
             "/daemon/message_d"->send(this_object(), "living_stunned", ({  }));
-        else if (!has_effect_kind("slow") || beats % 2 == 0)
+        else if (!skipping && (!has_effect_kind("slow") || beats % 2 == 0))
             swing();
     }
     if (!this_object() || hp <= 0)

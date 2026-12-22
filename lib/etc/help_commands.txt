@@ -84,3 +84,5 @@ ban	Staff	ban <name> [days] [why] | unban | bans | banip | unbanip | ipbans	keep
 reports	Staff	reports [clear]	what players reported	staff
 audit	Staff	audit	the administrators' log	staff
 economy	Staff	economy | setgold | giveitem | takeitem	{coin} in the game, and fixing mistakes (administrator)	staff
+pass	Fighting	pass	let your turn go by, in a game where fights go by turns
+talk	Talking	talk <who> | talk <number>	a conversation: pick what you say by its number

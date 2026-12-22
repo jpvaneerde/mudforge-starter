@@ -1,0 +1,9 @@
+# States and conditions for monsters, for any of them to use: kind|name|object|function|what it is
+#   state:      void f(object monster)               called every five seconds while the monster is in the state (set_state, add_transition)
+#   condition:  int f(object monster, int value)     1 when it holds (the third part of add_transition)
+# A monster's own functions, do_<state>() and cond_<name>(), come first.
+state|follow|/daemon/behaviour_d|follow|keeps to the heels of the player it last saw
+state|hunt|/daemon/behaviour_d|hunt|walks toward the nearest player within a few rooms, and attacks
+state|beg|/daemon/behaviour_d|beg|asks those who pass for a coin
+condition|outnumbered|/daemon/behaviour_d|outnumbered|this many players or more in the room
+condition|weather|/daemon/behaviour_d|bad_weather|the weather slows travellers

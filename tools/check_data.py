@@ -317,6 +317,17 @@ for n, f in rows("/etc/skill_words.txt"):
     code = read(own(f[2] + ".c"))
     if code is None: problem("/etc/skill_words.txt", n, f"{f[2]} is not a file")
     elif not re.search(r"\b%s\(" % re.escape(f[3]), code): problem("/etc/skill_words.txt", n, f"{f[2]} has no function {f[3]}")
+def has_function(table, n, path, fn):
+    code = read(own(path + ".c"))
+    if code is None: problem(table, n, f"{path} is not a file")
+    elif not re.search(r"\b%s\(" % re.escape(fn), code): problem(table, n, f"{path} has no function {fn}")
+for n, f in rows("/etc/behaviours.txt"):
+    if f[0] not in ("state", "condition"): problem("/etc/behaviours.txt", n, f"kind '{f[0]}' is not state or condition")
+    has_function("/etc/behaviours.txt", n, f[2], f[3])
+for n, f in rows("/etc/blow.txt"):
+    f = f + ["", ""]
+    if f[1]: has_function("/etc/blow.txt", n, f[1], f[2])
+    elif f[0] not in ("avoid", "slip", "guard", "asleep", "armour", "resist", "taken", "adjust", "least", "absorb"): problem("/etc/blow.txt", n, f"step '{f[0]}' is unknown and names no object")
 NEEDS |= WORDS["need"]; NPC |= WORDS["npc"]
 effect_names = set(effects)
 formula_names = SKILL_NAMES | set(attributes) | {f"me_{e}" for e in effect_names} | {f"t_{e}" for e in effect_names}

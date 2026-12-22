@@ -30,6 +30,9 @@ seconds_per_hour|120
 hours_per_day|24
 weather_seconds|900
 
+# the length of a round of fighting (and of recovery) in thousandths of a second; read when the server starts
+round_ms|2000
+
 # the wandering tinker bands live in /etc/tinkers.txt; this is what they sell (a list of item paths)
 tinker_wares|/area/demo/item/torch,/area/demo/item/lantern,/area/demo/item/bread,/area/demo/item/stew,/area/demo/item/ale,/area/demo/item/healing_potion,/area/demo/item/leather_bag,/area/demo/item/leather_cap
 
