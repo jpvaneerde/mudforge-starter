@@ -38,7 +38,7 @@ you create with the name in `MUD_ADMIN` is the administrator. The web client is 
 | How the score can look | `lib/etc/score.txt` |
 | The steps of making a character | `lib/etc/login.txt` |
 | Levels, pacing, prices, rent, timers | `lib/obj/rules.c` |
-| The overland map and its places | `lib/map/` (see the header of `lib/std/worldmap.c`) |
+| The overland map and its places | `python3 tools/map_editor.py`, a map editor in your browser; the files are in `lib/map/` |
 | Rooms, monsters, items, quests | `lib/area/<area>/room|mob|item|quest/` |
 | Help pages | `lib/help/`, `lib/daemon/help_d.c` |
 | The engine (network, LPC driver, saves) | `src/` |

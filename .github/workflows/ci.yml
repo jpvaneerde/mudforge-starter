@@ -76,7 +76,7 @@ jobs:
       - run: chmod +x target/release/mudforge
       - name: Tools the tests need
         run: |
-          python3 -m pip install --quiet --break-system-packages cryptography websockets
+          python3 -m pip install --quiet --break-system-packages cryptography websockets playwright
           if echo " ${{ matrix.tests }} " | grep -q " test_redis.py "; then
             sudo apt-get install -y --no-install-recommends redis-server >/dev/null && sudo systemctl stop redis-server || true
           fi

@@ -15,11 +15,7 @@ The starter is a working game. The quickest way to your own is to change it a pi
    A new skill needs a line in `skills.txt` and a row in `skill_effects.txt` saying what it does.
 3. **Set the pace.** `lib/obj/rules.c`: the level cap, hours to the top level, prices and rent. Skill levels and monsters written
    for level 25 are scaled to a different cap.
-4. **Draw your map.** `lib/map/terrain.txt` is one letter per square. Name the places in `places.csv`, give each zone its levels and wild
-   things in `zones.txt` and `fauna.txt`, mark which zone each square is in with `zonemap.txt`, and say which room each place leads
-   into in `entries.txt` (that room needs an `out` exit to `/world/<x>_<y>`). `ground.txt` says what each letter is (can you walk it, how fast, how it is drawn, how wild) and
-   `place_kinds.txt` the kinds of place; both are yours to change. Roads are squares with the tag `road`; a village or city beside a road is on the network.
-   `python3 tools/check_rooms.py` and `test_walk.py` will tell you if a square cannot be reached.
+4. **Draw your map.** `python3 tools/map_editor.py` opens a map editor in your browser: see [Drawing the map](#drawing-the-map).
 5. **Write rooms.** Copy a file from `lib/area/demo/room/`. `lib/area/demo/README.md` says which room shows what. In game, a wizard
    can build with `redit` (rooms), `medit` (monsters), `oedit` (items) and `qedit` (quests); see `help builders`.
 6. **Set the start.** `lib/etc/game.txt`: `tutorial_room` (where new characters begin; delete the line to skip the tutorial), `start_room`
@@ -47,6 +43,29 @@ Put what you change in `lib/game/` and leave the starter's files alone; a newer 
 
 A row's name is its first field (the first two in `body.txt`, `login.txt`, `help_topics.txt`, `vanity.txt`, `factions.txt`, `skill_words.txt` and `behaviours.txt`).
 The files are read when the game starts. The tests leave `lib/game` out: they test what lies under it.
+
+## Drawing the map
+
+`python3 tools/map_editor.py` (`python tools\map_editor.py` on Windows) needs only Python and works on your own computer. It saves to the
+text files the game reads, in `lib/game/map/` when there is a `lib/game`, and writes only what changed. The game reads its map at the start.
+
+- **Land:** paint with a brush, line, box or fill. *Road* finds the easiest way between two places and puts a ford or bridge where it
+  crosses water. Each kind of ground has its speed, how wild it is, and the texts players read; you can add your own.
+- **Zones:** paint which zone a square is in, and set each zone's levels and wild things.
+- **Places:** click a square to put a place, a ship or a quest giver on it and to say which room it leads into. Drag a place to move it: the
+  exits and quests that name its square can move with it.
+- **Problems** are listed as you go: squares nobody can reach, a room that does not exist or has no way back, a place in no zone. Click one to go there.
+- **Check files** runs `tools/check_data.py`, and `tools/check_rooms.py` when the game is built. Run both after every change to rooms or the map.
+
+**The text files are the map.** Edit them here or by hand; do not keep a second source that a script writes them from, or its next run
+takes your changes away. A script is fine for the first draft of a large world.
+
+**Open land is generated, places are written.** Squares are made from the ground's texts and the zone's line, so they read alike: that is fine
+for the way between places. Give towns, dungeons and anything a quest leads to rooms of their own, written by hand or built in the game (`help builders`).
+
+The files, all in the `map` folder: `terrain.txt` (one letter per square), `zonemap.txt` (the zone of each square), `ground.txt` (what each letter is),
+`terrain_text.txt` (how it reads), `zones.txt`, `fauna.txt`, `places.csv`, `place_kinds.txt`, `entries.txt` (the room a square leads into; that room needs an
+`out` exit to `/world/<x>_<y>`), `ships.txt` and `givers.txt`. The header of `lib/std/worldmap.c` says what is in each.
 
 ## Tuning without code
 
