@@ -18,7 +18,7 @@ void init() {
 
 void teach(object who) {
     if (who && environment(who) == this_object())
-        "/daemon/message_d"->send(who, "tutorial_guide", ({ lesson }));
+        "/daemon/message_d"->send(who, "tutorial_guide", ({ "/daemon/message_d"->command_words(lesson) }));
 }
 
 // leave the tutorial at once, for those who know their way around

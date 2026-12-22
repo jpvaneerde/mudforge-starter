@@ -481,11 +481,11 @@ for key, where, line in sorted(MSGKEYS):
 # ---- a command named in text is written {cmd:look}, so that it follows commands.txt
 def names_command(where, line, text):
     for m in re.finditer(r"\{cmd:([^}]*)\}", text):
-        if m.group(1) not in LAST and m.group(1) not in OPTIONAL: problem(where, line, f"'{m.group(0)}' is not a command of commands.txt")
+        if m.group(1) not in LAST and m.group(1) not in HELPED: problem(where, line, f"'{m.group(0)}' is not a command of commands.txt")
     for m in re.finditer(r"(?<![A-Za-z>}\\])'([a-z]+)(?=[ '])(?=[^'\n]*')", text):
         if m.group(1) in LAST: problem(where, line, f"names the command '{m.group(1)}': write '{{cmd:{m.group(1)}}}, so that it follows a rename")
-OPTIONAL = {"bank", "balance", "deposit"} | {w for t in ("clan cc house home hall visit allow disallow guests pet mail auction trade craft recipes ascend repair enchant reputation "
-    "achievements ranking vanity professions quests accept abandon qedit tinkers gather withdraw transfer top houses evicthouse clanadmin auctionadmin mailpurge",) for w in t.split()}   # of systems a game may have deleted
+# a command a game has taken out may still be named; one that never was is a slip of the pen
+HELPED = {f[0] for _, f in rows("/etc/help_commands.txt")} | {w for f in glob.glob(ROOT + "/lib/etc/commands.txt") + glob.glob(ROOT + "/lib/systems/*/commands.txt") for w in re.findall(r"(?m)^([a-z]+)\|", open(f).read())}
 for n, f in rows("/etc/messages.txt"):
     if not f[0].startswith("login_"): names_command("/etc/messages.txt", n, f"{f[1]}")
 for n, f in rows("/etc/help_commands.txt"): names_command("/etc/help_commands.txt", n, f[3])

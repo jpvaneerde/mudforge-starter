@@ -65,7 +65,7 @@ void zap(object user, object subject, string *words, string skill) { tell_object
     a.send("goto /world/8_12"); out = a.send("ship"); g.check("a ship leads to another map", "Dust" in out or "Glass" in out, out)
     g.check("whose ground is its own, under the same sky", "Black glass." in out and "Snow lies deep." in out and "Tranquil" in out, out)
     out = a.send("map"); g.check("it is drawn its own way", ",,=" in out.replace("o,,=", ",,=") or ",=" in out, out)
-    out = a.send("west"); out = a.send("north", 2); g.check("and you can walk it", "Tranquil" in out and "in" in out, out)
+    out = a.read(2); a.send("west", 2.5); out = a.send("north", 2.5); g.check("and you can walk it", "Tranquil" in out and "in" in out, out)
     out = a.send("in", 2); g.check("to a village with an inn", "lockers" in out.lower() or "inn" in out.lower(), out)
     out = a.send("help newbie"); g.check("help follows a renamed command", "'peer'" in out and "'look'" not in out and "{cmd" not in out, out)
     out = a.send("help drop"); g.check("so does the help of the command", "discard" in out, out)

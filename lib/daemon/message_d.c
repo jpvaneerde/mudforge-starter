@@ -205,16 +205,15 @@ private string command_word(string name) {
 
 // {cmd:look} in any other text: a help page, the description of a room, what someone says
 string command_words(string text) {
-    int at, end;
-    if (!text)
+    string *parts;
+    if (!text || strsrch(text, "{cmd:") < 0)
         return text;
-    while ((at = strsrch(text, "{cmd:")) >= 0) {
-        end = strsrch(text[at..], "}");
-        if (end < 0)
-            return text;
-        text = text[0..at - 1] + command_word(text[at + 5..at + end - 1]) + text[at + end + 1..];
+    parts = explode(text, "{cmd:");
+    for (int i = 1; i < sizeof(parts); i += 1) {
+        int end = strsrch(parts[i], "}");
+        parts[i] = end < 0 ? "{cmd:" + parts[i] : command_word(parts[i][0..end - 1]) + parts[i][end + 1..];
     }
-    return text;
+    return implode(parts, "");
 }
 
 // text in a colour of the table (or a style), for lines that are built in code. Unknown names give the text as it is.

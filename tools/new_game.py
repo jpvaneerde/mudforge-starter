@@ -44,7 +44,21 @@ NOTES = """# Your starting area
 offers a service through a property (`set_prop("bank", 1)`), so rename and move them as you like.
 
 Not made for you: monsters, quests, places to gather crafting materials, a raid boss. `docs/building.md` shows how
-to add them. The settings that point into this area are in `lib/etc/game.txt`.
+to add them. The settings that point into this area are in `lib/game/etc/game.txt`.
+"""
+
+
+LAYER = """# What this game changes
+
+Files here stand in front of the starter's, so the starter's own files stay untouched and a newer version can be merged in.
+
+- `game/etc/<table>.txt`: rows added to a table, or in place of the row with the same name. `-name` takes a row away; a first
+  line `!replace` starts the table from nothing. The same for a system's own tables: `game/systems/<name>/<table>.txt`.
+- `game/std/room.c` and so on: your version of a file. It can build on the starter's: `inherit "core/std/room";`.
+- `game/help/`, `game/map/`: your help pages and map files, whole.
+- `game/systems/<name>/`: a system of your own.
+
+See docs/making-your-game.md.
 """
 
 
@@ -70,18 +84,13 @@ def room(base, short, long, props, exits, stock):
     return "\n".join(lines + ["}", ""])
 
 
-def setting(text, key, value):
-    changed, n = re.subn(rf"^{key}\|.*$", lambda m: f"{key}|{value}", text, flags=re.M)
-    return changed if n else text.rstrip("\n") + f"\n{key}|{value}\n"
-
-
 def make(target, name):
     if os.path.exists(target) and os.listdir(target):
         sys.exit(f"{target} already has something in it; name a new or empty folder.")
     if os.path.abspath(target).startswith(SOURCE + os.sep):
         sys.exit("Put the new game outside the starter's own folder.")
     lib = os.path.join(SOURCE, "lib")
-    player_made = [os.path.join(lib, p) for p in ("data", "wizards", "area/demo", "area/built")]
+    player_made = [os.path.join(lib, p) for p in ("data", "wizards", "area/demo", "area/built", "game")]
 
     def skip(folder, names):
         return [n for n in names if n in LEAVE or os.path.join(folder, n) in player_made]
@@ -90,25 +99,35 @@ def make(target, name):
     lib = os.path.join(target, "lib")
     area = lib + AREA
 
-    # everything that pointed at the demo now points at the new area
-    for path in glob.glob(lib + "/**/*", recursive=True):
-        if os.path.isfile(path) and path.endswith((".c", ".txt", ".csv")):
-            text = open(path).read()
-            if "/area/demo/" in text:
-                write(path, text.replace("/area/demo/", AREA + "/").replace(AREA + "/room/village_square", AREA + "/room/square"))
+    # What this game changes goes in lib/game, and the starter's own tables stay as they are, so that a newer starter can be
+    # merged in later. Rows that pointed at the demo point at the new area.
+    def moved(text):
+        return text.replace("/area/demo/", AREA + "/").replace(AREA + "/room/village_square", AREA + "/room/square")
+
+    for path in glob.glob(lib + "/area/**/*", recursive=True):
+        if os.path.isfile(path) and path.endswith((".c", ".txt")) and "/area/demo/" in open(path).read():
+            write(path, moved(open(path).read()))
+    own = {}
+    for path in glob.glob(lib + "/etc/*.txt") + glob.glob(lib + "/systems/*/*.txt"):
+        rows = [moved(l) for l in open(path).read().split("\n") if "/area/demo/" in l and not l.startswith("#")]
+        if rows:
+            own[path[len(lib):]] = rows
 
     for file, spec in ROOMS.items():
         write(f"{area}/room/{file}.c", room(*spec))
     write(f"{area}/README.md", NOTES)
 
-    game = open(lib + "/etc/game.txt").read()
-    for key, value in (("name", name), ("start_room", AREA + "/room/square"), ("raid_rooms", ""), ("raid_boss", "")):
-        game = setting(game, key, value)
-    write(lib + "/etc/game.txt", game)
+    settings = dict(row.split("|", 1) for row in own.pop("/etc/game.txt", []))
+    settings.update({"name": name, "start_room": AREA + "/room/square", "raid_rooms": "", "raid_boss": ""})
+    write(lib + "/game/etc/game.txt", "# This game's own settings; the rest are in /etc/game.txt.\n" + "".join(f"{k}|{v}\n" for k, v in settings.items()))
+    write(lib + "/game/etc/world_events.txt", "# This game has no raid boss yet: when it has one, name it in game.txt and take this line out.\n-raid\n")
+    for path, rows in own.items():
+        write(lib + "/game" + path, "\n".join(rows) + "\n")
+    write(lib + "/game/README.md", LAYER)
 
     # the map keeps its land; the demo's named places go
-    write(lib + "/map/places.csv", "Home|8|11|start|A\n")
-    write(lib + "/map/entries.txt", "# x|y|room: the room a place's square leads into (its exit 'in'); the room's exit 'out' leads back\n"
+    write(lib + "/game/map/places.csv", "Home|8|11|start|A\n")
+    write(lib + "/game/map/entries.txt", "# x|y|room: the room a place's square leads into (its exit 'in'); the room's exit 'out' leads back\n"
           f"8|11|{AREA}/room/square\n")
 
     # bring over the things the rooms, the settings, the recipes and the tutorial name

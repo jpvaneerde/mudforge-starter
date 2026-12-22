@@ -95,13 +95,18 @@ private string filled(string text) {
     return replace_string(text, "{hands}", "" + "/daemon/body_d"->query_hands());
 }
 
-private string topic_file(string topic) {
+// a page as it is written, or 0
+private string raw_topic(string topic) {
     string text;
     if (!sizeof(regexp(({ topic }), "^[a-z]{2,20}$")) || off_topic(topic))
         return 0;
     text = read_file("/help/" + topic + ".txt");
     foreach (string dir in "/daemon/system_d"->folders())
         text = text || read_file(dir + "help/" + topic + ".txt");
+    return text;
+}
+private string topic_file(string topic) {
+    string text = raw_topic(topic);
     return text ? filled(text) : 0;
 }
 
@@ -172,7 +177,7 @@ private string search(string word, int wizard) {
                 out += "/daemon/message_d"->text("help_command", ({ "/daemon/command_d"->word(c), money_words(staff[c][2]) })) + "\n";
     foreach (string cat in keys(topics) + (wizard ? keys(staff_topics) : ({ })))
         foreach (string t in (topics[cat] || staff_topics[cat]))
-            if (t != "classes" && topic_file(t) && strsrch(lower_case(topic_file(t)), word) >= 0)
+            if (t != "classes" && strsrch(lower_case(raw_topic(t) || ""), word) >= 0)
                 out += "/daemon/message_d"->text("help_topic", ({ t })) + "\n";
     return out == "" ? "/daemon/message_d"->text("help_nothing_about", ({ word })) + "\n" : "/daemon/message_d"->text("help_help_about", ({ word, out }));
 }
@@ -202,6 +207,9 @@ string help(object who, string arg) {
     if (arg == "socials")
         return "/daemon/social_d"->list();
     name = "/daemon/command_d"->canonical(arg);
+    // a word that is both a command and a page ("newbie") gives both
+    if (commands[name] && !off(name) && (text = topic_file(arg)))
+        return entry(name, commands[name]) + "\n" + text;
     if (commands[name] && !off(name))
         return "/daemon/message_d"->text("help_see_also_help_topics_in", ({ entry(name, commands[name]), lower_case(explode(commands[name][0], " ")[0]) })) + "\n";
     if (wizard && staff[name] && !off(name))
