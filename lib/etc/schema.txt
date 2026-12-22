@@ -27,3 +27,4 @@
 /etc/directions.txt|pipe|2|xxsnn
 /etc/coins.txt|pipe|4|xixx
 /etc/pools.txt|pipe|4|xxxxssssl
+/etc/login.txt|pipe|1|xsss

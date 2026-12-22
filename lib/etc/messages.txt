@@ -606,3 +606,8 @@ olc_at_most_topics|At most 20 topics.
 qedit_at_most_steps|At most 8 steps.
 qedit_step_visit_room_path_text|step visit <room path> <text>
 qedit_reward_xp_gold_each_to|reward <xp> <amount>, each 0 to 100000
+login_c_to_cancel|c to cancel
+login_b_to_go_back|b to go back
+login_number|Number (or %1): 
+login_type_yes|Type yes to go on (or %1): 
+login_type_a_number|Type a number from the list: 

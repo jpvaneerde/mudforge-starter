@@ -15,7 +15,11 @@ nosave string fresh;        // a character being made
 nosave string people;
 nosave string *peoples;
 nosave string *paths;
-nosave string *start;       // people and class chosen for a new character            // the character a delete is waiting on
+nosave string *start;       // people and class chosen for a new character
+nosave mixed *steps;        // the steps of /etc/login.txt that this game has
+nosave int step;            // which one a new character is on
+nosave string path;         // the class chosen
+nosave mapping chosen;      // key : answer, from the 'choose' steps
 nosave string entered;      // the password just typed, so a temporary one isn't kept
 
 private void ask_name() {
@@ -178,9 +182,8 @@ private void new_email(string s) {
 private void show_menu();
 private void start_reset();
 private void choose_name();
-private void ask_people();
-private void ask_class();
-private void make_character(string path);
+private void begin_steps();
+private void make_character();
 
 private int name_ok(string s) {
     return regexp(s, "^[a-z]{3,16}$") && member(({ "google", "microsoft", "newaccount" }), s) < 0;
@@ -511,8 +514,11 @@ private void play(string who) {
     player->set_password(ACCT->hash_of(acct));
     if (!player->load(who))
         player->set_password(ACCT->hash_of(acct));
-    if (start && who == fresh)
+    if (start && who == fresh) {
         player->set_start(start[0], start[1]);
+        foreach (string key in keys(chosen))
+            player->set_prop("choice_" + key, chosen[key]);
+    }
     start = 0;
     fresh = 0;
     enter();
@@ -536,78 +542,145 @@ private void acct_new_name(string s) {
         return;
     }
     fresh = s;
-    ask_people();
+    begin_steps();
 }
 
-// ----- a new character chooses a people and a class -----
+// ----- a new character goes through the steps of /etc/login.txt -----
 
-private void ask_people() {
+private mapping folk(string which) {
     object temp = clone_object("/obj/player");
-    mapping all = temp->query_races();
+    mapping all = which == "race" ? temp->query_races() : temp->query_professions();
     destruct(temp);
-    peoples = sort_array(keys(all), 1);
-    if (!sizeof(peoples)) {       // a game without peoples
-        people = "";
-        ask_class();
+    return all;
+}
+
+// does this step ask the player anything? A game without peoples or classes skips those.
+private int asks(mixed *st) {
+    if (st[0] == "show")
+        return 0;
+    if (st[0] == "race")
+        return "/daemon/config_d"->feature("races") && sizeof(folk("race")) > 0;
+    if (st[0] == "class")
+        return "/daemon/config_d"->feature("classes") && sizeof(folk("class")) > 0;
+    return 1;
+}
+
+// "cancel" at the first question, "go back" after it
+private int first_question() {
+    for (int i = step - 1; i >= 0; i -= 1)
+        if (asks(steps[i]))
+            return 0;
+    return 1;
+}
+
+private string back_word() { return "/daemon/message_d"->text(first_question() ? "login_c_to_cancel" : "login_b_to_go_back", ({ })); }
+
+private void show_step() {
+    mixed *st;
+    mapping all;
+    while (step < sizeof(steps) && !asks(steps[step])) {
+        if (steps[step][0] == "show")
+            write("/daemon/message_d"->text(steps[step][2], ({ })) + "\n");
+        step += 1;
+    }
+    if (step >= sizeof(steps)) {
+        make_character();
         return;
     }
-    write("/daemon/message_d"->text("login_nchoose_a_people_the", ({  })) + "\n");
-    for (int i = 0; i < sizeof(peoples); i += 1)
-        write(sprintf("  %d. %-9s %s\n", i + 1, all[peoples[i]][5], all[peoples[i]][2]));
-    write("Number (or c to cancel): ");
-    input_to("get_people");
+    st = steps[step];
+    switch (st[0]) {
+    case "race":
+        all = folk("race");
+        peoples = sort_array(keys(all), 1);
+        // a class chosen first leaves only the peoples that may take it
+        if (path != "") {
+            string *open_to = ({ });
+            foreach (string id in peoples)
+                if (member(all[id][4], path) >= 0)
+                    open_to += ({ id });
+            peoples = open_to;
+        }
+        write("/daemon/message_d"->text("login_nchoose_a_people_the", ({ })) + "\n");
+        for (int i = 0; i < sizeof(peoples); i += 1)
+            write(sprintf("  %d. %-9s %s\n", i + 1, all[peoples[i]][5], all[peoples[i]][2]));
+        write("/daemon/message_d"->text("login_number", ({ back_word() })));
+        break;
+    case "class":
+        all = folk("class");
+        paths = people != "" && folk("race")[people] ? folk("race")[people][4] : sort_array(keys(all), 1);
+        write("/daemon/message_d"->text("login_nchoose_a_class_the", ({ })) + "\n");
+        for (int i = 0; i < sizeof(paths); i += 1)
+            write(sprintf("  %d. %-12s %s\n", i + 1, all[paths[i]][5], all[paths[i]][4]));
+        write("/daemon/message_d"->text("login_number", ({ back_word() })));
+        break;
+    case "agree":
+        write("/daemon/message_d"->text(st[2], ({ })) + "\n");
+        write("/daemon/message_d"->text("login_type_yes", ({ back_word() })));
+        break;
+    default:
+        write("/daemon/message_d"->text(st[2], ({ })) + "\n");
+        paths = explode(st[3], ",");
+        for (int i = 0; i < sizeof(paths); i += 1)
+            write(sprintf("  %d. %s\n", i + 1, capitalize(paths[i])));
+        write("/daemon/message_d"->text("login_number", ({ back_word() })));
+    }
+    input_to("get_step");
 }
 
-private void get_people(string s) {
+private void begin_steps() {
+    steps = "/daemon/data_d"->table("/etc/login.txt");
+    step = 0;
+    people = "";
+    path = "";
+    chosen = ([ ]);
+    show_step();
+}
+
+private void get_step(string s) {
+    mixed *st = steps[step];
+    string *options = st[0] == "race" ? peoples : paths;
     int n;
     s = lower_case(trim(s));
-    if (s == "c") {
+    if (s == "c" && first_question()) {
         fresh = 0;
         show_menu();
         return;
     }
-    if (sscanf(s, "%d", n) != 1 || n < 1 || n > sizeof(peoples)) {
-        write("Type a number from the list: ");
-        input_to("get_people");
+    if (s == "b" && !first_question()) {
+        step -= 1;
+        while (!asks(steps[step]))
+            step -= 1;
+        if (steps[step][0] == "race")
+            people = "";
+        if (steps[step][0] == "class")
+            path = "";
+        show_step();
         return;
     }
-    people = peoples[n - 1];
-    ask_class();
+    if (st[0] == "agree") {
+        if (s != "yes" && s != "y") {
+            write("/daemon/message_d"->text("login_type_yes", ({ back_word() })));
+            input_to("get_step");
+            return;
+        }
+    } else {
+        if (sscanf(s, "%d", n) != 1 || n < 1 || n > sizeof(options)) {
+            write("/daemon/message_d"->text("login_type_a_number", ({ })));
+            input_to("get_step");
+            return;
+        }
+        if (st[0] == "race")
+            people = options[n - 1];
+        else if (st[0] == "class")
+            path = options[n - 1];
+        else
+            chosen[st[1]] = options[n - 1];
+    }
+    step += 1;
+    show_step();
 }
 
-private void ask_class() {
-    object temp = clone_object("/obj/player");
-    mapping all = temp->query_professions();
-    mapping races = temp->query_races();
-    destruct(temp);
-    paths = races[people] ? races[people][4] : sort_array(keys(all), 1);
-    if (!"/daemon/config_d"->feature("classes")) {
-        make_character("");
-        return;
-    }
-    write("/daemon/message_d"->text("login_nchoose_a_class_the", ({  })) + "\n");
-    for (int i = 0; i < sizeof(paths); i += 1)
-        write(sprintf("  %d. %-12s %s\n", i + 1, all[paths[i]][5], all[paths[i]][4]));
-    write("Number (or b to go back): ");
-    input_to("get_path");
-}
-
-private void get_path(string s) {
-    int n;
-    s = lower_case(trim(s));
-    if (s == "b") {
-        ask_people();
-        return;
-    }
-    if (sscanf(s, "%d", n) != 1 || n < 1 || n > sizeof(paths)) {
-        write("Type a number from the list: ");
-        input_to("get_path");
-        return;
-    }
-    make_character(paths[n - 1]);
-}
-
-private void make_character(string path) {
+private void make_character() {
     if (!ACCT->add_char(acct, fresh)) {
         write("/daemon/message_d"->text("login_the_account_is_full", ({  })) + "\n");
         show_menu();

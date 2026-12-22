@@ -1,0 +1,12 @@
+# The steps of making a new character, in order: kind|key|message|choices
+#   race      choose a people (skipped when the game has none)
+#   class     choose a class (skipped when the game has none)
+#   show      just show a message
+#   agree     show a message, and go on only if the player types yes
+#   choose    ask a question and keep the answer on the character: the key names it, the message asks, the choices are a comma list
+# For example:
+#   agree|rules|login_rules|
+#   choose|gender|login_gender|woman,man,other
+# (and add login_rules and login_gender to messages.txt). player->query_prop("choice_gender") reads the answer back.
+race|
+class|
