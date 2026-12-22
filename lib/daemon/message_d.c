@@ -371,4 +371,8 @@ void say(string key, mixed *args) {
     object who = this_player() || previous_object();
     if (environment(who))
         send_room(environment(who), key, args, who);
+    // and what the speaker carries, if it can hear (a talking sword)
+    foreach (object ob in all_inventory(who))
+        if (living(ob))
+            send(ob, key, args);
 }
