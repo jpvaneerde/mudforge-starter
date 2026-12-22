@@ -1,0 +1,251 @@
+// Looking about and moving: look, doors, walking, travelling, following and being moved. Inherited by the player.
+
+string name;
+int brief;                  // 'brief': moving shows only the room name
+nosave int next_step;      // time of the next step across open country
+
+void command_look() { look(0); }
+
+// recall: the town daemon moves us when allowed
+void recall_to(string path) {
+    if (!trusted())
+        return;
+    say(capitalize(name) + " vanishes in a flash of light.\n");
+    attacker = 0;
+    move_object(path);
+    say(capitalize(name) + " appears in a flash of light.\n");
+    look(0);
+    "/daemon/event_d"->emit("enter", environment(), this_object(), 0);
+}
+
+// an administrator calls us to a room
+void summoned_to(object room, string by) {
+    if (!trusted() || !objectp(room))
+        return;
+    "/daemon/message_d"->send(this_object(), "player_calls_you", ({ by }));
+    say(capitalize(name) + " vanishes in a flash of light.\n");
+    attacker = 0;
+    move_object(room);
+    say(capitalize(name) + " appears in a flash of light.\n");
+    look(0);
+    "/daemon/event_d"->emit("enter", environment(), this_object(), 0);
+}
+
+private int brief_cmd(string arg) {
+    brief = !brief;
+    write(brief ? "Room descriptions are shortened when you move. 'look' still shows them in full.\n" : "Full room descriptions again.\n");
+    return 1;
+}
+
+// which way a city, village or other named place lies, and how far
+private int where_cmd(string arg) {
+    string text;
+    if (!arg)
+        return notify_fail("/daemon/message_d"->text("player_where_is_what_try", ({  })) + "\n");
+    arg = lower_case(arg);
+    sscanf(arg, "is %s", arg);
+    text = "/daemon/qol_d"->directions_from(environment(), arg);
+    if (!text)
+        return notify_fail("/daemon/message_d"->text("player_you_have_not_heard", ({  })) + "\n");
+    write(text + "\n");
+    return 1;
+}
+
+private int qol(string arg) {
+    string verb = query_verb();
+    string text = verb == "map" ? "/daemon/qol_d"->map(this_object()) : verb == "scan" ? "/daemon/qol_d"->scan(this_object()) : "/daemon/qol_d"->recall(this_object());
+    write(text);
+    return 1;
+}
+
+private int look(string arg) {
+    object room = environment();
+    object ob;
+    string rest;
+    if (position == "sleeping" && (query_verb() == "look" || query_verb() == "l")) {
+        write("/daemon/message_d"->text("player_you_are_asleep_dreaming", ({  })) + "\n");
+        return 1;
+    }
+    if (arg) {
+        if (sscanf(arg, "in %s", rest) == 1)
+            arg = rest;
+        ob = present(arg, this_object());
+        if (!ob)
+            ob = present(arg, room);
+        // scenery the room describes but that is no object: a sign, a well
+        if (!ob && room->query_detail(lower_case(arg))) {
+            write(room->query_detail(lower_case(arg)) + "\n");
+            return 1;
+        }
+        if (!ob)
+            return notify_fail("/daemon/message_d"->text("player_you_don_t_see", ({  })) + "\n");
+        write(ob->long());
+        if (ob->is_container())
+            foreach (object item in all_inventory(ob))
+                write("  " + item->short() + "\n");
+        return 1;
+    }
+    if (room->dark_for(this_object())) {
+        "/daemon/message_d"->send(this_object(), "player_darkness", ({  }));
+        return 1;
+    }
+    write("/daemon/message_d"->tint(room->short(), "notice") + "\n" + (brief && query_verb() != "look" && query_verb() != "l" ? "" : room->long()));
+    foreach (ob in all_inventory(room))
+        if (ob != this_object() && ob->short() && !ob->has_effect_kind("hidden") && !(ob->query_invisible() && !is_wizard() && !"/daemon/mod_d"->is_staff(name)))
+            write("  " + "/daemon/message_d"->tint(capitalize(ob->short()), ob->query_kind() ? "monster" : ob->query_name() ? "person" : "thing") + "\n");
+    return 1;
+}
+
+// a key for this door: something carried whose key id matches
+private int has_key(string id) {
+    foreach (object ob in all_inventory(this_object()))
+        if (ob->query_key_id() == id)
+            return 1;
+    return 0;
+}
+
+// open, close, lock and unlock <direction>
+private int door_cmd(string arg) {
+    string verb = query_verb(), dir, state, key, was;
+    object room = environment();
+    if (!arg || sscanf(arg, "%s door", dir) < 1)
+        dir = arg;
+    if (!dir)
+        return notify_fail("/daemon/message_d"->text("player_which_way_north", ({ capitalize(verb), verb })) + "\n");
+    dir = lower_case(dir);
+    dir = "/daemon/direction_d"->full(dir);
+    state = room->query_door(dir);
+    if (!state)
+        return notify_fail("/daemon/message_d"->text("player_there_is_no_door", ({ dir })) + "\n");
+    key = room->query_door_key(dir);
+    was = state;
+    switch (verb) {
+    case "open":
+        if (state == "locked")
+            return notify_fail("/daemon/message_d"->text("player_it_is_locked", ({  })) + "\n");
+        if (state == "open")
+            return notify_fail("/daemon/message_d"->text("player_it_is_already_open", ({  })) + "\n");
+        state = "open";
+        break;
+    case "close":
+        if (state != "open")
+            return notify_fail("/daemon/message_d"->text("player_it_is_already_shut", ({  })) + "\n");
+        state = "closed";
+        break;
+    case "lock":
+        if (!key)
+            return notify_fail("/daemon/message_d"->text("player_this_door_has_no", ({  })) + "\n");
+        if (state == "open")
+            return notify_fail("/daemon/message_d"->text("player_close_it_first", ({  })) + "\n");
+        if (state == "locked")
+            return notify_fail("/daemon/message_d"->text("player_it_is_already_locked", ({  })) + "\n");
+        if (!has_key(key))
+            return notify_fail("/daemon/message_d"->text("player_you_have_no_key", ({  })) + "\n");
+        state = "locked";
+        break;
+    default:
+        if (state != "locked")
+            return notify_fail("/daemon/message_d"->text("player_it_is_not_locked", ({  })) + "\n");
+        if (!has_key(key))
+            return notify_fail("/daemon/message_d"->text("player_you_have_no_key", ({  })) + "\n");
+        state = "closed";
+    }
+    room->set_door(dir, state);
+    write("/daemon/message_d"->text("player_you_the_door", ({ verb, dir })) + "\n");
+    say(capitalize(name) + " " + verb + "s the " + dir + " door.\n");
+    return 1;
+}
+
+private int go(string arg) {
+    string dir = query_verb();
+    string path;
+    if (position == "sleeping")
+        return notify_fail("/daemon/message_d"->text("skill_you_are_asleep_wake", ({  })) + "\n");
+    if (position == "resting") {
+        position = "standing";
+        write("/daemon/message_d"->text("player_you_get_up", ({  })) + "\n");
+    }
+    dir = "/daemon/direction_d"->full(dir);
+    path = environment()->query_exit(dir);
+    if (!path)
+        return notify_fail("/daemon/message_d"->text("player_you_can_t_go", ({  })) + "\n");
+    if (environment()->gate_block(dir, this_object()))
+        return notify_fail(environment()->gate_block(dir, this_object()) + "\n");
+    if (environment()->door_shut(dir))
+        return notify_fail("/daemon/message_d"->text("player_the_door_is", ({ dir, environment()->query_door(dir) })) + "\n");
+    if (attacker && environment(attacker) == environment() && random(3) == 0) {
+        write("/daemon/message_d"->text("player_you_fail_to_get", ({  })) + "\n");
+        return 1;
+    }
+    // open country takes time to cross: the ground you step onto sets the pace
+    if (time() < next_step) {
+        write("/daemon/message_d"->text("player_you_are_still_on", ({  })) + "\n");
+        return 1;
+    }
+    attacker = 0;
+    travel(dir, path);
+    next_step = time() + step_pause(path);
+    return 1;
+}
+
+// seconds before the next step onto this ground (0 in towns and buildings)
+private int step_pause(string path) {
+    object room = find_object(path);
+    return room ? room->query_travel_delay() : 0;
+}
+
+private void travel(string dir, string path) {
+    object *group = all_inventory(environment());
+    object from = environment();
+    "/daemon/event_d"->emit("leave", from, this_object(), path);
+    if (!has_effect_kind("hidden") && !query_invisible())
+        say(capitalize(name) + " leaves " + dir + ".\n");
+    move_object(path);
+    if (!has_effect_kind("hidden") && !query_invisible())
+        say(capitalize(name) + " arrives.\n");
+    look(0);
+    "/daemon/event_d"->emit("enter", environment(), this_object(), from);
+    foreach (object ob in group)
+        if (objectp(ob) && ob != this_object() && interactive(ob) && ob->query_following() == this_object())
+            ob->follow_move(dir, path);
+}
+
+object query_following() { return following; }
+
+private void travel_as_follower(string dir, string path) {
+    object *group = all_inventory(environment());
+    object room;
+    object from = environment();
+    "/daemon/event_d"->emit("leave", from, this_object(), path);
+    if (!has_effect_kind("hidden"))
+        tell_room(environment(), capitalize(name) + " leaves " + dir + ".\n", this_object());
+    move_object(path);
+    room = environment();
+    if (!has_effect_kind("hidden"))
+        tell_room(room, capitalize(name) + " arrives.\n", this_object());
+    tell_object(this_object(), room->short() + "\n" + room->long());
+    foreach (object ob in all_inventory(room))
+        if (ob != this_object() && ob->short() && !ob->has_effect_kind("hidden"))
+            tell_object(this_object(), "  " + capitalize(ob->short()) + "\n");
+    "/daemon/event_d"->emit("enter", room, this_object(), from);
+    foreach (object ob in group)
+        if (objectp(ob) && ob != this_object() && interactive(ob) && ob->query_following() == this_object())
+            ob->follow_move(dir, path);
+}
+
+// only the player being followed can lead you, and only within a party
+void follow_move(string dir, string path) {
+    object lead = previous_object();
+    if (!lead || lead != following || hp <= 0)
+        return;
+    if ("/obj/party"->query_leader(name) == 0 || "/obj/party"->query_leader(name) != "/obj/party"->query_leader(lead->query_name())) {
+        following = 0;
+        return;
+    }
+    if (attacker && environment(attacker) == environment()) {
+        tell_object(this_object(), "/daemon/message_d"->text("player_you_are_too_busy_fighting", ({  })) + "\n");
+        return;
+    }
+    tell_object(this_object(), "/daemon/message_d"->text("player_you_follow", ({ capitalize(lead->query_name()), dir })) + "\n");
+    travel_as_follower(dir, path);
+}

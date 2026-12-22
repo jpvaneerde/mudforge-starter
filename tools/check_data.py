@@ -351,7 +351,7 @@ for n, f in LAST.values():
     if feature and feature not in FEATURES: problem("/etc/commands.txt", n, f"feature '{feature}' is unknown")
     if handler == "object": continue
     if handler == "self":
-        code = "".join(read(x + ".c") or "" for x in ["/obj/player", "/std/skills", "/std/wizard", "/std/player/party", "/std/player/shopping", "/std/player/account", "/std/player/resting", "/std/player/social"])
+        code = "".join(read(x[len(LIB):-2] + ".c") or "" for x in [LIB + "/obj/player.c", LIB + "/std/skills.c", LIB + "/std/wizard.c"] + glob.glob(LIB + "/std/player/*.c"))
     else:
         if not exists_c(handler): problem("/etc/commands.txt", n, f"{handler} is not a file"); continue
         code = read(handler + ".c") or ""
