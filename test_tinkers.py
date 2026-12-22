@@ -83,7 +83,7 @@ rows=[r for r in open("testworld/map/terrain.txt").read().split("\n") if r]
 places={}
 for l in open("testworld/map/places.csv").read().split("\n"):
     if l: f=l.split("|"); places[(int(f[1]),int(f[2]))]=f[0]
-def valid(x,y): return (x,y) not in places and rows[y][x] not in "~SMrBX"
+def valid(x,y): return 0<=y<len(rows) and 0<=x<len(rows[0]) and (x,y) not in places and rows[y][x] not in "~SMrBX"
 try:
     a=C("boss")
     b0=settled(a)
