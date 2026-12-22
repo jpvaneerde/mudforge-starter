@@ -2,6 +2,7 @@
 """Sign-in with Google and Microsoft, against a fake provider on this computer.
 Run: cargo build --release && python3 test_oidc.py  (needs the 'cryptography' package)"""
 import base64, hashlib, http.cookiejar, http.server, json, os, re, secrets, shutil, socket, subprocess, tempfile, threading, time
+import testworld
 import urllib.error, urllib.parse, urllib.request
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
@@ -61,6 +62,7 @@ threading.Thread(target=http.server.ThreadingHTTPServer(("127.0.0.1", IDP), Prov
 
 tmp = tempfile.mkdtemp()
 shutil.copytree("lib", tmp + "/lib", ignore=shutil.ignore_patterns("data"))
+testworld.install(tmp + "/lib")
 # these tests start new characters in the village, not the tutorial
 _rp=tmp + "/lib" + "/obj/rules.c"; _t=open(_rp).read(); open(_rp, "w").write(_t.replace('string query_tutorial_room() { return "/daemon/config_d"->get("tutorial_room"); }', 'string query_tutorial_room() { return 0; }'))
 env = dict(os.environ, MUD_BIND=f"127.0.0.1:{MUD}", MUD_LIB=tmp + "/lib", MUD_LEGACY_LOGIN="1",MUD_ADMIN="boss",

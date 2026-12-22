@@ -1,6 +1,8 @@
 """Weather, factions and damage types now change play."""
 import os,re,shutil,socket,subprocess,tempfile,time
+import testworld
 tmp=tempfile.mkdtemp(); shutil.copytree("lib",tmp+"/lib",ignore=shutil.ignore_patterns("data"))
+testworld.install(tmp+"/lib")
 _rp=tmp+"/lib/obj/rules.c"; _t=open(_rp).read(); open(_rp,"w").write(_t.replace('string query_tutorial_room() { return "/daemon/config_d"->get("tutorial_room"); }','string query_tutorial_room() { return 0; }'))
 open(tmp+"/lib/room/gated.c","w").write('''inherit "std/room";
 void create() { set_short("Gate"); set_long("A gate."); add_exit("north", "/room/yard"); add_gate("north", "bandits", 150, "The guard blocks the way."); }

@@ -1,5 +1,6 @@
 """Redis: saves are mirrored there, scripts get their own keys, and the game survives Redis going away."""
 import os, re, shutil, socket, subprocess, sys, tempfile, time
+import testworld
 
 if not shutil.which("redis-server"):
     print("skipped - redis-server is not installed"); sys.exit(0)
@@ -10,6 +11,7 @@ def check(what, ok):
 
 tmp = tempfile.mkdtemp()
 shutil.copytree("lib", tmp + "/lib", ignore=shutil.ignore_patterns("data"))
+testworld.install(tmp + "/lib")
 # these tests start new characters in the village, not the tutorial
 _rp=tmp + "/lib" + "/obj/rules.c"; _t=open(_rp).read(); open(_rp, "w").write(_t.replace('string query_tutorial_room() { return "/daemon/config_d"->get("tutorial_room"); }', 'string query_tutorial_room() { return 0; }'))
 os.makedirs(tmp + "/lib/wizards/eve", exist_ok=True)

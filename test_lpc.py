@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """Plays the LPC mode over TCP. Run: cargo build --release && python3 test_lpc.py"""
 import os, re, shutil, signal, socket, ssl, subprocess, tempfile, time
+import testworld
 
 tmp = tempfile.mkdtemp()
 shutil.copytree("lib", tmp + "/lib", ignore=shutil.ignore_patterns("data"))
+testworld.install(tmp + "/lib")
 # these tests start new characters in the village, not the tutorial
 _rp=tmp + "/lib" + "/obj/rules.c"; _t=open(_rp).read(); open(_rp, "w").write(_t.replace('string query_tutorial_room() { return "/daemon/config_d"->get("tutorial_room"); }', 'string query_tutorial_room() { return 0; }'))
-# this suite plays in the demo fixture: send every people there
+# this suite plays in the test world: send every people there
 _r0 = open(tmp + "/lib/obj/rules.c").read()
-open(tmp + "/lib/obj/rules.c", "w").write(_r0.replace('return all[race] || query_start_room();', 'return "/area/demo/room/village_square";').replace('"/area/emonds_field/room/green"; }', '"/area/demo/room/village_square"; }'))
+open(tmp + "/lib/obj/rules.c", "w").write(_r0.replace('return all[race] || query_start_room();', 'return "/area/testworld/room/village_square";').replace('"/area/emonds_field/room/green"; }', '"/area/testworld/room/village_square"; }'))
 # the real prices are shares of a play day worth thousands of gold; the test makes a day worth 100
 _r = open(tmp + "/lib/obj/rules.c").read()
 open(tmp + "/lib/obj/rules.c", "w").write(_r.replace("int play_day() { return gold_after(180 * play_hours_per_day) / 180; }", "int play_day() { return 100; }"))
@@ -64,8 +66,8 @@ try:
     a.cmd("zap ann", "Lightning")
     b.read("hits you"); a.cmd("drop wand", "You drop"); a.cmd("zap ann", "What"); ok("add_action granted and revoked")
     # the zap began a fight between two players who both have pvp on; the inn, where nobody fights, ends it
-    a.cmd("goto /area/demo/room/inn", "Inn"); b.cmd("up", "Inn"); time.sleep(3)
-    a.cmd("goto /area/demo/room/village_square", "Square"); b.cmd("down", "Square")
+    a.cmd("goto /area/testworld/room/inn", "Inn"); b.cmd("up", "Inn"); time.sleep(3)
+    a.cmd("goto /area/testworld/room/village_square", "Square"); b.cmd("down", "Square")
     a.cmd("get coin", "You take"); a.cmd("put coin in chest", "You put"); a.cmd("look chest", "a gold coin")
     a.cmd("get coin from chest", "You take"); ok("containers")
     a.cmd("sign Robert'); drop table entries;--", "You sign"); a.cmd("read book", "drop table"); a.cmd("read book", "Boss"); ok("SQLite")
@@ -77,36 +79,36 @@ try:
 
     w = tmp + "/lib/wizards/mallory"; os.makedirs(w)
     attempts = {
-        "writes": 'write_file("/area/demo/item/gold_coin.c", "junk");', "reads": 'read_file("/data/players/boss.o");',
+        "writes": 'write_file("/area/testworld/item/gold_coin.c", "junk");', "reads": 'read_file("/data/players/boss.o");',
         "net": 'socket_connect("127.0.0.1", 1, "x");', "db": 'db_open("x");',
         "kick": 'destruct(find_player("boss"));', "stop": 'shutdown();',
-        "deputy": '"/area/demo/item/guestbook"->create();', "spin": 'while (1) {}',
+        "deputy": '"/area/testworld/item/guestbook"->create();', "spin": 'while (1) {}',
         "deep": 'create();', "escape": 'read_file("/../../etc/passwd");',
     }
     for n, body in attempts.items():
         open(f"{w}/{n}.c", "w").write(f"void create() {{ {body} }}\n")
-    open(f"{w}/init.c", "w").write('int x = write_file("/area/demo/item/gold_coin.c", "junk");\n')
+    open(f"{w}/init.c", "w").write('int x = write_file("/area/testworld/item/gold_coin.c", "junk");\n')
     open(f"{w}/own.c", "w").write('void create() { write_file("/wizards/mallory/log", "hi"); write("own ok\\n"); }\n')
-    a.cmd("goto /area/demo/room/village_square", "Square")
+    a.cmd("goto /area/testworld/room/village_square", "Square")
     for n in list(attempts) + ["init"]:
         a.cmd(f"clone /wizards/mallory/{n}", "(denied|cost|deep|bad path)")
-    assert "junk" not in open(tmp + "/lib/area/demo/item/gold_coin.c").read()
+    assert "junk" not in open(tmp + "/lib/area/testworld/item/gold_coin.c").read()
     a.cmd("clone /wizards/mallory/own", "own ok"); ok("master object and eval limits contain wizard code")
-    b.cmd("clone /area/demo/item/gold_coin", "What"); ok("players cannot use admin commands")
+    b.cmd("clone /area/testworld/item/gold_coin", "What"); ok("players cannot use admin commands")
 
     # delayed calls and closures keep the wizard's limits
-    open(w + "/later.c", "w").write('void create() { call_out((: write_file, "/area/demo/item/gold_coin.c", "junk" :), 1); }\n')
+    open(w + "/later.c", "w").write('void create() { call_out((: write_file, "/area/testworld/item/gold_coin.c", "junk" :), 1); }\n')
     open(w + "/shade.c", "w").write('void create() { shadow(find_player("boss")); }\n')
     open(w + "/fake.c", "w").write('void create() { set_living_name("boss"); }\n')
     a.cmd("clone /wizards/mallory/later", "Cloned"); a.read("permission denied", 10)
     for n in ["shade", "fake"]:
         a.cmd(f"clone /wizards/mallory/{n}", "permission denied")
-    assert "junk" not in open(tmp + "/lib/area/demo/item/gold_coin.c").read()
+    assert "junk" not in open(tmp + "/lib/area/testworld/item/gold_coin.c").read()
     ok("permissions follow delayed calls")
 
     a.cmd("promote ann", "Promoted ann"); b.read("now a wizard")
     b.cmd("cat /data/players/boss.o", "only use files under")
-    b.cmd("rm /area/demo/item/gold_coin.c", "only use files under")
+    b.cmd("rm /area/testworld/item/gold_coin.c", "only use files under")
     b.cmd("ed gem.c", "Type h")
     b.s.sendall(b'a\r\ninherit "std/object";\r\nvoid create() {\r\n    set_short("a blue gem");\r\n}\r\n.\r\n')
     b.read(":"); b.cmd("p", r'3      set_short'); b.cmd("w", "Saved"); b.cmd("q", "Left the editor")
@@ -116,14 +118,14 @@ try:
     b.cmd("clone gem.c", "Cloned"); b.cmd("look", "A red gem")
     b.cmd("shutdown", "What"); ok("wizard builds with the editor, inside own directory only")
 
-    coin = tmp + "/lib/area/demo/item/gold_coin.c"
+    coin = tmp + "/lib/area/testworld/item/gold_coin.c"
     open(coin, "a").write('string short() { return "a shiny coin"; }\n')
-    a.cmd("update /area/demo/item/gold_coin", "Updated"); a.cmd("clone /area/demo/item/gold_coin", "Cloned"); a.cmd("look", "A shiny coin")
-    open(coin, "a").write('oops(\n'); a.cmd("update /area/demo/item/gold_coin", "expected"); ok("update reloads code")
+    a.cmd("update /area/testworld/item/gold_coin", "Updated"); a.cmd("clone /area/testworld/item/gold_coin", "Cloned"); a.cmd("look", "A shiny coin")
+    open(coin, "a").write('oops(\n'); a.cmd("update /area/testworld/item/gold_coin", "expected"); ok("update reloads code")
 
     a.cmd("i", "talking sword")
     server.send_signal(signal.SIGINT); server.wait(10)
-    open(coin, "w").write(open("lib/area/demo/item/gold_coin.c").read())
+    open(coin, "w").write(open("testworld/area/testworld/item/gold_coin.c").read())
     server = start()
     a = Client("boss"); a.read("Village Square"); a.cmd("i", r"talking sword \(wielded\)"); ok("save_object survives restart")
     Client("boss", "wrongpassword").read("Wrong password"); ok("wrong password rejected")
@@ -146,43 +148,43 @@ try:
             if i % 4 == 3: d.s.sendall(random.choice([b"s\r\n", b"n\r\n"]))
     assert "complete" in got, got
     ok("wandering monsters, kill quest, rewards")
-    d.cmd("goto /area/demo/room/village_square", "What|Huh|.") if False else None
+    d.cmd("goto /area/testworld/room/village_square", "What|Huh|.") if False else None
     for way in ["n", "e", "n"]:
         d.s.sendall(way.encode() + b"\r\n"); time.sleep(0.3)
-    a.cmd("goto /area/demo/room/dark_forest", "Dark Forest"); a.cmd("goto /area/demo/room/wolf_den", "Wolf Den")
+    a.cmd("goto /area/testworld/room/dark_forest", "Dark Forest"); a.cmd("goto /area/testworld/room/wolf_den", "Wolf Den")
     seen = a.read("attacks you", 10); ok("aggressive monsters")
-    a.cmd("goto /area/demo/room/village_square", "Square"); time.sleep(3)
-    a.cmd("advance boss 6", "level 6"); a.cmd("goto /area/demo/room/wolf_den", "Wolf Den"); a.s.sendall(b"kill wolf\r\n")
+    a.cmd("goto /area/testworld/room/village_square", "Square"); time.sleep(3)
+    a.cmd("advance boss 6", "level 6"); a.cmd("goto /area/testworld/room/wolf_den", "Wolf Den"); a.s.sendall(b"kill wolf\r\n")
     seen = a.read("joins the fight", 20); ok("pack members assist")
     a.read("flees|wolf pelt|dies", 60)
-    a.cmd("goto /area/demo/room/village_square", "Square"); a.cmd("get wand", "What|take|can't|.")
+    a.cmd("goto /area/testworld/room/village_square", "Square"); a.cmd("get wand", "What|take|can't|.")
 
-    d.cmd("goto /area/demo/room/market_stall", ".")
+    d.cmd("goto /area/testworld/room/market_stall", ".")
     time.sleep(0.5)
-    a.cmd("goto /area/demo/room/dark_forest", "Dark Forest")
+    a.cmd("goto /area/testworld/room/dark_forest", "Dark Forest")
     out = ""
     for _ in range(3):
         a.s.sendall(b"kill goblin\r\n"); out += a.read(r"You gain \d+ experience", 60)
     ok("experience and gold from kills")
-    a.cmd("goto /area/demo/room/market_stall", "Market Stall"); a.cmd("list", "leather cap"); a.cmd("drop coin", "You drop|Drop what")
+    a.cmd("goto /area/testworld/room/market_stall", "Market Stall"); a.cmd("list", "leather cap"); a.cmd("drop coin", "You drop|Drop what")
     a.cmd("buy cap", "You buy")
     a.cmd("wear cap", "You wear"); a.cmd("score", "armour 1"); a.cmd("i", r"cap \(worn\)")
     a.cmd("sell cap", "Remove it"); a.cmd("buy potion", "You buy|afford"); a.cmd("drop potion", "You drop|Drop what"); ok("shop and armour")
     a.cmd("remove cap", "You remove"); a.cmd("sell cap", r"for \d+ gold"); a.cmd("buy cap", "You buy"); a.cmd("wear cap", "You wear")
     ok("selling")
 
-    a.cmd("goto /area/demo/room/sunny_meadow", "Meadow")
+    a.cmd("goto /area/testworld/room/sunny_meadow", "Meadow")
     a.cmd("dig west The Old Mill", "You dig"); a.cmd("w", "Old Mill"); a.cmd("describe Flour dust hangs in the air.", "Done")
     a.cmd("look", "Flour dust"); a.cmd("e", "Meadow"); a.cmd("dig west Another", "already")
     d.cmd("dig north Nope", "What|Huh"); ok("in-game digging")
 
     # combat tests use the game's own kind of code; the wizard sandbox is tested in test_sandbox.py
     w2 = tmp + "/lib/room/eve"; os.makedirs(w2)
-    open(w2 + "/nest.c", "w").write('inherit "std/room";\nvoid create() { set_short("Nest"); set_respawn(2); add_spawn("/area/demo/mob/brown_rat", 1); }\n')
+    open(w2 + "/nest.c", "w").write('inherit "std/room";\nvoid create() { set_short("Nest"); set_respawn(2); add_spawn("/area/testworld/mob/brown_rat", 1); }\n')
     a.cmd("goto /room/eve/nest", "Nest"); a.cmd("advance boss 20", "Done")
     a.cmd("setclass boss mage", "now a Mage"); a.cmd("fireball rat", "rat dies", 20); a.cmd("look", "brown rat", 1) if False else None
     time.sleep(3); a.cmd("look", "brown rat"); ok("monsters respawn")
-    a.cmd("goto /area/demo/room/village_square", "Square")
+    a.cmd("goto /area/testworld/room/village_square", "Square")
 
     # ---- every class skill, against targets too tough to die ----
     open(w2 + "/dummy.c", "w").write('inherit "std/monster";\nvoid create() { ::create(); set_short("a straw dummy"); '
@@ -193,11 +195,11 @@ try:
         'set_ids(({ "weak" })); kind = "weak"; hp = 20; max_hp = 1000; }\nvoid swing() { }\n')
     open(w2 + "/brute.c", "w").write('inherit "std/monster";\nvoid create() { ::create(); set_short("a brute"); '
         'set_ids(({ "brute" })); kind = "brute"; hp = 100000; max_hp = 100000; }\nvoid swing() { attacker->take_hit(5000, this_object()); }\n')
-    open(w2 + "/arena.c", "w").write('inherit "std/room";\nvoid create() { set_short("Arena"); add_exit("out", "/area/demo/room/village_square"); '
+    open(w2 + "/arena.c", "w").write('inherit "std/room";\nvoid create() { set_short("Arena"); add_exit("out", "/area/testworld/room/village_square"); '
         'add_spawn("/room/eve/dummy", 3); }\n')
     a.cmd("advance boss 25", "Done|level"); a.cmd("goto /room/eve/arena", "Arena")
-    a.cmd("clone /area/demo/item/wooden_shield", "Cloned"); a.cmd("get shield", "You take"); a.cmd("wear shield", "You wear")
-    a.cmd("clone /area/demo/item/sharp_dagger", "Cloned"); a.cmd("get dagger", "You take"); a.cmd("wield dagger", "You wield")
+    a.cmd("clone /area/testworld/item/wooden_shield", "Cloned"); a.cmd("get shield", "You take"); a.cmd("wear shield", "You wear")
+    a.cmd("clone /area/testworld/item/sharp_dagger", "Cloned"); a.cmd("get dagger", "You take"); a.cmd("wield dagger", "You wield")
     def use(line, want): a.cmd(line, want)
     a.cmd("setclass boss guardian", "now a Guardian")
     use("charge dummy", "Your charge hits"); use("bash", "Your bash hits"); use("bash", "again yet")
@@ -241,8 +243,8 @@ try:
     a.cmd("goto /room/eve/arena", "Arena"); a.cmd("clone /room/eve/coward", "Cloned")
     a.cmd("kill coward", "flees", 20); ok("monsters flee")
     open(w2 + "/duel.c", "w").write('inherit "std/monster";\nvoid create() { ::create(); set_short("a staff master"); '
-        'set_ids(({ "master" })); kind = "master"; hp = 100000; max_hp = 100000; level = 8; train("guardian"); arm("/area/demo/item/quarter_staff"); }\n')
-    open(w2 + "/dojo.c", "w").write('inherit "std/room";\nvoid create() { set_short("Dojo"); add_exit("out", "/area/demo/room/village_square"); }\n')
+        'set_ids(({ "master" })); kind = "master"; hp = 100000; max_hp = 100000; level = 8; train("guardian"); arm("/area/testworld/item/quarter_staff"); }\n')
+    open(w2 + "/dojo.c", "w").write('inherit "std/room";\nvoid create() { set_short("Dojo"); add_exit("out", "/area/testworld/room/village_square"); }\n')
     a.cmd("goto /room/eve/dojo", "Dojo"); a.cmd("clone /room/eve/duel", "Cloned")
     a.cmd("look master", r"(?s)like a Guardian.*wields a quarter staff"); a.cmd("setclass boss guardian", "now a Guardian")
     a.cmd("kill master", "You attack"); a.read("with a quarter staff", 30); ok("monsters fight with weapons")
@@ -254,12 +256,12 @@ try:
     else: raise SystemExit("never disarmed")
     a.cmd("drop dagger", "."); a.cmd("drop sword", "."); a.cmd("drop potion", ".")
     a.cmd("get staff", "You take"); ok("a monster can be disarmed and its weapon taken")
-    a.cmd("goto /area/demo/room/village_square", "Square")
-    a.cmd("goto /area/demo/room/quiet_stream", "old monk"); a.cmd("look monk", "wields a quarter staff"); ok("the monk carries a staff")
+    a.cmd("goto /area/testworld/room/village_square", "Square")
+    a.cmd("goto /area/testworld/room/quiet_stream", "old monk"); a.cmd("look monk", "wields a quarter staff"); ok("the monk carries a staff")
     a.cmd("setclass boss healer", "now a Healer")
     a.cmd("goto /room/eve/arena", "Arena")
     f = Client("finn"); f.read("Village Square"); f.cmd("class rogue", "now a Rogue"); a.cmd("advance finn 3", "Done")
-    a.cmd("goto /area/demo/room/village_square", "Square"); a.cmd("heal finn", "You heal Finn|You heal finn"); f.read("heals you")
+    a.cmd("goto /area/testworld/room/village_square", "Square"); a.cmd("heal finn", "You heal Finn|You heal finn"); f.read("heals you")
     use("shield finn", "shimmering shield"); use("bless finn", "Strength flows"); use("silence", "on what")
     a.cmd("clone /room/eve/brute", "Cloned"); f.s.sendall(b"kill brute\r\n"); f.read("You fall", 20)
     a.read("Finn falls", 20); f.cmd("flee", "can't do that"); a.cmd("revive finn", "You revive"); f.read("revives you")
@@ -268,7 +270,7 @@ try:
     f.cmd("flee", "You flee"); ok("flee")
 
     # ---- parties ----
-    a.cmd("goto /area/demo/room/village_square", "Square")
+    a.cmd("goto /area/testworld/room/village_square", "Square")
     g = Client("gina"); g.read("Village Square"); h = Client("hal"); h.read("Village Square")
     i = Client("ivy"); i.read("Village Square")
     h.cmd("join gina", "no invitation"); g.cmd("invite hal", "You invite"); h.read("invites you")
@@ -314,8 +316,8 @@ try:
     a.cmd("clone /room/eve/calm", "Cloned"); a.cmd("threat ox", "Mode: off"); ok("per-monster override in code")
 
     # ---- the climb to level 25 ----
-    a.cmd("goto /area/demo/room/dragons_shelf", "red dragon"); a.cmd("advance hal 26", "Done"); h.cmd("score", "Level 2 ")
-    a.cmd("advance hal 25", "Done"); h.cmd("score", "highest level"); a.cmd("goto /area/demo/room/village_square", "Square")
+    a.cmd("goto /area/testworld/room/dragons_shelf", "red dragon"); a.cmd("advance hal 26", "Done"); h.cmd("score", "Level 2 ")
+    a.cmd("advance hal 25", "Done"); h.cmd("score", "highest level"); a.cmd("goto /area/testworld/room/village_square", "Square")
     ok("level cap, curve and the high-level road")
 
     # ---- world chat ----
@@ -344,7 +346,7 @@ try:
     c.cmd("get wand", "You take"); c.cmd("zap carl", "Zap whom")
     c.cmd("get coin", "You take")
     a = Client("boss"); a.read("Village Square")
-    a.cmd("i", r"cap \(worn\)"); a.cmd("score", "armour 2"); a.cmd("goto /area/demo/room/sunny_meadow", "Meadow"); a.cmd("w", "Old Mill"); a.cmd("look", "Flour dust"); a.cmd("e", "Meadow")
+    a.cmd("i", r"cap \(worn\)"); a.cmd("score", "armour 2"); a.cmd("goto /area/testworld/room/sunny_meadow", "Meadow"); a.cmd("w", "Old Mill"); a.cmd("look", "Flour dust"); a.cmd("e", "Meadow")
     ok("level, gear and dug rooms survive a restart")
     a.cmd("history", "Gina: second words"); ok("chat history survives a restart")
     a.cmd("mutes", "Hal: "); ok("mutes survive a restart")

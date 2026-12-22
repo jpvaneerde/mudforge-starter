@@ -1,6 +1,8 @@
 """Monster modifiers (set_mod), the formula calculator, and the medit mod field."""
 import os,re,shutil,socket,subprocess,tempfile,time
+import testworld
 tmp=tempfile.mkdtemp(); shutil.copytree("lib",tmp+"/lib",ignore=shutil.ignore_patterns("data"))
+testworld.install(tmp+"/lib")
 os.makedirs(tmp+"/lib/room",exist_ok=True)
 open(tmp+"/lib/room/modded.c","w").write('''inherit "std/foe";
 void create() { ::create(); setup("a stone ogre", "ogre", 16); set_mod("level", 2); set_mod("hp", 150); set_mod("damage", 50); set_mod("xp", 200); set_mod("gold", 50); }
@@ -12,7 +14,7 @@ open(tmp+"/lib/room/probe.c","w").write('''inherit "std/room";
 void create() { set_short("Probe"); set_long("."); }
 void init() { add_action("probe", "probe"); add_action("calc", "calc"); }
 int probe() {
-    object a = clone_object("/room/modded"), b = clone_object("/room/adaptive"), plain = clone_object("/area/demo/mob/ogre");
+    object a = clone_object("/room/modded"), b = clone_object("/room/adaptive"), plain = clone_object("/area/testworld/mob/ogre");
     write(sprintf("PLAIN %d %d %d %d\\nMODDED %d %d %d %d %d\\n", plain->query_level(), plain->query_max_hp(), plain->query_xp_value(), plain->query_gold_value(),
         a->query_level(), a->query_max_hp(), a->query_xp_value(), a->query_gold_value(), a->query_damage_pct()));
     write(sprintf("BEFORE %d %d\\n", b->query_level(), b->query_max_hp()));

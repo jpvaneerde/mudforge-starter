@@ -26,6 +26,8 @@ void start_raid() {
     string *spots = "/obj/rules"->query_raid_rooms();
     if (!trusted() || boss)
         return;
+    if (!sizeof(spots) || !"/obj/rules"->query_raid_boss())
+        return;     // a game without a raid
     room = load_object(spots[random(sizeof(spots))]);
     if (!room)
         return;

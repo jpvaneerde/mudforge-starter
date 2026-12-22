@@ -1,0 +1,2 @@
+# x|y|room: the room a place's square leads into (its exit 'in'); the room's exit 'out' leads back
+8|11|/area/testworld/room/village_square

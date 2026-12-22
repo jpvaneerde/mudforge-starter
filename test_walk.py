@@ -1,8 +1,10 @@
 """Walk the world: visit every walkable square of the overland map (in batches) and check that each loads with a name
 and exits, and that every land square is reachable from the start place."""
 import os,re,shutil,socket,subprocess,sys,tempfile,time
+import testworld
 from collections import deque
 tmp=tempfile.mkdtemp(); shutil.copytree("lib",tmp+"/lib",ignore=shutil.ignore_patterns("data"))
+testworld.install(tmp+"/lib")
 port=5370
 env=dict(os.environ,MUD_BIND=f"127.0.0.1:{port}",MUD_LIB=tmp+"/lib",MUD_LEGACY_LOGIN="1",MUD_ADMIN="boss")
 p=subprocess.Popen([os.environ.get("MUD_BIN","target/release/mudforge")],env=env,stdout=subprocess.DEVNULL,stderr=subprocess.STDOUT); time.sleep(1.5)
@@ -22,9 +24,9 @@ def check(what, ok):
     if not ok: failed.append(what)
 try:
     send(""); send("boss"); send("correcthorse",2); send("",1.5); send("skip",1)
-    rows=[r for r in open("lib/map/terrain.txt").read().split("\n") if r]; H=len(rows); W=len(rows[0])
+    rows=[r for r in open("testworld/map/terrain.txt").read().split("\n") if r]; H=len(rows); W=len(rows[0])
     places={}
-    for l in open("lib/map/places.csv").read().split("\n"):
+    for l in open("testworld/map/places.csv").read().split("\n"):
         if l: f=l.split("|"); places[(int(f[1]),int(f[2]))]=f[0]
     ok=lambda x,y: 0<=x<W and 0<=y<H and ((x,y) in places or rows[y][x] not in "~SMr")
     land=[(x,y) for y in range(H) for x in range(W) if ok(x,y)]

@@ -2,13 +2,15 @@
 its own rooms, read addresses, phish input, start world events or sell/trade what it made; mail and report
 limits; log rotation; the record store and its migration from old saves."""
 import os,re,shutil,socket,subprocess,tempfile,time,json
+import testworld
 tmp=tempfile.mkdtemp(); shutil.copytree("lib",tmp+"/lib",ignore=shutil.ignore_patterns("data"))
+testworld.install(tmp+"/lib")
 # these tests start new characters in the village, not the tutorial
 _rp=tmp+"/lib" + "/obj/rules.c"; _t=open(_rp).read(); open(_rp, "w").write(_t.replace('string query_tutorial_room() { return "/daemon/config_d"->get("tutorial_room"); }', 'string query_tutorial_room() { return 0; }'))
 L=tmp+"/lib"
-# this suite plays in the demo fixture: send every people there
+# this suite plays in the test world: send every people there
 _q=open(L+"/obj/rules.c").read()
-open(L+"/obj/rules.c","w").write(_q.replace('return all[race] || query_start_room();','return "/area/demo/room/village_square";').replace('"/area/emonds_field/room/green"; }','"/area/demo/room/village_square"; }'))
+open(L+"/obj/rules.c","w").write(_q.replace('return all[race] || query_start_room();','return "/area/testworld/room/village_square";').replace('"/area/emonds_field/room/green"; }','"/area/testworld/room/village_square"; }'))
 r=open(L+"/obj/rules.c").read()
 open(L+"/obj/rules.c","w").write(r.replace("int play_day() { return gold_after(180 * play_hours_per_day) / 180; }","int play_day() { return 100; }"))
 m=open(L+"/systems/mail/mail_d.c").read()
@@ -25,8 +27,8 @@ int zap(string arg) {
         verb = arg;
     p = who ? find_player(who) : 0;
     switch (verb) {
-    case "make": err = catch(move_object(clone_object("/area/demo/item/leather_jerkin"), this_player())); break;
-    case "give": j = clone_object("/area/demo/item/leather_cap"); err = catch(move_object(j, p)); break;
+    case "make": err = catch(move_object(clone_object("/area/testworld/item/leather_jerkin"), this_player())); break;
+    case "give": j = clone_object("/area/testworld/item/leather_cap"); err = catch(move_object(j, p)); break;
     case "hurt": err = catch(p->take_hit(5, this_player())); break;
     case "die": err = catch(p->die(0)); break;
     case "move": err = catch(move_object(p, environment(this_player()))); break;
@@ -94,14 +96,14 @@ p=start(); time.sleep(1.5)
 try:
     a=C("boss"); b=C("bob"); al=C("alice"); cat=C("cat"); dan=C("dan")
     a.send("promote bob")
-    for c in (b,al): c.send("goto /area/demo/room/village_square") if c is b else None
+    for c in (b,al): c.send("goto /area/testworld/room/village_square") if c is b else None
     al.read(0.3)
     # -- the wizard's tool, used in the town
     b.send("clone zapper"); b.send("get zapper")
     check("wizard code can't copy a daemon", "zap clonedaemon: denied" in b.send("zap clonedaemon"))
     check("the tool works for its wizard", "zap make: done" in b.send("zap make"))
-    check("what it made can't be sold", "made by a wizard" in (b.send("goto /area/demo/room/market_stall") + b.send("sell jerkin")))
-    b.send("goto /area/demo/room/village_square")
+    check("what it made can't be sold", "made by a wizard" in (b.send("goto /area/testworld/room/market_stall") + b.send("sell jerkin")))
+    b.send("goto /area/testworld/room/village_square")
     check("nor given into another player's pack", "zap give: denied" in b.send("zap give alice"))
     check("nor can it hurt a player in the town", "zap hurt: denied" in b.send("zap hurt alice"))
     check("nor make one fall", "zap die: denied" in b.send("zap die alice"))
@@ -117,11 +119,11 @@ try:
     check("and stays with its owner", "jerkin" in b.send("i"))
     b.send("trade cancel")
     # -- the mark survives a save
-    b.send("goto /area/demo/room/inn"); b.send("store jerkin")
+    b.send("goto /area/testworld/room/inn"); b.send("store jerkin")
     a.send("shutdown"); p.wait(timeout=20); p=start(); time.sleep(1.5)
     a=C("boss"); b=C("bob"); al=C("alice"); cat=C("cat"); dan=C("dan")
-    b.send("goto /area/demo/room/inn"); b.send("retrieve jerkin")
-    b.send("goto /area/demo/room/market_stall")
+    b.send("goto /area/testworld/room/inn"); b.send("retrieve jerkin")
+    b.send("goto /area/testworld/room/market_stall")
     check("the mark survives logging out", "made by a wizard" in b.send("sell jerkin"))
     # -- the wizard's own room: its code may act on players there, still not pay them or take their input
     b.send("goto /wizards/bob/workshop"); a.send("goto /wizards/bob/workshop"); a.send("summon alice"); al.read(0.5)
@@ -129,7 +131,7 @@ try:
     check("nothing was captured", not os.path.exists(L+"/data/log/phish.log"))
     check("in its own room the wizard's code may fight", "zap hurt: done" in b.send("zap hurt alice"))
     g=gold(al); b.send("zap reward alice"); check("but still pays nothing", gold(al) == g)
-    a.send("goto /area/demo/room/village_square"); a.send("summon alice")
+    a.send("goto /area/testworld/room/village_square"); a.send("summon alice")
     # -- mail limits
     al.read(0.3)
     for i in range(3): cat.send(f"mail send alice hello {i}")
@@ -148,7 +150,7 @@ try:
     a.send("biglog", 3)
     check("a full log moves aside and a new one starts", os.path.exists(L+"/data/log/big.log.old") and os.path.getsize(L+"/data/log/big.log") < 1024*1024)
     # -- the record store, and the move from old saves
-    a.send("goto /area/demo/room/village_square")
+    a.send("goto /area/testworld/room/village_square")
     a.send("goto /room/poster")
     check("old saves move into the store", "rank of oldtimer is 3" in a.send("rank oldtimer"))
     a.send("shutdown"); p.wait(timeout=20); p=start(); time.sleep(1.5)

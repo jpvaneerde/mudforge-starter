@@ -1,6 +1,8 @@
 """Smithy, reputation, achievements and rankings, ascension, world events, map/scan/recall, brief/prompt, bans and reports."""
 import os,re,shutil,socket,subprocess,tempfile,time
+import testworld
 tmp=tempfile.mkdtemp(); shutil.copytree("lib",tmp+"/lib",ignore=shutil.ignore_patterns("data"))
+testworld.install(tmp+"/lib")
 # these tests start new characters in the village, not the tutorial
 _rp=tmp+"/lib" + "/obj/rules.c"; _t=open(_rp).read(); open(_rp, "w").write(_t.replace('string query_tutorial_room() { return "/daemon/config_d"->get("tutorial_room"); }', 'string query_tutorial_room() { return 0; }'))
 r=open(tmp+"/lib/obj/rules.c").read()
@@ -56,11 +58,11 @@ try:
     b.send("goto /room/purse"); b.send("get sword")
     check("a broken weapon says so", "broken" in b.send("i"))
     check("no smith elsewhere", "no smithy" in b.send("repair all"))
-    b.send("goto /area/demo/room/smithy")
+    b.send("goto /area/testworld/room/smithy")
     check("the smith lists costs", "repair" in b.send("repair") and "next enchant" in LAST[0])
     check("repair", "mends" in b.send("repair sword"))
     check("no longer broken", "broken" not in b.send("i"))
-    rich(b,3); b.send("goto /area/demo/room/smithy")
+    rich(b,3); b.send("goto /area/testworld/room/smithy")
     check("enchant", "+1" in b.send("enchant sword"))
     b.send("enchant sword"); b.send("enchant sword")
     check("enchant costs gold", "wants" in b.send("enchant sword"))
@@ -72,15 +74,15 @@ try:
     check("professions", "Gathering level 1" in b.send("professions"))
     check("recipes are gated", "crafting level 3" in b.send("craft greater healing potion"))
     # -- map, scan, recall
-    b.send("goto /area/demo/room/village_square")
+    b.send("goto /area/testworld/room/village_square")
     out=b.send("map"); check("map draws you", "[@]" in out and "[ ]" in out)
-    b.send("goto /area/demo/room/sunny_meadow")
+    b.send("goto /area/testworld/room/sunny_meadow")
     check("scan finds nothing or something", b.send("scan") != "")
     out=b.send("recall"); check("recall to your own start", "Village Square" in out)
     check("recall has a cooldown", "wait" in b.send("recall"))
     # -- brief and prompt
     b.send("brief"); out=b.send("south")
-    b.send("goto /area/demo/room/village_square")
+    b.send("goto /area/testworld/room/village_square")
     check("brief hides the long text", len(b.send("brief")) < 200)
     out=b.send("prompt on"); check("prompt on", "prompt now shows" in out)
     check("prompt is shown", "hp" in b.send("") and "mp]" in LAST[0])
@@ -92,7 +94,7 @@ try:
     # -- ascension
     check("ascend info", "Ascension" in b.send("ascend"))
     check("needs top level", "must reach" in b.send("ascend yes"))
-    a.send("advance bob 25"); rich(b,30); b.send("goto /area/demo/room/village_square")
+    a.send("advance bob 25"); rich(b,30); b.send("goto /area/testworld/room/village_square")
     out=b.send("ascend yes"); check("ascending", "Rank 1" in out)
     check("back to level 1", "Level 1" in b.send("score"))
     check("gone for good: keeps the rank", "rank 1" in b.send("ascend"))

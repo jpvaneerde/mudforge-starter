@@ -1,6 +1,8 @@
 """Houses, rent and eviction, claim box, clans and clan hall, furniture, titles and colours, pets."""
 import os,re,shutil,socket,subprocess,tempfile,time
+import testworld
 tmp=tempfile.mkdtemp(); shutil.copytree("lib",tmp+"/lib",ignore=shutil.ignore_patterns("data"))
+testworld.install(tmp+"/lib")
 # these tests start new characters in the village, not the tutorial
 _rp=tmp+"/lib" + "/obj/rules.c"; _t=open(_rp).read(); open(_rp, "w").write(_t.replace('string query_tutorial_room() { return "/daemon/config_d"->get("tutorial_room"); }', 'string query_tutorial_room() { return 0; }'))
 # the real prices are a share of a play day worth thousands; the test makes a day worth 100 gold
@@ -78,7 +80,7 @@ try:
     a=C("boss"); b=C("bob"); k=C("kim")
     a.send("promote bob"); a.send("promote kim")
     rich(b,40); rich(k,90)
-    b.send("goto /area/demo/room/village_square")
+    b.send("goto /area/testworld/room/village_square")
     check("town reaches the estate office", "Estate Office" in b.send("south"))
     check("not buying away from the office", "Estate Office" in a.send("house buy"))
     check("a house costs gold", "You already" not in b.send("house") and "You have no house" in b.send("house"))
@@ -90,7 +92,7 @@ try:
     # furniture
     out=b.send("south"); check("leaving by the door", "Village Square" in out)
     b.send("east"); b.send("south") if False else None
-    b.send("goto /area/demo/room/boutique")
+    b.send("goto /area/testworld/room/boutique")
     check("the boutique sells furniture", "chair" in b.send("list"))
     check("buying a chair", "You buy a wooden chair" in b.send("buy chair"))
     b.send("home"); 
@@ -102,23 +104,23 @@ try:
     b.send("house place chair")
     check("the house holds placed things", "1 of 8" in b.send("house"))
     # trophies: a wolf pelt
-    a.send("goto /room/purse"); a.send("clone /area/demo/item/wolf_pelt"); a.send("drop pelt")
+    a.send("goto /room/purse"); a.send("clone /area/testworld/item/wolf_pelt"); a.send("drop pelt")
     b.send("goto /room/purse"); b.send("get pelt"); b.send("home") 
-    b.send("goto /area/demo/room/village_square"); b.send("home")
+    b.send("goto /area/testworld/room/village_square"); b.send("home")
     check("a trophy can be placed", "You place it" in b.send("house place pelt"))
     # rent: due in 7 days; log-in takes it
     b.send("goto /room/purse"); b.send("late 8")
     b.send("quit"); time.sleep(1); b=C("bob")
     out=b.read(0.3)
-    b.send("goto /area/demo/room/village_square")
+    b.send("goto /area/testworld/room/village_square")
     check("rent is taken at login", "3725" in b.send("i"))
     # eviction: ned cannot pay, and is 60 days overdue
     n=C("ned"); a.send("promote ned"); rich(n,4)
-    n.send("goto /area/demo/room/estate_office"); check("ned buys a house", "hands you a key" in n.send("house buy"))
-    n.send("goto /area/demo/room/boutique"); n.send("buy chair"); n.send("home"); n.send("house place chair")
+    n.send("goto /area/testworld/room/estate_office"); check("ned buys a house", "hands you a key" in n.send("house buy"))
+    n.send("goto /area/testworld/room/boutique"); n.send("buy chair"); n.send("home"); n.send("house place chair")
     n.send("goto /room/purse"); n.send("late 60"); n.send("quit"); time.sleep(1); n=C("ned")
     check("an old debt means eviction at login", "Evicted" in n.hello)
-    n.send("goto /area/demo/room/estate_office")
+    n.send("goto /area/testworld/room/estate_office")
     check("no house any more", "no house" in n.send("house"))
     check("the chair waits in the claim box", "claim box" in n.send("house"))
     out=n.send("house claim"); check("claiming costs a fee", "You claim 1 thing (10 gold" in out)
@@ -127,11 +129,11 @@ try:
     # the hourly check evicts someone who is offline too
     a.send("goto /room/purse")
     # -- clans
-    k.send("goto /area/demo/room/village_square"); k.send("south")
+    k.send("goto /area/testworld/room/village_square"); k.send("south")
     out=k.send("clan create Iron Wolves"); check("founding a clan", "You found the clan Iron Wolves" in out)
     check("clan info", "leader Kim" in k.send("clan"))
     check("not twice", "already in a clan" in k.send("clan create Other Clan"))
-    b.send("goto /area/demo/room/estate_office")
+    b.send("goto /area/testworld/room/estate_office")
     out=k.send("clan invite bob"); check("inviting", "You invite Bob" in out)
     out=b.read(0.5); check("the invitation arrives", "invites you" in out)
     check("joining", "You join Iron Wolves" in b.send("clan join"))
@@ -145,11 +147,11 @@ try:
     check("a small withdrawal", "takes 1 gold" in k.send("clan withdraw 1") + k.read(0.3))
     out=b.send("hall"); check("members enter the hall", "Clan Hall" in out)
     check("decorating the hall is for the leader", "only decorate" in b.send("house place chair").lower() or "can only" in b.send("house place chair"))
-    k.send("goto /area/demo/room/boutique"); k.send("buy banner")
+    k.send("goto /area/testworld/room/boutique"); k.send("buy banner")
     out=k.send("hall"); check("leader enters", "Clan Hall" in out)
     check("leader places in the hall", "You place it" in k.send("house place banner"))
     # -- guests
-    n.send("goto /area/demo/room/village_square")
+    n.send("goto /area/testworld/room/village_square")
     check("no visit without an invitation", "not been invited" in n.send("visit iron wolves"))
     check("only a host can invite", "own house" in n.send("allow kim"))
     check("inviting a guest", "You invite Ned" in k.send("allow ned"))
@@ -163,32 +165,32 @@ try:
     # the hall's rent comes from the treasury; overdue past the grace period, the hourly check closes it
     a.send("goto /room/purse"); a.send("lateclan 25"); a.send("hour",1.0)
     check("an overdue hall is closed", "no hall" in b.send("hall") or "has no hall" in b.send("hall"))
-    k.send("goto /area/demo/room/estate_office"); k.send("hall")
+    k.send("goto /area/testworld/room/estate_office"); k.send("hall")
     check("the leader's things wait in the claim box", "claim box" in k.send("house"))
     check("the leader claims the banner", "You claim 1 thing" in k.send("house claim") and "banner" in k.send("i"))
     check("a plain member can't kick", "Only a clan leader" in b.send("clan kick kim"))
     check("kick", "is out" in k.send("clan kick bob"))
     # -- vanity
-    k.send("goto /area/demo/room/boutique")
+    k.send("goto /area/testworld/room/boutique")
     check("a title costs gold", "earn the right" in k.send("vanity buy wanderer"))
     check("wearing a title", "Kim, Wanderer" in k.send("vanity set wanderer"))
     check("buying a colour", "may now wear" in k.send("vanity buy red"))
     k.send("vanity set red")
     check("who shows the title", "Kim, Wanderer" in k.send("who"))
-    check("vanity can't be bought elsewhere", "boutique" in (k.send("goto /area/demo/room/village_square") + k.send("vanity buy blue")))
+    check("vanity can't be bought elsewhere", "boutique" in (k.send("goto /area/testworld/room/village_square") + k.send("vanity buy blue")))
     # -- pets
-    k.send("goto /area/demo/room/boutique")
+    k.send("goto /area/testworld/room/boutique")
     check("pet bad kind", "Usage" in k.send("pet buy dragon Smokey"))
     out=k.send("pet buy cat Whiskers"); check("a pet", "take home Whiskers" in out)
     check("it is in the room", "Whiskers" in k.send("look"))
-    k.send("goto /area/demo/room/estate_office"); until(lambda: "Whiskers" in k.send("look"), 20)
+    k.send("goto /area/testworld/room/estate_office"); until(lambda: "Whiskers" in k.send("look"), 20)
     check("it follows", "Whiskers" in k.send("look"))
     check("it can't be taken", "can't take" in k.send("get whiskers") or "no whiskers" in k.send("get whiskers").lower())
     # -- persistence of the house across a restart
-    rich(k,40); k.send("goto /area/demo/room/estate_office"); k.send("house buy")
+    rich(k,40); k.send("goto /area/testworld/room/estate_office"); k.send("house buy")
     k.send("quit"); a.send("shutdown"); p.wait(timeout=15)
     p=subprocess.Popen([os.environ.get("MUD_BIN","target/release/mudforge")],env=env,stdout=log,stderr=subprocess.STDOUT,text=True); time.sleep(1.5)
-    k=C("kim"); k.send("goto /area/demo/room/village_square")
+    k=C("kim"); k.send("goto /area/testworld/room/village_square")
     check("house and clan survive a restart", "holds" in k.send("house") and "Iron Wolves" in k.send("clan"))
 finally:
     p.kill()

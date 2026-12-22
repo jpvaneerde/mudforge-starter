@@ -2,8 +2,10 @@
 attributes, armour slots, hands and directions, and every optional system off. It must play from start to finish, and nothing of the
 demo game may show through. If this test fails, something that belongs in data has been written into code."""
 import os,re,shutil,socket,subprocess,sys,tempfile,time
+import testworld
 tmp=tempfile.mkdtemp(); T=tmp+"/lib"
 shutil.copytree("lib",T,ignore=shutil.ignore_patterns("data"))
+testworld.install(T)
 def w(p,t):
     os.makedirs(os.path.dirname(T+p),exist_ok=True); open(T+p,"w").write(t)
 shutil.rmtree(T+"/area",ignore_errors=True)

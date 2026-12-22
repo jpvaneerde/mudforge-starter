@@ -1,6 +1,8 @@
 """The steps of making a character come from /etc/login.txt: add an agreement and a question of your own, and change the order."""
 import os,re,shutil,socket,subprocess,sys,tempfile,time
+import testworld
 tmp=tempfile.mkdtemp(); L=tmp+"/lib"; shutil.copytree("lib",L,ignore=shutil.ignore_patterns("data"))
+testworld.install(L)
 open(L+"/etc/login.txt","w").write("agree|rules|login_rules|\nclass|\nrace|\nchoose|gender|login_gender|woman,man,other\n")
 open(L+"/etc/messages.txt","a").write("login_rules|Be kind to each other.\nlogin_gender|Who are you?\n")
 open(L+"/room/probe.c","w").write('inherit "std/room";\nvoid create(){ set_short("Probe"); set_long("."); }\nvoid init(){ add_action("me","probe"); }\nint me(){ write("I=" + this_player()->query_prop("choice_gender") + "\\n"); return 1; }\n')

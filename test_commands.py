@@ -1,6 +1,8 @@
 """Every command is a row in /etc/commands.txt: rename one, give it aliases or take it away, and help follows."""
 import glob,os,re,shutil,socket,subprocess,sys,tempfile,time
+import testworld
 tmp=tempfile.mkdtemp(); shutil.copytree("lib",tmp+"/lib",ignore=shutil.ignore_patterns("data"))
+testworld.install(tmp+"/lib")
 _rp=tmp+"/lib/obj/rules.c"; _t=open(_rp).read(); open(_rp,"w").write(_t.replace('string query_tutorial_room() { return "/daemon/config_d"->get("tutorial_room"); }','string query_tutorial_room() { return 0; }'))
 L=tmp+"/lib"
 def words(name,w):
@@ -45,8 +47,8 @@ try:
     check("a command with - as its words is gone (say)", "What?" in a.send("say hello"))
     check("a deleted row is gone (who)", "What?" in a.send("who"))
     check("a class command can be renamed (powers = skills)", "What?" not in a.send("powers") and "What?" in a.send("skills"))
-    check("a builder command can be renamed (warp = goto)", "What?" in a.send("goto /area/demo/room/square") and "What?" not in a.send("warp /area/demo/room/square"))
-    a.send("warp /area/demo/room/square")
+    check("a builder command can be renamed (warp = goto)", "What?" in a.send("goto /area/testworld/room/square") and "What?" not in a.send("warp /area/testworld/room/square"))
+    a.send("warp /area/testworld/room/square")
     check("a thing's own command can be renamed (ready = wield)", "What?" not in a.send("ready nothing") and "What?" in a.send("wield nothing"))
     check("a row in /etc replaces a system's own (post, no longer mail)", "What?" not in a.send("post") and "What?" in a.send("mail"))
     listed=a.send("commands",1.5)

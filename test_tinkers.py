@@ -1,6 +1,8 @@
 """Two wandering tinker bands: a shop and a mending fire on two squares, a day's walk every day, saved across restarts."""
 import os,re,shutil,socket,subprocess,tempfile,time
+import testworld
 tmp=tempfile.mkdtemp(); shutil.copytree("lib",tmp+"/lib",ignore=shutil.ignore_patterns("data"))
+testworld.install(tmp+"/lib")
 _rp=tmp+"/lib/obj/rules.c"; _t=open(_rp).read(); open(_rp,"w").write(_t.replace('string query_tutorial_room() { return "/daemon/config_d"->get("tutorial_room"); }','string query_tutorial_room() { return 0; }'))
 open(tmp+"/lib/room/gated.c","w").write('''inherit "std/room";
 void create() { set_short("Gate"); set_long("A gate."); add_exit("north", "/room/yard"); add_gate("north", "bandits", 150, "The guard blocks the way."); }
@@ -77,9 +79,9 @@ def settled(a, prev=None):
         if len(cur)==2 and all(v[0] and v[2] for v in cur.values()) and (prev is None or all(cur[n][:2]!=prev[n][:2] for n in prev)): return cur
         time.sleep(1)
     return cur
-rows=[r for r in open("lib/map/terrain.txt").read().split("\n") if r]
+rows=[r for r in open("testworld/map/terrain.txt").read().split("\n") if r]
 places={}
-for l in open("lib/map/places.csv").read().split("\n"):
+for l in open("testworld/map/places.csv").read().split("\n"):
     if l: f=l.split("|"); places[(int(f[1]),int(f[2]))]=f[0]
 def valid(x,y): return (x,y) not in places and rows[y][x] not in "~SMrBX"
 try:

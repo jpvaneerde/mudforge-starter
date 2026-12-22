@@ -1,6 +1,8 @@
 """Trading, the auction house and mail."""
 import os,re,shutil,socket,subprocess,tempfile,time
+import testworld
 tmp=tempfile.mkdtemp(); shutil.copytree("lib",tmp+"/lib",ignore=shutil.ignore_patterns("data"))
+testworld.install(tmp+"/lib")
 # these tests start new characters in the village, not the tutorial
 _rp=tmp+"/lib" + "/obj/rules.c"; _t=open(_rp).read(); open(_rp, "w").write(_t.replace('string query_tutorial_room() { return "/daemon/config_d"->get("tutorial_room"); }', 'string query_tutorial_room() { return 0; }'))
 open(tmp+"/lib/room/purse.c","w").write('''inherit "std/room";
@@ -43,9 +45,9 @@ try:
     for w in (b,c):
         w.send("goto /room/purse")
         for _ in range(20): w.send("rich",0.1)
-    for w in (b,c): w.send("goto /area/demo/room/market_hall")
-    a.send("goto /room/purse"); a.send("clone /area/demo/item/sharp_dagger"); a.send("clone /area/demo/item/leather_cap"); a.send("drop dagger"); a.send("drop cap")
-    b.send("goto /room/purse"); b.send("get dagger"); b.send("get cap"); b.send("goto /area/demo/room/market_hall")
+    for w in (b,c): w.send("goto /area/testworld/room/market_hall")
+    a.send("goto /room/purse"); a.send("clone /area/testworld/item/sharp_dagger"); a.send("clone /area/testworld/item/leather_cap"); a.send("drop dagger"); a.send("drop cap")
+    b.send("goto /room/purse"); b.send("get dagger"); b.send("get cap"); b.send("goto /area/testworld/room/market_hall")
     # -- trade
     check("ask to trade", "You ask Cat" in b.send("trade cat"))
     check("the request arrives", "asks to trade" in c.read(0.5))
@@ -68,14 +70,14 @@ try:
     out=c.send("auction sell dagger 200"); check("listing", "Listed a sharp dagger for 200 gold (fee 10)" in out)
     check("it is listed", "sharp dagger" in b.send("auction list"))
     check("can't buy your own", "your own" in c.send("auction buy 1"))
-    b.send("goto /area/demo/room/village_square")
+    b.send("goto /area/testworld/room/village_square")
     check("auction only at the hall", "Market Hall" in b.send("auction buy 1"))
-    b.send("goto /area/demo/room/market_hall")
+    b.send("goto /area/testworld/room/market_hall")
     check("buying", "You buy a sharp dagger" in b.send("auction buy 1"))
     check("the seller gets mail", "auction house" in c.send("mail").lower())
     check("proceeds wait", "180 gold" in c.send("auction mine"))
     out=c.send("auction collect"); check("collecting", "You collect 180 gold" in out)
-    a.send("clone /area/demo/item/leather_cap"); a.send("drop cap"); c.send("goto /room/purse"); c.send("get cap"); c.send("goto /area/demo/room/market_hall")
+    a.send("clone /area/testworld/item/leather_cap"); a.send("drop cap"); c.send("goto /room/purse"); c.send("get cap"); c.send("goto /area/testworld/room/market_hall")
     check("a second listing", "Listed a leather cap" in c.send("auction sell cap 100"))
     out=c.send("auction cancel 2")
     check("cancel and take back", "Withdrawn" in out and "take back" in c.send("auction collect"))

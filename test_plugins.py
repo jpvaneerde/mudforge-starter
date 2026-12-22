@@ -1,7 +1,9 @@
 """The optional systems are folders under lib/systems. Delete them all and the game still runs, with nothing left over; drop a new
 folder in and its command, help, messages and data work without a change anywhere else."""
 import os,re,shutil,socket,subprocess,sys,tempfile,time
+import testworld
 tmp=tempfile.mkdtemp(); shutil.copytree("lib",tmp+"/lib",ignore=shutil.ignore_patterns("data"))
+testworld.install(tmp+"/lib")
 _rp=tmp+"/lib/obj/rules.c"; _t=open(_rp).read(); open(_rp,"w").write(_t.replace('string query_tutorial_room() { return "/daemon/config_d"->get("tutorial_room"); }','string query_tutorial_room() { return 0; }'))
 L=tmp+"/lib"
 shutil.rmtree(L+"/systems"); os.makedirs(L+"/systems/weather/help")
@@ -67,7 +69,7 @@ try:
     check("the new folder's command and message work", "The glass reads steady. no bank" in a.send("barometer"))
     check("and its alias", "steady" in a.send("baro"))
     check("its help topic", "All about the glass." in a.send("help weather") and "weather" in a.send("help",1.0))
-    for x in ("goto /area/demo/room/village_square","get crooked wand","drop wand","get wand","drop wand","clone /area/demo/item/quarter_staff","get staff","wield staff","clone /area/demo/item/leather_cap","wear cap","goto /area/demo/room/dark_forest"): a.send(x)
+    for x in ("goto /area/testworld/room/village_square","get crooked wand","drop wand","get wand","drop wand","clone /area/testworld/item/quarter_staff","get staff","wield staff","clone /area/testworld/item/leather_cap","wear cap","goto /area/testworld/room/dark_forest"): a.send(x)
     a.send("kill goblin",2)
     heard=a.send("diary")
     check("the listening folder heard what happened", all(w in heard for w in ("login","get","drop","wear","wield","attack")))

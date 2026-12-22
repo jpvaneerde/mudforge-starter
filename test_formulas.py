@@ -1,6 +1,8 @@
 """The formula calculator: comparisons, if, clamp, random, and that bad formulas are refused."""
 import os,re,shutil,socket,subprocess,tempfile,time
+import testworld
 tmp=tempfile.mkdtemp(); shutil.copytree("lib",tmp+"/lib",ignore=shutil.ignore_patterns("data"))
+testworld.install(tmp+"/lib")
 L=tmp+"/lib"
 _rp=L+"/obj/rules.c"; _t=open(_rp).read(); open(_rp,"w").write(_t.replace('string query_tutorial_room() { return "/daemon/config_d"->get("tutorial_room"); }','string query_tutorial_room() { return 0; }'))
 CASES=[("1 + 2 * 3","7"),("(1 + 2) * 3","9"),("5 > 3","1"),("5 < 3","0"),("5 >= 5","1"),("5 <= 4","0"),("4 == 4","1"),("4 != 4","0"),

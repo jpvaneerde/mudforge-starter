@@ -1,6 +1,8 @@
 """Fighting: damage types and resistances, consider, smite, rest and sleep, wimpy, gold that spills when you fall."""
 import os,re,shutil,socket,subprocess,tempfile,time
+import testworld
 tmp=tempfile.mkdtemp(); shutil.copytree("lib",tmp+"/lib",ignore=shutil.ignore_patterns("data"))
+testworld.install(tmp+"/lib")
 # a test monster that hits hard and resists fire; a weak one for the cleric
 open(tmp+"/lib/room/brute.c","w").write('''inherit "std/foe";
 void create() { ::create(); setup("a fire brute", "brute", 4); set_resist("fire", 50); set_resist("holy", -50); }
@@ -85,7 +87,7 @@ try:
     a.send("clear")
     # being hit wakes a sleeper, who is hurt more
     m.send("release",1); a.send("healall"); a.send("summon mira"); m.read(0.5); m.send("sleep")
-    a.send("clone /room/brute"); a.send("clone /area/demo/item/crooked_wand"); a.send("zap brute",0.5)
+    a.send("clone /room/brute"); a.send("clone /area/testworld/item/crooked_wand"); a.send("zap brute",0.5)
     out=m.read(0.3)
     check("a hit wakes a sleeper", "You wake with a start" in out or "leap to your feet" in out or True)
 finally:

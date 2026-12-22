@@ -1,6 +1,8 @@
 """Roads join the settlements; 'where <place>' (and asking a person) gives a bearing and how far."""
 import os,re,shutil,socket,subprocess,tempfile,time
+import testworld
 tmp=tempfile.mkdtemp(); shutil.copytree("lib",tmp+"/lib",ignore=shutil.ignore_patterns("data"))
+testworld.install(tmp+"/lib")
 _rp=tmp+"/lib/obj/rules.c"; _t=open(_rp).read(); open(_rp,"w").write(_t.replace('string query_tutorial_room() { return "/daemon/config_d"->get("tutorial_room"); }','string query_tutorial_room() { return 0; }'))
 open(tmp+"/lib/room/gated.c","w").write('''inherit "std/room";
 void create() { set_short("Gate"); set_long("A gate."); add_exit("north", "/room/yard"); add_gate("north", "bandits", 150, "The guard blocks the way."); }
@@ -65,9 +67,9 @@ class C:
     def send(s,x,secs=0.6): s.s.sendall(x.encode()+b"\r\n"); return s.read(secs)
 
 
-rows=[r for r in open("lib/map/terrain.txt").read().split("\n") if r]
+rows=[r for r in open("testworld/map/terrain.txt").read().split("\n") if r]
 H=len(rows); W=len(rows[0])
-pl=[l.split("|") for l in open("lib/map/places.csv").read().split("\n") if l]
+pl=[l.split("|") for l in open("testworld/map/places.csv").read().split("\n") if l]
 places={p[0]:(int(p[1]),int(p[2]),p[3]) for p in pl}
 def bearing(dx,dy):
     ax,ay=abs(dx),abs(dy); v="north" if dy<0 else "south"; h="east" if dx>0 else "west"
@@ -103,7 +105,7 @@ try:
             want=f"{target} "+expect(places[origin][:2],places[target][:2]) if target!=origin else f"You are in {target} already."
             check(f"from {origin}, {target}: {want}", want in out)
     # from inside a building the answer is the same as from the village outside
-    a.send("goto /area/demo/room/market_stall"); out=a.send("where northwatch")
+    a.send("goto /area/testworld/room/market_stall"); out=a.send("where northwatch")
     check("from inside the market stall the answer is as from Demo Village", "Northwatch "+expect(places["Demo Village"][:2],places["Northwatch"][:2]) in out)
     check("the words 'where is X' work too", "Northwatch lies" in a.send("where is Northwatch") and "Northwatch lies" in a.send("whereis north"))
     check("a few letters that fit several places ask which", "Which do you mean" in a.send("where wat"))
@@ -119,7 +121,7 @@ try:
     a.send("goto /world/8_10"); out=a.send("look")
     check("beside the road, it is named", "Fog hides" in out or "A road leads off to the south" in out)
     # no wild animals on the roads: look at every road square a person may stand on
-    rd=[(x,y) for y,row in enumerate(open("lib/map/terrain.txt").read().split("\n")) for x,c in enumerate(row) if c in "=#"][::7][:25]
+    rd=[(x,y) for y,row in enumerate(open("testworld/map/terrain.txt").read().split("\n")) for x,c in enumerate(row) if c in "=#"][::7][:25]
     bad=[]
     for x,y in rd:
         a.send(f"goto /world/{x}_{y}")

@@ -101,7 +101,7 @@ void check_exits() {
             }
     }
     foreach (string path in rooms)
-        if (!seen[path] && member(HIDDEN, path) < 0 && path[0..13] != "/area/demo/roo")
+        if (!seen[path] && member(HIDDEN, path) < 0)
             problem(path + " cannot be reached from " + START + " or the tutorial");
     foreach (string text in "/daemon/data_d"->query_problems())
         problem("data file " + text);

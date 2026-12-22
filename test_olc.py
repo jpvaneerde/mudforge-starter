@@ -1,6 +1,8 @@
 """The online editors: medit and oedit write files that load, keep text safe, stay in the wizard's own folder."""
 import os,re,shutil,socket,subprocess,tempfile,time
+import testworld
 tmp=tempfile.mkdtemp(); shutil.copytree("lib",tmp+"/lib",ignore=shutil.ignore_patterns("data"))
+testworld.install(tmp+"/lib")
 env=dict(os.environ,MUD_BIND="127.0.0.1:5280",MUD_LIB=tmp+"/lib",MUD_LEGACY_LOGIN="1",MUD_ADMIN="boss",MUD_IP_CONNECTIONS="20")
 log=open(tmp+"/server.log","w")
 BIN=os.environ.get("MUD_BIN","target/release/mudforge")
@@ -43,7 +45,7 @@ try:
     check("an item shows its fields", "resist      cold 15" in a.send("oedit iron_helm") and "an iron helm" in LAST[0])
     check("a field the type lacks is refused", "has no damage" in a.send("oedit iron_helm damage 5"))
     a.send("oedit new bat_wing item"); a.send("medit cave_bat loot /area/built/item/bat_wing 50")
-    a.send("goto /area/demo/room/sunny_meadow")
+    a.send("goto /area/testworld/room/sunny_meadow")
     check("the room is stocked with it", "Added" in a.send("addmob /area/built/mob/cave_bat"))
     check("and it is there", "A cave bat" in a.send("look"))
     out=a.send("consider bat"); check("its level and weakness show", "level 3" in out and "weak to fire" in out)

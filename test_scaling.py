@@ -1,7 +1,9 @@
 """Monsters, weapons and armour follow the levelling settings in /obj/rules."""
 import os,re,shutil,socket,subprocess,tempfile,time
+import testworld
 def run(max_level, port):
     tmp=tempfile.mkdtemp(); shutil.copytree("lib",tmp+"/lib",ignore=shutil.ignore_patterns("data"))
+    testworld.install(tmp+"/lib")
     r=open(tmp+"/lib/obj/rules.c").read(); r=r.replace("int max_level = 25;","int max_level = %d;"%max_level,1)
     open(tmp+"/lib/obj/rules.c","w").write(r)
     def _rt(**kw):   # rules.txt overrides the defaults in rules.c, so tests change the numbers there
@@ -15,8 +17,8 @@ def run(max_level, port):
 void create() { set_short("Probe"); set_long("."); }
 void init() { add_action("probe", "probe"); }
 int probe() {
-    object ogre = clone_object("/area/demo/mob/ogre"), rat = clone_object("/area/demo/mob/brown_rat");
-    object dagger = clone_object("/area/demo/item/sharp_dagger"), jerkin = clone_object("/area/demo/item/leather_jerkin");
+    object ogre = clone_object("/area/testworld/mob/ogre"), rat = clone_object("/area/testworld/mob/brown_rat");
+    object dagger = clone_object("/area/testworld/item/sharp_dagger"), jerkin = clone_object("/area/testworld/item/leather_jerkin");
     write(sprintf("OGRE level %d hp %d xp %d gold %d\\nRAT level %d hp %d\\nDAGGER %d\\nJERKIN %d\\nXP10 %d\\nANTHEM %d\\nCHARGE %d\\n", ogre->query_level(), ogre->query_hp(),
         ogre->query_xp_value(), ogre->query_gold_value(), rat->query_level(), rat->query_hp(), dagger->query_damage(), jerkin->query_armour_points(), "/obj/rules"->xp_for(10), this_player()->query_skill_table()["anthem"][1], this_player()->query_skill_table()["charge"][1]));
     return 1;

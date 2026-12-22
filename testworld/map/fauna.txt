@@ -1,0 +1,28 @@
+rat|a field rat|rat|Brown and bold, it has lost its fear of people.|0
+stoat|a savage stoat|stoat|A long, quick body of teeth and temper.|1
+fox|a lean fox|fox|Thin from a poor season, it watches you with a hungry eye.|0
+boar|a tusked boar|boar|Bristling and stubborn, it paws the ground as you come near.|0
+wolf|a grey wolf|wolf|Lean, patient and rarely alone.|1
+bear|a black bear|bear|Heavy shoulders and small, unfriendly eyes.|0
+cat|a hill cat|cat|Tawny and silent, it flows over the rocks like water.|1
+goat|a feral goat|goat|Horned, rank and ready to charge.|0
+crab|a shore crab|crab|It sidles over the stones, one claw raised.|0
+bandit|a road bandit|bandit|Patched leathers and a cudgel; he has been watching the road.|1
+cutpurse|a cutpurse|cutpurse|Quick hands and a quicker knife.|0
+deserter|a deserter|deserter|A soldier's coat with the badges cut off, and a cornered look.|1
+smuggler|a river smuggler|smuggler|Oilskin coat, boat hook and no cargo you may see.|0
+brigand|a hill brigand|brigand|Hard, sunburnt and armed with something longer than a knife.|1
+pirate|a marsh pirate|pirate|Barefoot, tattooed and sure of the channels.|1
+zealot|a sullen zealot|zealot|He mutters at you about the Light and a debt you owe it.|0
+raider|a spear raider|raider|Veiled to the eyes, light on his feet, and not here to talk.|1
+viper|a dust viper|viper|The colour of the ground, until it moves.|1
+scorpion|a red scorpion|scorpion|As long as your forearm, tail curled over its back.|1
+lizard|a thorn-back lizard|lizard|Armoured in spikes and entirely unafraid.|0
+adder|a bog adder|adder|Slow, thick and wet from the mire.|1
+shade|a restless shade|shade|A shape of cold and fog that was once a person of this city.|1
+lurker|a mist-pale lurker|lurker|Long limbs, no eyes to speak of, and a way of waiting.|1
+hound|a gaunt night hound|hound|Too thin to live, and it does.|1
+stalker|a thorned stalker|stalker|Barbed along the spine and the colour of dead wood.|1
+brute|a horned brute|brute|A man's shape and a bull's, with the temper of neither.|1
+skulker|a pale skulker|skulker|It keeps to the edges of your sight and does not blink.|1
+blightboar|a blighted boar|boar|Its hide is split with sores and it screams when it charges.|1

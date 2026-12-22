@@ -1,6 +1,8 @@
 """A script that runs too long in wall-clock time is stopped, and the server carries on."""
 import os,re,shutil,socket,subprocess,tempfile,time,urllib.request
+import testworld
 tmp=tempfile.mkdtemp(); shutil.copytree("lib",tmp+"/lib",ignore=shutil.ignore_patterns("data"))
+testworld.install(tmp+"/lib")
 # these tests start new characters in the village, not the tutorial
 _rp=tmp+"/lib" + "/obj/rules.c"; _t=open(_rp).read(); open(_rp, "w").write(_t.replace('string query_tutorial_room() { return "/daemon/config_d"->get("tutorial_room"); }', 'string query_tutorial_room() { return 0; }'))
 open(tmp+"/lib/room/purse.c","w").write('''inherit "std/room";

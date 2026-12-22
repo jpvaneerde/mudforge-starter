@@ -1,6 +1,8 @@
 """New players and everyday play: the tutorial, help, socials and emote, channels, ignore, finger, reply, the bank."""
 import os,re,shutil,socket,subprocess,tempfile,time
+import testworld
 tmp=tempfile.mkdtemp(); shutil.copytree("lib",tmp+"/lib",ignore=shutil.ignore_patterns("data"))
+testworld.install(tmp+"/lib")
 env=dict(os.environ,MUD_BIND="127.0.0.1:5130",MUD_LIB=tmp+"/lib",MUD_LEGACY_LOGIN="1",MUD_ADMIN="boss",MUD_IP_CONNECTIONS="20")
 log=open(tmp+"/server.log","w")
 p=subprocess.Popen([os.environ.get("MUD_BIN","target/release/mudforge")],env=env,stdout=log,stderr=subprocess.STDOUT); time.sleep(1.5)
@@ -58,7 +60,7 @@ try:
     check("commands lists every command", "Getting around" in n.send("commands") and "Talking" in LAST[0])
     check("staff help is for staff", "No help" in n.send("help building") and "medit" in a.send("help building"))
     # ---- socials and emote
-    a.send("goto /area/demo/room/village_square"); a.read(0.3); n.read(0.3)
+    a.send("goto /area/testworld/room/village_square"); a.read(0.3); n.read(0.3)
     check("a social alone", "You smile." in n.send("smile") and "Nova smiles." in a.read(0.5))
     check("a social at someone", "You wave to Boss." in n.send("wave boss") and "Nova waves to you." in a.read(0.5))
     check("emote", "Nova stretches lazily" in (n.send("emote stretches lazily") + a.read(0.5)))
@@ -77,7 +79,7 @@ try:
     check("reply answers the last tell", "Sent." in n.send("reply hi boss") and "Nova tells you: hi boss" in a.read(0.5))
     s.read(0.3); check("ignore", "You ignore Nova" in s.send("ignore nova"))
     check("an ignored tell is refused", "not listening" in n.send("tell skipper hi"))
-    check("an ignored social is refused", "not listening" in (s.send("goto /area/demo/room/village_square") + n.send("poke skipper")) or "There is no skipper" in LAST[0])
+    check("an ignored social is refused", "not listening" in (s.send("goto /area/testworld/room/village_square") + n.send("poke skipper")) or "There is no skipper" in LAST[0])
     check("the staff can't be ignored", "can't be ignored" in s.send("ignore boss"))
     s.send("ignore nova")
     out=n.send("finger skipper"); check("finger: online, level, class", "online now" in out and "Level 1" in out)
@@ -86,14 +88,14 @@ try:
     # ---- the bank
     a.send("setgold nova 500")
     check("no bank outside the bank", "no bank here" in n.send("balance"))
-    a.send("summon nova"); a.send("goto /area/demo/room/bank"); a.send("summon nova"); n.read(0.5)
+    a.send("summon nova"); a.send("goto /area/testworld/room/bank"); a.send("summon nova"); n.read(0.5)
     check("deposit", "balance is 300" in n.send("deposit 300"))
     check("withdraw", "balance is 200" in n.send("withdraw 100"))
     check("balance", "200 gold in the bank and 300 in your purse" in n.send("balance"))
     check("transfer", "transfer 50 gold to Boss" in n.send("transfer 50 to boss"))
     check("withdraw all", "balance is 0" in n.send("withdraw all"))
     a.send("shutdown"); p.wait(timeout=20); p=subprocess.Popen([os.environ.get("MUD_BIN","target/release/mudforge")],env=env,stdout=log,stderr=subprocess.STDOUT); time.sleep(1.5)
-    a=C("boss"); a.send("goto /area/demo/room/bank")
+    a=C("boss"); a.send("goto /area/testworld/room/bank")
     check("accounts survive a restart", "50 gold in the bank" in a.send("balance"))
 finally:
     p.kill()

@@ -1,6 +1,8 @@
 """Perks: what a people or class gives is read from the data files (cost, cooldown, power, xp) and applies by skill name or tag."""
 import os,re,shutil,socket,subprocess,tempfile,time
+import testworld
 tmp=tempfile.mkdtemp(); shutil.copytree("lib",tmp+"/lib",ignore=shutil.ignore_patterns("data"))
+testworld.install(tmp+"/lib")
 _rp=tmp+"/lib/obj/rules.c"; _t=open(_rp).read(); open(_rp,"w").write(_t.replace('string query_tutorial_room() { return "/daemon/config_d"->get("tutorial_room"); }','string query_tutorial_room() { return 0; }'))
 env=dict(os.environ,MUD_BIND="127.0.0.1:5450",MUD_LIB=tmp+"/lib",MUD_LEGACY_LOGIN="1",MUD_ADMIN="boss")
 # give the humans some perks, and the mage class one: the data files alone decide what they do

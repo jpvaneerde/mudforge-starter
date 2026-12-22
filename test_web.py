@@ -1,10 +1,12 @@
 """The web client: the page, the WebSocket bridge, GMCP, window size and screen reader messages, the
 per-address limit, and the player's address through a proxy."""
 import os,re,shutil,socket,subprocess,tempfile,time,urllib.request,warnings
+import testworld
 warnings.filterwarnings("ignore", category=DeprecationWarning)
 from websockets.sync.client import connect
 from websockets.exceptions import InvalidStatus
 tmp=tempfile.mkdtemp(); shutil.copytree("lib",tmp+"/lib",ignore=shutil.ignore_patterns("data"))
+testworld.install(tmp+"/lib")
 # these tests start new characters in the village, not the tutorial
 _rp=tmp+"/lib" + "/obj/rules.c"; _t=open(_rp).read(); open(_rp, "w").write(_t.replace('string query_tutorial_room() { return "/daemon/config_d"->get("tutorial_room"); }', 'string query_tutorial_room() { return 0; }'))
 env=dict(os.environ,MUD_BIND="127.0.0.1:5380",MUD_WEB_BIND="127.0.0.1:5381",MUD_LIB=tmp+"/lib",MUD_LEGACY_LOGIN="1",MUD_ADMIN="boss",
