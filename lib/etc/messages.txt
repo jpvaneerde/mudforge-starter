@@ -1082,3 +1082,7 @@ wizard_editor_help|p  print\na  append at the end\ni N  insert before line N\nc 
 
 olc_oedit_help|oedit new <id> weapon|armour|potion|container|item | oedit <id> | oedit <id> <field> <value> | oedit delete <id>\nFields: short, long, ids, value; weapon: damage, hands, damage_type; armour: slot, armour, resist <type> <percent>;\n        potion: heal, mana; container: capacity
 admin_purses|%1 players ranked, %2 online. %3 in purses: %4
+step_appears|%1 appears at %2's side.
+step_fades|%1 fades away.
+step_only_outdoors|That only works under the open sky.
+step_only_at_night|That only works at night.

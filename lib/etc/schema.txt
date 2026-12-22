@@ -29,3 +29,4 @@
 /etc/coins.txt|pipe|4|xixx
 /etc/pools.txt|pipe|4|xxxxssssl
 /etc/login.txt|pipe|1|xsss|2
+/etc/skill_words.txt|pipe|4|xxxxs|2

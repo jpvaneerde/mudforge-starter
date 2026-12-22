@@ -90,6 +90,8 @@ void create() {
         foreach (string word in explode(f[1], ","))
             damage_words[word] = f[0];
     }
+    foreach (string *f in "/daemon/data_d"->table("/etc/skill_words.txt"))
+        skill_words[f[0] + " " + f[1]] = ({ f[2], f[3] });
     foreach (string *f in "/daemon/data_d"->table("/etc/skill_effects.txt")) {
         mixed steps = ({ });
         foreach (string step in explode(f[2], ";"))
@@ -145,6 +147,10 @@ mapping query_races() { return races + ([ ]); }
 mapping query_attr_class() { return attr_class + ([ ]); }
 mapping query_attr_race() { return attr_race + ([ ]); }
 string *query_class_ids() { return order + ({ }); }
+
+// a word for skill_effects.txt that is not built in: ({ object, function }), or 0
+nosave mapping skill_words = ([ ]);     // "step summon" : ({ object, function })
+mixed query_skill_word(string kind, string word) { return skill_words[kind + " " + word]; }
 
 // a fresh copy, so a caller may change the levels (see /std/skills)
 mapping query_skills() {

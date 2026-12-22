@@ -288,6 +288,14 @@ STEPS = {"pool": "f1", "hit": 3, "dmg": "f0", "hits": "f1", "splash": "f1", "aff
 TARGETS = {"foe", "area", "ally", "other", "self", "party", "fallen"}
 NEEDS = {"shield", "weapon", "exits", "hurt", "fresh", "unseen", "hidden"}
 NPC = {"never", "hurt", "no", "foe_no", "shield", "weapon", "foe_weapon", "foe_hurt", "foe_caster"}
+WORDS = {"step": set(), "need": set(), "npc": set()}     # the words a table adds
+for n, f in rows("/etc/skill_words.txt"):
+    if f[0] not in WORDS: problem("/etc/skill_words.txt", n, f"kind '{f[0]}' is not step, need or npc"); continue
+    WORDS[f[0]].add(f[1])
+    code = read(own(f[2] + ".c"))
+    if code is None: problem("/etc/skill_words.txt", n, f"{f[2]} is not a file")
+    elif not re.search(r"\b%s\(" % re.escape(f[3]), code): problem("/etc/skill_words.txt", n, f"{f[2]} has no function {f[3]}")
+NEEDS |= WORDS["need"]; NPC |= WORDS["npc"]
 effect_names = set(effects)
 formula_names = SKILL_NAMES | set(attributes) | {f"me_{e}" for e in effect_names} | {f"t_{e}" for e in effect_names}
 effect_rows = rows("/etc/skill_effects.txt")
@@ -309,7 +317,7 @@ for n, f in effect_rows:
         if word in ("no", "foe_no") and what not in effect_names: problem("/etc/skill_effects.txt", n, f"{name}: '{cond}': '{what}' is not an effect")
     for step in steps.split(";"):
         w = step.split()
-        if not w: continue
+        if not w or w[0] in WORDS["step"]: continue
         if w[0] not in STEPS:
             problem("/etc/skill_effects.txt", n, f"{name}: step '{w[0]}' is unknown"); continue
         kind = STEPS[w[0]]

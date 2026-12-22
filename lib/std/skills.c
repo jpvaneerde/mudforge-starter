@@ -318,7 +318,7 @@ private int path_bonus(string skill, int amount) {
 // ----- finding targets -----
 
 private int same_side(object ob) {
-    return living(ob) && ob->is_player() == this_object()->is_player();
+    return living(ob) && ob->query_side() == query_side();
 }
 
 private int is_foe(object ob) {
@@ -419,6 +419,9 @@ private int figure(string text, object subject) {
     return "/daemon/formula_d"->calc(text, vars);
 }
 
+// for the words of /etc/skill_words.txt: a formula worked out for this skill
+int work_out(string text, object subject) { return figure(text, subject); }
+
 // what the target of this kind of skill is: ({ object, 0 }) or ({ 0, message key, parts })
 private mixed pick(string kind, string arg, string skill) {
     object target;
@@ -484,6 +487,12 @@ private string unmet(string *needs, object target) {
             if (!has_effect_kind("hidden"))
                 return "skill_you_must_strike_from";
             break;
+        default: {
+                mixed f = "/daemon/class_d"->query_skill_word("need", word);
+                string no = f ? call_other(f[0], f[1], this_object(), target, number) : 0;
+                if (no)
+                    return no;
+            }
         }
     }
     return 0;
@@ -635,6 +644,12 @@ private void run_steps(mixed steps, object who) {
                 tell_object(who, say_words(st[1..], who) + "\n");
         } else if (w == "helped")
             helped(who, st[1] == "actual" ? last_got : to_int(st[1]) + to_int(st[2]) * level);
+        else {
+            // not built in: a word of /etc/skill_words.txt
+            mixed f = "/daemon/class_d"->query_skill_word("step", w);
+            if (f)
+                call_other(f[0], f[1], this_object(), who, st[1..], current_skill);
+        }
     }
 }
 
@@ -718,6 +733,11 @@ private int npc_wants(string *conditions, object foe) {
         case "foe_weapon": if (!objectp(foe->query_weapon())) return 0; break;
         case "foe_hurt": if (foe->query_hp() * 10 > foe->query_max_hp() * 3) return 0; break;
         case "foe_caster": if (!"/daemon/class_d"->has_tag(foe->query_profession(), "caster")) return 0; break;
+        default: {
+                mixed f = "/daemon/class_d"->query_skill_word("npc", word);
+                if (f && !call_other(f[0], f[1], this_object(), foe, what))
+                    return 0;
+            }
         }
     }
     return 1;

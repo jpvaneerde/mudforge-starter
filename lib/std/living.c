@@ -145,6 +145,8 @@ void remove_effect(string what) { m_delete(effects, what); }
 
 // someone who helped in this fight shares the experience
 void credit(object who) {
+    if (who && who->query_master())
+        who = who->query_master();      // a summoned helper's blows are its master's
     if (who && who != this_object() && member(hurt_by, who) < 0)
         hurt_by += ({ who });
 }
@@ -248,6 +250,14 @@ void restore_mana(int amount) {
         mana = max_mana;
 }
 
+// who fights beside whom: players on one side, monsters on the other
+int query_side() { return this_object()->is_player() ? 1 : 0; }
+void set_health_percent(int n) {
+    if (!trusted())
+        return;
+    hp = max_hp * n / 100;
+    hp = hp < 1 ? 1 : hp;
+}
 void restore_health(int amount) {
     hp += amount;
     if (hp > max_hp)
