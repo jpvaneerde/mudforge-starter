@@ -1,1 +1,2 @@
 auction||/systems/auction/auction_d|command|wa|auction|settle
+auctionadmin||/systems/auction/auction_d|auctionadmin|wa||staff

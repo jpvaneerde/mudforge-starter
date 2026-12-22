@@ -1,5 +1,5 @@
-// One square of the overland map. Every "/world/<x>_<y>" is made from this file; the square's place on the
-// grid comes from its own name (see /daemon/map_d).
+// One square of a map. Every "/world/<x>_<y>" (and "/world/<map>/<x>_<y>", on another map) is made from this file; the square's
+// place on the grid comes from its own name (see /std/worldmap).
 inherit "std/room";
 
 nosave int sx, sy;                // the square
@@ -8,69 +8,63 @@ nosave object *wild = ({ });
 nosave object giver;               // the one who gives out the square's quests
 nosave string near_text = "";   // the places named as near, which fog hides
 nosave int want, base_want;       // how many wild things belong here (none while a camp stands here)
-nosave object *folk = ({ });      // the tinkers camped here, if any
-nosave string tinker_role = 0;    // "wares" or "mending"
-nosave string tinker_note = "";
+nosave object *folk = ({ });      // those camped here, if any
+nosave int camped;
+nosave string *camp_stock = ({ });
+nosave string camp_note = "";
+nosave mapping camp_props = ([ ]);
 
 private int roll(int salt) { return (sx * 7919 + sy * 104729 + salt * 31) % 100; }
 
+nosave object grid;               // the map this square is on
 int *query_square() { return ({ sx, sy }); }
+object query_map() { return grid; }
 // storm, rain and fog all slow the going
 int query_travel_delay() {
-    string w = "/daemon/time_d"->query_weather();
-    return "/daemon/map_d"->step_delay(sx, sy) + "/obj/rules"->tune("weather_delay_" + w, 0);
+    return grid->step_delay(sx, sy) + "/daemon/time_d"->weather_slow();
 }
 
-// a wandering band's camp here: a shop at the wagon, mending at the fire
-int is_shop() { return tinker_role == "wares" || ::is_shop(); }
-string *query_stock() { return (tinker_role == "wares" ? ("/daemon/system_d"->ask("tinker_d", "query_wares", ({ })) || ({ })) : ({ })) + ::query_stock(); }
+int is_shop() { return sizeof(camp_stock) || ::is_shop(); }
+string *query_stock() { return camp_stock + ::query_stock(); }
 
-// called when a band has come or gone (and once when the square is made)
-void tinker_update(int announce) {
-    mixed *t = "/daemon/system_d"->ask("tinker_d", "query_at", ({ sx, sy }));
-    string had = tinker_role;
-    object npc;
-    string half;
+// Someone makes camp on this square, or (with nobody in folk) breaks it. For the systems' own code: a square asks for
+// square_made() when it is made, and may be told again at any time.
+//   people: who stand here (they are the square's from now on)    note: what is seen, ahead of the ground's own text
+//   stock: what is for sale    props: room properties while the camp stands    news: told to those present, or 0
+void set_camp(object *people, string note, string *stock, mapping props, string news) {
+    int had = camped;
+    if (!trusted())
+        return;
     foreach (object ob in folk)
         if (objectp(ob))
             destruct(ob);
-    folk = ({ });
-    tinker_role = t ? t[1] : 0;
-    set_prop("no_combat", t ? 1 : 0);
-    set_prop("mender", t && t[1] == "mending" ? 1 : 0);
-    tinker_note = "";
-    if (t) {
-        half = "/daemon/system_d"->ask("tinker_d", "other_half", ({ sx, sy }));
-        tinker_note = t[1] == "wares"
-            ? "/daemon/message_d"->text("overland_the_tinkers_have_drawn", ({ t[0], half }))
-            : "/daemon/message_d"->text("overland_a_tinker_s_mending", ({ half }));
-        npc = clone_object("/std/tinker");
-        npc->configure(t[0], t[1]);
-        move_object(npc, this_object());
-        folk += ({ npc });
+    foreach (string prop in keys(camp_props))
+        remove_prop(prop);
+    folk = people;
+    camped = sizeof(people);
+    camp_note = note;
+    camp_stock = stock;
+    camp_props = props;
+    foreach (string prop in keys(props))
+        set_prop(prop, props[prop]);
+    foreach (object ob in folk)
+        move_object(ob, this_object());
+    if (news)
+        tell_room(this_object(), news + "\n");
+    want = camped ? 0 : base_want;
+    if (camped) {
         // the wild things keep away from a camp
         foreach (object wildling in wild)
             if (objectp(wildling))
                 destruct(wildling);
         wild = ({ });
-        want = 0;
-        if (announce && !had)
-            tell_room(this_object(), "/daemon/message_d"->text("overland_painted_wagons_roll_in", ({ })) + "\n");
-    } else {
-        want = base_want;
-        if (had) {
-            if (announce)
-                tell_room(this_object(), "/daemon/message_d"->text("overland_the_tinkers_pack_up", ({ })) + "\n");
-            restock();
-        }
-    }
+    } else if (had)
+        restock();
 }
 
 string long() {
-    string w = "/daemon/time_d"->query_weather();
-    string note = w == "storm" ? "/daemon/message_d"->text("overland_a_storm_lashes_the", ({ })) :
-                  w == "rain" ? "/daemon/message_d"->text("overland_rain_soaks_the_ground", ({ })) :
-                  w == "fog" ? "/daemon/message_d"->text("overland_fog_hides_everything_past", ({ })) : "";
+    int hidden = "/daemon/time_d"->weather_is("hides");
+    string note = "/daemon/time_d"->weather_note();
     string text = ::long();
     string smoke, roads, t;
     string *ways = ({ });
@@ -80,42 +74,39 @@ string long() {
     foreach (string way in "/daemon/direction_d"->query_names()) {
         if (!compass[way])
             continue;
-        t = "/daemon/map_d"->query_terrain(sx + compass[way][0], sy + compass[way][1]);
-        if (t == "=" || t == "#")
+        t = grid->query_terrain(sx + compass[way][0], sy + compass[way][1]);
+        if (grid->ground_is(t, "road"))
             ways += ({ way });
     }
-    if (sizeof(ways) && w != "fog") {
-        roads = ground_code == "=" || ground_code == "#" ? "/daemon/message_d"->text("overland_the_road_runs_on", ({ })) : "/daemon/message_d"->text("overland_a_road_leads_off", ({ }));
+    if (sizeof(ways) && !hidden) {
+        roads = grid->ground_is(ground_code, "road") ? "/daemon/message_d"->text("overland_the_road_runs_on", ({ })) : "/daemon/message_d"->text("overland_a_road_leads_off", ({ }));
         roads += implode(ways[0..<2], ", ") + (sizeof(ways) > 1 ? (sizeof(ways) > 2 ? "/daemon/message_d"->text("overland_and", ({ })) : "/daemon/message_d"->text("overland_and2", ({ }))) : "") + ways[<1] + ".";
         at = strsrch(text, "Exits:");
         if (at > 0)
             text = text[0..at - 2] + " " + roads + "\n" + text[at..];
     }
     // smoke on the horizon, unless fog hides it
-    if (w != "fog" && !tinker_role) {
-        smoke = "/daemon/system_d"->ask("tinker_d", "smoke_near", ({ sx, sy }));
+    if (!hidden && !camped) {
+        smoke = "/daemon/system_d"->text("horizon", ({ sx, sy, grid }));
         at = strsrch(text, "Exits:");
         if (smoke != "" && at > 0)
             text = text[0..at - 2] + smoke + "\n" + text[at..];
     }
     // fog hides the places that lie a day's walk away
-    if (w == "fog" && near_text != "") {
+    if (hidden && near_text != "") {
         at = strsrch(text, near_text);
         if (at >= 0)
             text = text[0..at - 1] + text[at + strlen(near_text)..];
     }
-    note = tinker_note + note;
+    note = camp_note + note;
     return note == "" ? text : note + text;
 }
 
 private string barrier(string dir, int dx, int dy) {
-    string t = "/daemon/map_d"->query_terrain(sx + dx, sy + dy);
-    if (t == "~")
-        return "/daemon/message_d"->text("overland_the_sea_lies_to", ({ dir }));
-    if (t == "M")
-        return "/daemon/message_d"->text("overland_mountains_too_steep_to", ({ dir }));
-    if (t == "r")
-        return "/daemon/message_d"->text("overland_a_river_runs_to", ({ dir }));
+    string t = grid->query_terrain(sx + dx, sy + dy);
+    string key = grid->wall_text(t);
+    if (key && key != "")
+        return "/daemon/message_d"->text(key, ({ dir }));
     return "";
 }
 
@@ -126,11 +117,12 @@ void create() {
     mapping dirs = "/daemon/direction_d"->query_steps();
     mixed *place, *ship;
     int variant;
-    sscanf(name, "/world/%d_%d", sx, sy);
-    ground_code = "/daemon/map_d"->query_terrain(sx, sy);
-    zone = "/daemon/map_d"->query_zone(sx, sy);
-    place = "/daemon/map_d"->query_place(sx, sy);
-    look = "/daemon/map_d"->query_ground(ground_code);
+    grid = "/daemon/map_d"->map_of(name);
+    sscanf(name, grid->squares() + "%d_%d", sx, sy);
+    ground_code = grid->query_terrain(sx, sy);
+    zone = grid->query_zone(sx, sy);
+    place = grid->query_place(sx, sy);
+    look = grid->query_ground(ground_code);
     if (!look)
         look = ({ "Wilderness", "/daemon/message_d"->text("overland_rough_country", ({ })) });
     variant = 1 + (sx * 3 + sy * 5) % (sizeof(look) - 1);
@@ -143,20 +135,20 @@ void create() {
     }
     foreach (string dir in keys(dirs)) {
         int nx = sx + dirs[dir][0], ny = sy + dirs[dir][1];
-        if ("/daemon/map_d"->passable(nx, ny))
-            add_exit(dir, "/world/" + nx + "_" + ny);
+        if (grid->passable(nx, ny))
+            add_exit(dir, grid->path_of(nx, ny));
         else
             walls += (walls == "" ? "" : " ") + barrier(dir, dirs[dir][0], dirs[dir][1]);
     }
-    entry = "/daemon/map_d"->query_entry(sx, sy);
+    entry = grid->query_entry(sx, sy);
     if (entry)
         add_exit("in", entry);
-    else if (place && (place[1] == "village" || place[1] == "city"))
-        add_exit("in", "/world/inn_" + sx + "_" + sy);
-    ship = "/daemon/map_d"->query_ship(sx, sy);
+    else if (place && grid->has_inn(place[1]))
+        add_exit("in", grid->squares() + "inn_" + sx + "_" + sy);
+    ship = grid->query_ship(sx, sy);
     if (ship)
         add_exit(ship[0], ship[1]);
-    near = "/daemon/map_d"->near_places(sx, sy);
+    near = grid->near_places(sx, sy);
     text = look[variant];
     if (zone)
         text += " " + zone[4];
@@ -177,7 +169,7 @@ void create() {
     set_long(text);
     base_want = zone && !place ? spawn_count(zone) : 0;
     want = base_want;
-    tinker_update(0);
+    "/daemon/system_d"->collect("square_made", ({ this_object() }));
     set_respawn(240);
     restock();
 }
@@ -185,23 +177,16 @@ void create() {
 // how many wild things belong to this square: the same squares are dangerous every time
 private int spawn_count(mixed *zone) {
     int chance;
-    string clear = "/obj/rules"->tune_text("clear_ground", "=#");       // roads and fords are kept clear
-    string danger = "/obj/rules"->tune_text("danger_ground", "BX");    // poisoned ground is crowded
     int quiet = "/obj/rules"->tune("quiet_radius", 1);                 // near a named place the country is quiet
-    if (strsrch(clear, ground_code) >= 0)
-        chance = "/obj/rules"->tune("spawn_clear", 0);
-    else if (strsrch(danger, ground_code) >= 0)
-        chance = "/obj/rules"->tune("spawn_danger", 70);
-    else
-        chance = "/obj/rules"->tune("spawn_default", 38);
+    chance = grid->wild_percent(ground_code);       // from ground.txt
     if (quiet > 0)
         for (int dx = -quiet; dx <= quiet; dx += 1)
             for (int dy = -quiet; dy <= quiet; dy += 1)
-                if ("/daemon/map_d"->query_place(sx + dx, sy + dy))
+                if (grid->query_place(sx + dx, sy + dy))
                     chance = 0;
     if (roll(1) >= chance)
         return 0;
-    return ground_code == "B" && roll(2) < 20 ? 2 : 1;
+    return grid->ground_is(ground_code, "crowded") && roll(2) < 20 ? 2 : 1;
 }
 
 // the wild things of the square: one kind, level from the zone's band
@@ -213,10 +198,10 @@ void restock() {
     wild -= ({ 0 });
     if (!sx && !sy)
         return;
-    zone = "/daemon/map_d"->query_zone(sx, sy);
+    zone = grid->query_zone(sx, sy);
     if (!zone || !stringp(file_name(this_object())))
         return;
-    who = "/daemon/map_d"->query_giver(sx, sy);
+    who = grid->query_giver(sx, sy);
     if (who && !giver) {
         giver = clone_object("/std/wayfarer");
         giver->configure(who[0], who[1], who[2], who[3], who[4]);
@@ -225,7 +210,7 @@ void restock() {
     }
     while (sizeof(wild) < want) {
         list = zone[5];
-        kind = "/daemon/map_d"->query_fauna(list[(sx + sy * 3 + sizeof(wild)) % sizeof(list)]);
+        kind = grid->query_fauna(list[(sx + sy * 3 + sizeof(wild)) % sizeof(list)]);
         if (!kind)
             return;
         lvl = zone[1] + (zone[2] > zone[1] ? roll(3 + sizeof(wild)) % (zone[2] - zone[1] + 1) : 0);

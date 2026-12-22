@@ -155,11 +155,8 @@ void set_stats() {
         max_hp = max_hp * (100 + folk[0]) / 100;
         max_mana = max_mana * (100 + folk[1]) / 100;
     }
-    if (this_object()->is_player() && "/daemon/config_d"->feature("ascend")) {
-        int rank = "/daemon/system_d"->ask("legacy_d", "rank_of", ({ query_name() }));
-        max_hp = max_hp * (100 + 4 * rank) / 100;
-        max_mana = max_mana * (100 + 4 * rank) / 100;
-    }
+    max_hp = "/daemon/event_d"->adjust("max_health", max_hp, this_object());
+    max_mana = "/daemon/event_d"->adjust("max_mana", max_mana, this_object());
     hp = max_hp;
     mana = max_mana;
     fill_pools();
@@ -321,7 +318,7 @@ private int path_bonus(string skill, int amount) {
 // ----- finding targets -----
 
 private int same_side(object ob) {
-    return living(ob) && ob->is_player() == this_object()->is_player();
+    return living(ob) && ob->query_side() == query_side();
 }
 
 private int is_foe(object ob) {
@@ -422,6 +419,9 @@ private int figure(string text, object subject) {
     return "/daemon/formula_d"->calc(text, vars);
 }
 
+// for the words of /etc/skill_words.txt: a formula worked out for this skill
+int work_out(string text, object subject) { return figure(text, subject); }
+
 // what the target of this kind of skill is: ({ object, 0 }) or ({ 0, message key, parts })
 private mixed pick(string kind, string arg, string skill) {
     object target;
@@ -487,6 +487,12 @@ private string unmet(string *needs, object target) {
             if (!has_effect_kind("hidden"))
                 return "skill_you_must_strike_from";
             break;
+        default: {
+                mixed f = "/daemon/class_d"->query_skill_word("need", word);
+                string no = f ? call_other(f[0], f[1], this_object(), target, number) : 0;
+                if (no)
+                    return no;
+            }
         }
     }
     return 0;
@@ -529,11 +535,16 @@ private int use_skill(string arg) {
     if (found[1])
         return notify_fail("/daemon/message_d"->text(found[1], found[2]) + "\n");
     target = found[0];
+    problem = "/daemon/event_d"->may("skill", this_object(), skill, target);
+    if (problem)
+        return notify_fail(problem);
     problem = unmet(fx[2], target);
     if (problem)
         return notify_fail("/daemon/message_d"->text(problem, ({ })) + "\n");
     if (!perform(skill, target))
         return 0;
+    if (this_object()->is_player())
+        take_turn(1);
     if (this_object()->is_player())
         "/daemon/event_d"->emit("skill", environment(), this_object(), skill, objectp(target) ? target : 0);
     return 1;
@@ -587,11 +598,11 @@ private void run_steps(mixed steps, object who) {
             calm_down(who);
         else if (w == "restore") {
             last_got = who->query_hp();
-            who->restore_health(path_bonus(current_skill, to_int(st[1]) + to_int(st[2]) * level));
+            who->restore_health("/daemon/event_d"->adjust("heal", path_bonus(current_skill, to_int(st[1]) + to_int(st[2]) * level), who));
             last_got = who->query_hp() - last_got;
         } else if (w == "heal") {
             last_got = who->query_hp();
-            who->restore_health(path_bonus(current_skill, figure(formula_of(st, 1), who)));
+            who->restore_health("/daemon/event_d"->adjust("heal", path_bonus(current_skill, figure(formula_of(st, 1), who)), who));
             last_got = who->query_hp() - last_got;
         } else if (w == "pool")
             who->change_pool(st[1], figure(formula_of(st, 2), who));
@@ -635,6 +646,12 @@ private void run_steps(mixed steps, object who) {
                 tell_object(who, say_words(st[1..], who) + "\n");
         } else if (w == "helped")
             helped(who, st[1] == "actual" ? last_got : to_int(st[1]) + to_int(st[2]) * level);
+        else {
+            // not built in: a word of /etc/skill_words.txt
+            mixed f = "/daemon/class_d"->query_skill_word("step", w);
+            if (f)
+                call_other(f[0], f[1], this_object(), who, st[1..], current_skill);
+        }
     }
 }
 
@@ -718,6 +735,11 @@ private int npc_wants(string *conditions, object foe) {
         case "foe_weapon": if (!objectp(foe->query_weapon())) return 0; break;
         case "foe_hurt": if (foe->query_hp() * 10 > foe->query_max_hp() * 3) return 0; break;
         case "foe_caster": if (!"/daemon/class_d"->has_tag(foe->query_profession(), "caster")) return 0; break;
+        default: {
+                mixed f = "/daemon/class_d"->query_skill_word("npc", word);
+                if (f && !call_other(f[0], f[1], this_object(), foe, what))
+                    return 0;
+            }
         }
     }
     return 1;

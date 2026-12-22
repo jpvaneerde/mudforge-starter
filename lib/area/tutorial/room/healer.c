@@ -9,8 +9,8 @@ void create() {
     add_detail("woman", "Silver braids pinned up with bone pins, sleeves rolled past strong forearms. The village " +
              "says she has delivered half its folk and buried a few of the rest.");
     add_detail("cots", "Clean linen and warm quilts. Anyone who comes in hurt leaves with a little more of themselves.");
-    set_lesson("Hurt? 'rest' and you recover twice as fast, 'sleep' three times ('wake' to get up). " +
-               "The Wise Woman gives you a potion: 'drink potion' heals at once. 'score' shows your health. Then 'north'.");
+    set_lesson("Hurt? '{cmd:rest}' and you recover twice as fast, '{cmd:sleep}' three times ('{cmd:wake}' to get up). " +
+               "The Wise Woman gives you a potion: '{cmd:drink} potion' heals at once. '{cmd:score}' shows your health. Then 'north'.");
     add_exit("south", "/area/tutorial/room/yard");
     add_exit("north", "/area/tutorial/room/voices");
 }

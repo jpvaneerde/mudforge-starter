@@ -4,16 +4,16 @@ look	Getting around	look [thing]	see the room, or something or someone in it
 north	Getting around	north | south | east | west | up | down	walk that way (n s e w u d)	
 map	Getting around	map	a small map of the rooms around you; in screen reader mode, the ways out in words	
 scan	Getting around	scan	who and what is in the rooms next door	
-recall	Getting around	recall	back to the village square; once every 5 minutes, not while fighting	
-brief	Getting around	brief	shorter room text as you walk ('look' still shows it all)	
+recall	Getting around	recall	back to where you started; once every 5 minutes, not while fighting	
+brief	Getting around	brief	shorter room text as you walk ('{cmd:look}' still shows it all)	
 time	Getting around	time	the time of day and the weather	
-get	Things	get <thing> [from <container>]	pick something up. Gold goes into your purse	
+get	Things	get <thing> [from <container>]	pick something up. {Coin} goes into your purse	
 drop	Things	drop <thing>	put something down	
 put	Things	put <thing> in <container>	put something in a bag or chest	
 give	Things	give <thing> to <someone>	hand something over	
 inventory	Things	inventory	what you carry and wear, and your {coin}	
-wield	Things	wield <weapon>	take a weapon in hand; 'unwield' puts it away	
-wear	Things	wear <armour>	put armour on; 'remove <armour>' takes it off	
+wield	Things	wield <weapon>	take a weapon in hand; '{cmd:unwield}' puts it away	
+wear	Things	wear <armour>	put armour on; '{cmd:remove} <armour>' takes it off	
 drink	Things	drink <potion>	drink a potion (each kind has its own wait)	
 kill	Fighting	kill <monster>	start a fight	
 consider	Fighting	consider <monster>	your chances, and what it resists or is weak to	
@@ -23,10 +23,10 @@ wimpy	Fighting	wimpy <0-50>	flee on your own below that much of your health (0 o
 rest	Fighting	rest | sleep | stand | wake	rest recovers twice as fast, sleep three times (four at the inn or at home); being hit wakes you	
 release	Fighting	release	after falling, wake in the square instead of waiting for help	
 pvp	Fighting	pvp on|off	whether other players who have it on may fight you	
-class	Fighting	class <name>	choose your class; 'classes' lists them	
+class	Fighting	class <name>	choose your class; '{cmd:classes}' lists them	
 say	Talking	say <text>	speak to the room	
-tell	Talking	tell <player> <text>	speak to one player anywhere; 'reply <text>' (or r) answers the last one	
-emote	Talking	emote <text>	act something out: 'emote looks around'	
+tell	Talking	tell <player> <text>	speak to one player anywhere; '{cmd:reply} <text>' (or r) answers the last one	
+emote	Talking	emote <text>	act something out: '{cmd:emote} looks around'	
 socials	Talking	socials	smile, wave, bow and some 50 more, alone or at someone: 'wave bob'	
 chat	Talking	chat <text> | chat on|off	the world channel	
 newbie	Talking	newbie <text>	questions about the game; anyone may answer, staff are marked	
@@ -38,7 +38,7 @@ ignore	Talking	ignore [player]	stop (or start again) hearing someone: tells, cha
 who	Talking	who	who is playing now	
 finger	Talking	finger <player>	when someone was last seen, their level, class and clan (also: last, seen)	
 ask	Talking	ask <someone> [about <topic>]	what a person of the world knows	
-list	Money	list | buy <thing> | sell <thing>	in a shop; your standing with the villagers changes the prices	
+list	Money	list | buy <thing> | sell <thing>	in a shop; your standing may change the prices	
 store	Money	store <thing> | retrieve <thing> | locker	your locker at the inn	
 score	Progress	score	your level, health, experience and more	
 prompt	Settings	prompt on|off	health and mana before each input	
@@ -49,7 +49,7 @@ hints	Settings	hints on|off	short tips for new players
 open	Things	open|close|lock|unlock <direction>	work a door; locking needs its key	
 light	Things	light <torch> | douse <torch>	a lit light shows a dark room to everyone in it	
 eat	Things	eat <food> | drink <drink>	a little health now and faster healing for a while	
-train	Progress	attributes | train <name>	your attributes and a point to spend each level ('help attributes' lists them)	
+train	Progress	attributes | train <name>	your attributes and a point to spend each level ('{cmd:help} attributes' lists them)	
 afk	Settings	afk [reason]	mark yourself away; any command brings you back	
 report	Settings	report <text>	tell the staff about a problem or a player	
 account	Settings	account | email <address> | verify | link <provider>	your sign-in and email	
@@ -62,18 +62,17 @@ oedit	Building	oedit [new <id> <type> | <id> [<field> <value>] | delete <id>]	ma
 addmob	Building	addmob <path> | additem <path> | unstock <path>	what this room puts out when it loads	staff
 undig	Building	undig <direction>	remove an exit you dug	staff
 update	Building	update <file> | clone <file> | ed <file> | ls | cat | rm | mkdir	work with your files	staff
-qedit	Building	qedit [new <id> | <id> [<field> <value>] | delete <id>]	make quests online; 'help builders'	staff
 shedit	Building	shedit open|close|list|add <path>|remove <path>	turn this room into a shop and stock it	staff
 redit	Building	redit info|dark|nocombat|nomagic|detail|door|ambient	set what this room is like, without LPC	staff
 invis	Staff	invis | vis	go unseen, or show yourself again	staff
-where	Movement	where <place>	which way a city, village or other named place lies and how far, e.g. 'where Northwatch'; people you meet will tell you too if you ask them about it	staff
+where	Movement	where <place>	which way a city, village or other named place lies and how far, e.g. '{cmd:where} harbour'; people you meet will tell you too if you ask them about it	staff
 wizhall	Staff	wizhall	go to the Hall of Wizards; the stair up to the office is the administrator's	staff
 promote	Staff	promote <player> [builder|wizard] | demote <player>	name or remove a wizard (administrator)	staff
 advance	Staff	advance <player> <level> | setclass <player> <class>	raise a player's level or change their class (administrator)	staff
 resetpw	Staff	resetpw <player>	give a character or an account a new temporary password (administrator)	staff
 threat	Staff	threat <monster> | aggro <monster> threat|first|weakest|random|off|default	see a monster's threat table or change how it picks targets (wizards)	staff
 lockerof	Staff	lockerof <player>	look into someone's inn locker (administrator)	staff
-worldevent	Staff	worldevent raid|festival|stop	start or end a world event (administrator)	staff
+worldevent	Staff	worldevent <name>|stop	start or end a world event (administrator)	staff
 helper	Staff	helper add|remove|list <player>	name staff who can look, mute and disconnect (administrator)	staff
 saveall	Staff	saveall | errors | shutdown	save everything, read the error log, stop the game (administrator)	staff
 stat	Staff	stat <player>	everything about a player	staff
@@ -85,3 +84,5 @@ ban	Staff	ban <name> [days] [why] | unban | bans | banip | unbanip | ipbans	keep
 reports	Staff	reports [clear]	what players reported	staff
 audit	Staff	audit	the administrators' log	staff
 economy	Staff	economy | setgold | giveitem | takeitem	{coin} in the game, and fixing mistakes (administrator)	staff
+pass	Fighting	pass	let your turn go by, in a game where fights go by turns
+talk	Talking	talk <who> | talk <number>	a conversation: pick what you say by its number

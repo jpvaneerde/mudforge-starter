@@ -1,0 +1,13 @@
+# The kinds of weather:
+#   name|chance|season=chance,...|tags|damage type=resistance,...|slows|message|note
+# chance: how often it comes, against the others. season=chance: another figure for a season of seasons.txt ("winter=0": never then).
+# tags (comma list): hides (fog: the map shrinks, places a day away and smoke are not seen, creatures lose sight of you), or a word of
+#   your own ("/daemon/time_d"->weather_is("wet")).
+# damage type=resistance: outdoors, everyone resists that much more ("fire=25"), or less ("lightning=-25").
+# slows: seconds more for every step across country.  message: a key of messages.txt, told outdoors when it begins.
+# note: a key of messages.txt shown ahead of a square of the map while it lasts, or empty.
+clear|3||||0|time_the_clouds_part|
+cloudy|2||||0|time_clouds_roll_in|
+rain|1||wet|fire=25|1|time_rain_begins_to_fall|overland_rain_soaks_the_ground
+fog|1||hides||1|time_a_thick_fog_settles|overland_fog_hides_everything_past
+storm|1||wet|fire=25,lightning=-25|2|time_a_storm_breaks_overhead|overland_a_storm_lashes_the

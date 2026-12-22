@@ -1,0 +1,16 @@
+# What stands between a blow and its victim, in order. Move a line, or take one out, to change how fights work.
+# step|object|function     object and function only for a step of your own:
+#    int f(int damage, object victim, object attacker, string type)     the new damage; -1 when the blow does not land
+# avoid: effects that dodge or parry      slip: the attribute's chance (attr_slip_percent)     guard: a guardian takes a share
+# asleep: a sleeper takes more            armour: armour_damage, or damage less armour         resist: resistances, by kind of damage
+# taken: effects that change it           adjust: rooms, things and systems (adjust_damage)    least: at least 1     absorb: shields
+avoid
+slip
+guard
+asleep
+armour
+resist
+taken
+adjust
+least
+absorb

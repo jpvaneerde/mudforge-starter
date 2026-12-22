@@ -42,6 +42,11 @@ void create() {
 
 string clan_of(string who) { return member_of[who]; }
 string clan_title(string id) { return clans[id] ? clans[id]["name"] : 0; }
+string finger_lines(string who) { return member_of[who] ? "/daemon/message_d"->text("social_member_of", ({ clan_title(member_of[who]) })) + "\n" : 0; }
+string stat_lines(string who) {
+    string id = member_of[who];
+    return id ? "/daemon/message_d"->text("admin_clan", ({ clan_title(id), who == leader_of(id) ? "/daemon/message_d"->text("admin_leader", ({ })) : "" })) + "\n" : 0;
+}
 string leader_of(string id) { return clans[id] ? clans[id]["leader"] : 0; }
 int treasury_of(string id) { return clans[id] ? clans[id]["treasury"] : 0; }
 string *members_of(string id) { return clans[id] ? clans[id]["members"] + ({ }) : ({ }); }
@@ -276,3 +281,37 @@ string command(object who, string arg) {
     }
     return "/daemon/message_d"->text("clan_clan_commands_create_invite_join", ({  })) + "\n";
 }
+
+// for the administrator
+string clanadmin(object who, string arg) {
+    string verb, id;
+    int n;
+    if (!"/daemon/admin_d"->is_admin(who))
+        return 0;
+    if (!arg || arg == "list")
+        return admin_list();
+    if (sscanf(arg, "%s %s", verb, id) != 2)
+        return "/daemon/message_d"->text("admin_clanadmin_list_disband_clan", ({ })) + "\n";
+    if (verb == "disband") {
+        string out = admin_disband(lower_case(id));
+        if (out)
+            "/daemon/mod_d"->audit(who->query_name(), "clanadmin disband", id);
+        return out || "/daemon/message_d"->text("admin_no_such_clan", ({ })) + "\n";
+    }
+    if (verb == "treasury") {
+        string name;
+        string out;
+        string *words = explode(id, " ");
+        // a clan name may have spaces: the amount is the last word
+        if (sizeof(words) < 2 || (n = "/daemon/money_d"->parse(words[sizeof(words) - 1])) < 1 && words[sizeof(words) - 1] != "0")
+            return "/daemon/message_d"->text("admin_clanadmin_treasury_clan_gold", ({  })) + "\n";
+        name = implode(words[0..sizeof(words) - 2], " ");
+        out = admin_treasury(lower_case(name), n);
+        if (out)
+            "/daemon/mod_d"->audit(who->query_name(), "clanadmin treasury", name + " " + n);
+        return out || "/daemon/message_d"->text("admin_no_such_clan_or", ({ })) + "\n";
+    }
+    return "/daemon/message_d"->text("admin_clanadmin_list_disband_clan", ({ })) + "\n";
+}
+
+string economy_lines() { return "/daemon/message_d"->text("admin_treasuries", ({ total_treasury() })) + "\n"; }

@@ -48,7 +48,7 @@ try:
     n.send("north",1.5); out=n.send("north",1.5)
     check("the last room is the gate", "Village Gate" in out)
     out=n.send("north",1); check("walking out finishes it, with gold", "20 gold" in out and "Village Square" in out)
-    check("and the newbie channel hears of it", "has just arrived in the village" in a.read(0.5))
+    check("and the newbie channel hears of it", "has just arrived" in a.read(0.5))
     s=C("skipper"); out=s.send("skip",1); check("skip goes straight to the village", "Village Square" in out)
     s.send("quit"); time.sleep(0.5); s=C("skipper"); check("a returning player is not sent back", "Village Square" in s.hello)
     # ---- help

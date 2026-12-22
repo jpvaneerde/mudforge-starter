@@ -41,8 +41,10 @@ sell||self|sell_cmd|||
 
 # fighting, resting and the character
 kill||self|kill|||
+pass||self|pass_cmd|||
 pvp||self|pvp|||
 ask||self|ask|||
+talk||self|talk_cmd|||
 consider|consider,con,assess|self|assess|||
 rest||self|rest_cmd|||
 sleep||self|rest_cmd|||
@@ -139,7 +141,6 @@ audit||self|audit_cmd|||
 wizhall||self|wizhall_cmd|||
 invis||self|invis_cmd|||
 vis||self|vis_cmd|||
-qedit||self|qedit_cmd|||
 shedit||self|shedit_cmd|||
 redit||self|redit_cmd|||
 stat||self|staff_cmd|||
@@ -150,11 +151,6 @@ summon||self|staff_cmd|||
 setgold||self|staff_cmd|||
 giveitem||self|staff_cmd|||
 takeitem||self|staff_cmd|||
-houses||self|staff_cmd|||
-evicthouse||self|staff_cmd|||
-clanadmin||self|staff_cmd|||
-auctionadmin||self|staff_cmd|||
-mailpurge||self|staff_cmd|||
 economy||self|staff_cmd|||
 saveall||self|staff_cmd|||
 errors||self|staff_cmd|||

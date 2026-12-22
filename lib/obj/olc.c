@@ -236,7 +236,7 @@ string medit(string arg) {
     case "class":
         value = value == "none" ? value : "/std/skills"->class_id(value);
         if (member("/daemon/class_d"->query_class_ids() + ({ "none" }), value) < 0)
-            return "/daemon/message_d"->text("olc_class_guardian_duelist_rogue", ({ })) + "\n";
+            return "/daemon/message_d"->text("olc_class_guardian_duelist_rogue", ({ implode("/daemon/class_d"->query_class_ids(), "|") })) + "\n";
         s["class"] = value == "none" ? "" : value;
         break;
     case "quest":

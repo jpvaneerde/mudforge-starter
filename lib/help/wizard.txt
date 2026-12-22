@@ -1,18 +1,18 @@
 Wizards: getting started
 Ranks, lowest first
-  helper         look, disconnect, mute, announce, reports (named with 'helper add <player>')
+  {cmd:helper}         look, disconnect, mute, announce, reports (named with '{cmd:helper} add <player>')
   builder        the online editors only: dig, describe, title, addmob, additem, medit, oedit, qedit, shedit, redit
   wizard         builders' tools plus file tools: ls, cat, ed, mkdir, rm, clone, update, and your own LPC under /wizards/<you>/
   administrator  everything, anywhere; the only one who can promote, ban, set gold, advance players and change classes
-  The administrator names a wizard with 'promote <player> [builder|wizard]' and removes one with 'demote <player>'.
+  The administrator names a wizard with '{cmd:promote} <player> [builder|wizard]' and removes one with '{cmd:demote} <player>'.
 Your place
   /wizards/<you>/ is yours: rooms (rooms/), monsters (mob/), items (item/), quests (quest/). Build from a room of your own;
-  the administrator may build anywhere. 'wizhall' takes you to the Hall of Wizards, where staff meet. 'tinkers' says where the two wandering tinker bands are camped (the administrator can add 'move').
+  the administrator may build anywhere. '{cmd:wizhall}' takes you to the Hall of Wizards, where staff meet. '{cmd:tinkers}' says where the two wandering tinker bands are camped (the administrator can add 'move').
 Moving and looking
   goto <room path>, summon/goto <player> (administrator), stat <player> (helpers too), who shows you invisible staff.
-  invis, vis      go unseen: players do not see you in rooms, in 'who' or by name, and monsters do not pounce.
+  {cmd:invis}, {cmd:vis}      go unseen: players do not see you in rooms, in '{cmd:who}' or by name, and monsters do not pounce.
 Rules of the road
   Your code runs in a sandbox with a cost and a time limit. It may change only what you made or what is in your own rooms.
   Things made by wizards can't be sold, traded or auctioned, and your quests pay nothing; the administrator promotes work to /area.
-  Everything you change is written to the log ('audit').
-Where to go next: 'help building' (rooms, monsters, items), 'help builders' (shops, quests, room behaviour), 'help modifiers'.
+  Everything you change is written to the log ('{cmd:audit}').
+Where to go next: '{cmd:help} building' (rooms, monsters, items), '{cmd:help} builders' (shops, quests, room behaviour), '{cmd:help} modifiers'.

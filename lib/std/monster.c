@@ -27,8 +27,9 @@ nosave object home;
 // A monster is always in one state. Built in: "idle" (the old behaviour), "sleep" (ignores
 // everyone until hurt, or woken by chance when a player arrives), "guard" (stays put and steps in
 // when a player attacks anyone), "patrol" (walks the rooms of its route, one per wander_every
-// seconds) and "flee". Add your own with functions enter_<state>(), leave_<state>() and, for
-// conditions, cond_<name>(value). Move between states with set_state() or add_transition().
+// seconds) and "flee". Add your own with functions enter_<state>(), do_<state>() (every few seconds while it lasts),
+// leave_<state>() and, for conditions, cond_<name>(value). A state or a condition that any monster may use goes in
+// /etc/behaviours.txt instead ("follow", "hunt" and "beg" are there). Move between states with set_state() or add_transition().
 string state = "idle";
 nosave string resume;       // where to go back to after fleeing
 int wake_chance = 25;       // percent chance a player arriving wakes a sleeper
@@ -57,7 +58,14 @@ void set_state(string next) {
         tell_room(environment(), "/daemon/message_d"->text("monster_wakes_up", ({ capitalize(short()) })) + "\n", this_object());
     if (function_exists("enter_" + next))
         call_other(this_object(), "enter_" + next);
+    // a state with something to do while it lasts needs the clock
+    if (!thinking && (function_exists("do_" + next) || "/daemon/behaviour_d"->has("state", next))) {
+        thinking = 1;
+        call_out("think", 5);
+    }
 }
+
+private void walk(string path, string leaves, string arrives);
 
 private int test(string condition, int value) {
     int percent = max_hp ? hp * 100 / max_hp : 100;
@@ -70,7 +78,7 @@ private int test(string condition, int value) {
         return attacker && environment(attacker) == environment();
     if (condition == "calm")
         return !attacker || environment(attacker) != environment();
-    if (member(({ "dawn", "day", "dusk", "night" }), condition) >= 0)
+    if ("/daemon/time_d"->is_phase(condition))
         return "/daemon/time_d"->query_phase() == condition;
     if (condition == "player_near" || condition == "alone") {
         foreach (object ob in all_inventory(environment()))
@@ -80,7 +88,7 @@ private int test(string condition, int value) {
     }
     if (function_exists("cond_" + condition))
         return call_other(this_object(), "cond_" + condition, value);
-    return 0;
+    return "/daemon/behaviour_d"->run("condition", condition, this_object(), value);
 }
 
 private void think() {
@@ -92,6 +100,16 @@ private void think() {
             set_state(rule[1]);
             return;
         }
+    if (function_exists("do_" + state))
+        call_other(this_object(), "do_" + state);
+    else
+        "/daemon/behaviour_d"->run("state", state, this_object(), 0);
+}
+
+// for the states of /etc/behaviours.txt: walk to a neighbouring room, with the words for it
+void go_to(string path) {
+    if (trusted() && environment() && !attacker)
+        walk(path, "/daemon/message_d"->text("monster_wanders_off", ({ })), "/daemon/message_d"->text("monster_wanders_in", ({ })));
 }
 
 // add_transition("idle", "sleep", "night"): from state ("*" for any), to state, condition, number
@@ -264,15 +282,91 @@ void set_quest(string id) {
     add_topic("work|job|jobs|quest|quests|help|task|trouble", "@quest_talk");
 }
 string quest_talk(object who) {
-    string state = "/daemon/system_d"->ask("quest_d", "query_state", ({ who, quest_id }));
+    string state = "/daemon/system_d"->first("query_state", ({ who, quest_id }));
     if (state == "active")
         return "/daemon/message_d"->text("monster_finish_what_i_asked", ({ }));
     if (state == "done")
         return "/daemon/message_d"->text("monster_you_have_done_all", ({ }));
-    if (!"/daemon/system_d"->ask("quest_d", "start", ({ who, quest_id })))
+    if (!"/daemon/system_d"->first("start", ({ who, quest_id })))
         return "/daemon/message_d"->text("monster_i_have_work_but", ({ }));
     return "/daemon/message_d"->text("monster_since_you_ask_yes", ({ }));
 }
+
+// ----- conversations with choices ('talk <who>', then 'talk <number>') -----
+// add_talk("start", "What brings you here?");                  what is said at a point of the conversation; it begins at "start"
+// add_choice("start", "I look for work.", "work", 0, 0);      from there: what the player may say, where that leads ("end": it is over),
+//                                                               what it needs, and what it does
+// needs (all of them, ; between):  level 5   item coin   quest <id> none|active|done   prop <name>   gold 20   @function (1 if so)
+// does (; between):  quest <id> (start it)   step <id> (finish its manual step)   give <item path>   take <word>   pay 20   prop <name>   @function
+// Functions are called in this monster with the player. The same may be written in a file and read with load_talk(path):
+//   [start] What brings you here?
+//   - I look for work. -> work | level 2 | prop met_guard
+nosave mapping talk_text = ([ ]);
+nosave mapping talk_choices = ([ ]);
+nosave mapping talking = ([ ]);     // player : where they are in it
+
+void add_talk(string node, string text) { talk_text[node] = text; }
+varargs void add_choice(string node, string words, string next, string need, string act) {
+    talk_choices[node] = (talk_choices[node] || ({ })) + ({ ({ words, next, need || "", act || "" }) });
+}
+void load_talk(string path) {
+    string node = "start";
+    foreach (string line in explode(read_file(path) || "", "\n")) {
+        string a, b;
+        if (sscanf(line, "[%s] %s", a, b) == 2) {
+            node = a;
+            add_talk(node, b);
+        } else if (sscanf(line, "- %s -> %s", a, b) == 2) {
+            string *bits = explode(b, "|");
+            add_choice(node, a, trim(bits[0]), sizeof(bits) > 1 ? trim(bits[1]) : "", sizeof(bits) > 2 ? trim(bits[2]) : "");
+        }
+    }
+}
+int can_talk() { return sizeof(talk_text) > 0; }
+
+private mixed *open_choices(object who, string node) {
+    mixed *out = ({ });
+    foreach (mixed *c in talk_choices[node] || ({ }))
+        if ("/daemon/behaviour_d"->talk_needs(this_object(), who, c[2]))
+            out += ({ c });
+    return out;
+}
+
+private string talk_page(object who, string node) {
+    string out = "/daemon/message_d"->text("monster_says", ({ capitalize(short()), talk_text[node] })) + "\n";
+    mixed *open = open_choices(who, node);
+    int n = 0;
+    foreach (mixed *c in open) {
+        n += 1;
+        out += "/daemon/message_d"->text("monster_choice", ({ n, c[0] })) + "\n";
+    }
+    if (sizeof(open))
+        talking[who->query_name()] = node;
+    else
+        map_delete(talking, who->query_name());
+    return out;
+}
+
+string talk(object who) { return trusted() && talk_text["start"] ? talk_page(who, "start") : 0; }
+
+// the player picks a line of the page before; 0 when they are not talking
+string talk_choose(object who, int n) {
+    string node = trusted() ? talking[who->query_name()] : 0;
+    mixed *open;
+    if (!node)
+        return 0;
+    open = open_choices(who, node);
+    if (n < 1 || n > sizeof(open))
+        return talk_page(who, node);
+    "/daemon/behaviour_d"->talk_does(this_object(), who, open[n - 1][3]);
+    "/daemon/event_d"->emit("ask", environment(), who, this_object(), open[n - 1][1]);
+    if (!this_object() || !talk_text[open[n - 1][1]]) {
+        map_delete(talking, who->query_name());
+        return "/daemon/message_d"->text("monster_talk_over", ({ })) + "\n";
+    }
+    return talk_page(who, open[n - 1][1]);
+}
+int query_talking(object who) { return member(talking, who->query_name()); }
 
 string *query_topics() {
     string *shown = ({ });
@@ -314,12 +408,12 @@ void init() {
 void pounce(object who) {
     if (state == "sleep")
         return;
-    if (objectp(who) && who->is_player() && "/daemon/config_d"->feature("factions") && "/daemon/system_d"->ask("faction_d", "friendly", ({ who->query_name(), kind }))) {
+    if (objectp(who) && who->is_player() && "/daemon/system_d"->first("spares", ({ who, kind }))) {
         tell_object(who, "/daemon/message_d"->text("monster_knows_you_for_a", ({ capitalize(short()) })) + "\n");
         return;
     }
     // in fog, outdoors, a creature often loses sight of you before it strikes
-    if (objectp(who) && environment() && environment()->query_prop("outdoors") && "/daemon/time_d"->query_weather() == "fog" && random(100) < 40)
+    if (objectp(who) && environment() && environment()->query_prop("outdoors") && "/daemon/time_d"->weather_is("hides") && random(100) < 40)
         return;
     if (objectp(who) && !peaceful() && environment(who) == environment() && !attacker && !who->has_effect_kind("hidden") && who->query_hp() > 0) {
         "/daemon/message_d"->send(who, "monster_attacks_you", ({ capitalize(short()) }));
@@ -357,7 +451,7 @@ void wander() {
     call_out("wander", wander_every);
     if (!environment() || attacker && environment(attacker) == environment())
         return;
-    if (state == "sleep" || state == "guard" || state == "flee")
+    if (state == "sleep" || state == "guard" || state == "flee" || "/daemon/behaviour_d"->has("state", state))
         return;
     if (state == "patrol") {
         if (sizeof(route)) {
@@ -434,8 +528,20 @@ void attack(object target) {
         retune(target);
     }
     ::attack(target);
+    // where fights go by turns, whoever starts one has the first
+    if (turns_on() && target && target->is_player() && !target->in_fight() && find_call_out("opening") < 0)
+        call_out("opening", 0);
     if (target && target->is_player() && query_aggro() != "off" && !threat[target->query_name()])
         threat[target->query_name()] = 1;
+}
+
+void opening() {
+    object foe = attacker;
+    if (!in_fight() || foe->in_fight())
+        return;
+    act_now(0);
+    if (objectp(foe))
+        foe->turn_waits();
 }
 
 void noticed(object from, int damage) {

@@ -659,7 +659,11 @@ impl Driver {
                 return flag(self.restore_object(&this, &path)?);
             }
             "read_file" => {
-                let path = self.file_path(&string(a, 0)?, "read", "read_file")?;
+                let asked = string(a, 0)?.to_string();
+                // help pages and maps: the game's own version wins (tables are merged row by row, by /daemon/data_d)
+                let page = asked.starts_with("/help/") || asked.starts_with("/map/") || asked.starts_with("/systems/") && asked.contains("/help/");
+                let asked = if page && !asked.contains("..") { self.own(&asked) } else { asked };
+                let path = self.file_path(&asked, "read", "read_file")?;
                 if std::fs::metadata(&path).is_ok_and(|m| m.len() > MAX_STR as u64) {
                     return Err("file too large".into());
                 }
@@ -739,7 +743,8 @@ impl Driver {
             "mail_code" => {
                 self.check("mail", "", name)?;
                 let (purpose, who, address) = (string(a, 0)?.to_string(), string(a, 1)?.to_string(), string(a, 2)?.to_string());
-                Value::Int(self.mail_code(&purpose, &who, &address) as i64)
+                let (subject, letter) = (string(a, 3)?.to_string(), string(a, 4)?.to_string());
+                Value::Int(self.mail_code(&purpose, &who, &address, (&subject, &letter)) as i64)
             }
             // the address if the code is right, 0 if wrong, -1 if none is waiting
             "mail_check" => {

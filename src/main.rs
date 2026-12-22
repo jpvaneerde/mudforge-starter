@@ -180,7 +180,14 @@ async fn warn_players(game: &std::sync::mpsc::Sender<driver::Event>) {
 
 const PLAY_PAGE: &str = include_str!("../web/client.html");
 
+/// The page, under the game's name.
+async fn play_page(axum::extract::State(play): axum::extract::State<Arc<WebPlay>>) -> axum::response::Html<String> {
+    let name = play.name.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
+    axum::response::Html(PLAY_PAGE.replace("<title>MudForge</title>", &format!("<title>{name}</title>")))
+}
+
 struct WebPlay {
+    name: String,
     game: std::sync::mpsc::Sender<driver::Event>,
     gate: Arc<Mutex<Gate>>,
     ids: Arc<std::sync::atomic::AtomicU64>,
@@ -325,6 +332,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         println!("Sending mail through {}", m.server);
     }
 
+    let game_name = driver::Driver::setting(&lib, "name").unwrap_or_else(|| "MudForge".into());
+
     // The game runs on its own thread, with a large stack for the recursive interpreter.
     let (tx, rx) = std::sync::mpsc::channel();
     let (ready_tx, ready_rx) = std::sync::mpsc::channel();
@@ -368,10 +377,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let web_bind = env("MUD_WEB_BIND", if web_sign_in.is_some() { "127.0.0.1:8080" } else { "" });
     if !web_bind.is_empty() {
         let web = TcpListener::bind(&web_bind).await?;
-        let play = Arc::new(WebPlay { game: tx.clone(), gate: gate.clone(), ids: ids.clone(), per_ip, per_minute, trust_proxy: env("MUD_WEB_TRUST_PROXY", "") == "1" });
+        let play = Arc::new(WebPlay { name: game_name, game: tx.clone(), gate: gate.clone(), ids: ids.clone(), per_ip, per_minute, trust_proxy: env("MUD_WEB_TRUST_PROXY", "") == "1" });
         let mut app = axum::Router::new()
-            .route("/play", axum::routing::get(|| async { axum::response::Html(PLAY_PAGE) }))
-            .route("/play/", axum::routing::get(|| async { axum::response::Html(PLAY_PAGE) }))
+            .route("/play", axum::routing::get(play_page))
+            .route("/play/", axum::routing::get(play_page))
             .route("/play/ws", axum::routing::get(play_ws))
             .with_state(play);
         match &web_sign_in {

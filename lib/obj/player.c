@@ -104,6 +104,8 @@ private mapping record(object ob, int depth) {
     // a wizard's item stays a wizard's item through saves
     if (query_maker(ob) != "root")
         entry["maker"] = query_maker(ob);
+    if (ob == second)
+        entry["second"] = 1;
     if (ob == weapon)
         entry["wielded"] = 1;
     else if (is_equipped(ob))
@@ -131,7 +133,9 @@ private int rebuild(mapping entry, object where) {
     }
     if (entry["wielded"])
         weapon = item;
-    if (entry["worn"])
+    if (entry["second"])
+        second = item;
+    if (entry["worn"] && item->query_slot())
         worn[item->query_slot()] = item;
     foreach (mapping inner in entry["inside"])
         if (!rebuild(inner, item))
@@ -149,8 +153,7 @@ void save_me() {
         if (!ob->query_unique())
             carried += ({ record(ob, 0) });
     save_object("/data/players/" + name);
-    if ("/daemon/config_d"->feature("achievements"))
-        "/daemon/system_d"->ask("achievement_d", "note", ({ this_object() }));
+    "/daemon/system_d"->collect("player_saved", ({ this_object() }));
 }
 
 void enter_game() {
@@ -186,10 +189,6 @@ void enter_game() {
     write("/daemon/message_d"->text("player_type_help_for_commands", ({  })) + "\n");
     look(0);
     "/daemon/event_d"->emit("login", environment(), this_object());
-    if ("/daemon/config_d"->feature("housing"))
-        "/daemon/system_d"->ask("housing_d", "login", ({ this_object() }));
-    if ("/daemon/config_d"->feature("mail"))
-        "/daemon/system_d"->ask("mail_d", "login", ({ this_object() }));
     hint("welcome", "/daemon/message_d"->text("player_walk_with_n_s", ({ })));
 }
 
@@ -257,6 +256,8 @@ private int system_cmd(string arg) {
     case 2: out = call_other(row[0], row[1], args[0], args[1]); break;
     default: out = call_other(row[0], row[1], args[0], args[1], args[2]);
     }
+    if (row[4] == "staff" && !stringp(out))
+        return 0;       // not for you: the word means nothing
     if (stringp(out))
         write(out);
     if (row[4] == "settle")
@@ -276,6 +277,7 @@ private string pool_words() {
 
 private int kill(string arg) {
     object target;
+    string no;
     if (arg)
         target = present(arg, environment());
     if (!target || !living(target) || target == this_object())
@@ -288,12 +290,29 @@ private int kill(string arg) {
         return notify_fail("/daemon/message_d"->text("skill_fighting_is_not_allowed", ({  })) + "\n");
     if (position == "sleeping")
         return notify_fail("/daemon/message_d"->text("skill_you_are_asleep_wake", ({  })) + "\n");
+    if ((no = "/daemon/event_d"->may("attack", this_object(), target)))
+        return notify_fail(no);
+    // taking turns: one more blow at whoever you fight already
+    if (target == attacker && in_fight() && turns_on()) {
+        take_turn(0);
+        return 1;
+    }
     position = "standing";
     "/daemon/effect_d"->broken_by_attack(this_object());
     hint("fight", "/daemon/message_d"->text("player_skills_lists_what_your", ({ })));
     write("/daemon/message_d"->text("player_you_attack", ({ target->short() })) + "\n");
     "/daemon/event_d"->emit("attack", environment(), this_object(), target);
     attack(target);
+    take_turn(0);
+    return 1;
+}
+
+// with combat_mode|turns: let your turn go by
+private int pass_cmd(string arg) {
+    if (!turns_on() || !in_fight())
+        return notify_fail("/daemon/message_d"->text("player_nothing_to_wait_for", ({ })) + "\n");
+    write("/daemon/message_d"->text("player_pass", ({ })) + "\n");
+    take_turn(1);
     return 1;
 }
 
@@ -316,6 +335,34 @@ private int ask(string arg) {
     say("/daemon/message_d"->text("player_talks_quietly_with", ({ capitalize(name), npc->short() })) + "\n");
     "/daemon/message_d"->send(this_object(), "player_you_ask", ({ npc->short(), topic }));
     write(npc->answer(this_object(), topic) + "\n");
+    return 1;
+}
+
+// talk <who>: a conversation with choices; talk <number>: say that line
+private int talk_cmd(string arg) {
+    string text;
+    int n;
+    object npc;
+    if (!arg)
+        return notify_fail("/daemon/message_d"->text("player_talk_to_whom", ({ })) + "\n");
+    sscanf(arg, "to %s", arg);
+    if (sscanf(arg, "%d", n) == 1) {
+        foreach (object ob in all_inventory(environment()))
+            if (!text && living(ob) && !ob->is_player() && ob->query_talking(this_object()))
+                text = ob->talk_choose(this_object(), n);
+        if (!text)
+            return notify_fail("/daemon/message_d"->text("player_talk_to_whom", ({ })) + "\n");
+        write(text);
+        return 1;
+    }
+    npc = present(arg, environment());
+    if (!npc || !living(npc) || npc->is_player())
+        return notify_fail("/daemon/message_d"->text("player_there_is_no_one", ({ })) + "\n");
+    // someone without a conversation may still have topics: the same as 'ask <who>'
+    if (!npc->can_talk())
+        return ask(arg);
+    say("/daemon/message_d"->text("player_talks_quietly_with", ({ capitalize(name), npc->short() })) + "\n");
+    write(npc->talk(this_object()));
     return 1;
 }
 
@@ -450,7 +497,7 @@ private int memory(string arg) {
 private int who(string arg) {
     foreach (object ob in users())
         if (ob->short() && (!ob->query_invisible() || is_wizard() || "/daemon/mod_d"->is_staff(name)))
-            write("  " + ("/daemon/config_d"->feature("vanity") ? "/daemon/system_d"->ask("vanity_d", "display", ({ ob })) : capitalize(ob->query_name())) + (ob->query_invisible() ? "/daemon/message_d"->text("player_invisible", ({ })) : "") + "\n");
+            write("  " + ("/daemon/system_d"->first("name_shown", ({ ob })) || capitalize(ob->query_name())) + (ob->query_invisible() ? "/daemon/message_d"->text("player_invisible", ({ })) : "") + "\n");
     return 1;
 }
 
@@ -472,8 +519,9 @@ void tutorial_done(int finished) {
     tutorial = 2;
     if (finished && !query_prop("tutorial_reward")) {
         set_prop("tutorial_reward", 1);
-        receive_gold(20);
-        write("/daemon/message_d"->text("player_the_gatekeeper_tosses_you", ({  })) + "\n");
+        // tutorial_reward in rules.txt
+        if (receive_gold("/obj/rules"->tune("tutorial_reward", 20)))
+            write("/daemon/message_d"->text("player_the_gatekeeper_tosses_you", ({ "/obj/rules"->tune("tutorial_reward", 20) })) + "\n");
         "/obj/chat"->announce("newbie", "/daemon/message_d"->text("world_arrived", ({ capitalize(name) })));
     }
     say("/daemon/message_d"->text("world_leaves", ({ capitalize(name) })) + "\n");
@@ -632,11 +680,11 @@ void reward(int experience, int money, string kind) {
         experience = experience * (above >= 5 ? 10 : 100 - above * 18) / 100;
     most = 2 * "/obj/rules"->xp_per_kill(level);
     // the raid boss is the one thing worth far more than the usual cap
-    raid = previous_object() == "/daemon/world_event_d"->query_boss();
+    raid = "/daemon/world_event_d"->is_boss(previous_object());
     if (experience > most && !raid)
         experience = most;
-    experience = experience * "/daemon/world_event_d"->festival_percent() / 100;
     experience = experience * (100 + perk_plain("xp")) / 100;   // perks of kind "xp", in percent
+    experience = "/daemon/event_d"->adjust("xp", experience, this_object());
     if (experience < 1)
         experience = 1;
     if (experience > xp_cap() - xp)
@@ -644,6 +692,7 @@ void reward(int experience, int money, string kind) {
     // no monster is worth more than this, whatever it claims
     if (!raid && money > 50 * "/obj/rules"->xp_per_kill(previous_object()->query_level()))
         money = 50 * "/obj/rules"->xp_per_kill(previous_object()->query_level());
+    money = "/daemon/event_d"->adjust("gold", money, this_object());
     if (money < 0)
         money = 0;
     if (!has_levels())
@@ -711,7 +760,7 @@ private int score_cmd(string arg) {
     title = implode(who, " ");
     if (has_levels())
         title = "/daemon/message_d"->text("player_level_experience", ({ level, (title == "" ? "" : " " + title), xp, next }));
-    write("/daemon/message_d"->text("player_armour", ({ title == "" ? capitalize(name) : title, capitalize(pool_text(0)), query_armour(), "/daemon/money_d"->word(), "/daemon/money_d"->bare(gold) })) + "\n");
+    write("/daemon/message_d"->text("player_armour", ({ title == "" ? capitalize(name) : title, capitalize(pool_text(0)), query_armour(), "/daemon/money_d"->word(), "/daemon/money_d"->bare(gold) })) + "\n" + "/daemon/system_d"->text("score_lines", ({ this_object() })));
     return 1;
 }
 
@@ -732,14 +781,17 @@ void set_profession(string id) {
 
 // ---------- armour ----------
 
-// a reward from a quest; only the quest daemon may hand these out
+// a reward, from a quest for instance; only the systems' own daemons may hand these out
 void grant(int experience, int money) {
-    if (previous_object() != "/daemon/system_d"->daemon("quest_d") || !trusted())
+    if (!"/daemon/system_d"->is_system(previous_object()) || !trusted())
         return;
-    if (experience > 500)
-        experience = 500;
-    if (money > 1000)
-        money = 1000;
+    // the most one reward may be: quest_xp_most and quest_gold_most in rules.txt
+    if (experience > "/obj/rules"->tune("quest_xp_most", 500))
+        experience = "/obj/rules"->tune("quest_xp_most", 500);
+    if (money > "/obj/rules"->tune("quest_gold_most", 1000))
+        money = "/obj/rules"->tune("quest_gold_most", 1000);
+    experience = "/daemon/event_d"->adjust("xp", experience, this_object());
+    money = "/daemon/event_d"->adjust("gold", money, this_object());
     if (experience > 0 && xp_cap() > xp)
         xp += experience > xp_cap() - xp ? xp_cap() - xp : experience;
     if (money > 0)

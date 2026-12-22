@@ -4,6 +4,10 @@
 
 # shown at login and in the server's status
 name|MudForge Starter
+# what lists of games are told about this one
+listing_genre|Fantasy
+listing_gameplay|Adventure
+listing_language|English
 
 # where staff go with "wizhall" (a room in your game, or leave it out to use the start room)
 staff_room|/area/wizhall/room/hall
@@ -12,7 +16,10 @@ staff_room|/area/wizhall/room/hall
 tutorial_room|/area/tutorial/room/waking
 start_room|/area/demo/room/village_square
 
-# the world event: where the raid boss turns up, and what it is
+# world events (what they are: world_events.txt): the first comes 1 to 3 times this many minutes after a start, the next ones 1 to 2 times
+# the second figure after the last. Where the raid's boss turns up, and what it is:
+world_event_first_minutes|60
+world_event_minutes|120
 raid_rooms|/area/demo/room/village_square,/area/demo/room/market_hall
 raid_boss|/area/demo/mob/raid_boss
 
@@ -21,9 +28,14 @@ raid_boss|/area/demo/mob/raid_boss
 built_dir|/area/built
 limbo_room|/room/limbo
 
-# the weather chances (a name twice is twice as likely) and the length of a game hour in real seconds
-weather|clear,clear,clear,cloudy,cloudy,rain,fog,storm
+# the length of a game hour in real seconds, and how many hours a day has. How long weather lasts at least, in seconds.
+# (the kinds of weather, the parts of the day and the seasons: weather.txt, phases.txt, seasons.txt)
 seconds_per_hour|120
+hours_per_day|24
+weather_seconds|900
+
+# the length of a round of fighting (and of recovery) in thousandths of a second; read when the server starts
+round_ms|2000
 
 # the wandering tinker bands live in /etc/tinkers.txt; this is what they sell (a list of item paths)
 tinker_wares|/area/demo/item/torch,/area/demo/item/lantern,/area/demo/item/bread,/area/demo/item/stew,/area/demo/item/ale,/area/demo/item/healing_potion,/area/demo/item/leather_bag,/area/demo/item/leather_cap

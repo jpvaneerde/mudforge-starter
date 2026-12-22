@@ -1,0 +1,5 @@
+# The kinds of place in places.csv: kind|letter on the map|has an inn (yes or no)|squares away it is seen from|legend
+city|C|yes|2|city
+village|o|yes|2|village
+start|S|no|2|start
+site|*|no|1|site

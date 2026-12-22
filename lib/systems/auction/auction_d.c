@@ -219,3 +219,22 @@ string command(object who, string arg) {
     }
     return "/daemon/message_d"->text("auction_auction_list_word_sell", ({ FEE_PERCENT, CUT_PERCENT })) + "\n";
 }
+
+// for the administrator
+string auctionadmin(object who, string arg) {
+    string verb;
+    int id;
+    string out;
+    if (!"/daemon/admin_d"->is_admin(who))
+        return 0;
+    if (!arg || arg == "list")
+        return admin_list();
+    if (sscanf(arg, "%s %d", verb, id) != 2 || verb != "cancel")
+        return "/daemon/message_d"->text("admin_auctionadmin_list_cancel_id", ({ })) + "\n";
+    out = admin_cancel(id);
+    if (out)
+        "/daemon/mod_d"->audit(who->query_name(), "auctionadmin cancel", "" + id);
+    return out || "/daemon/message_d"->text("admin_no_such_listing", ({ })) + "\n";
+}
+
+string economy_lines() { return "/daemon/message_d"->text("admin_auction", ({ totals()["proceeds"], totals()["listings"] })) + "\n"; }

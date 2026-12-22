@@ -1,21 +1,21 @@
 Building (builders and wizards)
 Rooms
-  dig <direction> <room name>   a new room next to this one, linked both ways
+  {cmd:dig} <direction> <room name>   a new room next to this one, linked both ways
   describe <text>, title <name> this room's description and name
-  undig <direction>             remove an exit you dug
+  {cmd:undig} <direction>             remove an exit you dug
 Monsters: medit
-  medit new <id>                make one; 'medit' lists yours, 'medit <id>' shows it
-  medit <id> <field> <value>    short, long, ids (comma list), level 1-30, class, aggressive on|off, flee <percent>,
+  {cmd:medit} new <id>                make one; '{cmd:medit}' lists yours, '{cmd:medit} <id>' shows it
+  {cmd:medit} <id> <field> <value>    short, long, ids (comma list), level 1-30, class, aggressive on|off, flee <percent>,
                                 wander <seconds>, roam here|clear, pack <name>, xp, gold, loot <path> <percent>,
                                 loot remove <path>, weapon <path>|none, resist <type> <percent>,
                                 topic <words> = <reply>, topic remove <words>
 Items: oedit
   oedit new <id> weapon|armour|potion|container|item
-  oedit <id> <field> <value>    short, long, ids, value; weapon: damage, hands; armour: slot, armour,
+  {cmd:oedit} <id> <field> <value>    short, long, ids, value; weapon: damage, hands; armour: slot, armour,
                                 resist <type> <percent>; potion: heal, mana; container: capacity
 Damage types: physical, fire, cold, lightning, poison, shadow, holy.
 Put them in a room: addmob <path>, additem <path>, unstock <path>. They come back whenever the room loads.
 Your files are under /wizards/<you>/ (the administrator's under /area/built and /room/built).
 The editors write the whole file again on every change: copy a file before changing it by hand.
 Your own code may only change things you made or that are in your own rooms (the wizard sandbox).
-Shops, quests and room behaviour (doors, darkness, details, ambient lines): 'help builders'. Ranks and rules: 'help wizard'.
+Shops, quests and room behaviour (doors, darkness, details, ambient lines): '{cmd:help} builders'. Ranks and rules: '{cmd:help} wizard'.

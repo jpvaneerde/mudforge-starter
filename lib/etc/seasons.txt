@@ -1,0 +1,5 @@
+# The seasons, in order: name|how many real days it lasts
+winter|7
+spring|7
+summer|7
+autumn|7

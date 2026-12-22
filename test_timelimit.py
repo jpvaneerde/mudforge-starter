@@ -8,10 +8,11 @@ _rp=tmp+"/lib" + "/obj/rules.c"; _t=open(_rp).read(); open(_rp, "w").write(_t.re
 open(tmp+"/lib/room/purse.c","w").write('''inherit "std/room";
 void create() { set_short("Purse"); }
 void init() { add_action("spin","spin"); add_action("quickie","quickie"); }
-int spin() { int i, n; for (i = 0; i < 80000; i++) n += i; write("spun\\n"); return 1; }
+// slow on the clock but cheap to count, so the limit in this test can be wide enough for a busy machine to log in
+int spin() { string s = repeat_string("ab cd ", 2400); while (1) regexp(({ s }), "([a-z]{40}|[0-9]{40}){40}q"); write("spun\\n"); return 1; }
 int quickie() { write("quick\\n"); return 1; }
 ''')
-env=dict(os.environ,MUD_BIND="127.0.0.1:5360",MUD_LIB=tmp+"/lib",MUD_LEGACY_LOGIN="1",MUD_ADMIN="boss",MUD_LPC_MS="12",MUD_SLOW_MS="5",MUD_METRICS_BIND="127.0.0.1:5361")
+env=dict(os.environ,MUD_BIND="127.0.0.1:5360",MUD_LIB=tmp+"/lib",MUD_LEGACY_LOGIN="1",MUD_ADMIN="boss",MUD_LPC_MS="100",MUD_SLOW_MS="5",MUD_METRICS_BIND="127.0.0.1:5361")
 log=open(tmp+"/server.log","w")
 p=subprocess.Popen([os.environ.get("MUD_BIN","target/release/mudforge")],env=env,stdout=log,stderr=subprocess.STDOUT,text=True)
 failed=[]
@@ -54,6 +55,7 @@ try:
     for _ in range(10):     # a busy runner may take a while to hit the limit
         if "time limit exceeded" in out: break
         out += a.read(1)
+    if "time limit exceeded" not in out: print("   saw:", repr(out[-200:]))
     check("a slow script is stopped", "time limit exceeded" in out and "spun" not in out)
     check("a quick one is not", "quick" in a.send("quickie"))
     check("the game carries on", "Purse" in a.send("look"))

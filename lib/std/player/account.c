@@ -101,7 +101,7 @@ private void confirm_email(int ok) {
 }
 
 private void send_code(string address) {
-    if (mail_code("confirm", acct_key(), address))
+    if ("/daemon/post_d"->code("confirm", acct_key(), address))
         tell_object(this_object(), "/daemon/message_d"->text("account_a_code_has_been_sent", ({ address })) + "\n");
     else
         tell_object(this_object(), "/daemon/message_d"->text("account_no_mail_was_sent_wait", ({  })) + "\n");

@@ -1,8 +1,8 @@
 Progress, gear and reputation
-  achievements        what you have done; some earn free titles ('vanity')
-  top [clans|kills|rich]   the rankings
-  reputation          how the villagers and others see you; friends pay less in village shops
-  repair / enchant    at the Smithy (east of the Market Hall). Gear wears with use and breaks at 0.
-  ascend              at the top level, start again from level 1 for a permanent bonus (up to rank 10)
-  The Bog King and the Harvest Festival appear now and then; everyone online hears of them.
-  professions         your gathering and crafting levels; higher levels find more and unlock the greater potions and bags
+  {cmd:achievements}        what you have done; some earn free titles ('{cmd:vanity}')
+  {cmd:top} [clans|kills|rich]   the rankings
+  {cmd:reputation}          how the groups of the world see you; friends may pay less in shops
+  {cmd:repair} / {cmd:enchant}    at the Smithy (east of the Market Hall). Gear wears with use and breaks at 0.
+  {cmd:ascend}              at the top level, start again from level 1 for a permanent bonus (up to rank 10)
+  World events come now and then; everyone online hears of them.
+  {cmd:professions}         your gathering and crafting levels; higher levels find more and unlock the greater potions and bags

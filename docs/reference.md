@@ -336,24 +336,26 @@ admin sees anyone's with `lockerof <player>`, online or not.
 `skill`, `attack`, `buy` and the other player events come from players only. A room and everything in it hear
 the room's events. `"/daemon/event_d"->listen("phase", this_object())` hears an event anywhere (the
 clock sends `phase` and `weather`). A handler that fails is logged to `data/log/events.log` and
-nothing else is affected. `give <thing> to <someone>` is the new command behind `on_give`.
+nothing else is affected. Functions `may_<what>` and `adjust_<what>` can refuse what is about to happen or change a number; they are listed at the top of
+`event_d.c`, and only the game's own code is asked, never a wizard's. `give <thing> to <someone>` is the new command behind `on_give`.
 
 ## Story quests
 
 Quest files live in `/area/<area>/quest/` and inherit `systems/quests/quest` (see its header for the format):
-steps of type `kill`, `visit` or `manual`, and a reward. `/systems/quests/quest_d` loads them at start,
+steps of the types in `steps.txt` (`kill`, `visit`, `get`, `deliver`, `talk`, `gather`, `level`...), a reward in experience, money and things (`set_items`),
+a quest that must come first (`set_after`) and hours after which it may be done again (`set_repeat`). `/systems/quests/quest_d` loads them at start,
 follows the events, and keeps progress in the player's `story` property. Start one with
-`"/systems/quests/quest_d"->start(player, id)` (the old monk does it on arrival); `quests` lists progress.
+`"/daemon/system_d"->ask("quest_d", "start", ({ player, id }))` (the old monk does it on arrival); `quests` lists progress.
 Only trusted code (no wizard code in the call chain) can start or advance quests, and rewards are
-capped, so a wizard's script cannot hand them out. The notice board quests work as before.
+capped (`quest_xp_most`, `quest_gold_most`), so a wizard's script cannot hand them out. The notice board quests work as before.
 
 ## Timers and the clock
 
 `/daemon/schedule_d` runs a function at a time and survives restarts:
 `schedule(file, fn, delay_seconds, arg)`, `schedule_every(file, fn, seconds, arg)`, `cancel(id)`.
 A wizard's jobs may only call that wizard's own files, 20 at a time.
-`/daemon/time_d` is the game clock: a game hour is 2 real minutes, with dawn, day, dusk and night, a
-season and changing weather. `time` shows it. Players in rooms with `set_prop("outdoors", 1)` are
+`/daemon/time_d` is the game clock: a game hour is 2 real minutes. The parts of the day, the seasons and the weather are
+tables (`phases.txt`, `seasons.txt`, `weather.txt`). `time` shows it. Players in rooms with `set_prop("outdoors", 1)` are
 told when the phase or weather changes.
 
 ## Monster states
@@ -363,7 +365,7 @@ Every monster has a state: `idle` (the usual), `sleep`, `guard`, `patrol` or `fl
 Transitions are rules: `add_transition("idle", "sleep", "night", 0)`; the conditions are `hurt`,
 `rested` (health percent), `enemy`, `calm`, `player_near`, `alone`, `dawn`/`day`/`dusk`/`night`, or a
 function `cond_<name>(value)` of your own. Define `enter_<state>()` and `leave_<state>()` to act on
-changes. A sleeper wakes when hurt or by chance when a player arrives; a guard steps in when a
+changes, and `do_<state>()` for something it does every few seconds. States and conditions for any monster are in `behaviours.txt`. A sleeper wakes when hurt or by chance when a player arrives; a guard steps in when a
 player attacks anyone.
 
 ## Redis
@@ -480,7 +482,7 @@ In `ed`, type `h` for help.
 
 **Weather and damage types.** Storm adds two seconds to every step on the overland map, rain and fog one. Out of doors, rain and storm take a quarter off fire and a storm adds a quarter to lightning (`weather_shift` in `std/living`). Fog hides the land out of doors: a smaller overland map, no named places in the square text, an empty `scan`, and 40% of aggressive strikes lost (`std/overland`, `qol_d`, `std/monster`). Wild creatures get natural resistances by kind (`std/foe`).
 
-**Roads and directions.** Roads are `=` squares in `lib/map/terrain.txt` (a bridge or ford is `#`). They are quick to walk and kept clear of wild creatures. A square beside or on a road says where it goes on. `where <place>` (or asking a person) gives a compass bearing and a rough distance.
+**Roads and directions.** Roads are the squares whose letter has the tag `road` in `lib/map/ground.txt` (`=`, and `#` for a bridge or ford). They are quick to walk and kept clear of wild creatures. A square beside or on a road says where it goes on. `where <place>` (or asking a person) gives a compass bearing and a rough distance.
 
 **Wandering tinkers.** Bands listed in `lib/systems/tinkers/tinkers.txt` camp on the overland map, each on two neighbouring squares: a wagon of wares (a shop) and a mending fire. The camp is no-combat ground. Once a real day a band moves on a day's travel and its place is saved. An empty file means no bands.
 
@@ -488,7 +490,7 @@ In `ed`, type `h` for help.
 
 **Staff.** Ranks: helper, builder (the online editors only), wizard, administrator (`promote <player> [builder|wizard]`). `invis` and `vis` hide staff from players in rooms, `who` and `tell`.
 
-**Builder tools without LPC** (`lib/obj/builder.c`, `lib/obj/qedit.c`): `redit` sets darkness, no-combat, no-magic, details, doors and ambient lines on the room you stand in; `shedit` makes it a shop; `qedit` writes quests (a wizard's pay nothing; the administrator's pay as written) and `medit <monster> quest <id>` has a monster give one. Help: `help wizard`, `help builders`, `help world`, `help attributes`. Tests: `test_world_mechanics.py`, `test_attributes.py`, `test_effects.py`, `test_staff.py`, `test_builders.py`.
+**Builder tools without LPC** (`lib/obj/builder.c`, `lib/systems/quests/qedit.c`): `redit` sets darkness, no-combat, no-magic, details, doors and ambient lines on the room you stand in; `shedit` makes it a shop; `qedit` writes quests (a wizard's pay nothing; the administrator's pay as written) and `medit <monster> quest <id>` has a monster give one. Help: `help wizard`, `help builders`, `help world`, `help attributes`. Tests: `test_world_mechanics.py`, `test_attributes.py`, `test_effects.py`, `test_staff.py`, `test_builders.py`.
 
 ## Building in the game
 
@@ -522,7 +524,7 @@ Prices are counted in **play days**: the gold an average day of play earns over 
 - **Gear wear** (`std/weapon.c`, `std/armour.c`, `smith_d`, the Smithy room): wear in use, break at 0, repaired and enchanted (to +5, each level three times the last) at the Smithy. Prices are in play days.
 - **Achievements, rankings, reputation** (`achievement_d`, `faction_d`): counters, free titles, `top`; standing with the villagers changes shop prices.
 - **Ascension** (`legacy_d`): `ascend` at the top level restarts at level 1 for +4% health/mana and +2% damage per rank (max 10).
-- **World events** (`world_event_d`): a Bog King raid and a Harvest Festival (+50% experience); the administrator can start one with `worldevent raid|festival|stop`.
+- **World events** (`world_event_d`, `etc/world_events.txt`): a raid boss and a festival (+50% experience) to start with; the administrator can start one with `worldevent <name>` and end them with `worldevent stop`.
 - **Comfort** (`qol_d`, player.c): `map`, `scan`, `recall`, `brief`, `prompt`, `afk`, `report`. Aliases are left to the client (Mudlet does them better).
 - **Moderation** (`mod_d`): `ban <name> [days] [why]`, `unban`, `bans`, `audit` (the administrators' action log), `report`.
 - Tests: `test_market.py`, `test_world.py`.
@@ -584,4 +586,4 @@ Tests: `test_protocols.py`, `test_web.py`, `test_basics.py`, `test_combat.py`, `
 
 **Arrow keys:** in the web client the arrows walk (see above). Over telnet, a client that sends arrow keys as plain escape sequences (`ESC [ A/B/C/D` or `ESC O A/B/C/D`) on a line of their own gets the same: the driver turns them into north, south, east and west (`telnet::arrows`, unit-tested).
 
-**Roads are kept clear:** no wild animals or monsters are placed on road, bridge or ford squares (`spawn_count` in `lib/std/overland.c`).
+**Roads are kept clear:** no wild animals or monsters are placed on road, bridge or ford squares (their wild percent in `ground.txt` is 0).

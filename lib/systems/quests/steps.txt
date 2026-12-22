@@ -1,0 +1,14 @@
+# The types a quest step can have: type|what its target is (a dash: it has none)|how it is written in qedit
+kill|the kind of monster|step kill <monster kind> <number> <text>
+visit|a room path|step visit <room path> <text>
+get|a word or file of the thing|step get <thing> <number> <text>
+deliver|<person>:<thing>|step deliver <person>:<thing> <number> <text>
+talk|a word for the person|step talk <person> <text>
+buy|a word or file of the thing|step buy <thing> <number> <text>
+wear|a word or file of the thing|step wear <thing> <text>
+wield|a word or file of the thing|step wield <thing> <text>
+gather|the material|step gather <material> <number> <text>
+craft|a word or file of the thing|step craft <thing> <number> <text>
+skill|the skill|step skill <skill> <number> <text>
+level|the level|step level <level> <text>
+manual|-|step manual <text>

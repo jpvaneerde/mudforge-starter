@@ -9,8 +9,8 @@ void create() {
     add_detail("warden", "Scarred, weathered and patient. His cloak is the green of the old border guard, " +
              "faded nearly to grey. He says nothing, but he misses nothing either.");
     add_detail("racks", "Practice weapons, all of them blunt. Whatever is dangerous in this shed is kept elsewhere.");
-    set_lesson("The warden gives you a practice sword and a padded vest. 'inventory' (or 'i') shows what you carry. " +
-               "'wield sword' and 'wear vest', then 'i' again. Go 'north' when you are ready.");
+    set_lesson("The warden gives you a practice sword and a padded vest. '{cmd:inventory}' (or 'i') shows what you carry. " +
+               "'{cmd:wield} sword' and '{cmd:wear} vest', then 'i' again. Go 'north' when you are ready.");
     add_exit("south", "/area/tutorial/room/waking");
     add_exit("north", "/area/tutorial/room/yard");
 }

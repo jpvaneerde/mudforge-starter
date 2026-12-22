@@ -37,24 +37,14 @@ colour_days|4    # plain colours; special ones cost more (see vanity_d)
 
 # ----- fighting and dying -----
 death_xp_loss_percent|50    # a death costs this percent of what the current level took to reach
+tutorial_reward|20    # money for finishing the tutorial
+quest_xp_most|500    # the most experience one quest may pay
+quest_gold_most|1000    # and the most money
 sell_percent|50    # the trader buys things for this percent of their value
 
 # ----- the overland map -----
-# the chance (in percent) that a square holds wild things, by ground. Letters are those in /map/terrain.txt.
-clear_ground|=#    # these are kept clear
-danger_ground|BX    # these are crowded
-spawn_clear|0
-spawn_danger|70
-spawn_default|38
+# (how fast each kind of ground is and how much lives there: /map/ground.txt; what bad weather adds: weather.txt)
 quiet_radius|1    # squares around a named place where the country is quiet (0: nowhere)
-# seconds a step takes, by ground, and extra seconds in bad weather
-step_road|1
-step_plain|2
-step_forest|3
-step_other|3
-weather_delay_storm|2
-weather_delay_rain|1
-weather_delay_fog|1
 
 # ----- classes -----
 discipline_level|10    # the level a class with a discipline chooses it at
@@ -102,3 +92,9 @@ death_drop|all    # what stays where you fell: all, carried (not what you wear o
 death_wake|start    # where you wake: start (the game's start room), here, or the path of a room
 permadeath|off    # on: unless someone revives you in time, the character starts over (bank and houses stay)
 # skill_rank_percent|rank / 2    # with skill_ranks|on in game.txt: how much stronger a practised skill is
+
+# ----- how fights go (the order of a blow's steps: blow.txt; the length of a round: round_ms in game.txt) -----
+combat_mode|rounds    # rounds: everyone fights on by themselves; turns: a command is a turn, then the foes have theirs
+turn_seconds|30    # with turns: a player who waits longer loses the turn
+dual_wield|off    # on: a one-handed weapon in each hand
+second_hand_percent|50    # how strong the other hand's blows are

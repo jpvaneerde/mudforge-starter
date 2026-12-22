@@ -16,6 +16,7 @@
 #   calm (the target forgets you)  taunt  disarm  revive  flee  unfight (you are no longer fighting)  recall  scan
 #   msg TEXT / msgself TEXT / tell TEXT / telloth TEXT   what is said (%t the subject, %r the subject as yourself, %c you, %a the health restored)
 #   note KEY             a message of messages.txt, with the subject, you, the amount and the skill as %1 to %4
+#   Any word of skill_words.txt works too, as a step, a need or an npc condition; new ones are added there (summon, teleport...)
 # In a formula: level, hp, max_hp, mana, max_mana, the attributes (might...), strike (your own blow), hidden (1 if you were unseen), t_hp, t_max_hp,
 # t_level (the subject's), me_EFFECT and t_EFFECT (the strength of an effect on you / on the subject). min, max, abs, floor, sqrt, random, clamp, if.
 inferno|area|hit 8 2 4

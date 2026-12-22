@@ -70,22 +70,20 @@ int formula(string key, mapping vars, int built_in) {
 string tune_text(string key, string fallback) { return cfg[key] && cfg[key] != "" ? cfg[key] : fallback; }
 
 void create() {
-    string text = read_file("/etc/rules.txt");
-    if (text)
-        foreach (string line in explode(text, "\n")) {
-            int at = strsrch(line, "|");
-            int hash;
-            string v;
-            if (line == "" || line[0] == '#' || at < 1)
-                continue;
-            v = line[at + 1..];
-            hash = strsrch(v, "#");
-            if (hash >= 0)
-                v = v[0..hash - 1];
-            while (strlen(v) && v[<1] == ' ')
-                v = v[0..<2];
-            cfg[line[0..at - 1]] = v;
-        }
+    foreach (string line in "/daemon/data_d"->lines("/etc/rules.txt")) {
+        int at = strsrch(line, "|");
+        int hash;
+        string v;
+        if (line == "" || line[0] == '#' || at < 1)
+            continue;
+        v = line[at + 1..];
+        hash = strsrch(v, "#");
+        if (hash >= 0)
+            v = v[0..hash - 1];
+        while (strlen(v) && v[<1] == ' ')
+            v = v[0..<2];
+        cfg[line[0..at - 1]] = v;
+    }
     if (cfg["aggro"] && cfg["aggro"] != "")
         aggro = cfg["aggro"];
     damage_threat = n("damage_threat", damage_threat);

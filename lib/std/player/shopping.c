@@ -6,17 +6,18 @@ string *done = ({ });
 
 // ---------- shops ----------
 
-// village shops charge by standing with the villagers
+// what the shop asks (standing with a faction changes it, for one: see adjust() in /daemon/event_d)
 private int shop_price(object item) {
-    int price = item->query_value() * ("/daemon/system_d"->ask("faction_d", "shop_percent", ({ name })) || 100) / 100;
+    int price = "/daemon/event_d"->adjust("price", item->query_value(), this_object(), item);
     return price < 1 ? 1 : price;
 }
 
 private int list_cmd(string arg) {
+    string no;
     if (!environment()->is_shop())
         return notify_fail("/daemon/message_d"->text("player_there_is_no_shop", ({  })) + "\n");
-    if ("/daemon/system_d"->ask("faction_d", "shop_refuses", ({ name })))
-        return notify_fail("/daemon/message_d"->text("player_the_shopkeeper_turns_their", ({  })) + "\n");
+    if ((no = "/daemon/event_d"->may("trade", this_object(), environment())))
+        return notify_fail(no);
     foreach (string path in environment()->query_stock()) {
         object item = load_object(path);
         "/daemon/message_d"->send(this_object(), "player_shop_line", ({ shop_price(item), item->short() }));
@@ -26,13 +27,19 @@ private int list_cmd(string arg) {
 
 private int buy_cmd(string arg) {
     object where;
+    string no;
+    int price;
     if (!environment()->is_shop())
         return notify_fail("/daemon/message_d"->text("player_there_is_no_shop", ({  })) + "\n");
     foreach (string path in environment()->query_stock()) {
         object item = load_object(path);
         if (!arg || !item->id(arg))
             continue;
-        if (gold < shop_price(item)) {
+        no = "/daemon/event_d"->may("trade", this_object(), environment()) || "/daemon/event_d"->may("buy", this_object(), item);
+        if (no)
+            return notify_fail(no);
+        price = shop_price(item);
+        if (gold < price) {
             write("/daemon/message_d"->text("player_you_can_t_afford", ({  })) + "\n");
             return 1;
         }
@@ -41,10 +48,10 @@ private int buy_cmd(string arg) {
             write(is_bag(item) ? "/daemon/message_d"->text("shopping_you_already_carry_a", ({ })) + "\n" : "/daemon/message_d"->text("shopping_your_hands_are_full", ({ })) + "\n");
             return 1;
         }
-        gold -= shop_price(item);
+        gold -= price;
         item = clone_object(path);
         move_object(item, where);
-        "/daemon/event_d"->emit("buy", environment(), this_object(), item, shop_price(item));
+        "/daemon/event_d"->emit("buy", environment(), this_object(), item, price);
         write("/daemon/message_d"->text("shopping_you_buy", ({ item->short(), (where != this_object() ? "/daemon/message_d"->text("shopping_and_put_it_in", ({ })) : "") })) + "\n");
         hint("buy", "/daemon/message_d"->text("shopping_drink_potions_with_drink", ({ })));
         save_me();
@@ -56,6 +63,7 @@ private int buy_cmd(string arg) {
 private int sell_cmd(string arg) {
     object ob;
     int price;
+    string no;
     if (!environment()->is_shop())
         return notify_fail("/daemon/message_d"->text("player_there_is_no_shop", ({  })) + "\n");
     if (arg)
@@ -63,6 +71,9 @@ private int sell_cmd(string arg) {
     if (!ob)
         return notify_fail("/daemon/message_d"->text("player_sell_what", ({  })) + "\n");
     price = ob->query_value() * "/obj/rules"->tune("sell_percent", 50) / 100;
+    if ((no = "/daemon/event_d"->may("sell", this_object(), ob)))
+        return notify_fail(no);
+    price = "/daemon/event_d"->adjust("sale", price, this_object(), ob);
     // the trader pays at most what the dearest thing in the game is worth
     if (price > "/obj/rules"->days(30))
         price = "/obj/rules"->days(30);
@@ -106,7 +117,7 @@ private int quests_cmd(string arg) {
             if (!quests[id] && member(done, id) < 0)
                 "/daemon/message_d"->send(this_object(), "player_quest_offered", ({ id, offers[id]["title"], offers[id]["xp"], offers[id]["gold"] }));
     }
-    story = ("/daemon/system_d"->ask("quest_d", "summary", ({ this_object() })) || "");
+    story = "/daemon/system_d"->text("quest_lines", ({ this_object() }));
     if (story != "")
         write("/daemon/message_d"->text("shopping_stories", ({ story })));
     if (sizeof(done))

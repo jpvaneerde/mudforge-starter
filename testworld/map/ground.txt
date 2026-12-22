@@ -1,0 +1,18 @@
+# The kinds of ground, by the letter used in terrain.txt:
+#   letter|can you walk it (yes or no)|seconds a step onto it takes|how the map draws it|wild things (percent of squares that have some)|tags|message|legend
+# tags (comma list): road (other squares say where it goes), nocamp (no travelling camp stands here), crowded (sometimes two wild things),
+#   or a word of your own ("/daemon/map_d"->ground_is(letter, tag)).  message: what a neighbouring square says about ground you cannot walk.
+# legend: the word under the map; empty for none. Two letters may be drawn alike.
+=|yes|1|=|0|road||road
+#|yes|1|=|0|road||road
+.|yes|2|.|38|||
+f|yes|3|f|38|||forest
+^|yes|3|^|38|||hills
+M|no|3|M|0||overland_mountains_too_steep_to|mountains
+r|no|3|r|0||overland_a_river_runs_to|river
+~|no|3|~|0|nocamp|overland_the_sea_lies_to|sea
+B|yes|3|b|70|nocamp,crowded||poisoned ground
+X|yes|3|x|70|nocamp||closed lands
+d|yes|3|:|38|||desert
+t|yes|3|:|38|||desert
+S|no|3| |0|nocamp||

@@ -129,25 +129,12 @@ private int update_cmd(string arg) {
     if (!path)
         return 1;
     err = catch(update(path));
+    "/daemon/system_d"->forget();
     write(err ? err + "\n" : "/daemon/message_d"->text("wizard_updated", ({ path })) + "\n");
     return 1;
 }
 
 // the wizards' hall: where the staff meet; the stair up is the administrator's
-// where the wandering tinker bands are camped; the administrator can send them on
-private int tinkers_cmd(string arg) {
-    if (!is_wizard())
-        return 0;
-    if (arg == "move") {
-        if (!is_admin())
-            return notify_fail("/daemon/message_d"->text("wizard_only_the_administrator_can", ({  })) + "\n");
-        "/daemon/mod_d"->audit(name, "tinkers", "move");
-        "/daemon/system_d"->daemon("tinker_d")->move_all();
-    }
-    write("/daemon/system_d"->ask("tinker_d", "report", ({ })));
-    return 1;
-}
-
 private int wizhall_cmd(string arg) {
     if (!is_wizard())
         return 0;
@@ -299,14 +286,6 @@ private string tail_text(string text, int lines) {
     return out;
 }
 
-private int qedit_cmd(string arg) {
-    string out;
-    if (!is_wizard())
-        return 0;
-    out = "/obj/qedit"->qedit(arg);
-    write(out || "/daemon/message_d"->text("wizard_you_can_t_do", ({ })) + "\n");
-    return 1;
-}
 private int shedit_cmd(string arg) {
     if (!is_wizard())
         return 0;

@@ -16,9 +16,9 @@ string work_talk(object who) {
     string state;
     int open;
     foreach (string id in jobs) {
-        state = "/daemon/system_d"->ask("quest_d", "query_state", ({ who, id }));
+        state = "/daemon/system_d"->first("query_state", ({ who, id }));
         if (state == "none") {
-            if (!"/daemon/system_d"->ask("quest_d", "start", ({ who, id })))
+            if (!"/daemon/system_d"->first("start", ({ who, id })))
                 return "/daemon/message_d"->text("wayfarer_i_have_work_but", ({ }));
             return "/daemon/message_d"->text("wayfarer_since_you_ask_yes", ({ }));
         }

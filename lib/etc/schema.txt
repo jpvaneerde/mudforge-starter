@@ -1,6 +1,7 @@
 # How each table file is laid out, so that one reader (/daemon/data_d) can check them all and tools/check_data.py can check them
 # without starting the game.   file|separator (pipe or tab)|fewest fields in a row|the type of each field, one letter each
 # Types: x text that is not empty   s any text   i whole number   n whole number or empty   p key=number pairs (or empty)
+# A last column says how many fields name a row, for a file of the same name in /game or in a system that changes it (1 if left out).
 #        l comma list (or empty)   r the rest of the line as one field
 /etc/classes.txt|pipe|12|xxiiiiipllps
 /etc/races.txt|pipe|10|xxiiplpsps
@@ -14,7 +15,9 @@
 /etc/messages.txt|pipe|2|xr
 /etc/commands.txt|pipe|3|xsxssss
 /etc/help_commands.txt|tab|4|xxxxs
-/etc/help_topics.txt|pipe|2|xlx
+/etc/help_topics.txt|pipe|2|xlx|2
+/map/ground.txt|pipe|8|xxixisss
+/map/place_kinds.txt|pipe|5|xxxix
 /map/zones.txt|pipe|7|xxiissl
 /map/places.csv|pipe|5|xiixx
 /map/givers.txt|pipe|7|iixxxli
@@ -23,8 +26,15 @@
 /map/fauna.txt|pipe|5|xxxxi
 /etc/colours.txt|pipe|2|xx
 /etc/effects.txt|pipe|2|xxs
-/etc/body.txt|pipe|2|xxs
+/etc/body.txt|pipe|2|xxs|2
 /etc/directions.txt|pipe|2|xxsnn
 /etc/coins.txt|pipe|4|xixx
 /etc/pools.txt|pipe|4|xxxxssssl
-/etc/login.txt|pipe|1|xsss
+/etc/login.txt|pipe|1|xsss|2
+/etc/skill_words.txt|pipe|4|xxxxs|2
+/etc/phases.txt|pipe|4|xixx
+/etc/seasons.txt|pipe|2|xi
+/etc/weather.txt|pipe|8|xipspixs
+/etc/world_events.txt|pipe|8|xiixssss
+/etc/blow.txt|pipe|1|xss
+/etc/behaviours.txt|pipe|4|xxxxs|2

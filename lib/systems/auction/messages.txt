@@ -7,7 +7,7 @@ auction_you_have_no_hand_or|You have no hand or bag room for it.
 auction_you_can_t_carry_that|You can't carry that (you may already hold a bag).
 auction_cancel_which_of_your_listings|Cancel which of your listings?
 auction_withdrawn_the_fee_is_not|Withdrawn. The fee is not refunded. Take it back with: auction collect
-auction_listing_withdrawn_the_item_waits|Listing %1 withdrawn; the item waits for %2 ('auction collect').
+auction_listing_withdrawn_the_item_waits|Listing %1 withdrawn; the item waits for %2 ('{cmd:auction} collect').
 auction_waiting_for_you_gold_returned|%1Waiting for you: {$2}, %3 returned things.
 auction_you_may_have_listings_at|You may have %1 listings at once.
 auction_listed_for_gold_fee_it|Listed %1 for {$2} (fee %3). It stays up %4 days.
@@ -32,3 +32,4 @@ auction_you_take_back|You take back %1.
 auction_nothing_is_waiting_for|Nothing is waiting for you.
 auction_some_things_stay_until|Some things stay until you have room.
 auction_auction_list_word_sell|Auction: list [word], sell <thing> <price>, buy <id>, cancel <id>, mine, collect. Fee %1%, cut %2%.
+admin_auction|{Coin} waiting in the auction house: %1. Listings: %2

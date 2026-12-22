@@ -1,2 +1,3 @@
 clan||/systems/clans/clan_d|command|wa|clans|settle
 cc||/systems/clans/clan_d|speak|wa|clans|
+clanadmin||/systems/clans/clan_d|clanadmin|wa||staff

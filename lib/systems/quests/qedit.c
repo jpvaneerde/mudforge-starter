@@ -33,6 +33,14 @@ private string clean(string text, int most) {
 private int good_id(string id) { return stringp(id) && sizeof(regexp(({ id }), "^[a-z][a-z0-9_]{0,30}$")); }
 private string q(string s) { return "\"" + s + "\""; }
 
+// type : ({ what its target is, how it is written }), from steps.txt
+private mapping step_types() {
+    mapping out = ([ ]);
+    foreach (string *f in "/daemon/data_d"->table("/systems/quests/steps.txt"))
+        out[f[0]] = ({ f[1], f[2] });
+    return out;
+}
+
 private string quest_file(string name, string id, mapping s) {
     string out = "// Made with qedit. qedit writes this whole file again on every change.\ninherit \"systems/quests/quest\";\n\nvoid create() {\n";
     int xp = name == query_admin() ? s["xp"] : 0, gold = name == query_admin() ? s["gold"] : 0;
@@ -41,15 +49,21 @@ private string quest_file(string name, string id, mapping s) {
         out += "    set_intro(" + q(s["intro"]) + ");\n";
     foreach (mapping st in s["steps"]) {
         out += "    add_step(([ \"text\": " + q(st["text"]) + ", \"type\": " + q(st["type"]);
-        if (st["type"] == "kill")
-            out += "/daemon/message_d"->text("qedit_target_need", ({ q(st["target"]), st["need"] }));
-        else if (st["type"] == "visit")
-            out += "/daemon/message_d"->text("qedit_target", ({ q(st["target"]) }));
+        if (st["target"])
+            out += ", \"target\": " + q(st["target"]);
+        if (st["need"])
+            out += ", \"need\": " + st["need"];
         out += " ]));\n";
     }
     if (s["faction"] != "")
         out += sprintf("    set_requires(%s, %d);\n", q(s["faction"]), s["points"]);
     out += sprintf("    set_reward(%d, %d);\n", xp, gold);
+    if (s["items"] && sizeof(s["items"]) && name == query_admin())
+        out += "    set_items(({ " + implode(map(s["items"], (: q($1) :)), ", ") + " }));\n";
+    if (s["after"])
+        out += "    set_after(" + q(s["after"]) + ");\n";
+    if (s["repeat"])
+        out += "    set_repeat(" + s["repeat"] + ");\n";
     return out + "}\n";
 }
 
@@ -76,9 +90,11 @@ private string show(string name, string id) {
     out += "/daemon/message_d"->text("qedit_intro", ({ (s["intro"] == "" ? "-" : s["intro"]) })) + "\n";
     foreach (mapping st in s["steps"]) {
         n += 1;
-        out += "/daemon/message_d"->text("qedit_step", ({ n, st["text"], st["type"], st["type"] == "kill" ? " " + st["target"] + " x" + st["need"] : st["type"] == "visit" ? " " + st["target"] : "" })) + "\n";
+        out += "/daemon/message_d"->text("qedit_step", ({ n, st["text"], st["type"], (st["target"] ? " " + st["target"] : "") + (st["need"] ? " x" + st["need"] : "") })) + "\n";
     }
     out += "/daemon/message_d"->text("qedit_reward", ({ (name == query_admin() ? "/daemon/message_d"->text("qedit_xp_gold", ({ s["xp"], s["gold"] })) : "/daemon/message_d"->text("qedit_none_a_wizard_s", ({ }))) })) + "\n";
+    if (s["items"] && sizeof(s["items"]) || s["after"] || s["repeat"])
+        out += "/daemon/message_d"->text("qedit_more", ({ s["items"] && sizeof(s["items"]) ? implode(s["items"], " ") : "-", s["after"] || "-", s["repeat"] })) + "\n";
     if (s["faction"] != "")
         out += "/daemon/message_d"->text("qedit_needs_standing_with", ({ s["points"], s["faction"] })) + "\n";
     return out;
@@ -148,18 +164,40 @@ string qedit(string arg) {
         }
         if (sizeof(s["steps"]) >= 8)
             return "/daemon/message_d"->text("qedit_at_most_steps", ({  })) + "\n";
-        if (sscanf(value, "kill %s %d %s", rest, n, field) == 3) {
-            if (!good_id(rest) || n < 1 || n > 50)
-                return "/daemon/message_d"->text("qedit_step_kill_monster_kind_text", ({  })) + "\n";
-            s["steps"] += ({ ([ "type": "kill", "target": rest, "need": n, "text": clean(field, 120) ]) });
-        } else if (sscanf(value, "visit %s %s", rest, field) == 2) {
-            if (!sizeof(regexp(({ rest }), "^/(area|wizards|world)/[a-z0-9_/]{1,80}$")) || strsrch(rest, "//") >= 0)
-                return "/daemon/message_d"->text("qedit_step_visit_room_path_text", ({  })) + "\n";
-            s["steps"] += ({ ([ "type": "visit", "target": rest, "text": clean(field, 120) ]) });
-        } else if (sscanf(value, "manual %s", field) == 1)
-            s["steps"] += ({ ([ "type": "manual", "text": clean(field, 120) ]) });
-        else
-            return "/daemon/message_d"->text("qedit_step_kill_kind_number", ({ })) + "\n";
+        sscanf(value, "%s %s", field, rest);
+        if (!step_types()[field] || !rest)
+            return implode(map(values(step_types()), (: $1[1] :)), " |\n") + "\n";
+        if (step_types()[field][0] == "-")
+            s["steps"] += ({ ([ "type": field, "text": clean(rest, 120) ]) });
+        else {
+            string target, text;
+            n = 0;
+            // the number may be left out
+            if (sscanf(rest, "%s %d %s", target, n, text) != 3 && sscanf(rest, "%s %s", target, text) != 2)
+                return step_types()[field][1] + "\n";
+            if (n < 0 || n > 50 || field == "visit" && (!sizeof(regexp(({ target }), "^/(area|wizards|world)/[a-z0-9_/]{1,80}$")) || strsrch(target, "//") >= 0)
+                || field == "kill" && (!good_id(target) || n < 1))
+                return step_types()[field][1] + "\n";
+            s["steps"] += ({ ([ "type": field, "target": clean(target, 80), "text": clean(text, 120) ]) + (n ? ([ "need": n ]) : ([ ])) });
+        }
+        break;
+    case "items":
+        if (name != query_admin())
+            return "/daemon/message_d"->text("qedit_a_wizard_s_quests_pay", ({  })) + "\n";
+        s["items"] = value == "none" ? ({ }) : explode(value, " ") - ({ "" });
+        foreach (string item in s["items"])
+            if (!sizeof(regexp(({ item }), "^/area/[a-z0-9_/]{1,80}$")) || catch(load_object(item)))
+                return "/daemon/message_d"->text("qedit_no_such_item", ({ item })) + "\n";
+        break;
+    case "after":
+        if (value != "none" && !good_id(value))
+            return "/daemon/message_d"->text("qedit_an_id_is_lower_case", ({  })) + "\n";
+        s["after"] = value == "none" ? 0 : value;
+        break;
+    case "repeat":
+        if (sscanf(value, "%d", n) != 1 || n < 0 || n > 10000)
+            return "/daemon/message_d"->text("qedit_repeat_usage", ({ })) + "\n";
+        s["repeat"] = n;
         break;
     case "reward":
         if (name != query_admin())

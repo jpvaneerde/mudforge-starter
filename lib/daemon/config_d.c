@@ -5,10 +5,7 @@
 mapping values = ([ ]);
 
 void create() {
-    string text = read_file("/etc/game.txt");
-    if (!text)
-        return;
-    foreach (string line in explode(text, "\n")) {
+    foreach (string line in "/daemon/data_d"->lines("/etc/game.txt")) {
         int at = strsrch(line, "|");
         if (line == "" || line[0] == '#' || at < 1)
             continue;

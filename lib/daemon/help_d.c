@@ -36,6 +36,8 @@ void create() { load_help(); }
 
 int is_command(string word) { return commands[word] || staff[word] ? 1 : 0; }
 
+private string money_words(string text);
+
 // the help text of a command, under the words this game uses for it
 private string entry(string name, mixed *e) {
     string usage = e[1], word = "/daemon/command_d"->word(name);
@@ -47,7 +49,7 @@ private string entry(string name, mixed *e) {
                 parts[i] = word;
         usage = implode(parts, " ");
     }
-    return usage + "\n    " + replace_string(e[2], "{coin}", "/daemon/money_d"->word()) + (sizeof(also) ? "/daemon/message_d"->text("help_also", ({ implode(also, ", ") })) : "") + "\n";
+    return usage + "\n    " + money_words(e[2]) + (sizeof(also) ? "/daemon/message_d"->text("help_also", ({ implode(also, ", ") })) : "") + "\n";
 }
 
 // the skill table and classes live in /std/skills; a copy of it is asked
@@ -71,7 +73,11 @@ private int off_topic(string topic) {
 }
 
 // {coin} in a help file is what the game calls money
-private string money_words(string text) { return replace_string(text, "{coin}", "/daemon/money_d"->word()); }
+private string money_words(string text) {
+    text = replace_string(text, "{coin}", "/daemon/money_d"->word());
+    text = replace_string(text, "{Coin}", capitalize("/daemon/money_d"->word()));
+    return "/daemon/message_d"->command_words(text);
+}
 
 // {directions}, {attributes} and {hands} in a topic file follow the data files
 private string filled(string text) {
@@ -79,19 +85,28 @@ private string filled(string text) {
     string list = "";
     foreach (string a in "/daemon/body_d"->query_attributes())
         list += sprintf("  %-10s %s\n", capitalize(a), "/daemon/body_d"->note(a));
+    string *all = "/daemon/class_d"->query_class_ids(), *folk = keys("/daemon/class_d"->query_races());
     text = money_words(text);
+    text = replace_string(text, "{classes}", implode(all, ", "));
+    text = replace_string(text, "{class}", sizeof(all) ? all[0] : "<name>");
+    text = replace_string(text, "{race}", sizeof(folk) ? sort_array(folk, 1)[0] : "<name>");
     text = replace_string(text, "{directions}", implode(ways, " "));
     text = replace_string(text, "{attributes}\n", list);
     return replace_string(text, "{hands}", "" + "/daemon/body_d"->query_hands());
 }
 
-private string topic_file(string topic) {
+// a page as it is written, or 0
+private string raw_topic(string topic) {
     string text;
     if (!sizeof(regexp(({ topic }), "^[a-z]{2,20}$")) || off_topic(topic))
         return 0;
     text = read_file("/help/" + topic + ".txt");
     foreach (string dir in "/daemon/system_d"->folders())
         text = text || read_file(dir + "help/" + topic + ".txt");
+    return text;
+}
+private string topic_file(string topic) {
+    string text = raw_topic(topic);
     return text ? filled(text) : 0;
 }
 
@@ -130,10 +145,13 @@ private string skill_help(string id) {
     return "/daemon/message_d"->text("help_for_from_level_costs", ({ id, all[id][4], implode(all[id][0], ", "), all[id][1], all[id][2], "/daemon/pool_d"->query_name(all[id][5]), all[id][3] })) + "\n";
 }
 
+// the starter's own headings in their order, then any others the tables use
+private string *in_order(string *first, string *all) { return first + sort_array(all - first, 1); }
+
 private string index(int wizard) {
     string out = "/daemon/message_d"->text("help_help_topics_help_topic", ({ })) + "\n";
     mapping all = wizard ? topics + staff_topics : topics;
-    foreach (string cat in ({ "Starting out", "Fighting", "Living there", "People", "Going further", "Staff" }))
+    foreach (string cat in in_order(({ "Starting out", "Fighting", "Living there", "People", "Going further", "Staff" }), keys(all)))
         if (all[cat]) {
             string *shown = ({ });
             foreach (string t in all[cat])
@@ -150,16 +168,16 @@ private string search(string word, int wizard) {
     word = lower_case(word);
     foreach (string c in sort_array(keys(commands), 1))
         if (!off(c) && (strsrch(c, word) >= 0 || strsrch(lower_case(commands[c][2]), word) >= 0)) {
-            out += "/daemon/message_d"->text("help_command", ({ "/daemon/command_d"->word(c), commands[c][2] })) + "\n";
+            out += "/daemon/message_d"->text("help_command", ({ "/daemon/command_d"->word(c), money_words(commands[c][2]) })) + "\n";
             n++;
         }
     if (wizard)
         foreach (string c in sort_array(keys(staff), 1))
             if (!off(c) && (strsrch(c, word) >= 0 || strsrch(lower_case(staff[c][2]), word) >= 0))
-                out += "/daemon/message_d"->text("help_command", ({ "/daemon/command_d"->word(c), staff[c][2] })) + "\n";
+                out += "/daemon/message_d"->text("help_command", ({ "/daemon/command_d"->word(c), money_words(staff[c][2]) })) + "\n";
     foreach (string cat in keys(topics) + (wizard ? keys(staff_topics) : ({ })))
         foreach (string t in (topics[cat] || staff_topics[cat]))
-            if (t != "classes" && topic_file(t) && strsrch(lower_case(topic_file(t)), word) >= 0)
+            if (t != "classes" && strsrch(lower_case(raw_topic(t) || ""), word) >= 0)
                 out += "/daemon/message_d"->text("help_topic", ({ t })) + "\n";
     return out == "" ? "/daemon/message_d"->text("help_nothing_about", ({ word })) + "\n" : "/daemon/message_d"->text("help_help_about", ({ word, out }));
 }
@@ -189,6 +207,9 @@ string help(object who, string arg) {
     if (arg == "socials")
         return "/daemon/social_d"->list();
     name = "/daemon/command_d"->canonical(arg);
+    // a word that is both a command and a page ("newbie") gives both
+    if (commands[name] && !off(name) && (text = topic_file(arg)))
+        return entry(name, commands[name]) + "\n" + text;
     if (commands[name] && !off(name))
         return "/daemon/message_d"->text("help_see_also_help_topics_in", ({ entry(name, commands[name]), lower_case(explode(commands[name][0], " ")[0]) })) + "\n";
     if (wizard && staff[name] && !off(name))
@@ -214,7 +235,7 @@ string list_commands(object who) {
             shown = "/daemon/direction_d"->query_names()[0];
         by[all[c][0]] = (by[all[c][0]] || ({ })) + ({ shown });
     }
-    foreach (string cat in ({ "Getting around", "Things", "Fighting", "Talking", "Money", "Making", "Homes", "Progress", "Settings", "Building", "Staff" }))
+    foreach (string cat in in_order(({ "Getting around", "Things", "Fighting", "Talking", "Money", "Making", "Homes", "Progress", "Settings", "Building", "Staff" }), keys(by)))
         if (by[cat])
             out += sprintf("%-15s %s\n", cat, implode(sort_array(by[cat], 1), " "));
     return "/daemon/message_d"->text("help_plus_your_class_s_skills", ({ out })) + "\n";

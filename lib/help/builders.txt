@@ -1,28 +1,28 @@
 Builders: shops, quests and room behaviour
 These tools work on the room you stand in (shops, behaviour) or on files of your own (quests), without writing LPC.
 Room behaviour: redit
-  redit info                          what is set here
-  redit dark on|off                   a dark room needs a light (see 'help world')
+  {cmd:redit} info                          what is set here
+  {cmd:redit} dark on|off                   a dark room needs a light (see '{cmd:help} world')
   redit nocombat on|off, nomagic on|off
-  redit detail <word> = <text>        something to 'look' at in the room; detail remove <word>
-  redit door <dir> open|closed|locked [key id]     a door on an exit that already exists; door <dir> remove
-  redit ambient <seconds> <text>      now and then the room tells those in it something (30 to 3600 s); ambient clear
-  Changes show at once for what you add; what you switch off shows when the room reloads ('update <room>').
+  {cmd:redit} detail <word> = <text>        something to '{cmd:look}' at in the room; detail remove <word>
+  {cmd:redit} door <dir> open|closed|locked [key id]     a door on an exit that already exists; door <dir> remove
+  {cmd:redit} ambient <seconds> <text>      now and then the room tells those in it something (30 to 3600 s); ambient clear
+  Changes show at once for what you add; what you switch off shows when the room reloads ('{cmd:update} <room>').
   A key is a file that inherits "std/key" and calls set_key_id("iron key"); give a locked door the same id.
 Shops: shedit
   shedit open | close | list
-  shedit add <item path>, shedit remove <item path>   the room sells it for the item's own value (see 'help shops')
-  Players use 'list' and 'buy'. Prices follow the village's standing with the player.
+  {cmd:shedit} add <item path>, {cmd:shedit} remove <item path>   the room sells it for the item's own value (see '{cmd:help} shops')
+  Players use '{cmd:list}' and '{cmd:buy}'. A player's standing may change the prices.
 Quests: qedit
-  qedit new <id>                      then:
+  {cmd:qedit} new <id>                      then:
   qedit <id> title <text>, intro <text>
-  qedit <id> step kill <kind> <number> <text>         kill that many of a kind (rat, wolf, goblin ...)
-  qedit <id> step visit <room path> <text>            reach a room
-  qedit <id> step manual <text>                       a step your own code finishes
+  {cmd:qedit} <id> step kill <kind> <number> <text>         kill that many of a kind (rat, wolf, goblin ...)
+  {cmd:qedit} <id> step visit <room path> <text>            reach a room
+  {cmd:qedit} <id> step manual <text>                       a step your own code finishes
   qedit <id> step remove <number>
-  qedit <id> requires <faction> <points>              only those this well liked are trusted with it ('requires none')
-  qedit <id> reward <xp> <amount>                       the administrator's quests only; a wizard's pay nothing
-  qedit <id> publish                                  loads it, so monsters can give it
+  {cmd:qedit} <id> requires <faction> <points>              only those this well liked are trusted with it ('requires none')
+  {cmd:qedit} <id> reward <xp> <amount>                       the administrator's quests only; a wizard's pay nothing
+  {cmd:qedit} <id> publish                                  loads it, so monsters can give it
   Then: medit <monster> quest <id>. Asked about work, the monster starts the quest.
   Quest ids are unique; a wizard's are named <you>_<id>.
-Fields of medit and oedit: 'help building'.
+Fields of medit and oedit: '{cmd:help} building'.

@@ -61,6 +61,9 @@ void create() {
 void flush() { call_out("flush", 300); save(); }
 void sync() { if (trusted()) save(); }
 mapping board_of(string who) { return trusted() && board[who] ? board[who] + ([ ]) : 0; }
+// what is known of someone who is not here: ([ "level", "class", "gold", "at" ... ])
+mapping record_of(string who) { return board_of(who); }
+void player_saved(object who) { note(who); }
 mapping all_board() { return trusted() ? board + ([ ]) : ([ ]); }
 
 private int value(string who, string what) {

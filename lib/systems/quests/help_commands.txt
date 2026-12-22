@@ -1,1 +1,2 @@
 quests	Progress	quests	your quests and how far along they are	
+qedit	Building	qedit [new <id> | <id> [<field> <value>] | delete <id>]	make quests online; '{cmd:help} builders'	staff

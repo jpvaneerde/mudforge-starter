@@ -1,5 +1,5 @@
 // How the world's groups feel about a player. Fighting a group's enemies raises standing with it,
-// fighting its friends lowers it. Standing changes what the village shops charge.
+// fighting its friends lowers it. Standing changes what the shops charge.
 //
 //   reputation
 
@@ -80,7 +80,7 @@ string level_name(int p) {
 }
 
 // the faction whose standing sets the shop prices (shop_faction in /etc/rules.txt; "none" for no such link)
-string shop_faction() { return "/obj/rules"->tune_text("shop_faction", "village"); }
+string shop_faction() { return "/obj/rules"->tune_text("shop_faction", "none"); }
 
 // shopkeepers refuse to serve someone this far down with that faction (shop_refuse_points)
 int shop_refuses(string who) {
@@ -138,4 +138,19 @@ string command(object who) {
     foreach (string f in sort_array(keys(names), 1))
         out += sprintf("  %-20s %-11s (%d)\n", names[f], level_name(points(name, f)), points(name, f));
     return out + "/daemon/message_d"->text("faction_shop_line", ({ shop_percent(name) })) + "\n";
+}
+
+// ----- where the rest of the game asks (see /daemon/system_d and may() and adjust() in /daemon/event_d) -----
+string may_trade(object who, object room) {
+    return shop_refuses(who->query_name()) ? "/daemon/message_d"->text("player_the_shopkeeper_turns_their", ({ })) : 0;
+}
+int adjust_price(int price, object who, object item) { return price * shop_percent(who->query_name()) / 100; }
+
+// a gate that wants a standing (add_gate in /std/room), and a monster that spares its friends
+int gate_shut(object who, string faction, int need) { return points(who->query_name(), faction) < need; }
+int spares(object who, string kind) { return friendly(who->query_name(), kind); }
+
+string stat_lines(string name) {
+    string f = shop_faction();
+    return f == "none" ? 0 : "/daemon/message_d"->text("admin_standing_with", ({ query_name(f), points(name, f), level_name(points(name, f)) })) + "\n";
 }

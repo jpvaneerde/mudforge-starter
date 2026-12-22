@@ -158,13 +158,9 @@ nosave mapping gates = ([ ]);
 void add_gate(string dir, string faction, int points, string why) { gates[dir] = ({ faction, points, why }); }
 string gate_block(string dir, object who) {
     mixed g = gates[dir];
-    int have;
-    if (!g || !who->is_player() || who->is_wizard() || !"/daemon/config_d"->feature("factions"))
+    if (!g || !who->is_player() || who->is_wizard())
         return 0;
-    have = "/daemon/system_d"->ask("faction_d", "points", ({ who->query_name(), g[0] }));
-    if (have < g[1])
-        return g[2];
-    return 0;
+    return "/daemon/system_d"->first("gate_shut", ({ who, g[0], g[1] })) ? g[2] : 0;
 }
 
 // ---------- light ----------
@@ -199,7 +195,7 @@ string exit_list() {
 
 string long() {
     string text = "/obj/builder"->text_for(file_name(this_object()));
-    return "/daemon/message_d"->text("room_exits", ({ (text ? text + "\n" : long_desc), exit_list() })) + "\n";
+    return "/daemon/message_d"->text("room_exits", ({ (text ? text + "\n" : "/daemon/message_d"->command_words(long_desc)), exit_list() })) + "\n";
 }
 
 void set_respawn(int seconds) { respawn_after = seconds; }
@@ -224,7 +220,7 @@ void restock() {
 // scenery to look at that is no object: add_detail("sign", "It reads...")
 nosave mapping details = ([ ]);
 void add_detail(string word, string text) { details[word] = text; }
-string query_detail(string word) { return details[word]; }
+string query_detail(string word) { return "/daemon/message_d"->command_words(details[word]); }
 
 void add_spawn(string path, int count) {
     spawns[path] = count;

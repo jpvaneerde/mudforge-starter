@@ -21,6 +21,7 @@ use std::sync::mpsc::{Receiver, Sender};
 use std::time::Instant;
 use value::*;
 
+/// How often heart_beat runs: a round of fighting. round_ms in the game's etc/game.txt.
 const HEART_MS: u64 = 2000;
 const MAX_OBJECTS: usize = 20_000;
 /// kept back so that people can still log in when a script has used up the rest
@@ -132,6 +133,7 @@ pub struct Driver {
     started: Instant,
     next_id: u64,
     next_heart: u64,
+    heart_ms: u64,
     next_cleanup: u64,
     cleanup_after: u64,
     stop: bool,
@@ -175,27 +177,33 @@ fn strip_styles(text: &str) -> String {
     out
 }
 
-/// "/obj//goblin.c" -> "/obj/goblin". Rejects anything that could leave the mudlib.
-/// "/world/12_34": a square of the overland map, made on demand from a shared program.
-/// "/world/inn_12_34": the inn of a village on the map, made from its own shared program.
+/// Rooms of a map are made on demand from a shared program: "/world/12_34" is a square, "/world/inn_12_34" the inn of a village
+/// there. On another map they are "/world/<name>/12_34" and so on, and "/world/<name>/map" is that map itself.
 fn map_program(path: &str) -> Option<&'static str> {
-    if is_map_square(path) {
-        return Some("/std/overland");
-    }
-    match path.strip_prefix("/world/inn_") {
-        Some(rest) if is_map_square(&format!("/world/{rest}")) => Some("/std/overland_inn"),
+    let rest = path.strip_prefix("/world/")?;
+    let rest = match rest.split_once('/') {
+        Some((name, "map")) if is_map_name(name) => return Some("/std/othermap"),
+        Some((name, rest)) if is_map_name(name) => rest,
+        Some(_) => return None,
+        None => rest,
+    };
+    match rest.strip_prefix("inn_") {
+        Some(at) if is_map_square(at) => Some("/std/overland_inn"),
+        None if is_map_square(rest) => Some("/std/overland"),
         _ => None,
     }
 }
 
-fn is_map_square(path: &str) -> bool {
-    match path.strip_prefix("/world/").and_then(|r| r.split_once('_')) {
-        Some((x, y)) => !x.is_empty() && !y.is_empty() && x.len() < 4 && y.len() < 4
-            && x.bytes().all(|b| b.is_ascii_digit()) && y.bytes().all(|b| b.is_ascii_digit()),
-        None => false,
-    }
+fn is_map_name(name: &str) -> bool {
+    !name.is_empty() && name.len() <= 20 && name.bytes().all(|b| b.is_ascii_lowercase())
 }
 
+fn is_map_square(at: &str) -> bool {
+    let number = |n: &str| !n.is_empty() && n.len() < 4 && n.bytes().all(|b| b.is_ascii_digit());
+    at.split_once('_').is_some_and(|(x, y)| number(x) && number(y))
+}
+
+/// "/obj//goblin.c" -> "/obj/goblin". Rejects anything that could leave the mudlib.
 fn normalize(path: &str) -> Result<String, String> {
     let path = path.strip_suffix(".c").unwrap_or(path);
     let parts: Vec<&str> = path.split('/').filter(|p| !p.is_empty()).collect();
@@ -231,7 +239,7 @@ impl Driver {
             objects: BTreeMap::new(), names: HashMap::new(), living_names: HashMap::new(),
             programs: HashMap::new(), loading: HashSet::new(), master: None, conns: BTreeMap::new(),
             callouts: vec![], hearts: BTreeMap::new(), sockets: HashMap::new(), databases: HashMap::new(), kv: kv::Kv::from_env(), store: None,
-            started: Instant::now(), next_id: 0, next_heart: HEART_MS, next_cleanup: 0, stop: false,
+            started: Instant::now(), next_id: 0, next_heart: HEART_MS, heart_ms: HEART_MS, next_cleanup: 0, stop: false,
             now: 0, cost: 0, began: Instant::now(), clock_ticks: 0, timed_out: false, time_limit: crate::number("MUD_LPC_MS", 1000) as u128, slow_limit: crate::number("MUD_SLOW_MS", 100) as u128, recent_errors: Default::default(), boot_unix: std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs()), inherited: Default::default(), thrown: None, auth: None, mail: None,
             content: None, failures: HashMap::new(), hashers: Arc::new(tokio::sync::Semaphore::new(2)), memory_limit,
             leaks_freed: 0, collect_later: false, exempt: false, autosave_every,
@@ -239,6 +247,7 @@ impl Driver {
         };
         d.content = content::Content::from_env(&d.lib);
         d.content_at_start();
+        d.heart_ms = Self::setting(&d.lib, "round_ms").and_then(|v| v.trim().parse().ok()).unwrap_or(HEART_MS).clamp(100, 60_000);
         d.master = Some(d.load_object("/master")?);
         // the master starts the daemons that run on their own
         if let Some(master) = d.master.clone() {
@@ -509,8 +518,33 @@ impl Driver {
         Ok(program)
     }
 
+    /// The game's own version of a file, "/game/std/room.c" for "/std/room.c", if there is one; else the path itself.
+    pub fn own(&self, path: &str) -> String {
+        let mine = format!("/game{path}");
+        let taken = path.starts_with("/game/") || path.starts_with("/wizards/") || path.starts_with("/data/");
+        if !taken && self.lib.join(&mine[1..]).is_file() { mine } else { path.to_string() }
+    }
+
+    /// A line of the game's settings (etc/game.txt, or the game's own game/etc/game.txt).
+    pub fn setting(lib: &std::path::Path, key: &str) -> Option<String> {
+        Self::value_in(lib, "game.txt", key)
+    }
+
+    /// The value of a key in a key|value file; the game's own version of the file comes first. A note after # is left out.
+    fn value_in(lib: &std::path::Path, file: &str, key: &str) -> Option<String> {
+        ["game/etc", "etc"].iter().find_map(|dir| {
+            let text = std::fs::read_to_string(lib.join(dir).join(file)).ok()?;
+            let line = text.lines().filter_map(|l| l.split_once('|')).filter(|(k, _)| *k == key).last()?.1;
+            Some(line.split(" #").next().unwrap_or("").trim().to_string()).filter(|v| !v.is_empty())
+        })
+    }
+
     fn compile_file(&mut self, path: &str) -> Result<Program, String> {
-        let file = self.resolve(&format!("{path}.c"))?;
+        // a game's own version in /game wins; "/core/std/room" is always the starter's (for a file that builds on it)
+        let file = match path.strip_prefix("/core/") {
+            Some(rest) => self.resolve(&format!("/{rest}.c"))?,
+            None => self.resolve(&self.own(&format!("{path}.c")))?,
+        };
         let src = std::fs::read_to_string(file).map_err(|_| format!("cannot load {path}"))?;
         compile::compile(&src, self).map_err(|e| format!("{path}: {e}"))
     }
@@ -596,6 +630,10 @@ impl Driver {
         let path = normalize(path)?;
         if let Some(o) = self.names.get(&path) {
             return Ok(o.clone());
+        }
+        // only something to inherit from: a second copy of a daemon would write over the real one's data
+        if path.starts_with("/core/") || path.starts_with("/game/") {
+            return Err(format!("{path} cannot be loaded by that name; leave out the first part"));
         }
         let program = self.program(&path)?;
         let ob = self.create(path.clone(), program)?;
@@ -922,18 +960,28 @@ impl Driver {
     fn mssp(&mut self, id: u64) {
         let players = self.conns.values().filter(|c| self.living_names.values().any(|o| o.id == c.ob.id)).count();
         let env = |k: &str, d: &str| std::env::var(k).unwrap_or_else(|_| d.to_string());
+        // what a listing says about the game: the environment first, then game.txt
+        let game = |k: &str, d: &str| Self::setting(&self.lib, k).unwrap_or_else(|| d.to_string());
+        let rows = |file: &str| -> usize {
+            [format!("game/etc/{file}"), format!("etc/{file}")].iter().find_map(|f| std::fs::read_to_string(self.lib.join(f)).ok())
+                .map_or(0, |t| t.lines().filter(|l| !l.is_empty() && !l.starts_with(['#', '-', '!'])).count())
+        };
+        let has = |system: &str| {
+            let there = self.lib.join("systems").join(system).is_dir() || self.lib.join("game/systems").join(system).is_dir();
+            if there && !matches!(game(&format!("feature_{system}"), "on").as_str(), "off" | "0" | "no" | "false") { "1" } else { "0" }
+        };
         let mut fields: Vec<(String, String)> = vec![
-            ("NAME".into(), env("MUD_NAME", "MudForge")),
+            ("NAME".into(), env("MUD_NAME", &game("name", "MudForge"))),
             ("PLAYERS".into(), players.to_string()),
             ("UPTIME".into(), self.boot_unix.to_string()),
             ("CODEBASE".into(), "MudForge".into()),
             ("FAMILY".into(), "Custom".into()),
-            ("LANGUAGE".into(), "English".into()),
-            ("GENRE".into(), "Fantasy".into()),
-            ("GAMEPLAY".into(), "Adventure".into()),
+            ("LANGUAGE".into(), game("listing_language", "English")),
+            ("GENRE".into(), game("listing_genre", "Fantasy")),
+            ("GAMEPLAY".into(), game("listing_gameplay", "Adventure")),
             ("STATUS".into(), env("MUD_STATUS", "Alpha")),
-            ("LEVELS".into(), "25".into()),
-            ("CLASSES".into(), "4".into()),
+            ("LEVELS".into(), Self::value_in(&self.lib, "rules.txt", "max_level").unwrap_or_else(|| "25".into())),
+            ("CLASSES".into(), rows("classes.txt").to_string()),
             ("ANSI".into(), "1".into()),
             ("UTF-8".into(), "1".into()),
             ("GMCP".into(), "1".into()),
@@ -941,9 +989,9 @@ impl Driver {
             ("MSSP".into(), "1".into()),
             ("PAY TO PLAY".into(), "0".into()),
             ("PAY FOR PERKS".into(), "0".into()),
-            ("PLAYER CLANS".into(), "1".into()),
-            ("PLAYER CRAFTING".into(), "1".into()),
-            ("PLAYER HOUSING".into(), "1".into()),
+            ("PLAYER CLANS".into(), has("clans").into()),
+            ("PLAYER CRAFTING".into(), has("crafting").into()),
+            ("PLAYER HOUSING".into(), has("housing").into()),
             ("EQUIPMENT SYSTEM".into(), "Both".into()),
             ("QUEST SYSTEM".into(), "Integrated".into()),
             ("ROLEPLAYING".into(), "Accepted".into()),
@@ -1019,10 +1067,10 @@ impl Driver {
     // ---------- passwords ----------
 
     /// Sends a code in the background. false if mail is off or a limit was reached.
-    pub fn mail_code(&mut self, purpose: &str, name: &str, address: &str) -> bool {
+    pub fn mail_code(&mut self, purpose: &str, name: &str, address: &str, text: (&str, &str)) -> bool {
         let ip = self.player.as_ref().and_then(|p| p.conn.get()).and_then(|id| self.conns.get(&id)).map(|c| c.ip);
         let (Some(mailer), Some(ip)) = (self.mail.clone(), ip) else { return false };
-        let Some(message) = mailer.prepare(purpose, name, address, ip) else { return false };
+        let Some(message) = mailer.prepare(purpose, name, address, ip, text) else { return false };
         self.runtime.spawn(async move { mailer.deliver(message).await });
         true
     }
@@ -1140,7 +1188,7 @@ impl Driver {
             self.finish(result, player);
         }
         if self.now >= self.next_heart {
-            self.next_heart = self.now + HEART_MS;
+            self.next_heart = self.now + self.heart_ms;
             let beating: Vec<(Ob, Auth)> = self.hearts.values().cloned().collect();
             for (ob, auth) in beating {
                 if ob.dead.get() || !ob.heart.get() {
@@ -1344,6 +1392,7 @@ impl compile::Source for Driver {
 
     /// Only source and header files, so #include cannot read save data.
     fn include(&mut self, path: &str) -> Result<String, String> {
+        let path = &self.own(path);
         let ext = if path.ends_with(".h") { ".h" } else { ".c" };
         let stem = path.strip_suffix(ext).ok_or("#include takes a .h or .c file")?;
         let file = self.resolve(&format!("{}{ext}", normalize(stem)?))?;

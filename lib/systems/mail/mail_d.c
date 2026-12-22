@@ -104,7 +104,7 @@ private string too_many(string name, string to) {
 }
 
 // at login
-void login(object who) {
+void on_login(object who) {
     int n = unread(who->query_name());
     if (trusted() && n)
         "/daemon/message_d"->send(who, "mail_unread", ({ n }));
@@ -180,3 +180,17 @@ string command(object who, string arg) {
     }
     return "/daemon/message_d"->text("mail_mail_mail_mail_read", ({ })) + "\n";
 }
+
+// for the administrator
+string mailpurge(object who, string arg) {
+    string t = "/daemon/admin_d"->a_name(arg);
+    if (!"/daemon/admin_d"->is_admin(who))
+        return 0;
+    if (!t)
+        return "/daemon/message_d"->text("admin_mailpurge_player", ({  })) + "\n";
+    purge(t);
+    "/daemon/mod_d"->audit(who->query_name(), "mailpurge", t);
+    return "/daemon/message_d"->text("admin_cleared_the_mailbox_of", ({ capitalize(t) })) + "\n";
+}
+
+string stat_lines(string name) { return "/daemon/message_d"->text("admin_mail_waiting_unread", ({ unread(name) })) + "\n"; }

@@ -296,7 +296,7 @@ string home_summary(string who) {
 void close_hall(string clan, string why) { if (trusted() && homes["c:" + clan]) evict("c:" + clan, why); }
 
 // at login: rent, news, and the pet
-void login(object who) {
+void on_login(object who) {
     string name;
     if (!trusted() || !objectp(who))
         return;
@@ -560,3 +560,26 @@ string pet_command(object who, string arg) {
     }
     return "/daemon/message_d"->text("housing_pet_commands_pet_pet_buy", ({  })) + "\n";
 }
+
+// for the administrator
+string evicthouse(object who, string arg) {
+    string t = "/daemon/admin_d"->a_name(arg);
+    string key;
+    if (!"/daemon/admin_d"->is_admin(who))
+        return 0;
+    if (!t)
+        return "/daemon/message_d"->text("admin_evicthouse_player_clan_name", ({ })) + "\n";
+    key = has_key("p:" + t) ? "p:" + t : has_key("c:" + t) ? "c:" + t : 0;
+    if (!key)
+        return "/daemon/message_d"->text("admin_no_such_house_or_hall", ({  })) + "\n";
+    "/daemon/mod_d"->audit(who->query_name(), "evicthouse", key);
+    evict(key, "/daemon/message_d"->text("admin_an_administrator_closed_it", ({ })));
+    return "/daemon/message_d"->text("admin_evicted_the_placed_things_wait", ({ key })) + "\n";
+}
+
+string houses(object who) { return "/daemon/admin_d"->is_admin(who) ? overview() : 0; }
+string stat_lines(string name) {
+    string home = home_summary(name);
+    return home ? "/daemon/message_d"->text("admin_home", ({ home })) + "\n" : 0;
+}
+string economy_lines() { return "/daemon/message_d"->text("admin_homes", ({ home_count() })) + "\n"; }

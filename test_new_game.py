@@ -9,8 +9,11 @@ r=subprocess.run([sys.executable,"tools/new_game.py",game,"--name","Fresh Mud"],
 check("the game is made", r.returncode==0, r.stdout+r.stderr)
 lib=game+"/lib"
 check("the demo is left out", not os.path.exists(lib+"/area/demo"))
-left=[p for d,_,fs in os.walk(lib) for f in fs for p in [os.path.join(d,f)] if "/area/demo" in open(p,errors="replace").read()]
-check("nothing points at the demo", not left, str(left))
+left=[p for part in ("area","game") for d,_,fs in os.walk(lib+"/"+part) for f in fs for p in [os.path.join(d,f)] if "/area/demo" in open(p,errors="replace").read()]
+check("nothing of its own points at the demo", not left, str(left))
+same=[os.path.join(d,f) for part in ("etc","std","obj","daemon","systems","map","help") for d,_,fs in os.walk("lib/"+part) for f in fs
+      if open(os.path.join(d,f),"rb").read()!=open(lib+os.path.join(d,f)[3:],"rb").read()]
+check("the starter's own files are untouched, for merging a newer one", not same, str(same))
 r=subprocess.run([sys.executable,"tools/check_data.py",lib],capture_output=True,text=True)
 check("the data files are sound", r.returncode==0, r.stdout+r.stderr)
 env=dict(os.environ,MUD_BIND="127.0.0.1:5510",MUD_LIB=lib,MUD_LEGACY_LOGIN="1",MUD_ADMIN="boss")

@@ -1,8 +1,8 @@
 The bank
   The bank is north of the Market Hall.
-  balance                      what you have in the bank and in your purse
-  deposit <amount|all>           put {coin} in the bank
-  withdraw <amount|all>          take it out
-  transfer <amount> to <player>  send {coin} to someone's account (they get a letter)
+  {cmd:balance}                      what you have in the bank and in your purse
+  {cmd:deposit} <amount|all>           put {coin} in the bank
+  {cmd:withdraw} <amount|all>          take it out
+  {cmd:transfer} <amount> to <player>  send {coin} to someone's account (they get a letter)
 Why bank: when you fall, a tenth of the {coin} in your purse (at most a day's earnings) spills where you lie,
 and anyone may pick it up. Gold in the bank is always safe. Rent for houses and halls is taken from your purse.

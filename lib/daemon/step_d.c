@@ -1,0 +1,44 @@
+// The skill words of /etc/skill_words.txt that come with the starter. They are written the way a game would add its own.
+
+// summon PATH SECONDS LEVEL
+void summon(object user, object subject, string *words, string skill) {
+    object helper, foe = user->query_attacker();
+    int n = sizeof(words);
+    if (!trusted() || n < 3 || !environment(user))
+        return;
+    // one at a time
+    foreach (object ob in all_inventory(environment(user)))
+        if (ob->query_master() == user)
+            destruct(ob);
+    helper = clone_object(words[0]);
+    helper->serve(user, user->work_out(implode(words[2..], " "), subject), user->work_out(words[1], subject));
+    move_object(helper, environment(user));
+    tell_room(environment(user), "/daemon/message_d"->text("step_appears", ({ capitalize(helper->short()), capitalize(user->short()) })) + "\n");
+    if (foe && environment(foe) == environment(user))
+        helper->attack(foe);
+}
+
+// teleport PATH
+void teleport(object user, object subject, string *words, string skill) {
+    if (!trusted() || !sizeof(words) || !subject || !living(subject))
+        return;
+    if (subject->is_player())
+        subject->recall_to(words[0]);
+    else
+        move_object(subject, words[0]);
+}
+
+void swap(object user, object subject, string *words, string skill) {
+    int mine, theirs;
+    if (!trusted() || !subject || subject == user)
+        return;
+    mine = user->query_hp() * 100 / user->query_max_hp();
+    theirs = subject->query_hp() * 100 / subject->query_max_hp();
+    user->set_health_percent(theirs);
+    subject->set_health_percent(mine);
+}
+
+string outdoors(object user, object target, string number) {
+    return environment(user)->query_prop("outdoors") ? 0 : "step_only_outdoors";
+}
+string night(object user, object target, string number) { return "/daemon/time_d"->is_dark() ? 0 : "step_only_at_night"; }

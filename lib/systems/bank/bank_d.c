@@ -88,3 +88,5 @@ int total() {
         sum += accounts[who];
     return sum;
 }
+
+string economy_lines() { return "/daemon/message_d"->text("admin_bank_total", ({ total() })) + "\n"; }

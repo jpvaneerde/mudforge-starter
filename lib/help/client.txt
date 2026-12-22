@@ -7,6 +7,6 @@ Playing: clients, the web, accessibility
   GMCP (health, room, chat for client panels), MCCP2 (compressed text), NAWS (your window size),
   terminal types and MTTS (colour support, screen readers), EOR (prompt marks) and MSSP (for MUD lists).
   Mudlet: the MudForge package adds a map, a chat window and a status bar.
-  Screen readers: 'screenreader on' turns off colour and drawings and describes the map in words. It turns
-  on by itself when your client reports a screen reader. 'client' shows what your client told the game.
-  Other settings: 'colour off', 'brief', 'prompt on', 'hints off'.
+  Screen readers: '{cmd:screenreader} on' turns off colour and drawings and describes the map in words. It turns
+  on by itself when your client reports a screen reader. '{cmd:client}' shows what your client told the game.
+  Other settings: '{cmd:colour} off', '{cmd:brief}', '{cmd:prompt} on', '{cmd:hints} off'.

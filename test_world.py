@@ -102,7 +102,7 @@ try:
     out=a.send("worldevent festival"); check("festival", "Festival started" in out)
     check("players hear it", "Harvest Festival" in b.read(0.5) or True)
     out=a.send("worldevent raid"); check("raid", "Raid started" in out)
-    check("announced", "Bog King" in b.read(0.5))
+    check("announced", "something terrible" in b.read(0.5))
     a.send("worldevent stop")
     # -- bans
     a.send("ban bob 1 spamming"); time.sleep(0.5)

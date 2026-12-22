@@ -17,7 +17,8 @@ The starter is a working game. The quickest way to your own is to change it a pi
    for level 25 are scaled to a different cap.
 4. **Draw your map.** `lib/map/terrain.txt` is one letter per square. Name the places in `places.csv`, give each zone its levels and wild
    things in `zones.txt` and `fauna.txt`, mark which zone each square is in with `zonemap.txt`, and say which room each place leads
-   into in `entries.txt` (that room needs an `out` exit to `/world/<x>_<y>`). Roads are `=` squares; a village or city beside a road is on the network.
+   into in `entries.txt` (that room needs an `out` exit to `/world/<x>_<y>`). `ground.txt` says what each letter is (can you walk it, how fast, how it is drawn, how wild) and
+   `place_kinds.txt` the kinds of place; both are yours to change. Roads are squares with the tag `road`; a village or city beside a road is on the network.
    `python3 tools/check_rooms.py` and `test_walk.py` will tell you if a square cannot be reached.
 5. **Write rooms.** Copy a file from `lib/area/demo/room/`. `lib/area/demo/README.md` says which room shows what. In game, a wizard
    can build with `redit` (rooms), `medit` (monsters), `oedit` (items) and `qedit` (quests); see `help builders`.
@@ -28,9 +29,24 @@ The starter is a working game. The quickest way to your own is to change it a pi
    boutique around it. It has no monsters, quests or raid boss. The tests keep working there, because they play in a world of
    their own (`testworld/`), whatever yours looks like.
 
-Still written in code: the timed combat round and the terrain letters.
 A new kind of perk is one line in the code that reads it: ask `perk("kind", skill)` for a skill (or `perk_plain("key")` for a plain key) where the number matters.
 
+
+## Your own layer: `lib/game`
+
+Put what you change in `lib/game/` and leave the starter's files alone; a newer starter can then be merged in without conflicts.
+`tools/new_game.py` sets a game up this way.
+
+| You write | What happens |
+|---|---|
+| `game/etc/rules.txt`, `game/etc/classes.txt`, any table | its rows are added, or take the place of the row with the same name. `-ooc` takes the row `ooc` away. A first line `!replace` starts from nothing |
+| `game/systems/<name>/<table>.txt` | the same for a system's own table |
+| `game/std/room.c`, any code file | stands in for `std/room.c` everywhere. `inherit "core/std/room";` builds on the starter's |
+| `game/help/x.txt`, `game/map/x.txt` | your page or map file instead of the starter's |
+| `game/systems/<name>/` | a system of your own |
+
+A row's name is its first field (the first two in `body.txt`, `login.txt`, `help_topics.txt`, `vanity.txt`, `factions.txt`, `skill_words.txt` and `behaviours.txt`).
+The files are read when the game starts. The tests leave `lib/game` out: they test what lies under it.
 
 ## Tuning without code
 
@@ -38,8 +54,8 @@ These are plain text files in `lib/etc/` (a system's own files are in its folder
 
 | File | What it sets |
 |---|---|
-| `game.txt` | game name, start and tutorial rooms, raid rooms, weather list, day length, tinker and inn wares, the pets for sale, the sign-in hall's flavour |
-| `rules.txt` | pacing and price numbers: spawn chances, step times per terrain and weather, death XP loss, sell price, discipline level, and every default in `rules.c` by name |
+| `game.txt` | game name, start and tutorial rooms, raid rooms, the length of an hour, a day and a round of fighting, how often world events come, tinker and inn wares, the pets for sale, the sign-in hall's flavour |
+| `rules.txt` | pacing and price numbers: death XP loss, the most a quest pays, turns or rounds (`combat_mode`), two weapons (`dual_wield`), sell price, discipline level, and every default in `rules.c` by name |
 | `classes.txt`, `races.txt`, `skills.txt` | classes, peoples, skills, with perks and tags |
 | `skill_effects.txt` | what every skill does, as steps (`dmg`, `hits`, `heal`, `give`, `self`, `afflict`, `buff`, `taunt`, `disarm`, `revive`, `flee`...) with formulas, who it targets (foe, area:N, ally, other, fallen, self, party), what it needs and when monsters use it |
 | `effects.txt` | what each status effect does: rows of hooks such as `taken -50`, `avoid 30`, `skip`, `tick_hurt s`, `immune stun` (code asks for a kind, never a name) |
@@ -48,6 +64,13 @@ These are plain text files in `lib/etc/` (a system's own files are in its folder
 | `resistances.txt`, `damage_types.txt` | what each wild kind resists or fears, and which skills do fire, cold, holy and so on |
 | `channels.txt`, `socials.txt` | the chat channels and the emotes |
 | `disciplines.txt` | the permanent choice a "discipline" class makes (perks such as `amount:healing=25`) |
+| `phases.txt`, `seasons.txt`, `weather.txt` | the parts of the day, the seasons, and each kind of weather: how likely (by season), what it does to steps, sight and damage, what is said |
+| `world_events.txt` | what happens to everyone now and then: a boss, a number that changes for a while, or a call to your own code |
+| `blow.txt` | the steps between a blow and its victim, in order; move, remove or add them |
+| `skill_words.txt` | new words for `skill_effects.txt`, each a function of yours (`summon`, `teleport` and `swap` are there) |
+| `behaviours.txt` | states and conditions for monsters, each a function (`follow`, `hunt`, `beg`...) |
+| `map/ground.txt`, `map/place_kinds.txt` | the kinds of ground and of place |
+| `systems/quests/steps.txt` | the types of quest step |
 | `tinkers.txt`, `factions.txt`, `recipes.txt` | wandering traders, factions, crafting |
 | `vanity.txt`, `achievements.txt` | boutique titles and colours, achievements |
 
@@ -95,7 +118,7 @@ A folder holds only what it needs:
 | File | What it is |
 |---|---|
 | `*_d.c` | its code; every daemon here is loaded when the game starts |
-| `commands.txt`, `messages.txt`, `help_commands.txt`, `help_topics.txt` | its rows of the shared tables, in the same format |
+| `commands.txt`, `messages.txt`, `skills.txt`, `effects.txt`, `rules.txt`... | its rows for any table of `etc/`, in the same format |
 | `help/` | its help pages |
 | its own data files and `schema.txt` | for example `factions.txt`, with its row layout |
 
@@ -109,6 +132,32 @@ A system's quest and house base files live in its folder too, so a quest file st
 such system, so write the call so that 0 makes sense (`ask(...) || 100`). A function that checks who is calling it needs
 `"/daemon/system_d"->daemon("quest_d")->...`, which calls it directly.
 
+**Taking part.** A daemon in a system folder joins in by having a function of the right name; nothing else is edited:
+
+- `on_<event>(...)` hears what happened (`on_login`, `on_buy`, `on_level`...).
+- `may_<what>(who, ...)` may refuse it: return the text to show, or 0. For example `string may_move(object who, string way, string path)`.
+- `adjust_<what>(number, who, ...)` changes a number: `adjust_damage`, `adjust_price`, `adjust_xp`, `adjust_max_health`...
+- `score_lines`, `finger_lines`, `stat_lines`, `economy_lines`, `quest_lines`, `name_shown`, `horizon`, `square_made`, `sync` add to a screen or a moment.
+
+The lists are at the top of `lib/daemon/event_d.c` and `lib/daemon/system_d.c`. Rooms, monsters and items may have the `on_`, `may_` and
+`adjust_` functions as well: a room that lets nobody in with a sword, a ring that makes a shop cheaper.
+
+## More than one map
+
+Make a folder `lib/map/moon/` with a `terrain.txt` and, if you like, its own `ground.txt`, `places.csv`, `zones.txt` with `zonemap.txt`, `entries.txt` and so on.
+Its squares are `/world/moon/<x>_<y>`, and `map`, inns, wild things and travel work there. Kinds of ground, places, zones and fauna come
+from the main map when the folder has none. Get there by an exit, a ship (`ships.txt`) or a skill.
+
+## Fights
+
+`combat_mode|turns` makes a command a turn: `kill`, a skill, a potion or `pass`, and then each foe of yours has one; who waits longer than
+`turn_seconds` loses the turn. `dual_wield|on` lets a one-handed weapon go in each hand. `round_ms` (game.txt) is the length of a round.
+
+## Conversations
+
+`add_talk` and `add_choice` in a monster (or a text file read with `load_talk`) make a conversation with choices, with what each choice needs
+and does (start a quest, give or take a thing, call a function). Players use `talk <who>` and `talk <number>`. See the header in `lib/std/monster.c`.
+
 ## Commands
 
 `etc/commands.txt` is the table of every command: `name|words|handler|function|args|feature|after`.
@@ -120,8 +169,8 @@ such system, so write the call so that 0 makes sense (`ask(...) || 100`). A func
   player, `v` the command's name, `a` the rest of the line, `h` "house" or "hall") and `after` may be `settle`, which saves.
 - Do not change the first field: the code and `help_commands.txt` know the command by it. Help follows the words.
 
-Directions, skills and socials are named in their own tables. Text that mentions a command ("type 'look'") is in `messages.txt` and the
-help files, so change it there when you rename.
+Directions, skills and socials are named in their own tables. In a message, a help page, a room's text or a tutorial
+lesson, write a command as `{cmd:look}` and it follows a rename; `check_data.py` points out where a command is written out.
 
 ## Signing up
 
@@ -158,6 +207,7 @@ A line of `etc/messages.txt` is `key|text`. In the text:
 | `{%1\|coin\|coins}` | the first text when part 1 is the number 1, else the second (`{%1\|\|s}`: nothing, or an s) |
 | `{%1?open\|shut}` | the first text when part 1 is anything but 0 or empty, else the second |
 | `{danger}...{/}` | the words in a colour by meaning; players with colour off get the plain text |
+| `{cmd:look}` | the word this game uses for that command |
 | `\n` | a line break |
 
 Colours are named by what they mean in `etc/colours.txt` (`danger|bold red`), so a game changes its look in one file. A style written
