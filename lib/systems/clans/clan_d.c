@@ -84,14 +84,14 @@ string admin_list() {
     if (!trusted())
         return 0;
     foreach (string id in sort_array(keys(clans), 1))
-        out += sprintf("%-20s leader %-12s %2d members, treasury %d\n", id, clans[id]["leader"], sizeof(clans[id]["members"]), clans[id]["treasury"]);
-    return out == "" ? "No clans.\n" : out;
+        out += "/daemon/message_d"->text("clan_leader_members_treasury", ({ id, clans[id]["leader"], sizeof(clans[id]["members"]), clans[id]["treasury"] })) + "\n";
+    return out == "" ? "/daemon/message_d"->text("clan_no_clans", ({ })) + "\n" : out;
 }
 string admin_disband(string id) {
     if (!trusted() || !clans[id])
         return 0;
-    "/daemon/system_d"->ask("housing_d", "close_hall", ({ id, "the clan was disbanded by an administrator" }));
-    tell_clan(id, "The clan was disbanded by an administrator.");
+    "/daemon/system_d"->ask("housing_d", "close_hall", ({ id, "/daemon/message_d"->text("clan_the_clan_was_disbanded", ({ })) }));
+    tell_clan(id, "/daemon/message_d"->text("clan_the_clan_was_disbanded2", ({ })));
     foreach (string who2 in clans[id]["members"])
         map_delete(member_of, who2);
     map_delete(clans, id);
@@ -118,11 +118,11 @@ string info(string id) {
     string out;
     if (!clans[id])
         return "/daemon/message_d"->text("clan_no_such_clan", ({  })) + "\n";
-    out = sprintf("%s: leader %s, %d members, treasury %s.\n", clans[id]["name"], capitalize(clans[id]["leader"]), sizeof(clans[id]["members"]), "/daemon/money_d"->text(clans[id]["treasury"]));
-    out += "Members: ";
+    out = "/daemon/message_d"->text("clan_leader_members_treasury2", ({ clans[id]["name"], capitalize(clans[id]["leader"]), sizeof(clans[id]["members"]), "/daemon/money_d"->text(clans[id]["treasury"]) })) + "\n";
+    out += "/daemon/message_d"->text("clan_members", ({ }));
     foreach (string who in sort_array(clans[id]["members"], 1))
         out += capitalize(who) + (find_player(who) ? "*" : "") + " ";
-    out += "\n(* = online)\n";
+    out += "/daemon/message_d"->text("clan_online", ({ })) + "\n";
     return out;
 }
 
@@ -150,9 +150,9 @@ string command(object who, string arg) {
     switch (verb) {
     case "":
     case "info":
-        return id ? info(id) : "You are not in a clan. 'clan create <name>' (at the Estate Office, " + "/daemon/money_d"->text("/obj/rules"->query_clan_price()) + "), or ask a leader to invite you.\n";
+        return id ? info(id) : "/daemon/message_d"->text("clan_you_are_not_in2", ({ "/daemon/money_d"->text("/obj/rules"->query_clan_price()) })) + "\n";
     case "who":
-        return id ? info(id) : "You are not in a clan.\n";
+        return id ? info(id) : "/daemon/message_d"->text("clan_you_are_not_in3", ({ })) + "\n";
     case "create":
         if (id)
             return "/daemon/message_d"->text("clan_you_are_already_in_a", ({  })) + "\n";
@@ -163,7 +163,7 @@ string command(object who, string arg) {
         if (clans[lower_case(rest)])
             return "/daemon/message_d"->text("clan_that_name_is_taken", ({  })) + "\n";
         if (who->query_gold() < "/obj/rules"->query_clan_price())
-            return "Founding a clan costs " + "/daemon/money_d"->text("/obj/rules"->query_clan_price()) + ".\n";
+            return "/daemon/message_d"->text("clan_founding_a_clan_costs", ({ "/daemon/money_d"->text("/obj/rules"->query_clan_price()) })) + "\n";
         who->pay("/obj/rules"->query_clan_price());
         id = lower_case(rest);
         clans[id] = ([ "name": rest, "leader": name, "members": ({ name }), "treasury": 0, "created": time() ]);
@@ -194,14 +194,14 @@ string command(object who, string arg) {
         clans[id]["members"] += ({ name });
         member_of[name] = id;
         save();
-        tell_clan(id, capitalize(name) + " has joined.");
-        return "You join " + clans[id]["name"] + ".\n";
+        tell_clan(id, "/daemon/message_d"->text("clan_has_joined", ({ capitalize(name) })));
+        return "/daemon/message_d"->text("clan_you_join", ({ clans[id]["name"] })) + "\n";
     case "leave":
         if (!id)
             return "/daemon/message_d"->text("clan_you_are_not_in_a", ({  })) + "\n";
         if (clans[id]["leader"] == name)
             return "/daemon/message_d"->text("clan_a_leader_can_t_leave", ({  })) + "\n";
-        tell_clan(id, capitalize(name) + " has left.");
+        tell_clan(id, "/daemon/message_d"->text("clan_has_left", ({ capitalize(name) })));
         leave_now(name, id);
         return "/daemon/message_d"->text("clan_you_leave_the_clan", ({  })) + "\n";
     case "kick":
@@ -213,7 +213,7 @@ string command(object who, string arg) {
         leave_now(target, id);
         if (find_player(target))
             tell_object(find_player(target), "/daemon/message_d"->text("clan_you_have_been_removed_from", ({ clans[id]["name"] })) + "\n");
-        return capitalize(target) + " is out.\n";
+        return "/daemon/message_d"->text("clan_is_out", ({ capitalize(target) })) + "\n";
     case "deposit":
         if (!id)
             return "/daemon/message_d"->text("clan_you_are_not_in_a", ({  })) + "\n";
@@ -224,7 +224,7 @@ string command(object who, string arg) {
         who->pay(n);
         clans[id]["treasury"] += n;
         save();
-        tell_clan(id, capitalize(name) + " puts " + "/daemon/money_d"->text(n) + " in the treasury (" + "/daemon/money_d"->text(clans[id]["treasury"]) + ").");
+        tell_clan(id, "/daemon/message_d"->text("clan_puts_in_the_treasury", ({ capitalize(name), "/daemon/money_d"->text(n), "/daemon/money_d"->text(clans[id]["treasury"]) })));
         return 0;
     case "withdraw": {
         int day = time() / 86400;
@@ -247,7 +247,7 @@ string command(object who, string arg) {
         clans[id]["wd_taken"] = taken + n;
         save();
         "/daemon/mod_d"->audit(name, "clan_withdraw", id + " " + n);
-        tell_clan(id, capitalize(name) + " takes " + "/daemon/money_d"->text(n) + " from the treasury (" + "/daemon/money_d"->text(clans[id]["treasury"]) + " left).");
+        tell_clan(id, "/daemon/message_d"->text("clan_takes_from_the_treasury", ({ capitalize(name), "/daemon/money_d"->text(n), "/daemon/money_d"->text(clans[id]["treasury"]) })));
         return 0;
     }
     case "hall":
@@ -266,8 +266,8 @@ string command(object who, string arg) {
             return "/daemon/message_d"->text("clan_only_the_leader_can_disband", ({  })) + "\n";
         if (rest != "confirm")
             return "/daemon/message_d"->text("clan_this_ends_the_clan_its", ({ clans[id]["treasury"] })) + "\n";
-        "/daemon/system_d"->ask("housing_d", "close_hall", ({ id, "the clan was disbanded" }));
-        tell_clan(id, "The clan is disbanded.");
+        "/daemon/system_d"->ask("housing_d", "close_hall", ({ id, "/daemon/message_d"->text("clan_the_clan_was_disbanded3", ({ })) }));
+        tell_clan(id, "/daemon/message_d"->text("clan_the_clan_is_disbanded", ({ })));
         foreach (string who2 in clans[id]["members"])
             map_delete(member_of, who2);
         map_delete(clans, id);

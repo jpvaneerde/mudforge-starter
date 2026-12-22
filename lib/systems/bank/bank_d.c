@@ -73,7 +73,7 @@ string command(object who, string verb, string arg) {
         accounts[to] += n;
         store_sync("bank.accounts", accounts, ({ name, to }));
         log_file("bank.log", sprintf("%d %s transfer %d to %s\n", time(), name, n, to));
-        "/daemon/system_d"->ask("mail_d", "post", ({ to, "the bank", capitalize(name) + " transferred " + "/daemon/money_d"->text(n) + " into your account." }));
+        "/daemon/system_d"->ask("mail_d", "post", ({ to, "/daemon/message_d"->text("bank_the_bank", ({ })), "/daemon/message_d"->text("bank_transferred_into_your_account", ({ capitalize(name), "/daemon/money_d"->text(n) })) }));
         return "/daemon/message_d"->text("bank_you_transfer_gold_to", ({ n, capitalize(to) })) + "\n";
     }
     return 0;

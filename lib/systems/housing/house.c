@@ -25,19 +25,18 @@ void setup(string k, string what, string who) {
 }
 
 string short() {
-    return kind == "hall" ? capitalize(owner) + " Clan Hall" : capitalize(owner) + "'s House";
+    return kind == "hall" ? "/daemon/message_d"->text("house_clan_hall", ({ capitalize(owner) })) : "/daemon/message_d"->text("house_s_house", ({ capitalize(owner) }));
 }
 
 string long() {
     string text = kind == "hall"
-        ? "A long hall with a smoke-blackened roof, where the clan gathers."
-        : "A small, private house. The door south leads back to the square.";
+        ? "/daemon/message_d"->text("house_a_long_hall_with", ({ }))
+        : "/daemon/message_d"->text("house_a_small_private_house", ({ }));
     string *names = ({ });
     foreach (object ob in things)
         if (objectp(ob))
             names += ({ ob->short() });
-    return text + "\n" + (sizeof(names) ? "Placed here: " + implode(names, ", ") + ".\n" : "It is bare. Place furniture with 'house place <thing>'.\n")
-        + "Exits: south\n";
+    return "/daemon/message_d"->text("house_exits_south", ({ text, (sizeof(names) ? "/daemon/message_d"->text("house_placed_here", ({ implode(names, ", ") })) + "\n" : "/daemon/message_d"->text("house_it_is_bare_place", ({ })) + "\n") })) + "\n";
 }
 
 // puts out whatever the daemon says is placed; used when the home is made or changed

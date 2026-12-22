@@ -14,3 +14,21 @@ auction_listed_for_gold_fee_it|Listed %1 for {$2} (fee %3). It stays up %4 days.
 auction_that_is_your_own_listing|That is your own listing: auction cancel %1.
 auction_it_costs_gold|It costs {$1}.
 auction_you_buy_for_gold|You buy %1 for {$2}.
+auction_no_listings|No listings.
+auction_the_market|the market
+auction_your_auction_listing_was|Your auction listing %1 was withdrawn by an administrator. Take the item back with: auction collect
+auction_auction_house|auction house
+auction_your_did_not_sell|Your %1 did not sell. Collect it at the Market Hall: auction collect.
+auction_days_left|  %1:>3  %2:26 %3:>14  %4:10 %5:>2 days left
+auction_for_that| for that
+auction_nothing_is_listed|Nothing is listed%1.
+auction_id_item_price_seller|Id   Item                            Price  Seller\n%1
+auction_you_have_nothing_listed|You have nothing listed.
+auction_the_listing_fee_is|The listing fee is %1 (%2%, not refunded).
+auction_sold_for_you_receive|%1 sold for %2. You receive %3 after the cut: auction collect.
+auction_you_collect|You collect %1.
+auction_your_purse_can_t|Your purse can't take %1 now; it stays here.
+auction_you_take_back|You take back %1.
+auction_nothing_is_waiting_for|Nothing is waiting for you.
+auction_some_things_stay_until|Some things stay until you have room.
+auction_auction_list_word_sell|Auction: list [word], sell <thing> <price>, buy <id>, cancel <id>, mine, collect. Fee %1%, cut %2%.

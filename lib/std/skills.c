@@ -108,7 +108,7 @@ mapping query_professions() { return "/daemon/class_d"->query_professions(); }
 // "a Guardian", "an Elf" (a or an, by the first letter of the name)
 string a_class(string id) {
     string name = class_name(id);
-    return (member(({ 'A', 'E', 'I', 'O', 'U' }), name[0]) >= 0 ? "an " : "a ") + name;
+    return (member(({ 'A', 'E', 'I', 'O', 'U' }), name[0]) >= 0 ? "/daemon/message_d"->text("skills_an", ({ })) : "a ") + name;
 }
 
 string class_name(string id) {
@@ -183,9 +183,9 @@ private int class_cmd(string arg) {
     mapping all = query_professions();
     string id = class_id(arg);
     if (query_verb() == "classes" || !arg) {
-        write(profession ? "You are " + a_class(profession) + ".\n" : "Choose with: class <name>. The choice is permanent.\n");
+        write(profession ? "/daemon/message_d"->text("skills_you_are", ({ a_class(profession) })) + "\n" : "/daemon/message_d"->text("skills_choose_with_class_name", ({ })) + "\n");
         foreach (string each in keys(all))
-            write(sprintf("  %-12s %s%s\n", all[each][5], all[each][4], !may_take(each) ? "  (not for your people)" : ""));
+            write(sprintf("  %-12s %s%s\n", all[each][5], all[each][4], !may_take(each) ? "/daemon/message_d"->text("skills_not_for_your_people", ({ })) : ""));
         return 1;
     }
     if (profession && (sizeof(query_classes()) >= "/daemon/config_d"->get_int("max_classes", 1) || member(query_classes(), id) >= 0))
@@ -208,12 +208,12 @@ private int race_cmd(string arg) {
     string id = class_id(arg);
     string *names = ({ });
     if (!arg || query_verb() == "races") {
-        write(race ? "You are " + race_name() + ".\n" : "Choose with: race <name>. The choice is permanent." + (all[query_race()] ? " Until then you count as " + all[query_race()][5] + "." : "") + "\n");
+        write(race ? "/daemon/message_d"->text("skills_you_are", ({ race_name() })) + "\n" : "/daemon/message_d"->text("skills_choose_with_race_name", ({ (all[query_race()] ? "/daemon/message_d"->text("skills_until_then_you_count", ({ all[query_race()][5] })) : "") })) + "\n");
         foreach (string each in sort_array(keys(all), 1)) {
             names = ({ });
             foreach (string c in all[each][4])
                 names += ({ class_name(c) });
-            write(sprintf("  %-9s %s\n            Classes: %s\n", all[each][5], all[each][2], implode(names, ", ")));
+            write("/daemon/message_d"->text("skills_classes", ({ all[each][5], all[each][2], implode(names, ", ") })) + "\n");
         }
         return 1;
     }
@@ -240,7 +240,7 @@ private int discipline_cmd(string arg) {
     foreach (string id in all)
         list += (list == "" ? "" : "\n") + "  " + id + ": " + "/daemon/class_d"->query_discipline_text(id);
     if (!arg) {
-        write(discipline ? "You follow the " + discipline + " " + word + ".\n" : "Choose with: " + word + " <name> (from level " + need + ", permanent):\n" + list + "\n");
+        write(discipline ? "/daemon/message_d"->text("skills_you_follow_the", ({ discipline, word })) + "\n" : "/daemon/message_d"->text("skills_choose_with_name_from", ({ word, need, list })) + "\n");
         return 1;
     }
     if (discipline)
@@ -260,7 +260,7 @@ private int attr_cmd(string arg) {
     string a;
     if (query_verb() == "train") {
         if (!arg || member(query_attributes(), a = lower_case(arg)) < 0)
-            return notify_fail("Train which? " + implode(query_attributes(), ", ") + ".\n");
+            return notify_fail("/daemon/message_d"->text("skills_train_which", ({ implode(query_attributes(), ", ") })) + "\n");
         if (!attr_points_left())
             return notify_fail("/daemon/message_d"->text("skill_you_have_no_points", ({  })) + "\n");
         if (trained[a] >= "/obj/rules"->tune("attr_train_max", 10))
@@ -271,8 +271,8 @@ private int attr_cmd(string arg) {
         return 1;
     }
     foreach (a in query_attributes())
-        write(sprintf("  %-10s %2d%s\n", capitalize(a), query_attr(a), trained[a] ? sprintf("  (%d trained)", trained[a]) : ""));
-    write(attr_points_left() ? "You have " + attr_points_left() + " point(s) to spend: train <attribute>\n" : "No points to spend; you earn one each level. 'help attributes' says what each does.\n");
+        write(sprintf("  %-10s %2d%s\n", capitalize(a), query_attr(a), trained[a] ? "/daemon/message_d"->text("skills_trained", ({ trained[a] })) : ""));
+    write(attr_points_left() ? "/daemon/message_d"->text("skills_you_have_point_s", ({ attr_points_left() })) + "\n" : "/daemon/message_d"->text("skills_no_points_to_spend", ({ })) + "\n");
     return 1;
 }
 
@@ -283,8 +283,8 @@ private int skills_cmd(string arg) {
     for (int need = 1; need <= "/obj/rules"->query_max_level(); need += 1)
         foreach (string id in sort_array(keys(all), 1))
             if (all[id][1] == need && may_use(all[id][0]))
-                write(sprintf("%s %s (%s%d %s%s): %s\n", !has_levels() || level >= need ? "*" : " ", id, has_levels() ? "level " + need + ", " : "",
-                              cost_of(id), "/daemon/pool_d"->query_name(all[id][5]), query_rank(id) ? ", rank " + query_rank(id) : "", all[id][4]));
+                write(sprintf("%s %s (%s%d %s%s): %s\n", !has_levels() || level >= need ? "*" : " ", id, has_levels() ? "/daemon/message_d"->text("skills_level", ({ need })) : "",
+                              cost_of(id), "/daemon/pool_d"->query_name(all[id][5]), query_rank(id) ? "/daemon/message_d"->text("skills_rank", ({ query_rank(id) })) : "", all[id][4]));
     return 1;
 }
 
@@ -619,7 +619,7 @@ private void run_steps(mixed steps, object who) {
         else if (w == "recall")
             this_object()->recall_to("/obj/rules"->query_race_start(query_race()));
         else if (w == "scan")
-            me("/daemon/qol_d"->scan(this_object()) || "You sense nothing.\n");
+            me("/daemon/qol_d"->scan(this_object()) || "/daemon/message_d"->text("skills_you_sense_nothing", ({ })) + "\n");
         else if (w == "note")
             me("/daemon/message_d"->text(st[1], ({ who->short(), capitalize(short()), last_got, current_skill })) + "\n");
         else if (w == "msg") {
@@ -687,7 +687,7 @@ private void flee_away() {
     string *ways = keys(exits);
     string way = ways[random(sizeof(ways))];
     attacker = 0;
-    say(capitalize(query_name()) + " flees " + way + ".\n");
+    say("/daemon/message_d"->text("skills_flees", ({ capitalize(query_name()), way })) + "\n");
     move_object(exits[way]);
     me("/daemon/message_d"->text("skills_you_flee_to", ({ way, environment()->short() })) + "\n");
 }

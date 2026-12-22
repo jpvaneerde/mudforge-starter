@@ -41,7 +41,7 @@ private void leave_gear() {
     foreach (object ob in gear)
         set_down(ob, "/obj/rules"->query_death_minutes());
     tell_object(this_object(), "/daemon/message_d"->text("player_your_gear_lies_where_you", ({  })) + "\n");
-    tell_room(room, capitalize(name) + "'s gear spills to the ground.\n", this_object());
+    tell_room(room, "/daemon/message_d"->text("death_s_gear_spills_to", ({ capitalize(name) })) + "\n", this_object());
 }
 
 // a fall leaves a share of the purse (fall_gold_percent in /etc/rules.txt) where you lie (at most a play day's worth); the bank keeps the rest safe
@@ -65,8 +65,8 @@ void die(object killer) {
         return;
     "/daemon/message_d"->send(this_object(), "player_you_fall", ({ "/daemon/message_d"->text("player_release_hint", ({  })) }));
     if ("/obj/rules"->tune_text("death_drop", "all") == "all")
-        hint("fall", "Your gear stays where you fell. Walk back and 'get' it. 'assess' before you fight to avoid this.");
-    tell_room(environment(), capitalize(name) + " falls!\n", this_object());
+        hint("fall", "/daemon/message_d"->text("death_your_gear_stays_where", ({ })));
+    tell_room(environment(), "/daemon/message_d"->text("death_falls", ({ capitalize(name) })) + "\n", this_object());
     attacker = 0;
     hurt_by = ({ });
     effects = ([ ]);
@@ -88,7 +88,7 @@ private void get_up(string where, int health) {
     fell_at = 0;
     hp = health;
     move_object(where);
-    say(capitalize(name) + " gets up.\n");
+    say("/daemon/message_d"->text("death_gets_up", ({ capitalize(name) })) + "\n");
     set_heart_beat(1);
 }
 

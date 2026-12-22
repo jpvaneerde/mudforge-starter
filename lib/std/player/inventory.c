@@ -159,14 +159,14 @@ private int gather(string arg) {
     }
     item = clone_object(here[what][0]);
     move_object(item, where);
-    write("/daemon/message_d"->text("player_you_gather", ({ item->short(), (where != this_object() ? " and put it in your bag" : "") })) + "\n");
+    write("/daemon/message_d"->text("player_you_gather", ({ item->short(), (where != this_object() ? "/daemon/message_d"->text("inventory_and_put_it_in", ({ })) : "") })) + "\n");
     "/daemon/system_d"->ask("profession_d", "add", ({ name, "gathering", 1 }));
     if ("/daemon/system_d"->ask("profession_d", "bonus_finds", ({ name })) && (where = room_for(load_object(here[what][0])))) {
         item = clone_object(here[what][0]);
         move_object(item, where);
         write("/daemon/message_d"->text("player_a_keen_eye_finds", ({ item->short() })) + "\n");
     }
-    say(capitalize(name) + " searches the ground for something.\n");
+    say("/daemon/message_d"->text("inventory_searches_the_ground_for", ({ capitalize(name) })) + "\n");
     "/daemon/event_d"->emit("gather", environment(), this_object(), what);
     return 1;
 }
@@ -177,8 +177,8 @@ int can_wield(object ob) {
     if (weapon && weapon != ob && environment(weapon) == this_object())
         others++;
     if (others > "/daemon/body_d"->query_hands() - ob->query_hands()) {
-        notify_fail(ob->query_hands() == 2 ? "You need both hands free for that. Put what you carry in your bag first.\n"
-                                           : "You need a free hand for that. Put what you carry in your bag first.\n");
+        notify_fail(ob->query_hands() == 2 ? "/daemon/message_d"->text("inventory_you_need_both_hands", ({ })) + "\n"
+                                           : "/daemon/message_d"->text("inventory_you_need_a_free", ({ })) + "\n");
         return 0;
     }
     return 1;
@@ -197,18 +197,18 @@ int take_from(object ob, string what) {
             return notify_fail("/daemon/message_d"->text("player_your_purse_can_t", ({  })) + "\n");
         destruct(ob);
         write("/daemon/message_d"->text("player_you_pick_up_gold", ({ n })) + "\n");
-        say(capitalize(name) + " picks up some " + "/daemon/money_d"->word() + ".\n");
+        say("/daemon/message_d"->text("inventory_picks_up_some", ({ capitalize(name), "/daemon/money_d"->word() })) + "\n");
         return 1;
     }
     if (is_bag(ob) && my_bag())
         return notify_fail("/daemon/message_d"->text("player_you_already_carry_a", ({  })) + "\n");
     if (!is_bag(ob) && hands_free() < 1)
-        return notify_fail("Your hands are full." + (my_bag() ? " Put it straight in your bag: put " + what + " in bag.\n" : "\n"));
+        return notify_fail("/daemon/message_d"->text("inventory_your_hands_are_full", ({ (my_bag() ? "/daemon/message_d"->text("inventory_put_it_straight_in", ({ what })) + "\n" : "\n") })));
     move_object(ob, this_object());
     ob->stop_rot();
-    hint("hands", "Your hands hold only so much ('inventory' shows how many are free). A bag takes none: buy one at the inn, then 'put X in bag'. See 'help items'.");
+    hint("hands", "/daemon/message_d"->text("inventory_your_hands_hold_only", ({ })));
     write("/daemon/message_d"->text("player_you_take", ({ ob->short() })) + "\n");
-    say(capitalize(name) + " takes " + ob->short() + ".\n");
+    say("/daemon/message_d"->text("inventory_takes", ({ capitalize(name), ob->short() })) + "\n");
     "/daemon/event_d"->emit("get", environment(), this_object(), ob);
     return 1;
 }
@@ -289,8 +289,8 @@ private int put(string arg) {
 private int inventory(string arg) {
     "/daemon/message_d"->send(this_object(), "player_inventory_head", ({ pool_words(), "/daemon/money_d"->bare(gold) }));
     foreach (object ob in all_inventory(this_object())) {
-        write("  " + ob->short() + (ob == weapon ? " (wielded)" : is_equipped(ob) ? " (worn)" : "") +
-              (is_bag(ob) ? sprintf(" (%d of %d places used)", sizeof(all_inventory(ob)), ob->query_capacity()) : "") + "\n");
+        write("  " + ob->short() + (ob == weapon ? "/daemon/message_d"->text("inventory_wielded", ({ })) : is_equipped(ob) ? "/daemon/message_d"->text("inventory_worn", ({ })) : "") +
+              (is_bag(ob) ? "/daemon/message_d"->text("inventory_of_places_used", ({ sizeof(all_inventory(ob)), ob->query_capacity() })) : "") + "\n");
         if (is_bag(ob))
             foreach (object inside in all_inventory(ob))
                 write("      " + inside->short() + "\n");

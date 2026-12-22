@@ -11,3 +11,5 @@ bank_you_withdraw_gold_your_balance|You withdraw {$1}. Your balance is %2.
 bank_you_only_have_gold_in2|You only have {$1} in the bank.
 bank_you_transfer_gold_to|You transfer {$1} to %2.
 bank_transfer_gold_to_player|transfer <amount> to <player>
+bank_the_bank|the bank
+bank_transferred_into_your_account|%1 transferred %2 into your account.

@@ -59,6 +59,8 @@ string *query_problems() { return problems + ({ }); }
 
 private mixed *rows(string file, string as) {
     mixed *out = ({ });
+    string *lines;
+    int kept = 0;
     mixed rule = schema[as];
     string text = read_file(file);
     string sep, types;
@@ -74,7 +76,10 @@ private mixed *rows(string file, string as) {
         problem(file, 0, "cannot be read");
         return out;
     }
-    foreach (string line in explode(text, "\n")) {
+    lines = explode(text, "\n");
+    // the rows are filled in place: adding to an array one row at a time costs the square of the rows
+    out = allocate(sizeof(lines));
+    foreach (string line in lines) {
         string *f;
         string bad = 0;
         int i;
@@ -100,9 +105,10 @@ private mixed *rows(string file, string as) {
             problem(file, number, bad);
             continue;
         }
-        out += ({ f });
+        out[kept] = f;
+        kept += 1;
     }
-    return out;
+    return kept ? out[0..kept - 1] : ({ });
 }
 
 // A table. The ones every system may add to are read from the systems' folders too, those rows first.

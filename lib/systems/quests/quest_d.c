@@ -119,7 +119,7 @@ string summary(object who) {
         if (!q)
             continue;
         if (st["done"]) {
-            text += "  " + q->query_title() + " (finished)\n";
+            text += "/daemon/message_d"->text("quest_finished", ({ q->query_title() })) + "\n";
             continue;
         }
         step = q->query_steps()[st["step"]];

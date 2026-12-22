@@ -19,7 +19,7 @@ int ignores(string from) { return "/daemon/social_d"->ignores(name, from); }
 
 private string left(int seconds) {
     int minutes = (seconds + 59) / 60;
-    return (minutes / 60) + " h " + (minutes % 60) + " min";
+    return "/daemon/message_d"->text("social_h_min", ({ (minutes / 60), (minutes % 60) }));
 }
 
 // says so and returns 1 if you may not speak
@@ -53,12 +53,12 @@ private int chat_cmd(string text) {
 
 private string ago(int seconds) {
     if (seconds < 60)
-        return "just now";
+        return "/daemon/message_d"->text("social_just_now", ({ }));
     if (seconds < 3600)
-        return (seconds / 60) + " min ago";
+        return "/daemon/message_d"->text("social_min_ago", ({ (seconds / 60) }));
     if (seconds < 86400)
-        return (seconds / 3600) + " h ago";
-    return (seconds / 86400) + " days ago";
+        return "/daemon/message_d"->text("social_h_ago", ({ (seconds / 3600) }));
+    return "/daemon/message_d"->text("social_days_ago", ({ (seconds / 86400) }));
 }
 
 private int history_cmd(string arg) {
@@ -116,7 +116,7 @@ private int channel_cmd(string text) {
 }
 
 private int channels_cmd(string arg) {
-    string out = "Channels (type the name and a message to talk, or the name and on/off):\n";
+    string out = "/daemon/message_d"->text("social_channels_type_the_name", ({ })) + "\n";
     foreach (string c in "/obj/chat"->query_channels())
         out += sprintf("  %-8s %s\n", c, query_listening(c) ? "on" : "off");
     write("/daemon/message_d"->text("player_history_channel_shows_what", ({ out })) + "\n");
@@ -160,24 +160,24 @@ private int finger_cmd(string arg) {
     b = "/daemon/system_d"->ask("achievement_d", "board_of", ({ who }));
     out = capitalize(who);
     if (p && interactive(p))
-        out += " is online now" + ("/daemon/mod_d"->away_note(who) ? " (away: " + "/daemon/mod_d"->away_note(who) + ")" : "") + ".\n";
+        out += "/daemon/message_d"->text("social_is_online_now", ({ ("/daemon/mod_d"->away_note(who) ? "/daemon/message_d"->text("social_away", ({ "/daemon/mod_d"->away_note(who) })) : "") })) + "\n";
     else if (p)
-        out += " has lost their connection.\n";
+        out += "/daemon/message_d"->text("social_has_lost_their_connection", ({ })) + "\n";
     else if (b)
-        out += " was last seen " + ago(time() - b["at"]) + ".\n";
+        out += "/daemon/message_d"->text("social_was_last_seen", ({ ago(time() - b["at"]) })) + "\n";
     else
-        out += " has not been seen for a long time.\n";
+        out += "/daemon/message_d"->text("social_has_not_been_seen", ({ })) + "\n";
     if (p)
-        out += "Level " + p->query_level() + " " + p->class_name(p->query_profession()) + ".\n";
+        out += "/daemon/message_d"->text("social_level", ({ p->query_level(), p->class_name(p->query_profession()) })) + "\n";
     else if (b)
-        out += "Level " + b["level"] + " " + (b["class"] && b["class"] != "" ? b["class"] : "adventurer") + ".\n";
+        out += "/daemon/message_d"->text("social_level", ({ b["level"], (b["class"] && b["class"] != "" ? b["class"] : "adventurer") })) + "\n";
     if (b && b["legacy"])
-        out += "Ascended " + b["legacy"] + " times.\n";
+        out += "/daemon/message_d"->text("social_ascended_times", ({ b["legacy"] })) + "\n";
     clan = "/daemon/system_d"->ask("clan_d", "clan_of", ({ who }));
     if (clan)
-        out += "Member of " + "/daemon/system_d"->ask("clan_d", "clan_title", ({ clan })) + ".\n";
+        out += "/daemon/message_d"->text("social_member_of", ({ "/daemon/system_d"->ask("clan_d", "clan_title", ({ clan })) })) + "\n";
     if ("/daemon/mod_d"->is_staff(who))
-        out += who == query_admin() ? "The administrator.\n" : "A helper on the staff.\n";
+        out += who == query_admin() ? "/daemon/message_d"->text("social_the_administrator", ({ })) + "\n" : "/daemon/message_d"->text("social_a_helper_on_the", ({ })) + "\n";
     write(out);
     return 1;
 }
@@ -197,17 +197,17 @@ private int client_cmd(string arg) {
 
 private int screenreader_cmd(string arg) {
     if (arg != "on" && arg != "off")
-        return notify_fail("Usage: screenreader on|off (now " + (reader_mode ? "on" : "off") + ")\n");
+        return notify_fail("/daemon/message_d"->text("social_usage_screenreader_on_off", ({ (reader_mode ? "on" : "off") })) + "\n");
     reader_mode = arg == "on";
     reader_set = 1;
     set_colour(!colour_off && !reader_mode);
-    write(reader_mode ? "Screen reader mode on: no colour, no drawings, maps in words.\n" : "Screen reader mode off.\n");
+    write(reader_mode ? "/daemon/message_d"->text("social_screen_reader_mode_on", ({ })) + "\n" : "/daemon/message_d"->text("social_screen_reader_mode_off", ({ })) + "\n");
     return 1;
 }
 
 private int colour_cmd(string arg) {
     if (arg != "on" && arg != "off")
-        return notify_fail("Usage: colour on|off (now " + (colour_off ? "off" : "on") + ")\n");
+        return notify_fail("/daemon/message_d"->text("social_usage_colour_on_off", ({ (colour_off ? "off" : "on") })) + "\n");
     colour_off = arg == "off";
     set_colour(!colour_off);
     "/daemon/message_d"->send(this_object(), "player_colour_is", ({ arg }));

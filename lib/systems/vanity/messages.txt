@@ -13,3 +13,6 @@ vanity_buy_which_type_vanity_list|Buy which? Type 'vanity list'.
 vanity_wear_which|Wear which?
 vanity_you_don_t_own_that|You don't own that.
 vanity_vanity_list_buy_thing_set|Vanity: list, buy <thing>, set <thing>, off.
+vanity_you_wear_the_title|You wear the title '%1' and the colour '%2'. You own titles: %3. Colours: %4.
+vanity_titles|Titles:
+vanity_name_colours|Name colours:

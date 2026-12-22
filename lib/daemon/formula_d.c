@@ -69,26 +69,26 @@ private int primary() {
     string word;
     steps++;
     if (steps > 400) {
-        fail("too long");
+        fail("/daemon/message_d"->text("formula_too_long", ({ })));
         return 0;
     }
     skip();
     if (pos >= strlen(src)) {
-        fail("the formula ends too soon");
+        fail("/daemon/message_d"->text("formula_the_formula_ends_too", ({ })));
         return 0;
     }
     c = src[pos];
     if (c == '(') {
         depth++;
         if (depth > 12) {
-            fail("too many brackets");
+            fail("/daemon/message_d"->text("formula_too_many_brackets", ({ })));
             return 0;
         }
         pos++;
         value = expr();
         skip();
         if (pos >= strlen(src) || src[pos] != ')') {
-            fail("missing )");
+            fail("/daemon/message_d"->text("formula_missing", ({ })));
             return 0;
         }
         pos++;
@@ -126,12 +126,12 @@ private int primary() {
             want = word == "min" || word == "max" ? 2 : word == "clamp" || word == "if" ? 3 :
                 word == "abs" || word == "floor" || word == "sqrt" || word == "random" ? 1 : 0;
             if (!want) {
-                fail("unknown function " + word);
+                fail("/daemon/message_d"->text("formula_unknown_function", ({ word })));
                 return 0;
             }
             depth++;
             if (depth > 12) {
-                fail("too many brackets");
+                fail("/daemon/message_d"->text("formula_too_many_brackets", ({ })));
                 return 0;
             }
             pos++;
@@ -140,7 +140,7 @@ private int primary() {
                 if (two) {
                     skip();
                     if (pos >= strlen(src) || src[pos] != ',') {
-                        fail(word + " needs " + want + " numbers");
+                        fail("/daemon/message_d"->text("formula_needs_numbers", ({ word, want })));
                         return 0;
                     }
                     pos++;
@@ -151,7 +151,7 @@ private int primary() {
             }
             skip();
             if (pos >= strlen(src) || src[pos] != ')') {
-                fail("missing )");
+                fail("/daemon/message_d"->text("formula_missing", ({ })));
                 return 0;
             }
             pos++;
@@ -174,12 +174,12 @@ private int primary() {
             return isqrt(a * 1000);
         }
         if (undefinedp_var(word)) {
-            fail("unknown name " + word);
+            fail("/daemon/message_d"->text("formula_unknown_name", ({ word })));
             return 0;
         }
         return clampn(vars[word] * 1000);
     }
-    fail("unexpected '" + src[pos..pos] + "'");
+    fail("/daemon/message_d"->text("formula_unexpected", ({ src[pos..pos] })));
     return 0;
 }
 
@@ -212,7 +212,7 @@ private int term() {
         if (c == '*') {
             value = clampn(value * right / 1000);
         } else if (right == 0) {
-            fail("division by zero");
+            fail("/daemon/message_d"->text("formula_division_by_zero", ({ })));
             return 0;
         } else {
             value = clampn(value * 1000 / right);
@@ -279,13 +279,13 @@ int calc_milli(string text, mapping values) {
     why = "";
     vars = values;
     if (!stringp(text) || strlen(text) > 160) {
-        why = "the formula is too long";
+        why = "/daemon/message_d"->text("formula_the_formula_is_too", ({ }));
         return 0;
     }
     result = expr();
     skip();
     if (!bad && pos < strlen(src))
-        fail("unexpected '" + src[pos..pos] + "'");
+        fail("/daemon/message_d"->text("formula_unexpected", ({ src[pos..pos] })));
     return bad ? 0 : result;
 }
 

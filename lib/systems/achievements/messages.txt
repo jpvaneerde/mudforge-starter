@@ -1,2 +1,13 @@
 achievement_earned|{reward}Achievement: %1{/}
 achievement_earned_title|{reward}Achievement: %1{/} (title: %2)
+achievement_kills_deaths_rooms_found|Kills %1, deaths %2, rooms found %3, things crafted %4, quests %5, trades %6.
+achievement_achievements_of|Achievements (%1 of %2):
+achievement_of|(%1 of %2)
+achievement_clans_by_combined_level|Clans by combined level:
+achievement_no_clans_yet|No clans yet.
+achievement_by_kills| by kills
+achievement_by| by %1
+achievement_top_players|Top players%1:
+achievement_ascended| (ascended %1)
+achievement_level_kills|  %1:>2. %2:12 level %3:>2%4  kills %5
+achievement_nobody_is_ranked_yet|Nobody is ranked yet.

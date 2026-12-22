@@ -10,9 +10,9 @@ void enter_home(object room, string visiting) {
     if (!trusted() || !objectp(room))
         return;
     "/daemon/event_d"->emit("leave", from, this_object(), file_name(room));
-    say(capitalize(name) + (visiting ? " goes to visit " + visiting + ".\n" : " goes home.\n"));
+    say(capitalize(name) + (visiting ? "/daemon/message_d"->text("lockers_goes_to_visit", ({ visiting })) + "\n" : "/daemon/message_d"->text("lockers_goes_home", ({ })) + "\n"));
     move_object(room);
-    say(capitalize(name) + " arrives.\n");
+    say("/daemon/message_d"->text("lockers_arrives", ({ capitalize(name) })) + "\n");
     look(0);
     "/daemon/event_d"->emit("enter", room, this_object(), from);
 }
@@ -90,7 +90,7 @@ private int retrieve(string arg) {
         return notify_fail("/daemon/message_d"->text("player_that_isn_t_in", ({  })) + "\n");
     where = room_for(load_object(found["path"]));
     if (!where)
-        return notify_fail(is_bag(load_object(found["path"])) ? "You already carry a bag.\n" : "Your hands are full and there is no room in a bag.\n");
+        return notify_fail(is_bag(load_object(found["path"])) ? "/daemon/message_d"->text("lockers_you_already_carry_a", ({ })) + "\n" : "/daemon/message_d"->text("lockers_your_hands_are_full", ({ })) + "\n");
     if (!rebuild(found, where))
         return notify_fail("/daemon/message_d"->text("player_the_lock_is_stuck", ({  })) + "\n");
     locker = rest;
@@ -101,7 +101,7 @@ private int retrieve(string arg) {
 
 // you can look at your locker from anywhere; storing and taking out is done at the inn
 private int locker_cmd(string arg) {
-    write(sizeof(locker) ? "In your locker:\n" : "Your locker is empty.\n");
+    write(sizeof(locker) ? "/daemon/message_d"->text("lockers_in_your_locker", ({ })) + "\n" : "/daemon/message_d"->text("lockers_your_locker_is_empty", ({ })) + "\n");
     foreach (mapping entry in locker)
         write("  " + entry["name"] + "\n");
     "/daemon/message_d"->send(this_object(), "player_locker_used", ({ sizeof(locker), "/obj/rules"->query_locker_slots() }));

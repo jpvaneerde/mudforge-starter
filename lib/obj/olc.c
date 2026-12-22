@@ -47,7 +47,7 @@ private int good_path(string p) { return stringp(p) && sizeof(regexp(({ p }), "^
 private string q(string s) { return "\"" + s + "\""; }
 private string a_or_an(string id) {
     string words = replace_string(id, "_", " ");
-    return (member(({ 'a', 'e', 'i', 'o', 'u' }), words[0]) >= 0 ? "an " : "a ") + words;
+    return (member(({ 'a', 'e', 'i', 'o', 'u' }), words[0]) >= 0 ? "/daemon/message_d"->text("olc_an", ({ })) : "a ") + words;
 }
 
 // ---------- writing the files ----------
@@ -139,7 +139,7 @@ private string rewrite(string path) {
     store_sync("olc.specs", specs, ({ path }));
     // compiled again from the new file (a plain reload would reuse the old program)
     err = catch(update(path));
-    return err ? "The file was written but does not load: " + err + "\n" : 0;
+    return err ? "/daemon/message_d"->text("olc_the_file_was_written", ({ err })) + "\n" : 0;
 }
 
 // ---------- showing ----------
@@ -170,7 +170,7 @@ private string list(string name, string kind) {
     foreach (string path in sort_array(keys(specs), 1))
         if (strsrch(path, mine) == 0)
             out += "  " + path[strlen(mine)..] + "  " + specs[path]["short"] + "\n";
-    return out == "" ? "Nothing made yet. Start with: " + (kind == "mob" ? "medit new <id>" : "oedit new <id> weapon|armour|potion|container|item") + "\n" : out;
+    return out == "" ? "/daemon/message_d"->text("olc_nothing_made_yet_start", ({ (kind == "mob" ? "/daemon/message_d"->text("olc_medit_new_id", ({ })) : "/daemon/message_d"->text("olc_oedit_new_id_weapon", ({ }))) })) + "\n" : out;
 }
 
 // ---------- the editors ----------
@@ -183,10 +183,7 @@ string medit(string arg) {
     if (!name)
         return 0;
     if (!arg || arg == "" || arg == "list")
-        return list(name, "mob") + "medit new <id> | medit <id> | medit <id> <field> <value> | medit delete <id>\n" +
-            "Fields: short, long, ids, level, class, quest <id>, aggressive, flee, wander, roam here|clear, pack, xp, gold, loot <path> <percent>,\n" +
-            "        loot remove <path>, weapon <path>|none, resist <type> <percent>, topic <words> = <reply>, topic remove <words>,\n" +
-            "        mod level|hp|damage|xp|gold <number or formula>|none   (formula names: level plevel pxp players maxlevel; see 'help modifiers')\n";
+        return "/daemon/message_d"->text("olc_medit_new_id_medit", ({ list(name, "mob") })) + "\n";
     if (sscanf(arg, "new %s", id) == 1 || sscanf(arg, "delete %s", id) == 1) {
         if (!good_id(id))
             return "/daemon/message_d"->text("olc_an_id_is_lower_case", ({  })) + "\n";
@@ -205,7 +202,7 @@ string medit(string arg) {
             "long": "", "level": 1, "class": "", "aggressive": 0, "flee": 0, "wander": 0, "roam": ({ }), "pack": "", "xp": 0, "gold": -1,
             "loot": ([ ]), "weapon": "", "resist": ([ ]), "mods": ([ ]), "topics": ([ ]) ]);
         err = rewrite(path);
-        return (err || "Made " + path + ". 'addmob " + path + "' puts one in this room.\n") + show(path);
+        return (err || "/daemon/message_d"->text("olc_made_addmob_puts_one", ({ path, path })) + "\n") + show(path);
     }
     if (sscanf(arg, "%s %s %s", id, field, value) != 3) {
         if (sscanf(arg, "%s %s", id, field) == 2)
@@ -239,7 +236,7 @@ string medit(string arg) {
     case "class":
         value = value == "none" ? value : "/std/skills"->class_id(value);
         if (member("/daemon/class_d"->query_class_ids() + ({ "none" }), value) < 0)
-            return "class guardian|duelist|rogue|mage|healer|seer|ranger|bard|none\n";
+            return "/daemon/message_d"->text("olc_class_guardian_duelist_rogue", ({ })) + "\n";
         s["class"] = value == "none" ? "" : value;
         break;
     case "quest":
@@ -248,7 +245,7 @@ string medit(string arg) {
         else if (good_id(value))
             s["quest"] = value;
         else
-            return "quest <quest id> | quest none (the quest comes from 'qedit')\n";
+            return "/daemon/message_d"->text("olc_quest_quest_id_quest", ({ })) + "\n";
         break;
     case "aggressive":
         s["aggressive"] = value == "on" || value == "1" || value == "yes";
@@ -262,7 +259,7 @@ string medit(string arg) {
                 return "/daemon/message_d"->text("olc_this_room_can_t_be", ({  })) + "\n";
             s["roam"] += ({ here });
         } else
-            return "roam here | roam clear\n";
+            return "/daemon/message_d"->text("olc_roam_here_roam_clear", ({ })) + "\n";
         break;
     case "loot": {
         string lp;
@@ -285,7 +282,7 @@ string medit(string arg) {
         else if (good_path(value))
             s["weapon"] = value;
         else
-            return "weapon <item path> | weapon none\n";
+            return "/daemon/message_d"->text("olc_weapon_item_path_weapon", ({ })) + "\n";
         break;
     case "resist": {
         string t;
@@ -300,7 +297,7 @@ string medit(string arg) {
     case "mod": {
         string what, how, problem;
         if (sscanf(value, "%s %s", what, how) != 2 || member(({ "level", "hp", "damage", "xp", "gold" }), what) < 0)
-            return "mod level|hp|damage|xp|gold <number, formula or none>\n";
+            return "/daemon/message_d"->text("olc_mod_level_hp_damage", ({ })) + "\n";
         if (!mapp(s["mods"]))
             s["mods"] = ([ ]);
         if (how == "none") {
@@ -338,7 +335,7 @@ string medit(string arg) {
     }
     err = rewrite(path);
     "/daemon/mod_d"->audit(name, "medit", path + " " + field);
-    return err || "Done.\n";
+    return err || "/daemon/message_d"->text("olc_done", ({ })) + "\n";
 }
 
 string oedit(string arg) {
@@ -365,7 +362,7 @@ string oedit(string arg) {
             return "/daemon/message_d"->text("olc_forgotten_the_file_c_stays2", ({ path })) + "\n";
         }
         if (member(({ "weapon", "armour", "potion", "container", "item" }), type) < 0)
-            return "oedit new <id> weapon|armour|potion|container|item\n";
+            return "/daemon/message_d"->text("olc_oedit_new_id_weapon", ({ })) + "\n";
         if (specs[path] || read_file(path + ".c"))
             return "/daemon/message_d"->text("olc_that_already_exists_oedit", ({ id })) + "\n";
         specs[path] = ([ "kind": "item", "type": type, "short": a_or_an(id),
@@ -377,7 +374,7 @@ string oedit(string arg) {
         case "container": specs[path] += ([ "capacity": 5 ]); break;
         }
         err = rewrite(path);
-        return (err || "Made " + path + ". 'additem " + path + "' puts one in this room.\n") + show(path);
+        return (err || "/daemon/message_d"->text("olc_made_additem_puts_one", ({ path, path })) + "\n") + show(path);
     }
     if (sscanf(arg, "%s %s %s", id, field, value) != 3) {
         if (sscanf(arg, "%s %s", id, field) == 2)
@@ -404,12 +401,12 @@ string oedit(string arg) {
         break;
     case "damage_type":
         if (s["type"] != "weapon" || member(types(), value) < 0)
-            return "weapons only: damage_type " + implode(types(), "|") + "\n";
+            return "/daemon/message_d"->text("olc_weapons_only_damage_type", ({ implode(types(), "|") })) + "\n";
         s["damage_type"] = value;
         break;
     case "slot":
         if (member(slots(), value) < 0)
-            return "slot " + implode(slots(), "|") + "\n";
+            return "/daemon/message_d"->text("olc_slot", ({ implode(slots(), "|") })) + "\n";
         s["slot"] = value;
         break;
     case "resist": {
@@ -435,5 +432,5 @@ string oedit(string arg) {
     }
     err = rewrite(path);
     "/daemon/mod_d"->audit(name, "oedit", path + " " + field);
-    return err || "Done.\n";
+    return err || "/daemon/message_d"->text("olc_done", ({ })) + "\n";
 }

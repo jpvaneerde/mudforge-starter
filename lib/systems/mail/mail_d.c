@@ -128,7 +128,7 @@ string command(object who, string arg) {
     case "":
         if (!sizeof(box))
             return "/daemon/message_d"->text("mail_you_have_no_mail_send", ({  })) + "\n";
-        out = "Your mail (read one with 'mail read <n>'):\n";
+        out = "/daemon/message_d"->text("mail_your_mail_read_one", ({ })) + "\n";
         for (n = 0; n < sizeof(box); n++)
             out += sprintf("  %2d %s %-10s %s\n", n + 1, box[n]["read"] ? " " : "*", capitalize(box[n]["from"]),
                 strlen(box[n]["text"]) > 40 ? box[n]["text"][0..39] + "..." : box[n]["text"]);
@@ -156,7 +156,7 @@ string command(object who, string arg) {
             boxes[name] = kept;
         }
         save();
-        return "Deleted.\n";
+        return "/daemon/message_d"->text("mail_deleted", ({ })) + "\n";
     case "send":
         if (!rest || sscanf(rest, "%s %s", to, text) != 2)
             return "/daemon/message_d"->text("mail_usage_mail_send_player_text", ({  })) + "\n";
@@ -176,7 +176,7 @@ string command(object who, string arg) {
         if (!deliver(to, name, text, 0))
             return "/daemon/message_d"->text("mail_s_mailbox_is_full", ({ capitalize(to) })) + "\n";
         sent[name] = (sent[name] || ({ })) + ({ ({ time(), to }) });
-        return "Sent to " + capitalize(to) + ".\n";
+        return "/daemon/message_d"->text("mail_sent_to", ({ capitalize(to) })) + "\n";
     }
-    return "Mail: mail, mail read <n>, mail delete <n|all>, mail send <player> <text>.\n";
+    return "/daemon/message_d"->text("mail_mail_mail_mail_read", ({ })) + "\n";
 }

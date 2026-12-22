@@ -182,7 +182,7 @@ void enter_game() {
             tutorial = 2;      // a character from before the tutorial
         move_object("/obj/rules"->query_race_start(query_race()));
     }
-    say(capitalize(name) + " arrives.\n");
+    say("/daemon/message_d"->text("player_arrives", ({ capitalize(name) })) + "\n");
     write("/daemon/message_d"->text("player_type_help_for_commands", ({  })) + "\n");
     look(0);
     "/daemon/event_d"->emit("login", environment(), this_object());
@@ -190,7 +190,7 @@ void enter_game() {
         "/daemon/system_d"->ask("housing_d", "login", ({ this_object() }));
     if ("/daemon/config_d"->feature("mail"))
         "/daemon/system_d"->ask("mail_d", "login", ({ this_object() }));
-    hint("welcome", "Walk with n, s, e, w. 'look' shows the room, 'help basics' the rest. Before a fight, 'assess <thing>' tells you the odds.");
+    hint("welcome", "/daemon/message_d"->text("player_walk_with_n_s", ({ })));
 }
 
 // every command comes from /etc/commands.txt; directions and skills have their own tables
@@ -218,7 +218,7 @@ string query_prompt() {
 private int prompt_cmd(string arg) {
     prompt_on = arg == "on" ? 1 : arg == "off" ? 0 : !prompt_on;
     custom_prompt(prompt_on);
-    write(prompt_on ? "Your prompt now shows health and mana.\n" : "Plain prompt.\n");
+    write(prompt_on ? "/daemon/message_d"->text("player_your_prompt_now_shows", ({ })) + "\n" : "/daemon/message_d"->text("player_plain_prompt", ({ })) + "\n");
     return 1;
 }
 
@@ -281,7 +281,7 @@ private int kill(string arg) {
     if (!target || !living(target) || target == this_object())
         return notify_fail("/daemon/message_d"->text("player_kill_what", ({  })) + "\n");
     if (target->is_player() && !pvp_with(target))
-        return notify_fail(peaceful() ? "Fighting is not allowed here.\n" : "Fighting another player needs 'pvp on' from both of you.\n");
+        return notify_fail(peaceful() ? "/daemon/message_d"->text("player_fighting_is_not_allowed", ({ })) + "\n" : "/daemon/message_d"->text("player_fighting_another_player_needs", ({ })) + "\n");
     if (hp <= 0)
         return notify_fail("/daemon/message_d"->text("skill_you_can_t_do", ({  })) + "\n");
     if (peaceful())
@@ -290,7 +290,7 @@ private int kill(string arg) {
         return notify_fail("/daemon/message_d"->text("skill_you_are_asleep_wake", ({  })) + "\n");
     position = "standing";
     "/daemon/effect_d"->broken_by_attack(this_object());
-    hint("fight", "'skills' lists what your class can do in a fight, and 'flee' (if you have it) gets you out. Potions: 'help potions'.");
+    hint("fight", "/daemon/message_d"->text("player_skills_lists_what_your", ({ })));
     write("/daemon/message_d"->text("player_you_attack", ({ target->short() })) + "\n");
     "/daemon/event_d"->emit("attack", environment(), this_object(), target);
     attack(target);
@@ -310,10 +310,10 @@ private int ask(string arg) {
         return notify_fail("/daemon/message_d"->text("player_there_is_no_one", ({  })) + "\n");
     if (!topic) {
         string *list = npc->query_topics();
-        write(capitalize(npc->short()) + (sizeof(list) ? " might talk about: " + implode(list, ", ") + ".\n" : " has little to say.\n"));
+        write(capitalize(npc->short()) + (sizeof(list) ? "/daemon/message_d"->text("player_might_talk_about", ({ implode(list, ", ") })) + "\n" : "/daemon/message_d"->text("player_has_little_to_say", ({ })) + "\n"));
         return 1;
     }
-    say(capitalize(name) + " talks quietly with " + npc->short() + ".\n");
+    say("/daemon/message_d"->text("player_talks_quietly_with", ({ capitalize(name), npc->short() })) + "\n");
     "/daemon/message_d"->send(this_object(), "player_you_ask", ({ npc->short(), topic }));
     write(npc->answer(this_object(), topic) + "\n");
     return 1;
@@ -381,21 +381,20 @@ private int assess(string arg) {
     }
     odds = dead * 100 / runs;
     if (odds == 0)
-        verdict = "You should win easily.";
+        verdict = "/daemon/message_d"->text("player_you_should_win_easily", ({ }));
     else if (odds < 10)
-        verdict = "You will very likely win.";
+        verdict = "/daemon/message_d"->text("player_you_will_very_likely", ({ }));
     else if (odds < 30)
-        verdict = "You will probably win, but it could go wrong.";
+        verdict = "/daemon/message_d"->text("player_you_will_probably_win", ({ }));
     else if (odds < 60)
-        verdict = "It could go either way.";
+        verdict = "/daemon/message_d"->text("player_it_could_go_either", ({ }));
     else if (odds < 90)
-        verdict = "You will probably lose.";
+        verdict = "/daemon/message_d"->text("player_you_will_probably_lose", ({ }));
     else
-        verdict = "You would almost certainly die.";
+        verdict = "/daemon/message_d"->text("player_you_would_almost_certainly", ({ }));
     mine = level;
     theirs = target->query_level();
-    write(capitalize(target->short()) + " is " + (theirs > mine ? "tougher than you" : theirs < mine ? "weaker than you" : "about your level") +
-          " (level " + theirs + ", " + target->query_hp() + "/" + target->query_max_hp() + " health).\n");
+    write("/daemon/message_d"->text("player_is_level_health", ({ capitalize(target->short()), (theirs > mine ? "/daemon/message_d"->text("player_tougher_than_you", ({ })) : theirs < mine ? "/daemon/message_d"->text("player_weaker_than_you", ({ })) : "/daemon/message_d"->text("player_about_your_level", ({ }))), theirs, target->query_hp(), target->query_max_hp() })) + "\n");
     "/daemon/message_d"->send(this_object(), "player_assess_odds", ({ verdict, odds }));
     // what it shrugs off and what hurts it
     foreach (string type in target->query_damage_types()) {
@@ -416,7 +415,7 @@ private int say_cmd(string arg) {
     if (!arg)
         return notify_fail("/daemon/message_d"->text("player_say_what", ({  })) + "\n");
     write("/daemon/message_d"->text("player_you_say", ({ arg })) + "\n");
-    say(capitalize(name) + " says: " + arg + "\n");
+    say("/daemon/message_d"->text("player_says", ({ capitalize(name), arg })) + "\n");
     return 1;
 }
 
@@ -451,7 +450,7 @@ private int memory(string arg) {
 private int who(string arg) {
     foreach (object ob in users())
         if (ob->short() && (!ob->query_invisible() || is_wizard() || "/daemon/mod_d"->is_staff(name)))
-            write("  " + ("/daemon/config_d"->feature("vanity") ? "/daemon/system_d"->ask("vanity_d", "display", ({ ob })) : capitalize(ob->query_name())) + (ob->query_invisible() ? " (invisible)" : "") + "\n");
+            write("  " + ("/daemon/config_d"->feature("vanity") ? "/daemon/system_d"->ask("vanity_d", "display", ({ ob })) : capitalize(ob->query_name())) + (ob->query_invisible() ? "/daemon/message_d"->text("player_invisible", ({ })) : "") + "\n");
     return 1;
 }
 
@@ -479,7 +478,7 @@ void tutorial_done(int finished) {
     }
     say("/daemon/message_d"->text("world_leaves", ({ capitalize(name) })) + "\n");
     move_object("/obj/rules"->query_race_start(query_race()));
-    say(capitalize(name) + " arrives from the gate.\n");
+    say("/daemon/message_d"->text("player_arrives_from_the_gate", ({ capitalize(name) })) + "\n");
     look(0);
     "/daemon/event_d"->emit("enter", environment(), this_object(), 0);
 }
@@ -507,7 +506,7 @@ private int hints(string arg) {
 // login, which carries on with the same things.
 private void log_out(int keep) {
     "/obj/party"->leave_party();
-    say(capitalize(name) + " leaves.\n");
+    say("/daemon/message_d"->text("player_leaves", ({ capitalize(name) })) + "\n");
     "/daemon/event_d"->emit("quit", environment(), this_object());
     foreach (object ob in all_inventory(this_object()))
         if (!keep || ob->query_unique())
@@ -584,7 +583,7 @@ void gmcp_channel(string channel, string from, string text) {
 void net_dead() {
     int minutes = "/obj/rules"->query_link_dead_minutes();
     save_me();
-    say(capitalize(name) + " has lost their connection.\n");
+    say("/daemon/message_d"->text("player_has_lost_their_connection", ({ capitalize(name) })) + "\n");
     call_out("link_expired", 60 * minutes);
 }
 
@@ -599,7 +598,7 @@ void reconnect() {
         return;
     remove_call_out("link_expired");
     set_colour(!colour_off);
-    say(capitalize(name) + " is back.\n");
+    say("/daemon/message_d"->text("player_is_back", ({ capitalize(name) })) + "\n");
     write("/daemon/message_d"->text("player_you_pick_up_where", ({  })) + "\n");
     look(0);
 }
@@ -614,7 +613,7 @@ private void level_up() {
         "/daemon/event_d"->emit("level", environment(), this_object(), level);
         if (attr_points_left())
             tell_object(this_object(), "/daemon/message_d"->text("player_you_have_attribute_point_s", ({ attr_points_left() })) + "\n");
-        hint("level", "'score' shows your strength. 'classes' lists paths you can pick, and 'help crafting' shows how to make your own potions.");
+        hint("level", "/daemon/message_d"->text("player_score_shows_your_strength", ({ })));
     }
 }
 
@@ -700,7 +699,7 @@ void set_level(int n) {
 
 private int score_cmd(string arg) {
     string next = level < "/obj/rules"->query_max_level()
-        ? sprintf("next level at %d", "/obj/rules"->xp_for(level + 1)) : "highest level";
+        ? "/daemon/message_d"->text("player_next_level_at", ({ "/obj/rules"->xp_for(level + 1) })) : "/daemon/message_d"->text("player_highest_level", ({ }));
     string *who = ({ });
     string title;
     if (has_races())
@@ -711,9 +710,8 @@ private int score_cmd(string arg) {
         who += ({ "adventurer" });
     title = implode(who, " ");
     if (has_levels())
-        title = "Level " + level + (title == "" ? "" : " " + title) + ", " + xp + " experience (" + next + ")";
-    write(sprintf("%s.\n%s, armour %d, %s %s.\n", title == "" ? capitalize(name) : title, capitalize(pool_text(0)),
-                  query_armour(), "/daemon/money_d"->word(), "/daemon/money_d"->bare(gold)));
+        title = "/daemon/message_d"->text("player_level_experience", ({ level, (title == "" ? "" : " " + title), xp, next }));
+    write("/daemon/message_d"->text("player_armour", ({ title == "" ? capitalize(name) : title, capitalize(pool_text(0)), query_armour(), "/daemon/money_d"->word(), "/daemon/money_d"->bare(gold) })) + "\n");
     return 1;
 }
 
@@ -750,7 +748,7 @@ void grant(int experience, int money) {
 }
 
 private int time_cmd(string arg) {
-    write("It is " + "/daemon/time_d"->clock() + ".\n");
+    write("/daemon/message_d"->text("player_it_is", ({ "/daemon/time_d"->clock() })) + "\n");
     return 1;
 }
 

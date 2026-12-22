@@ -58,7 +58,7 @@ string admin_list() {
         return 0;
     foreach (int id in sort_array(keys(listings), 1))
         out += line(id);
-    return out == "" ? "No listings.\n" : out;
+    return out == "" ? "/daemon/message_d"->text("auction_no_listings", ({ })) + "\n" : out;
 }
 string admin_cancel(int id) {
     string seller;
@@ -70,7 +70,7 @@ string admin_cancel(int id) {
     returned[seller] += ({ listings[id]["entry"] });
     map_delete(listings, id);
     save();
-    "/daemon/system_d"->ask("mail_d", "post", ({ seller, "the market", "Your auction listing " + id + " was withdrawn by an administrator. Take the item back with: auction collect" }));
+    "/daemon/system_d"->ask("mail_d", "post", ({ seller, "/daemon/message_d"->text("auction_the_market", ({ })), "/daemon/message_d"->text("auction_your_auction_listing_was", ({ id })) }));
     return "/daemon/message_d"->text("auction_listing_withdrawn_the_item_waits", ({ id, seller })) + "\n";
 }
 // the gold waiting in the auction house, and the listings
@@ -101,7 +101,7 @@ void sweep() {
             if (!returned[who])
                 returned[who] = ({ });
             returned[who] += ({ listings[id]["entry"] });
-            "/daemon/system_d"->ask("mail_d", "post", ({ who, "auction house", "Your " + listings[id]["entry"]["name"] + " did not sell. Collect it at the Market Hall: auction collect." }));
+            "/daemon/system_d"->ask("mail_d", "post", ({ who, "/daemon/message_d"->text("auction_auction_house", ({ })), "/daemon/message_d"->text("auction_your_did_not_sell", ({ listings[id]["entry"]["name"] })) }));
             map_delete(listings, id);
         }
     save();
@@ -109,7 +109,7 @@ void sweep() {
 
 private string line(int id) {
     mapping l = listings[id];
-    return sprintf("  %3d  %-26s %14s  %-10s %2d days left\n", id, l["entry"]["name"], "/daemon/money_d"->text(l["price"]), capitalize(l["seller"]), (l["until"] - time()) / 86400 + 1);
+    return "/daemon/message_d"->text("auction_days_left", ({ id, l["entry"]["name"], "/daemon/money_d"->text(l["price"]), capitalize(l["seller"]), (l["until"] - time()) / 86400 + 1 })) + "\n";
 }
 
 string command(object who, string arg) {
@@ -137,13 +137,13 @@ string command(object who, string arg) {
         foreach (int i in sort_array(keys(listings), 1))
             if (!rest || strsrch(lower_case(listings[i]["entry"]["name"]), lower_case(rest)) >= 0)
                 out += line(i);
-        return out == "" ? "Nothing is listed" + (rest ? " for that" : "") + ".\n" : "Id   Item                            Price  Seller\n" + out;
+        return out == "" ? "/daemon/message_d"->text("auction_nothing_is_listed", ({ (rest ? "/daemon/message_d"->text("auction_for_that", ({ })) : "") })) + "\n" : "/daemon/message_d"->text("auction_id_item_price_seller", ({ out }));
     case "mine":
         out = "";
         foreach (int i in sort_array(keys(listings), 1))
             if (listings[i]["seller"] == name)
                 out += line(i);
-        return "/daemon/message_d"->text("auction_waiting_for_you_gold_returned", ({ (out == "" ? "You have nothing listed.\n" : out), (proceeds[name] || 0), sizeof(returned[name] || ({ })) })) + "\n";
+        return "/daemon/message_d"->text("auction_waiting_for_you_gold_returned", ({ (out == "" ? "/daemon/message_d"->text("auction_you_have_nothing_listed", ({ })) + "\n" : out), (proceeds[name] || 0), sizeof(returned[name] || ({ })) })) + "\n";
     case "sell":
         if (!rest || sscanf(rest, "%s %s", word, asked) != 2 || (price = "/daemon/money_d"->parse(asked)) < 1 || price > 1000000000)
             return "/daemon/message_d"->text("auction_usage_auction_sell_thing_price", ({  })) + "\n";
@@ -156,7 +156,7 @@ string command(object who, string arg) {
         if (fee < 1)
             fee = 1;
         if (who->query_gold() < fee)
-            return "The listing fee is " + "/daemon/money_d"->text(fee) + " (" + FEE_PERCENT + "%, not refunded).\n";
+            return "/daemon/message_d"->text("auction_the_listing_fee_is", ({ "/daemon/money_d"->text(fee), FEE_PERCENT })) + "\n";
         entry = who->pack_item(ob);
         if (!entry)
             return "/daemon/message_d"->text("auction_that_can_t_be_sold", ({  })) + "\n";
@@ -182,7 +182,7 @@ string command(object who, string arg) {
             return "/daemon/message_d"->text("auction_you_can_t_carry_that", ({  })) + "\n";
         }
         proceeds[listings[id]["seller"]] += price - price * CUT_PERCENT / 100;
-        "/daemon/system_d"->ask("mail_d", "post", ({ listings[id]["seller"], "auction house", entry["name"] + " sold for " + "/daemon/money_d"->text(price) + ". You receive " + (price - price * CUT_PERCENT / 100) + " after the cut: auction collect." }));
+        "/daemon/system_d"->ask("mail_d", "post", ({ listings[id]["seller"], "/daemon/message_d"->text("auction_auction_house", ({ })), "/daemon/message_d"->text("auction_sold_for_you_receive", ({ entry["name"], "/daemon/money_d"->text(price), (price - price * CUT_PERCENT / 100) })) }));
         "/daemon/system_d"->ask("achievement_d", "count", ({ who->query_name(), "trades", 1 }));
         "/daemon/system_d"->ask("achievement_d", "count", ({ listings[id]["seller"], "trades", 1 }));
         map_delete(listings, id);
@@ -201,21 +201,21 @@ string command(object who, string arg) {
         out = "";
         if (proceeds[name]) {
             if (who->receive_gold(proceeds[name])) {
-                out += "You collect " + "/daemon/money_d"->text(proceeds[name]) + ".\n";
+                out += "/daemon/message_d"->text("auction_you_collect", ({ "/daemon/money_d"->text(proceeds[name]) })) + "\n";
                 map_delete(proceeds, name);
             } else
-                out += "Your purse can't take " + "/daemon/money_d"->text(proceeds[name]) + " now; it stays here.\n";
+                out += "/daemon/message_d"->text("auction_your_purse_can_t", ({ "/daemon/money_d"->text(proceeds[name]) })) + "\n";
         }
         back = returned[name] || ({ });
         returned[name] = ({ });
         foreach (mapping e in back) {
             if (who->unpack_item(e))
-                out += "You take back " + e["name"] + ".\n";
+                out += "/daemon/message_d"->text("auction_you_take_back", ({ e["name"] })) + "\n";
             else
                 returned[name] += ({ e });
         }
         save();
-        return out == "" ? "Nothing is waiting for you.\n" : out + (sizeof(returned[name]) ? "Some things stay until you have room.\n" : "");
+        return out == "" ? "/daemon/message_d"->text("auction_nothing_is_waiting_for", ({ })) + "\n" : out + (sizeof(returned[name]) ? "/daemon/message_d"->text("auction_some_things_stay_until", ({ })) + "\n" : "");
     }
-    return "Auction: list [word], sell <thing> <price>, buy <id>, cancel <id>, mine, collect. Fee " + FEE_PERCENT + "%, cut " + CUT_PERCENT + "%.\n";
+    return "/daemon/message_d"->text("auction_auction_list_word_sell", ({ FEE_PERCENT, CUT_PERCENT })) + "\n";
 }

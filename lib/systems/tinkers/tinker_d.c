@@ -190,7 +190,7 @@ string smoke_near(int x, int y) {
         int dist = abs(dx) > abs(dy) ? abs(dx) : abs(dy);
         if (dist == 0 || dist > 3 || query_at(x, y))
             continue;
-        out += " Smoke of a tinker camp curls up to the " + "/daemon/map_d"->compass(dx < 0 ? -1 : dx > 0 ? 1 : 0, dy < 0 ? -1 : dy > 0 ? 1 : 0) + ".";
+        out += "/daemon/message_d"->text("tinker_smoke_of_a_tinker", ({ "/daemon/map_d"->compass(dx < 0 ? -1 : dx > 0 ? 1 : 0, dy < 0 ? -1 : dy > 0 ? 1 : 0) }));
     }
     return out;
 }
@@ -199,7 +199,7 @@ string smoke_near(int x, int y) {
 string report() {
     string out = "";
     foreach (string id in sort_array(keys(bands), 1))
-        out += sprintf("%-14s wares at %d_%d, mending at %d_%d (moved on day %d)\n", bands[id]["name"], bands[id]["x"], bands[id]["y"], bands[id]["x2"], bands[id]["y2"], bands[id]["day"]);
+        out += "/daemon/message_d"->text("tinker_wares_at_mending_at", ({ bands[id]["name"], bands[id]["x"], bands[id]["y"], bands[id]["x2"], bands[id]["y2"], bands[id]["day"] })) + "\n";
     return out;
 }
 

@@ -110,11 +110,11 @@ string guest_command(object who, string verb, string arg) {
         if (!environment(who) || !environment(who)->query_prop("town"))
             return "/daemon/message_d"->text("housing_you_can_only_visit_from", ({  })) + "\n";
         if (who->query_attacker() || who->query_hp() <= 0)
-            return "Not now.\n";
+            return "/daemon/message_d"->text("housing_not_now", ({ })) + "\n";
         room = room_of(home_key);
         if (!room)
             return "/daemon/message_d"->text("housing_you_have_not_been_invited", ({  })) + "\n";
-        who->enter_home(room, homes[home_key]["kind"] == "hall" ? clans_name(homes[home_key]["owner"]) + " hall" : capitalize(homes[home_key]["owner"]) + "'s house");
+        who->enter_home(room, homes[home_key]["kind"] == "hall" ? "/daemon/message_d"->text("housing_hall", ({ clans_name(homes[home_key]["owner"]) })) : "/daemon/message_d"->text("housing_s_house", ({ capitalize(homes[home_key]["owner"]) })));
         return 0;
     }
     key = host_key(who);
@@ -125,8 +125,8 @@ string guest_command(object who, string verb, string arg) {
         if (invited[key])
             foreach (string g in keys(invited[key]))
                 if (invited[key][g] > time())
-                    out += (out == "" ? "" : ", ") + capitalize(g) + " (" + (invited[key][g] - time()) / 60 + " min)";
-        return out == "" ? "No invitations are open.\n" : "Invited: " + out + "\n";
+                    out += "/daemon/message_d"->text("housing_min", ({ (out == "" ? "" : ", ") + capitalize(g), (invited[key][g] - time()) / 60 }));
+        return out == "" ? "/daemon/message_d"->text("housing_no_invitations_are_open", ({ })) + "\n" : "/daemon/message_d"->text("housing_invited", ({ out })) + "\n";
     }
     who_name = arg ? lower_case(arg) : "";
     if (who_name == "" || who_name == name)
@@ -140,7 +140,7 @@ string guest_command(object who, string verb, string arg) {
         if (!guest)
             return "/daemon/message_d"->text("housing_no_one_by_that_name", ({  })) + "\n";
         invited[key][who_name] = time() + 7200;
-        tell_object(guest, "/daemon/message_d"->text("housing_invites_you_to_visit_from", ({ capitalize(name), (homes[key]["kind"] == "hall" ? "their clan hall" : "their house"), (homes[key]["kind"] == "hall" ? homes[key]["owner"] : name) })) + "\n");
+        tell_object(guest, "/daemon/message_d"->text("housing_invites_you_to_visit_from", ({ capitalize(name), (homes[key]["kind"] == "hall" ? "/daemon/message_d"->text("housing_their_clan_hall", ({ })) : "/daemon/message_d"->text("housing_their_house", ({ }))), (homes[key]["kind"] == "hall" ? homes[key]["owner"] : name) })) + "\n");
         return "/daemon/message_d"->text("housing_you_invite_for_two_hours", ({ capitalize(who_name) })) + "\n";
     }
     // disallow: and anyone not allowed who is inside goes out
@@ -206,7 +206,7 @@ void process(string key) {
         return;
     // an old debt ends the lease before anything is taken: nobody pays for a home already lost
     if (homes[key]["due"] <= time() && time() - homes[key]["due"] > "/obj/rules"->query_grace_days() * DAY) {
-        evict(key, "the rent was not paid");
+        evict(key, "/daemon/message_d"->text("housing_the_rent_was_not", ({ })));
         return;
     }
     while (homes[key]["due"] <= time() && n < 4) {
@@ -218,7 +218,7 @@ void process(string key) {
     if (n)
         save();
     if (homes[key]["due"] <= time() && time() - homes[key]["due"] > "/obj/rules"->query_grace_days() * DAY)
-        evict(key, "the rent was not paid");
+        evict(key, "/daemon/message_d"->text("housing_the_rent_was_not", ({ })));
 }
 
 void hourly() {
@@ -236,7 +236,7 @@ void hourly() {
 private void notice(string who, string text) {
     if (find_player(who))
         tell_object(find_player(who), "/daemon/message_d"->tint(text, "reward") + "\n");
-    else if (!"/daemon/system_d"->ask("mail_d", "post", ({ who, "estate office", text }))) {
+    else if (!"/daemon/system_d"->ask("mail_d", "post", ({ who, "/daemon/message_d"->text("housing_estate_office", ({ })), text }))) {
         if (!notices[who])
             notices[who] = ({ });
         notices[who] += ({ text });
@@ -270,9 +270,9 @@ void evict(string key, string why) {
     map_delete(rooms, key);
     map_delete(homes, key);
     save();
-    notice(who, "Evicted: " + why + ". Your placed things wait at the Estate Office for " + "/obj/rules"->query_claim_days() + " days ('house claim').");
+    notice(who, "/daemon/message_d"->text("housing_evicted_your_placed_things", ({ why, "/obj/rules"->query_claim_days() })));
     if (strsrch(key, "c:") == 0)
-        "/daemon/system_d"->ask("clan_d", "notify", ({ owner, "The clan hall is lost: " + why + "." }));
+        "/daemon/system_d"->ask("clan_d", "notify", ({ owner, "/daemon/message_d"->text("housing_the_clan_hall_is", ({ why })) }));
 }
 
 // for the administrator
@@ -281,8 +281,8 @@ string overview() {
     if (!trusted())
         return 0;
     foreach (string key in sort_array(keys(homes), 1))
-        out += sprintf("%-22s %-5s owner %-14s rent due in %3d days, %d things\n", key, homes[key]["kind"], homes[key]["owner"], due_text_days(key), sizeof(homes[key]["items"]));
-    return out == "" ? "No houses or halls.\n" : out;
+        out += "/daemon/message_d"->text("housing_owner_rent_due_in", ({ key, homes[key]["kind"], homes[key]["owner"], due_text_days(key), sizeof(homes[key]["items"]) })) + "\n";
+    return out == "" ? "/daemon/message_d"->text("housing_no_houses_or_halls", ({ })) + "\n" : out;
 }
 int has_key(string key) { return trusted() && homes[key] ? 1 : 0; }
 int home_count() { return sizeof(keys(homes)); }
@@ -290,7 +290,7 @@ string home_summary(string who) {
     string key = "p:" + who;
     if (!trusted() || !homes[key])
         return 0;
-    return "house, rent due in " + due_text_days(key) + " days, " + sizeof(homes[key]["items"]) + " things placed";
+    return "/daemon/message_d"->text("housing_house_rent_due_in", ({ due_text_days(key), sizeof(homes[key]["items"]) }));
 }
 
 void close_hall(string clan, string why) { if (trusted() && homes["c:" + clan]) evict("c:" + clan, why); }
@@ -324,12 +324,11 @@ string buy_house(object who) {
     if (homes[key])
         return "/daemon/message_d"->text("housing_you_already_have_a_house", ({  })) + "\n";
     if (!who->pay("/obj/rules"->query_house_price()))
-        return "A house costs " + "/daemon/money_d"->text("/obj/rules"->query_house_price()) + ".\n";
+        return "/daemon/message_d"->text("housing_a_house_costs", ({ "/daemon/money_d"->text("/obj/rules"->query_house_price()) })) + "\n";
     "/daemon/system_d"->ask("achievement_d", "mark", ({ who->query_name(), "house" }));
     homes[key] = ([ "kind": "house", "owner": who->query_name(), "due": time() + "/obj/rules"->query_rent_days() * DAY, "items": ({ }), "since": time() ]);
     save();
-    return "The agent hands you a key. Your house is yours: type 'home' in town. Rent is " + "/daemon/money_d"->text("/obj/rules"->query_house_rent()) +
-        " every " + "/obj/rules"->query_rent_days() + " days, taken when you log in.\n";
+    return "/daemon/message_d"->text("housing_the_agent_hands_you", ({ "/daemon/money_d"->text("/obj/rules"->query_house_rent()), "/obj/rules"->query_rent_days() })) + "\n";
 }
 
 string buy_hall(object who, string clan) {
@@ -339,19 +338,18 @@ string buy_hall(object who, string clan) {
     if (homes[key])
         return "/daemon/message_d"->text("housing_the_clan_already_has_a", ({  })) + "\n";
     if (!"/daemon/system_d"->ask("clan_d", "charge", ({ clan, "/obj/rules"->query_hall_price() })))
-        return "A clan hall costs " + "/daemon/money_d"->text("/obj/rules"->query_hall_price()) + " from the treasury (it holds " + "/daemon/money_d"->text("/daemon/system_d"->ask("clan_d", "treasury_of", ({ clan }))) + ").\n";
+        return "/daemon/message_d"->text("housing_a_clan_hall_costs", ({ "/daemon/money_d"->text("/obj/rules"->query_hall_price()), "/daemon/money_d"->text("/daemon/system_d"->ask("clan_d", "treasury_of", ({ clan }))) })) + "\n";
     homes[key] = ([ "kind": "hall", "owner": clan, "due": time() + "/obj/rules"->query_rent_days() * DAY, "items": ({ }), "since": time() ]);
     save();
-    "/daemon/system_d"->ask("clan_d", "notify", ({ clan, "The clan rents a hall. Type 'hall' in town to go there. Rent is " + "/daemon/money_d"->text("/obj/rules"->query_hall_rent()) + " every " + "/obj/rules"->query_rent_days() + " days from the treasury." }));
+    "/daemon/system_d"->ask("clan_d", "notify", ({ clan, "/daemon/message_d"->text("housing_the_clan_rents_a", ({ "/daemon/money_d"->text("/obj/rules"->query_hall_rent()), "/obj/rules"->query_rent_days() })) }));
     return 0;
 }
 
 string hall_info(string clan) {
     string key = "c:" + clan;
     if (!homes[key])
-        return "The clan has no hall. The leader can rent one at the Estate Office: clan hall buy (" + "/daemon/money_d"->text("/obj/rules"->query_hall_price()) + " from the treasury).\n";
-    return sprintf("The clan hall holds %d of %d things. Rent %s a period, next due in %d days. Treasury: %s.\n",
-        sizeof(homes[key]["items"]), slots(key), "/daemon/money_d"->text(rent_for(key)), due_text_days(key), "/daemon/money_d"->text("/daemon/system_d"->ask("clan_d", "treasury_of", ({ clan }))));
+        return "/daemon/message_d"->text("housing_the_clan_has_no", ({ "/daemon/money_d"->text("/obj/rules"->query_hall_price()) })) + "\n";
+    return "/daemon/message_d"->text("housing_the_clan_hall_holds", ({ sizeof(homes[key]["items"]), slots(key), "/daemon/money_d"->text(rent_for(key)), due_text_days(key), "/daemon/money_d"->text("/daemon/system_d"->ask("clan_d", "treasury_of", ({ clan }))) })) + "\n";
 }
 
 // ---------- commands ----------
@@ -363,7 +361,7 @@ private string go_home(object who, string key) {
     if (!environment(who) || !environment(who)->query_prop("town"))
         return "/daemon/message_d"->text("housing_you_can_only_go_home", ({  })) + "\n";
     if (who->query_attacker() || who->query_hp() <= 0)
-        return "Not now.\n";
+        return "/daemon/message_d"->text("housing_not_now", ({ })) + "\n";
     who->enter_home(room);
     return 0;
 }
@@ -390,12 +388,8 @@ string command(object who, string arg) {
     switch (verb) {
     case "":
         if (!homes[key])
-            return "You have no house. Buy one at the Estate Office: house buy (" + "/daemon/money_d"->text("/obj/rules"->query_house_price()) + ", rent " +
-                "/daemon/money_d"->text("/obj/rules"->query_house_rent()) + " per " + "/obj/rules"->query_rent_days() + " days).\n" +
-                (claims[name] ? "Things of yours wait in the claim box: house claim.\n" : "");
-        return sprintf("Your house holds %d of %d things. Rent %s per %d days, next due in %d days.\n",
-            sizeof(homes[key]["items"]), slots(key), "/daemon/money_d"->text(rent_for(key)), "/obj/rules"->query_rent_days(), due_text_days(key)) +
-            (claims[name] ? "Things of yours wait in the claim box: house claim.\n" : "");
+            return "/daemon/message_d"->text("housing_you_have_no_house", ({ "/daemon/money_d"->text("/obj/rules"->query_house_price()), "/daemon/money_d"->text("/obj/rules"->query_house_rent()), "/obj/rules"->query_rent_days(), (claims[name] ? "/daemon/message_d"->text("housing_things_of_yours_wait", ({ })) + "\n" : "") }));
+        return "/daemon/message_d"->text("housing_your_house_holds_of", ({ sizeof(homes[key]["items"]), slots(key), "/daemon/money_d"->text(rent_for(key)), "/obj/rules"->query_rent_days(), due_text_days(key), (claims[name] ? "/daemon/message_d"->text("housing_things_of_yours_wait", ({ })) + "\n" : "") }));
     case "buy":
         if (!environment(who)->query_prop("estate"))
             return "/daemon/message_d"->text("housing_houses_are_sold_at_the", ({  })) + "\n";
@@ -424,7 +418,7 @@ string command(object who, string arg) {
     case "give":
         if (rest != "up" || !homes[key])
             return "/daemon/message_d"->text("housing_to_end_your_lease_house", ({  })) + "\n";
-        evict(key, "you gave the house up");
+        evict(key, "/daemon/message_d"->text("housing_you_gave_the_house", ({ })));
         return 0;
     case "place":
         key = key_here(who);
@@ -533,8 +527,8 @@ string pet_command(object who, string arg) {
     }
     switch (verb) {
     case "":
-        return pet_of[name] ? "Your pet is " + pet_of[name]["name"] + " the " + pet_of[name]["kind"] + ". 'pet call' brings it, 'pet dismiss' sends it off.\n"
-            : "You have no pet. At the boutique: pet buy <" + pet_list() + "> <name> (" + "/daemon/money_d"->text("/obj/rules"->query_pet_price()) + ").\n";
+        return pet_of[name] ? "/daemon/message_d"->text("housing_your_pet_is_the", ({ pet_of[name]["name"], pet_of[name]["kind"] })) + "\n"
+            : "/daemon/message_d"->text("housing_you_have_no_pet2", ({ pet_list(), "/daemon/money_d"->text("/obj/rules"->query_pet_price()) })) + "\n";
     case "buy":
         if (!environment(who)->query_prop("boutique"))
             return "/daemon/message_d"->text("housing_pets_are_sold_at_the", ({  })) + "\n";
@@ -543,7 +537,7 @@ string pet_command(object who, string arg) {
         if (!rest || sscanf(rest, "%s %s", kind, called) != 2 || !pet_list() || !kinds[kind] || !sizeof(regexp(({ called }), "^[A-Za-z]{2,12}$")))
             return "/daemon/message_d"->text("housing_usage_pet_buy_name_of", ({ pet_list() })) + "\n";
         if (!who->pay("/obj/rules"->query_pet_price()))
-            return "A pet costs " + "/daemon/money_d"->text("/obj/rules"->query_pet_price()) + ".\n";
+            return "/daemon/message_d"->text("housing_a_pet_costs", ({ "/daemon/money_d"->text("/obj/rules"->query_pet_price()) })) + "\n";
         pet_of[name] = ([ "kind": kind, "name": capitalize(called) ]);
         save();
         call_pet(who);

@@ -49,12 +49,11 @@ private string needs_text(mapping needs) {
 }
 
 string list_for(object who) {
-    string out = "Recipes (a room with the right station is needed):\n";
+    string out = "/daemon/message_d"->text("craft_recipes_a_room_with", ({ })) + "\n";
     object room = environment(who);
     foreach (string name in sort_array(keys(recipes), 1)) {
         mapping r = recipes[name];
-        out += sprintf("  %-24s %s + %s  [%s, level %d]%s\n", name, needs_text(r["needs"]), "/daemon/money_d"->text(fee_of(r)), r["at"], r["lvl"],
-            room && member_array(r["at"], room->query_prop("crafting") || ({ })) >= 0 ? " <- here" : "");
+        out += "/daemon/message_d"->text("craft_level", ({ name, needs_text(r["needs"]), "/daemon/money_d"->text(fee_of(r)), r["at"], r["lvl"], room && member_array(r["at"], room->query_prop("crafting") || ({ })) >= 0 ? "/daemon/message_d"->text("craft_here", ({ })) : "" })) + "\n";
     }
     return "/daemon/message_d"->text("craft_gather_herbs_in_the_meadow", ({ out })) + "\n";
 }
@@ -82,7 +81,7 @@ string craft(object who, string name) {
     } else
         r = recipes[name];
     if ("/systems/crafting/profession_d"->level_of(who->query_name(), "crafting") < r["lvl"])
-        return "That needs crafting level " + r["lvl"] + " (you have " + "/systems/crafting/profession_d"->level_of(who->query_name(), "crafting") + "). Craft the simpler things first.\n";
+        return "/daemon/message_d"->text("craft_that_needs_crafting_level", ({ r["lvl"], "/systems/crafting/profession_d"->level_of(who->query_name(), "crafting") })) + "\n";
     if (!room || member_array(r["at"], room->query_prop("crafting") || ({ })) < 0)
         return "/daemon/message_d"->text("craft_you_need_a_station_for", ({ r["at"] })) + "\n";
     if (who->query_gold() < fee_of(r))
@@ -90,7 +89,7 @@ string craft(object who, string name) {
     foreach (string id in keys(r["needs"])) {
         object *got = with_id(who, id, r["needs"][id]);
         if (sizeof(got) < r["needs"][id])
-            return "You need " + needs_text(r["needs"]) + ".\n";
+            return "/daemon/message_d"->text("craft_you_need", ({ needs_text(r["needs"]) })) + "\n";
         used += got;
     }
     who->pay(fee_of(r));
@@ -101,5 +100,5 @@ string craft(object who, string name) {
     "/daemon/system_d"->ask("achievement_d", "count", ({ who->query_name(), "crafted", 1 }));
     "/systems/crafting/profession_d"->add(who->query_name(), "crafting", r["lvl"]);
     "/daemon/event_d"->emit("craft", environment(who), who, item);
-    return "You make " + item->short() + ".\n";
+    return "/daemon/message_d"->text("craft_you_make", ({ item->short() })) + "\n";
 }

@@ -134,7 +134,7 @@ void on_death(object victim, object killer, mixed fighters) {
 
 string command(object who) {
     string name = who->query_name();
-    string out = "Reputation:\n";
+    string out = "/daemon/message_d"->text("faction_reputation", ({ })) + "\n";
     foreach (string f in sort_array(keys(names), 1))
         out += sprintf("  %-20s %-11s (%d)\n", names[f], level_name(points(name, f)), points(name, f));
     return out + "/daemon/message_d"->text("faction_shop_line", ({ shop_percent(name) })) + "\n";

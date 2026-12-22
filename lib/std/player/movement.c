@@ -10,10 +10,10 @@ void command_look() { look(0); }
 void recall_to(string path) {
     if (!trusted())
         return;
-    say(capitalize(name) + " vanishes in a flash of light.\n");
+    say("/daemon/message_d"->text("movement_vanishes_in_a_flash", ({ capitalize(name) })) + "\n");
     attacker = 0;
     move_object(path);
-    say(capitalize(name) + " appears in a flash of light.\n");
+    say("/daemon/message_d"->text("movement_appears_in_a_flash", ({ capitalize(name) })) + "\n");
     look(0);
     "/daemon/event_d"->emit("enter", environment(), this_object(), 0);
 }
@@ -23,17 +23,17 @@ void summoned_to(object room, string by) {
     if (!trusted() || !objectp(room))
         return;
     "/daemon/message_d"->send(this_object(), "player_calls_you", ({ by }));
-    say(capitalize(name) + " vanishes in a flash of light.\n");
+    say("/daemon/message_d"->text("movement_vanishes_in_a_flash", ({ capitalize(name) })) + "\n");
     attacker = 0;
     move_object(room);
-    say(capitalize(name) + " appears in a flash of light.\n");
+    say("/daemon/message_d"->text("movement_appears_in_a_flash", ({ capitalize(name) })) + "\n");
     look(0);
     "/daemon/event_d"->emit("enter", environment(), this_object(), 0);
 }
 
 private int brief_cmd(string arg) {
     brief = !brief;
-    write(brief ? "Room descriptions are shortened when you move. 'look' still shows them in full.\n" : "Full room descriptions again.\n");
+    write(brief ? "/daemon/message_d"->text("movement_room_descriptions_are_shortened", ({ })) + "\n" : "/daemon/message_d"->text("movement_full_room_descriptions_again", ({ })) + "\n");
     return 1;
 }
 
@@ -152,7 +152,7 @@ private int door_cmd(string arg) {
     }
     room->set_door(dir, state);
     write("/daemon/message_d"->text("player_you_the_door", ({ verb, dir })) + "\n");
-    say(capitalize(name) + " " + verb + "s the " + dir + " door.\n");
+    say("/daemon/message_d"->text("movement_s_the_door", ({ capitalize(name), verb, dir })) + "\n");
     return 1;
 }
 
@@ -199,10 +199,10 @@ private void travel(string dir, string path) {
     object from = environment();
     "/daemon/event_d"->emit("leave", from, this_object(), path);
     if (!has_effect_kind("hidden") && !query_invisible())
-        say(capitalize(name) + " leaves " + dir + ".\n");
+        say("/daemon/message_d"->text("movement_leaves", ({ capitalize(name), dir })) + "\n");
     move_object(path);
     if (!has_effect_kind("hidden") && !query_invisible())
-        say(capitalize(name) + " arrives.\n");
+        say("/daemon/message_d"->text("movement_arrives", ({ capitalize(name) })) + "\n");
     look(0);
     "/daemon/event_d"->emit("enter", environment(), this_object(), from);
     foreach (object ob in group)
@@ -218,11 +218,11 @@ private void travel_as_follower(string dir, string path) {
     object from = environment();
     "/daemon/event_d"->emit("leave", from, this_object(), path);
     if (!has_effect_kind("hidden"))
-        tell_room(environment(), capitalize(name) + " leaves " + dir + ".\n", this_object());
+        tell_room(environment(), "/daemon/message_d"->text("movement_leaves", ({ capitalize(name), dir })) + "\n", this_object());
     move_object(path);
     room = environment();
     if (!has_effect_kind("hidden"))
-        tell_room(room, capitalize(name) + " arrives.\n", this_object());
+        tell_room(room, "/daemon/message_d"->text("movement_arrives", ({ capitalize(name) })) + "\n", this_object());
     tell_object(this_object(), room->short() + "\n" + room->long());
     foreach (object ob in all_inventory(room))
         if (ob != this_object() && ob->short() && !ob->has_effect_kind("hidden"))

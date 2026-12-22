@@ -80,7 +80,7 @@ private int resisted(int damage, string type, object from) {
     if (!r)
         return damage;
     if (from && from != this_object() && !armoured(type))
-        tell_object(from, capitalize(short()) + (r > 0 ? " resists " : " is weak to ") + type + ".\n");
+        tell_object(from, capitalize(short()) + (r > 0 ? "/daemon/message_d"->text("living_resists", ({ })) : "/daemon/message_d"->text("living_is_weak_to", ({ }))) + type + ".\n");
     damage = damage * (100 - r) / 100;
     return damage < 0 ? 0 : damage;
 }
@@ -296,7 +296,7 @@ private string with_weapon(object from) {
     if (!living(from))
         return "";
     held = from->query_weapon();
-    return held && environment(held) == from ? " with " + held->short() : "";
+    return held && environment(held) == from ? "/daemon/message_d"->text("living_with", ({ held->short() })) : "";
 }
 
 // told of damage taken and who did it

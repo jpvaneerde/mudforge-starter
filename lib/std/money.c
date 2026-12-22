@@ -5,7 +5,7 @@ inherit "std/object";
 int amount;
 
 void create() {
-    set_short("some " + "/daemon/money_d"->word());
+    set_short("/daemon/message_d"->text("money_some", ({ "/daemon/money_d"->word() })));
     set_ids(({ "/daemon/money_d"->word(), "gold", "coins", "coin", "money", "pile" }));
 }
 
@@ -16,9 +16,9 @@ void set_amount(int n) {
     amount = n;
     // "100 gold coins" for a game with one coin, else "a pile of 3 crowns 2 marks"
     if ("/daemon/money_d"->bare(n) == "" + n)
-        set_short(n == 1 ? "a " + "/daemon/money_d"->word() + " coin" : n + " " + "/daemon/money_d"->word() + " coins");
+        set_short(n == 1 ? "/daemon/message_d"->text("money_a_coin", ({ "/daemon/money_d"->word() })) : "/daemon/message_d"->text("money_coins", ({ n, "/daemon/money_d"->word() })));
     else
-        set_short("a pile of " + "/daemon/money_d"->text(n));
+        set_short("/daemon/message_d"->text("money_a_pile_of", ({ "/daemon/money_d"->text(n) })));
 }
 int query_money() { return amount; }
 int query_value() { return 0; }

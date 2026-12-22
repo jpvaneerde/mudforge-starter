@@ -17,10 +17,10 @@ private string age(int seconds) {
     if (seconds < 90)
         return seconds + " s";
     if (seconds < 5400)
-        return (seconds + 30) / 60 + " min";
+        return "/daemon/message_d"->text("admin_min", ({ (seconds + 30) / 60 }));
     if (seconds < 172800)
         return (seconds + 1800) / 3600 + " h";
-    return seconds / 86400 + " days";
+    return "/daemon/message_d"->text("admin_days", ({ seconds / 86400 }));
 }
 
 private string valid_name(string who) {
@@ -41,36 +41,35 @@ private string stat(object who, string arg) {
     b = "/daemon/system_d"->ask("achievement_d", "board_of", ({ t }));
     if (!p && !"/daemon/social_d"->exists(t))
         return "/daemon/message_d"->text("admin_there_is_no_such_player", ({  })) + "\n";
-    out = capitalize(t) + (p ? (interactive(p) ? " (online)" : " (link-dead)") : " (offline)");
+    out = capitalize(t) + (p ? (interactive(p) ? "/daemon/message_d"->text("admin_online", ({ })) : "/daemon/message_d"->text("admin_link_dead", ({ }))) : "/daemon/message_d"->text("admin_offline", ({ })));
     if ("/daemon/mod_d"->is_staff(t))
-        out += t == query_admin() ? " - administrator" : " - helper";
+        out += t == query_admin() ? "/daemon/message_d"->text("admin_administrator", ({ })) : "/daemon/message_d"->text("admin_helper", ({ }));
     else if (p && p->is_wizard())
-        out += p->is_builder() ? " - builder" : " - wizard";
+        out += p->is_builder() ? "/daemon/message_d"->text("admin_builder", ({ })) : "/daemon/message_d"->text("admin_wizard", ({ }));
     out += "\n";
     if (p)
-        out += sprintf("Level %d %s, health %d, %s %s, xp %d\nIn: %s\n", p->query_level(), p->query_profession() || "adventurer", p->query_hp(), "/daemon/money_d"->word(), "/daemon/money_d"->bare(p->query_gold()),
-            p->query_xp(), environment(p) ? environment(p)->short() : "nowhere");
+        out += "/daemon/message_d"->text("admin_level_health_xp_in", ({ p->query_level(), p->query_profession() || "adventurer", p->query_hp(), "/daemon/money_d"->word(), "/daemon/money_d"->bare(p->query_gold()), p->query_xp(), environment(p) ? environment(p)->short() : "nowhere" })) + "\n";
     else if (b)
-        out += sprintf("Level %d, %s %s (as last saved %s ago)\n", b["level"], "/daemon/money_d"->word(), "/daemon/money_d"->bare(b["gold"]), age(time() - b["at"]));
+        out += "/daemon/message_d"->text("admin_level_as_last_saved", ({ b["level"], "/daemon/money_d"->word(), "/daemon/money_d"->bare(b["gold"]), age(time() - b["at"]) })) + "\n";
     else
-        out += "Nothing is recorded about this character beyond its save file.\n";
+        out += "/daemon/message_d"->text("admin_nothing_is_recorded_about", ({ })) + "\n";
     if (b && b["legacy"])
-        out += "Ascension rank " + b["legacy"] + ".\n";
+        out += "/daemon/message_d"->text("admin_ascension_rank", ({ b["legacy"] })) + "\n";
     clan = "/daemon/system_d"->ask("clan_d", "clan_of", ({ t }));
     house = "/daemon/system_d"->ask("housing_d", "home_summary", ({ t }));
     if (clan)
-        out += "Clan: " + "/daemon/system_d"->ask("clan_d", "clan_title", ({ clan })) + (t == "/daemon/system_d"->ask("clan_d", "leader_of", ({ clan })) ? " (leader)" : "") + "\n";
+        out += "/daemon/message_d"->text("admin_clan", ({ "/daemon/system_d"->ask("clan_d", "clan_title", ({ clan })), (t == "/daemon/system_d"->ask("clan_d", "leader_of", ({ clan })) ? "/daemon/message_d"->text("admin_leader", ({ })) : "") })) + "\n";
     if (house)
-        out += "Home: " + house + "\n";
+        out += "/daemon/message_d"->text("admin_home", ({ house })) + "\n";
     if (("/daemon/system_d"->ask("faction_d", "shop_faction", ({ })) || "none") != "none")
-        out += sprintf("Standing with %s: %d (%s)\n", "/daemon/system_d"->ask("faction_d", "query_name", ({ ("/daemon/system_d"->ask("faction_d", "shop_faction", ({ })) || "none") })), "/daemon/system_d"->ask("faction_d", "points", ({ t, ("/daemon/system_d"->ask("faction_d", "shop_faction", ({ })) || "none") })), "/daemon/system_d"->ask("faction_d", "level_name", ({ "/daemon/system_d"->ask("faction_d", "points", ({ t, ("/daemon/system_d"->ask("faction_d", "shop_faction", ({ })) || "none") })) })));
-    out += sprintf("Mail waiting: %d unread\n", "/daemon/system_d"->ask("mail_d", "unread", ({ t })));
+        out += "/daemon/message_d"->text("admin_standing_with", ({ "/daemon/system_d"->ask("faction_d", "query_name", ({ ("/daemon/system_d"->ask("faction_d", "shop_faction", ({ })) || "none") })), "/daemon/system_d"->ask("faction_d", "points", ({ t, ("/daemon/system_d"->ask("faction_d", "shop_faction", ({ })) || "none") })), "/daemon/system_d"->ask("faction_d", "level_name", ({ "/daemon/system_d"->ask("faction_d", "points", ({ t, ("/daemon/system_d"->ask("faction_d", "shop_faction", ({ })) || "none") })) })) })) + "\n";
+    out += "/daemon/message_d"->text("admin_mail_waiting_unread", ({ "/daemon/system_d"->ask("mail_d", "unread", ({ t })) })) + "\n";
     if ("/daemon/mod_d"->banned(t))
-        out += "BANNED: " + "/daemon/mod_d"->banned(t);
+        out += "/daemon/message_d"->text("admin_banned", ({ "/daemon/mod_d"->banned(t) }));
     if ("/obj/chat"->muted_for(t))
-        out += "Muted for " + age("/obj/chat"->muted_for(t)) + ".\n";
+        out += "/daemon/message_d"->text("admin_muted_for", ({ age("/obj/chat"->muted_for(t)) })) + "\n";
     if (admin_only(who) && p && interactive(p))
-        out += "Address: " + query_ip(p) + "\n";
+        out += "/daemon/message_d"->text("admin_address", ({ query_ip(p) })) + "\n";
     return out;
 }
 
@@ -86,7 +85,7 @@ private string disconnect(object who, string arg) {
     if (!p)
         return "/daemon/message_d"->text("admin_that_player_is_not_in", ({  })) + "\n";
     if (t == query_admin() || p == who)
-        return "No.\n";
+        return "/daemon/message_d"->text("admin_no", ({ })) + "\n";
     if (why && strlen(why) > 100)
         why = why[0..99];
     "/daemon/message_d"->send(p, why ? "admin_disconnected_why" : "admin_disconnected", ({ capitalize(who->query_name()), why }));
@@ -126,7 +125,7 @@ private string reports(object who, string arg) {
         int at;
         string rest;
         if (sscanf(rows[i], "%d %s", at, rest) == 2)
-            out += age(time() - at) + " ago  " + rest + "\n";
+            out += "/daemon/message_d"->text("admin_ago", ({ age(time() - at), rest })) + "\n";
         else
             out += rows[i] + "\n";
     }
@@ -188,7 +187,7 @@ private string giveitem(object who, string arg) {
         return "/daemon/message_d"->text("admin_item_paths_are_under_area", ({  })) + "\n";
     err = catch(item = clone_object(path));
     if (err || !objectp(item))
-        return "/daemon/message_d"->text("admin_can_t_make_that", ({ (stringp(err) ? err : "no such item") })) + "\n";
+        return "/daemon/message_d"->text("admin_can_t_make_that", ({ (stringp(err) ? err : "/daemon/message_d"->text("admin_no_such_item", ({ }))) })) + "\n";
     if (living(item) || item->is_room()) {
         destruct(item);
         return "/daemon/message_d"->text("admin_that_is_not_an_item", ({  })) + "\n";
@@ -196,7 +195,7 @@ private string giveitem(object who, string arg) {
     p->receive(item);
     "/daemon/mod_d"->audit(who->query_name(), "giveitem", t + " " + path);
     tell_object(p, "/daemon/message_d"->text("admin_the_staff_give_you", ({ item->short() })) + "\n");
-    return "Gave " + item->short() + " to " + capitalize(t) + ".\n";
+    return "/daemon/message_d"->text("admin_gave_to", ({ item->short(), capitalize(t) })) + "\n";
 }
 
 private void destroy(object ob) {
@@ -230,12 +229,12 @@ private string evicthouse(object who, string arg) {
     string t = valid_name(arg);
     string key;
     if (!t)
-        return "evicthouse <player | clan name>\n";
+        return "/daemon/message_d"->text("admin_evicthouse_player_clan_name", ({ })) + "\n";
     key = "/daemon/system_d"->ask("housing_d", "has_key", ({ "p:" + t })) ? "p:" + t : "/daemon/system_d"->ask("housing_d", "has_key", ({ "c:" + t })) ? "c:" + t : 0;
     if (!key)
         return "/daemon/message_d"->text("admin_no_such_house_or_hall", ({  })) + "\n";
     "/daemon/mod_d"->audit(who->query_name(), "evicthouse", key);
-    "/daemon/system_d"->ask("housing_d", "evict", ({ key, "an administrator closed it" }));
+    "/daemon/system_d"->ask("housing_d", "evict", ({ key, "/daemon/message_d"->text("admin_an_administrator_closed_it", ({ })) }));
     return "/daemon/message_d"->text("admin_evicted_the_placed_things_wait", ({ key })) + "\n";
 }
 
@@ -245,12 +244,12 @@ private string clanadmin(object who, string arg) {
     if (!arg || arg == "list")
         return "/daemon/system_d"->ask("clan_d", "admin_list", ({ }));
     if (sscanf(arg, "%s %s", verb, id) != 2)
-        return "clanadmin list | disband <clan> | treasury <clan> <gold>\n";
+        return "/daemon/message_d"->text("admin_clanadmin_list_disband_clan", ({ })) + "\n";
     if (verb == "disband") {
         string out = "/daemon/system_d"->ask("clan_d", "admin_disband", ({ lower_case(id) }));
         if (out)
             "/daemon/mod_d"->audit(who->query_name(), "clanadmin disband", id);
-        return out || "No such clan.\n";
+        return out || "/daemon/message_d"->text("admin_no_such_clan", ({ })) + "\n";
     }
     if (verb == "treasury") {
         string name;
@@ -263,9 +262,9 @@ private string clanadmin(object who, string arg) {
         out = "/daemon/system_d"->ask("clan_d", "admin_treasury", ({ lower_case(name), n }));
         if (out)
             "/daemon/mod_d"->audit(who->query_name(), "clanadmin treasury", name + " " + n);
-        return out || "No such clan, or a bad amount.\n";
+        return out || "/daemon/message_d"->text("admin_no_such_clan_or", ({ })) + "\n";
     }
-    return "clanadmin list | disband <clan> | treasury <clan> <gold>\n";
+    return "/daemon/message_d"->text("admin_clanadmin_list_disband_clan", ({ })) + "\n";
 }
 
 private string auctionadmin(object who, string arg) {
@@ -275,11 +274,11 @@ private string auctionadmin(object who, string arg) {
     if (!arg || arg == "list")
         return "/daemon/system_d"->ask("auction_d", "admin_list", ({ }));
     if (sscanf(arg, "%s %d", verb, id) != 2 || verb != "cancel")
-        return "auctionadmin list | cancel <id>\n";
+        return "/daemon/message_d"->text("admin_auctionadmin_list_cancel_id", ({ })) + "\n";
     out = "/daemon/system_d"->ask("auction_d", "admin_cancel", ({ id }));
     if (out)
         "/daemon/mod_d"->audit(who->query_name(), "auctionadmin cancel", "" + id);
-    return out || "No such listing.\n";
+    return out || "/daemon/message_d"->text("admin_no_such_listing", ({ })) + "\n";
 }
 
 private string mailpurge(object who, string arg) {
@@ -311,11 +310,10 @@ private string economy() {
     foreach (string n in keys(sortkey))
         purses += sortkey[n];
     treasuries = "/daemon/system_d"->ask("clan_d", "total_treasury", ({ }));
-    out = capitalize("/daemon/money_d"->word()) + " in the bank: " + "/daemon/money_d"->bare("/daemon/system_d"->ask("bank_d", "total", ({ }))) + "\n";
-    out += sprintf("Players ranked: %d, online: %d\n%s in purses: %s\n%s in clan treasuries: %s\n%s waiting at the auction house: %s (%d listings)\nHouses and halls: %d\n",
-        sizeof(keys(board)), sizeof(keys(online)), capitalize("/daemon/money_d"->word()), "/daemon/money_d"->bare(purses), capitalize("/daemon/money_d"->word()), "/daemon/money_d"->bare(treasuries), capitalize("/daemon/money_d"->word()), "/daemon/money_d"->bare(auction["proceeds"]), auction["listings"], "/daemon/system_d"->ask("housing_d", "home_count", ({ })));
+    out = "/daemon/message_d"->text("admin_in_the_bank", ({ capitalize("/daemon/money_d"->word()), "/daemon/money_d"->bare("/daemon/system_d"->ask("bank_d", "total", ({ }))) })) + "\n";
+    out += "/daemon/message_d"->text("admin_players_ranked_online_in", ({ sizeof(keys(board)), sizeof(keys(online)), capitalize("/daemon/money_d"->word()), "/daemon/money_d"->bare(purses), capitalize("/daemon/money_d"->word()), "/daemon/money_d"->bare(treasuries), capitalize("/daemon/money_d"->word()), "/daemon/money_d"->bare(auction["proceeds"]), auction["listings"], "/daemon/system_d"->ask("housing_d", "home_count", ({ })) })) + "\n";
     names = sort_array(keys(sortkey), (: sortkey[$2] - sortkey[$1] :));
-    out += "Richest:\n";
+    out += "/daemon/message_d"->text("admin_richest", ({ })) + "\n";
     foreach (string n in names) {
         if (i++ >= 5)
             break;
@@ -345,9 +343,9 @@ private string errors() {
         int secs;
         string rest;
         if (sscanf(line, "%d %s", secs, rest) == 2)
-            out += age(secs) + " ago  " + rest + "\n";
+            out += "/daemon/message_d"->text("admin_ago", ({ age(secs), rest })) + "\n";
     }
-    return out == "" ? "No problems noted since the server started.\n" : out;
+    return out == "" ? "/daemon/message_d"->text("admin_no_problems_noted_since", ({ })) + "\n" : out;
 }
 
 string command(object who, string verb, string arg) {

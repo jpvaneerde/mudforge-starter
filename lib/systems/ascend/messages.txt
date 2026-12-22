@@ -2,3 +2,5 @@ legacy_ascends|{reward}%1 ascends to rank %2!{/}
 legacy_made_new|You are made new. Rank %1 is yours.
 legacy_you_can_rise_no_further|You can rise no further.
 legacy_you_need_gold|You need {$1}.
+legacy_you_are_at_the| (you are at the highest rank)
+legacy_you_must_reach_level|You must reach level %1 first.

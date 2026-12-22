@@ -42,8 +42,8 @@ void tinker_update(int announce) {
     if (t) {
         half = "/daemon/system_d"->ask("tinker_d", "other_half", ({ sx, sy }));
         tinker_note = t[1] == "wares"
-            ? "The " + t[0] + " tinkers have drawn their painted wagon off the road, and everything a traveller might need hangs from its sides. Their mending fire smokes a step to the " + half + ". "
-            : "A tinker's mending fire burns here beside a small anvil, and the ring of a hammer carries a long way. Their wagon of wares stands a step to the " + half + ". ";
+            ? "/daemon/message_d"->text("overland_the_tinkers_have_drawn", ({ t[0], half }))
+            : "/daemon/message_d"->text("overland_a_tinker_s_mending", ({ half }));
         npc = clone_object("/std/tinker");
         npc->configure(t[0], t[1]);
         move_object(npc, this_object());
@@ -55,12 +55,12 @@ void tinker_update(int announce) {
         wild = ({ });
         want = 0;
         if (announce && !had)
-            tell_room(this_object(), "Painted wagons roll in and a tinker band makes camp.\n");
+            tell_room(this_object(), "/daemon/message_d"->text("overland_painted_wagons_roll_in", ({ })) + "\n");
     } else {
         want = base_want;
         if (had) {
             if (announce)
-                tell_room(this_object(), "The tinkers pack up their camp and roll away down the road.\n");
+                tell_room(this_object(), "/daemon/message_d"->text("overland_the_tinkers_pack_up", ({ })) + "\n");
             restock();
         }
     }
@@ -68,9 +68,9 @@ void tinker_update(int announce) {
 
 string long() {
     string w = "/daemon/time_d"->query_weather();
-    string note = w == "storm" ? "A storm lashes the land and every step is a struggle. " :
-                  w == "rain" ? "Rain soaks the ground and slows your feet. " :
-                  w == "fog" ? "Fog hides everything past a few paces. " : "";
+    string note = w == "storm" ? "/daemon/message_d"->text("overland_a_storm_lashes_the", ({ })) :
+                  w == "rain" ? "/daemon/message_d"->text("overland_rain_soaks_the_ground", ({ })) :
+                  w == "fog" ? "/daemon/message_d"->text("overland_fog_hides_everything_past", ({ })) : "";
     string text = ::long();
     string smoke, roads, t;
     string *ways = ({ });
@@ -85,8 +85,8 @@ string long() {
             ways += ({ way });
     }
     if (sizeof(ways) && w != "fog") {
-        roads = ground_code == "=" || ground_code == "#" ? "The road runs on to the " : "A road leads off to the ";
-        roads += implode(ways[0..<2], ", ") + (sizeof(ways) > 1 ? (sizeof(ways) > 2 ? ", and " : " and ") : "") + ways[<1] + ".";
+        roads = ground_code == "=" || ground_code == "#" ? "/daemon/message_d"->text("overland_the_road_runs_on", ({ })) : "/daemon/message_d"->text("overland_a_road_leads_off", ({ }));
+        roads += implode(ways[0..<2], ", ") + (sizeof(ways) > 1 ? (sizeof(ways) > 2 ? "/daemon/message_d"->text("overland_and", ({ })) : "/daemon/message_d"->text("overland_and2", ({ }))) : "") + ways[<1] + ".";
         at = strsrch(text, "Exits:");
         if (at > 0)
             text = text[0..at - 2] + " " + roads + "\n" + text[at..];
@@ -111,11 +111,11 @@ string long() {
 private string barrier(string dir, int dx, int dy) {
     string t = "/daemon/map_d"->query_terrain(sx + dx, sy + dy);
     if (t == "~")
-        return "The sea lies to the " + dir + ".";
+        return "/daemon/message_d"->text("overland_the_sea_lies_to", ({ dir }));
     if (t == "M")
-        return "Mountains too steep to climb rise to the " + dir + ".";
+        return "/daemon/message_d"->text("overland_mountains_too_steep_to", ({ dir }));
     if (t == "r")
-        return "A river runs to the " + dir + ", too deep to wade.";
+        return "/daemon/message_d"->text("overland_a_river_runs_to", ({ dir }));
     return "";
 }
 
@@ -132,7 +132,7 @@ void create() {
     place = "/daemon/map_d"->query_place(sx, sy);
     look = "/daemon/map_d"->query_ground(ground_code);
     if (!look)
-        look = ({ "Wilderness", "Rough country." });
+        look = ({ "Wilderness", "/daemon/message_d"->text("overland_rough_country", ({ })) });
     variant = 1 + (sx * 3 + sy * 5) % (sizeof(look) - 1);
     set_prop("outdoors", 1);
     set_prop("overland", 1);
@@ -167,7 +167,7 @@ void create() {
     else
         set_short(look[0]);
     if (place)
-        text = place[0] + " stands here. " + text;
+        text = "/daemon/message_d"->text("overland_stands_here", ({ place[0], text }));
     if (walls != "")
         text += " " + walls;
     if (near != "") {

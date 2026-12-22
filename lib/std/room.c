@@ -105,7 +105,7 @@ void clear_own() {
     foreach (object ob in all_inventory(this_object()))
         if (ob->query_belongs() == file_name(this_object()))
             destruct(ob);
-    tell_room(this_object(), "The world shimmers and changes around you.\n");
+    tell_room(this_object(), "/daemon/message_d"->text("room_the_world_shimmers_and", ({ })) + "\n");
 }
 
 // exits written in the file, plus those added with "dig"
@@ -193,13 +193,13 @@ string exit_list() {
     mapping all = query_exits();
     string *out = ({ });
     foreach (string dir in keys(all))
-        out += ({ doors[dir] && doors[dir][0] != "open" ? dir + " (" + doors[dir][0] + " door)" : dir });
+        out += ({ doors[dir] && doors[dir][0] != "open" ? "/daemon/message_d"->text("room_door", ({ dir, doors[dir][0] })) : dir });
     return implode(out, ", ");
 }
 
 string long() {
     string text = "/obj/builder"->text_for(file_name(this_object()));
-    return (text ? text + "\n" : long_desc) + "Exits: " + exit_list() + "\n";
+    return "/daemon/message_d"->text("room_exits", ({ (text ? text + "\n" : long_desc), exit_list() })) + "\n";
 }
 
 void set_respawn(int seconds) { respawn_after = seconds; }

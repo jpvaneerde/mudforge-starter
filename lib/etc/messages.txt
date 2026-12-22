@@ -611,3 +611,470 @@ login_b_to_go_back|b to go back
 login_number|Number (or %1): 
 login_type_yes|Type yes to go on (or %1): 
 login_type_a_number|Type a number from the list: 
+admin_min|%1 min
+admin_days|%1 days
+admin_online| (online)
+admin_link_dead| (link-dead)
+admin_offline| (offline)
+admin_administrator| - administrator
+admin_helper| - helper
+admin_builder| - builder
+admin_wizard| - wizard
+admin_level_health_xp_in|Level %1 %2, health %3, %4 %5, xp %6\nIn: %7
+admin_level_as_last_saved|Level %1, %2 %3 (as last saved %4 ago)
+admin_nothing_is_recorded_about|Nothing is recorded about this character beyond its save file.
+admin_ascension_rank|Ascension rank %1.
+admin_leader| (leader)
+admin_clan|Clan: %1%2
+admin_home|Home: %1
+admin_standing_with|Standing with %1: %2 (%3)
+admin_mail_waiting_unread|Mail waiting: %1 unread
+admin_banned|BANNED: %1
+admin_muted_for|Muted for %1.
+admin_address|Address: %1
+admin_no|No.
+admin_ago|%1 ago  %2
+admin_no_such_item|no such item
+admin_gave_to|Gave %1 to %2.
+admin_evicthouse_player_clan_name|evicthouse <player | clan name>
+admin_an_administrator_closed_it|an administrator closed it
+admin_clanadmin_list_disband_clan|clanadmin list | disband <clan> | treasury <clan> <gold>
+admin_no_such_clan|No such clan.
+admin_no_such_clan_or|No such clan, or a bad amount.
+admin_auctionadmin_list_cancel_id|auctionadmin list | cancel <id>
+admin_no_such_listing|No such listing.
+admin_in_the_bank|%1 in the bank: %2
+admin_players_ranked_online_in|Players ranked: %1, online: %2\n%3 in purses: %4\n%5 in clan treasuries: %6\n%7 waiting at the auction house: %8 (%9 listings)\nHouses and halls: %10
+admin_richest|Richest:
+admin_no_problems_noted_since|No problems noted since the server started.
+formula_too_long|too long
+formula_the_formula_ends_too|the formula ends too soon
+formula_too_many_brackets|too many brackets
+formula_missing|missing )
+formula_unknown_function|unknown function %1
+formula_needs_numbers|%1 needs %2 numbers
+formula_unknown_name|unknown name %1
+formula_unexpected|unexpected '%1'
+formula_division_by_zero|division by zero
+formula_the_formula_is_too|the formula is too long
+help_also| (also: %1)
+help_health_a_level_mana|%1: %2.\nHealth %3 + %4 a level, mana %5 + %6 a level.\nSkills:
+help_level_s|  level %1:>2  %2:10 %3:>2 %4, %5:>2 s   %6
+help_health_mana_classes|%1: %2.\nHealth %3%4%, mana %5%6%.\nClasses: %7.
+help_for_from_level_costs|%1: %2.\nFor: %3, from level %4. Costs %5 %6; then wait %7 seconds.
+help_help_topics_help_topic|Help topics ('help <topic>'):
+help_also_help_command_help|%1Also: 'help <command>' (help kill), 'help <class>' (help mage), 'help <skill>' (help fireball),\n'help search <word>', and 'commands' for every command. New here? 'help newbie'.
+help_command|  command %1:12 %2
+help_topic|  topic   %1
+help_nothing_about|Nothing about '%1'.
+help_help_about|Help about '%1':\n%2
+map_a_day_s_walk|a day's walk
+map_two_days_walk|two days' walk
+map_lies_to_the| %1 lies %2 to the %3.
+mod_for_more_hours| for %1 more hours
+mod_ban_whom|Ban whom?
+mod_no_reason_given|no reason given
+mod_for_days| for %1 days
+mod_for_good| for good
+mod_by|%1:12 %2 (by %3)
+mod_no_bans|No bans.
+mod_away_from_keyboard|away from keyboard
+mod_helpers|Helpers: %1
+mod_no_helpers|No helpers.
+mod_helper_add_player_helper|helper add <player> | helper remove <player> | helper list
+mod_unbanned|Unbanned %1.
+mod_by2|%1:40 %2 (by %3)
+mod_no_address_bans|No address bans.
+qol_you_are_in|You are in %1.
+qol_to|%1 to %2
+qol_from_there|; from there %1
+qol_close_by|close by
+qol_a_day_or_so|a day or so on foot
+qol_several_days_away|several days away
+qol_far_away|far away
+qol_very_far_away|very far away
+qol_and_others| and others
+qol_or| or %1
+qol_that_could_be_which|That could be %1%2. Which do you mean?
+qol_is_somewhere_in_the|%1 is somewhere in the world, but you cannot tell which way from here.
+qol_you_are_in_already|You are in %1 already.
+qol_lies_to_the|%1 lies to the %2, %3.
+qol_levels_to_fog_hides|%1\n%2 (levels %3 to %4)\nFog hides the land beyond a few squares.
+qol_levels_to|%1\n%2 (levels %3 to %4)
+qol_also|Also: %1.
+qol_nothing_stirs_nearby|Nothing stirs nearby.
+shutdown_the_game_restarts_now|The game restarts now. Your character is saved. Please reconnect in a minute.
+shutdown_minutes|%1 minutes
+shutdown_second| second
+shutdown_seconds| seconds
+shutdown_for| for %1
+shutdown_the_game_restarts_in|The game restarts in %1%2.
+shutdown_seconds2|%1 seconds
+shutdown_the_game_restarts_in2|The game restarts in %1%2. Find a safe place.
+shutdown_the_restart_is_cancelled|The restart is cancelled.
+social_you_ignore|You ignore: %1.
+social_you_ignore_nobody_ignore|You ignore nobody. 'ignore <player>' stops their tells, channel lines, socials and mail reaching you.
+social_socials_alone_or_at|Socials (%1), alone or at someone here, for example 'wave' or 'wave bob':
+time_the_sky_grows_pale|The sky grows pale in the east.
+time_the_sun_climbs_high|The sun climbs high.
+time_the_light_fades_toward|The light fades toward evening.
+time_night_falls|Night falls.
+time_the_clouds_part|The clouds part.
+time_clouds_roll_in|Clouds roll in.
+time_rain_begins_to_fall|Rain begins to fall.
+time_a_thick_fog_settles|A thick fog settles.
+time_a_storm_breaks_overhead|A storm breaks overhead.
+world_event_a_dreadful_bellow_rolls|A dreadful bellow rolls over the land: the Bog King has come to %1! Bring him down together before he leaves.
+world_event_the_bog_king_grows|The Bog King grows bored and slips away.
+world_event_the_harvest_festival_begins|The Harvest Festival begins! Everyone earns half as much experience again for the next half hour.
+world_event_raid_started|Raid started.
+world_event_festival_started|Festival started.
+world_event_stopped|Stopped.
+world_event_worldevent_raid_festival_stop|worldevent raid|festival|stop
+builder_done|Done.
+builder_shop_stock|Shop stock:
+builder_the_shop_is_open|The shop is open but has nothing to sell. 'shedit add <item path>'
+builder_removed|Removed.
+builder_shedit_open_close_list|shedit open | close | list | add <item path> | remove <item path>
+builder_behaviour_of|Behaviour of %1:
+builder_detail|  detail %1: %2
+builder_key| (key '%1')
+builder_door|  door %1: %2%3
+builder_every_s|  every ~%1s: %2
+builder_redit_on_off|redit %1 on|off
+builder_door_direction_open_closed|door <direction> open|closed|locked [key id] | door <direction> remove
+builder_redit_dark_nocombat_nomagic|redit dark|nocombat|nomagic on|off | detail | door | ambient | info
+chat_staff| (staff)
+login_or| or 
+login_or_type| (or type %1)
+login_name_or_emailnew_here|Name or email%1\nNew here? Type newaccount.\n> 
+login_welcome_to|\nWelcome to %1.
+login_password|Password: 
+login_choose_an_account_name|Choose an account name (3-16 letters). It is your login; your characters have their own names.\nAccount name: 
+login_new_character_choose_a|New character. Choose a password: 
+login_at_least_characters|At least 8 characters: 
+login_choose_a_different_one|Choose a different one: 
+login_email_to_sign_in|Email, to sign in with (optional, press enter to skip): 
+login_that_address_can_t2|That address can't be used.\nEmail (or press enter to skip): 
+login_use_letters_account_name|Use 3-16 letters. Account name: 
+login_that_name_is_taken|That name is taken. Account name: 
+login_choose_a_password_too|Choose a password too, so you can also log in without %1 (at least 8 characters): 
+login_choose_a_password_at|Choose a password (at least 8 characters): 
+login_type_forgot_to_reset| (Type forgot to reset it.)
+login_your_password_was_reset2|Your password was reset. Choose a new one: 
+login_a_level|  %1. %2, a level %3 %4 %5, %6 %7.
+login_who_has_not_yet|  %1. %2, who has not yet set out, waits %3.
+login_new_for_a_new|'new' for a new face, 
+login_say_who_you_will|Say who you will be: a name or number, 'look <name>', 'account', %1'retire <name>', or 'leave'.\n> 
+login_verified| (verified)
+login_not_verified| (not verified)
+login_account_email_linked|Account %1\nEmail: %2\nLinked: %3
+login_a_code_has_been2|A code has been sent to %1.
+login_mail_is_busy_try2|Mail is busy. Try again shortly.
+login_unlinked_you_can_still|Unlinked. You can still log in with your password.
+login_that_isn_t_linked|That isn't linked.
+login_open_this_link_in|Open this link in your browser:\n  %1\nThen type: link <code>
+login_sign_in_is_busy2|Sign-in is busy. Try again shortly.
+login_that_isn_t_the2|That isn't the code.
+login_nothing_to_confirm_start|Nothing to confirm. Start with: link <provider>
+login_a_new_face_steps|A new face steps out of the lamplight. What is the name (3-16 letters)? 
+login_retire_whom_retire_name|Retire whom? 'retire <name>'.\n> 
+login_this_retires_from_the|This retires %1 from the account. Type the name to confirm: 
+login_nobody_here_answers_to|Nobody here answers to that.\n> 
+login_use_letters_character_name|Use 3-16 letters. Character name: 
+login_that_name_is_taken2|That name is taken. Character name: 
+login_if_that_account_has|If that account has a confirmed email address, a code has been sent to it.\nCode: 
+login_new_password|New password: 
+login_that_isn_t_the3|That isn't the code. Code: 
+login_open_this_link_in2|Open this link in your browser:\n  %1\nThen type the code it shows: 
+login_account|account 
+login_character|character 
+login_the_character|The character %1%2
+login_new_here_if_you|New here. If you already have an account, log in with its password and type: link %1\nChoose an account name (3-16 letters): 
+login_choose_a_password_too2|Choose a password too, so you can also log in without %1: 
+olc_an|an 
+olc_the_file_was_written|The file was written but does not load: %1
+olc_medit_new_id|medit new <id>
+olc_oedit_new_id_weapon|oedit new <id> weapon|armour|potion|container|item
+olc_nothing_made_yet_start|Nothing made yet. Start with: %1
+olc_medit_new_id_medit|%1medit new <id> | medit <id> | medit <id> <field> <value> | medit delete <id>\nFields: short, long, ids, level, class, quest <id>, aggressive, flee, wander, roam here|clear, pack, xp, gold, loot <path> <percent>,\n        loot remove <path>, weapon <path>|none, resist <type> <percent>, topic <words> = <reply>, topic remove <words>,\n        mod level|hp|damage|xp|gold <number or formula>|none   (formula names: level plevel pxp players maxlevel; see 'help modifiers')
+olc_made_addmob_puts_one|Made %1. 'addmob %2' puts one in this room.
+olc_class_guardian_duelist_rogue|class guardian|duelist|rogue|mage|healer|seer|ranger|bard|none
+olc_quest_quest_id_quest|quest <quest id> | quest none (the quest comes from 'qedit')
+olc_roam_here_roam_clear|roam here | roam clear
+olc_weapon_item_path_weapon|weapon <item path> | weapon none
+olc_mod_level_hp_damage|mod level|hp|damage|xp|gold <number, formula or none>
+olc_done|Done.
+olc_made_additem_puts_one|Made %1. 'additem %2' puts one in this room.
+olc_weapons_only_damage_type|weapons only: damage_type %1
+olc_slot|slot %1
+party_joins_the_party|%1 joins the party.
+party_now_leads_the_party|%1 now leads the party.
+party_leaves_the_party|%1 leaves the party.
+party_is_removed_from_the|%1 is removed from the party.
+player_arrives|%1 arrives.
+player_walk_with_n_s|Walk with n, s, e, w. 'look' shows the room, 'help basics' the rest. Before a fight, 'assess <thing>' tells you the odds.
+player_your_prompt_now_shows|Your prompt now shows health and mana.
+player_plain_prompt|Plain prompt.
+player_fighting_is_not_allowed|Fighting is not allowed here.
+player_fighting_another_player_needs|Fighting another player needs 'pvp on' from both of you.
+player_skills_lists_what_your|'skills' lists what your class can do in a fight, and 'flee' (if you have it) gets you out. Potions: 'help potions'.
+player_might_talk_about| might talk about: %1.
+player_has_little_to_say| has little to say.
+player_talks_quietly_with|%1 talks quietly with %2.
+player_you_should_win_easily|You should win easily.
+player_you_will_very_likely|You will very likely win.
+player_you_will_probably_win|You will probably win, but it could go wrong.
+player_it_could_go_either|It could go either way.
+player_you_will_probably_lose|You will probably lose.
+player_you_would_almost_certainly|You would almost certainly die.
+player_tougher_than_you|tougher than you
+player_weaker_than_you|weaker than you
+player_about_your_level|about your level
+player_is_level_health|%1 is %2 (level %3, %4/%5 health).
+player_says|%1 says: %2
+player_invisible| (invisible)
+player_arrives_from_the_gate|%1 arrives from the gate.
+player_leaves|%1 leaves.
+player_has_lost_their_connection|%1 has lost their connection.
+player_is_back|%1 is back.
+player_score_shows_your_strength|'score' shows your strength. 'classes' lists paths you can pick, and 'help crafting' shows how to make your own potions.
+player_next_level_at|next level at %1
+player_highest_level|highest level
+player_level_experience|Level %1%2, %3 experience (%4)
+player_armour|%1.\n%2, armour %3, %4 %5.
+player_it_is|It is %1.
+qedit_target_need|, "target": %1, "need": %2
+qedit_target|, "target": %1
+qedit_the_file_was_written|The file was written but does not load: %1
+qedit_published|  (published)
+qedit_draft|  (draft)
+qedit_quest|Quest %1: %2%3
+qedit_intro|  intro: %1
+qedit_step|  step %1: %2 [%3%4]
+qedit_xp_gold|%1 xp, %2 gold
+qedit_none_a_wizard_s|none (a wizard's quest pays nothing)
+qedit_reward|  reward: %1
+qedit_needs_standing_with|  needs standing %1 with %2
+qedit_no_quests_made_yet|No quests made yet.
+qedit_qedit_new_id_qedit|%1qedit new <id> | qedit <id> | qedit <id> title|intro <text> | qedit <id> step kill <kind> <number> <text> |\nqedit <id> step visit <room path> <text> | qedit <id> step manual <text> | qedit <id> step remove <number> |\nqedit <id> reward <xp> <gold> (administrator) | qedit <id> requires <faction> <points> | qedit <id> publish | qedit delete <id>
+qedit_made_add_steps_then|Made %1. Add steps, then 'qedit %2 publish'.
+qedit_step_kill_kind_number|step kill <kind> <number> <text> | step visit <room path> <text> | step manual <text> | step remove <number>
+qedit_requires_faction_points_requires|requires <faction> <points> | requires none
+qedit_done|Done.\n%1
+limbo_you_lie_senseless_someone|You lie senseless. Someone may revive you, or type 'release' to wake in the square.
+armour_broken| (broken)
+armour_worn| (worn)
+living_resists| resists 
+living_is_weak_to| is weak to 
+living_with| with %1
+money_some|some %1
+money_a_coin|a %1 coin
+money_coins|%1 %2 coins
+money_a_pile_of|a pile of %1
+monster_falls_asleep|%1 falls asleep.
+monster_wakes_up|%1 wakes up.
+monster_it_fights_like_a|It fights like a %1.
+monster_it_wields|It wields %1.
+monster_it_wears|It wears %1.
+monster_loses_which_clatters_to|%1 loses %2, which clatters to the floor!
+monster_snatches_up|%1 snatches up %2.
+monster_finish_what_i_asked|Finish what I asked first. 'quests' will remind you.
+monster_you_have_done_all|You have done all I asked, and I thank you.
+monster_i_have_work_but|I have work, but not for someone I don't trust yet.
+monster_since_you_ask_yes|Since you ask: yes. Your quest log has the details.
+monster_says|%1 says: "%2"
+monster_has_nothing_to_say|%1 has nothing to say about that.
+monster_steps_in|%1 steps in!
+monster_walks_off|walks off
+monster_walks_in|walks in
+monster_wanders_off|wanders off
+monster_wanders_in|wanders in
+monster_joins_the_fight|%1 joins the fight!
+monster_limps_in|limps in
+monster_turns_on|%1 turns on %2!
+monster_ignores_the_taunt|%1 ignores the taunt.
+monster_dies|%1 dies.
+monster_drops|%1 drops %2.
+object_crumbles_to_dust|%1 crumbles to dust.
+overland_the_tinkers_have_drawn|The %1 tinkers have drawn their painted wagon off the road, and everything a traveller might need hangs from its sides. Their mending fire smokes a step to the %2. 
+overland_a_tinker_s_mending|A tinker's mending fire burns here beside a small anvil, and the ring of a hammer carries a long way. Their wagon of wares stands a step to the %1. 
+overland_painted_wagons_roll_in|Painted wagons roll in and a tinker band makes camp.
+overland_the_tinkers_pack_up|The tinkers pack up their camp and roll away down the road.
+overland_a_storm_lashes_the|A storm lashes the land and every step is a struggle. 
+overland_rain_soaks_the_ground|Rain soaks the ground and slows your feet. 
+overland_fog_hides_everything_past|Fog hides everything past a few paces. 
+overland_the_road_runs_on|The road runs on to the 
+overland_a_road_leads_off|A road leads off to the 
+overland_and|, and 
+overland_and2| and 
+overland_the_sea_lies_to|The sea lies to the %1.
+overland_mountains_too_steep_to|Mountains too steep to climb rise to the %1.
+overland_a_river_runs_to|A river runs to the %1, too deep to wade.
+overland_rough_country|Rough country.
+overland_stands_here|%1 stands here. %2
+overland_inn_inn|%1 Inn
+overland_inn_a_low_room_smelling|A low room smelling of woodsmoke, stew and wet wool, with a bench by the hearth and a row of lockers along the back wall. Anything you carry when you leave the game is left on the floor, so lock it away first: store <thing>, retrieve <thing>, locker. The locker is free and the same at every inn. The host sells potions, bags, torches, lanterns and food: list, buy, eat. No fighting and no magic in here.
+pet_an|an 
+pet_is_who_has_decided|%1 is %2%3 who has decided to stay with %4.
+pet_washes_a_paw|washes a paw
+pet_stretches_and_yawns|stretches and yawns
+pet_wags_its_tail|wags its tail
+pet_pants_happily|pants happily
+pet_sniffs_the_ground|sniffs the ground
+pet_flicks_its_tail|flicks its tail
+pet_listens_to_something_far|listens to something far away
+pet_trots_a_small_circle|trots a small circle
+pet_blinks_slowly|blinks slowly
+pet_ruffles_its_feathers|ruffles its feathers
+pet_turns_its_head_right|turns its head right around
+pet_twitches_its_nose|twitches its nose
+pet_thumps_a_foot|thumps a foot
+pet_nibbles_at_nothing|nibbles at nothing
+pet_looks_around|looks around
+pet_trots_after|%1 trots after %2.
+pet_trots_in|%1 trots in.
+account_account| (account %1)
+account_verified| (verified)
+account_not_verified| (not verified)
+account_email|Email: %1
+account_linked|Linked: %1
+account_or| or 
+account_link_what|Link what? %1
+account_open_this_link_in|Open this link in your browser:\n  %1\nThen type: link <code>
+account_sign_in_is_busy|Sign-in is busy. Try again shortly.
+account_that_isn_t_the|That isn't the code.
+account_nothing_to_confirm_start|Nothing to confirm. Start with: link <provider>
+account_your_password|Your password: 
+death_s_gear_spills_to|%1's gear spills to the ground.
+death_your_gear_stays_where|Your gear stays where you fell. Walk back and 'get' it. 'assess' before you fight to avoid this.
+death_falls|%1 falls!
+death_gets_up|%1 gets up.
+inventory_and_put_it_in| and put it in your bag
+inventory_searches_the_ground_for|%1 searches the ground for something.
+inventory_you_need_both_hands|You need both hands free for that. Put what you carry in your bag first.
+inventory_you_need_a_free|You need a free hand for that. Put what you carry in your bag first.
+inventory_picks_up_some|%1 picks up some %2.
+inventory_put_it_straight_in| Put it straight in your bag: put %1 in bag.
+inventory_your_hands_are_full|Your hands are full.%1
+inventory_your_hands_hold_only|Your hands hold only so much ('inventory' shows how many are free). A bag takes none: buy one at the inn, then 'put X in bag'. See 'help items'.
+inventory_takes|%1 takes %2.
+inventory_wielded| (wielded)
+inventory_worn| (worn)
+inventory_of_places_used| (%1 of %2 places used)
+lockers_goes_to_visit| goes to visit %1.
+lockers_goes_home| goes home.
+lockers_arrives|%1 arrives.
+lockers_you_already_carry_a|You already carry a bag.
+lockers_your_hands_are_full|Your hands are full and there is no room in a bag.
+lockers_in_your_locker|In your locker:
+lockers_your_locker_is_empty|Your locker is empty.
+movement_vanishes_in_a_flash|%1 vanishes in a flash of light.
+movement_appears_in_a_flash|%1 appears in a flash of light.
+movement_room_descriptions_are_shortened|Room descriptions are shortened when you move. 'look' still shows them in full.
+movement_full_room_descriptions_again|Full room descriptions again.
+movement_s_the_door|%1 %2s the %3 door.
+movement_leaves|%1 leaves %2.
+movement_arrives|%1 arrives.
+party_leader| (leader)
+party_level|  %1%2: level %3 %4, %5, %6
+resting_you_wake_and_get|You wake and get up.
+resting_you_get_up|You get up.
+resting_gets_up|%1 gets up.
+resting_sits_down_to_rest|%1 sits down to rest.
+resting_you_lie_down_and|You lie down and fall asleep. You recover %1 times as fast, but anything that finds you catches you off guard. 'wake' gets you up.
+resting_lies_down_and_falls|%1 lies down and falls asleep.
+resting_you_flee_on_your|You flee on your own below %1% of your health.
+resting_wimpy_is_off_you|Wimpy is off: you fight to the end. 'wimpy <percent>' (up to 50) changes it.
+resting_you_will_flee_on|You will flee on your own below %1% of your health (once every 10 seconds).
+resting_wimpy_off|Wimpy off.
+shopping_you_already_carry_a|You already carry a bag.
+shopping_your_hands_are_full|Your hands are full and there is no room in a bag.
+shopping_and_put_it_in| and put it in your bag
+shopping_you_buy|You buy %1%2.
+shopping_drink_potions_with_drink|Drink potions with 'drink healing potion' (from your hands, not the bag). Each kind has a cooldown.
+shopping_stories|Stories:\n%1
+shopping_finished|Finished: %1
+social_h_min|%1 h %2 min
+social_just_now|just now
+social_min_ago|%1 min ago
+social_h_ago|%1 h ago
+social_days_ago|%1 days ago
+social_channels_type_the_name|Channels (type the name and a message to talk, or the name and on/off):
+social_away| (away: %1)
+social_is_online_now| is online now%1.
+social_has_lost_their_connection| has lost their connection.
+social_was_last_seen| was last seen %1.
+social_has_not_been_seen| has not been seen for a long time.
+social_level|Level %1 %2.
+social_ascended_times|Ascended %1 times.
+social_member_of|Member of %1.
+social_the_administrator|The administrator.
+social_a_helper_on_the|A helper on the staff.
+social_usage_screenreader_on_off|Usage: screenreader on|off (now %1)
+social_screen_reader_mode_on|Screen reader mode on: no colour, no drawings, maps in words.
+social_screen_reader_mode_off|Screen reader mode off.
+social_usage_colour_on_off|Usage: colour on|off (now %1)
+potion_you_can_t_drink|You can't drink another %1 potion for %2 seconds.
+potion_a_cool_tingle_fills|A cool tingle fills your mind.
+potion_warmth_spreads_through_you|Warmth spreads through you.
+room_the_world_shimmers_and|The world shimmers and changes around you.
+room_door|%1 (%2 door)
+room_exits|%1Exits: %2
+skills_an|an 
+skills_you_are|You are %1.
+skills_choose_with_class_name|Choose with: class <name>. The choice is permanent.
+skills_not_for_your_people|  (not for your people)
+skills_until_then_you_count| Until then you count as %1.
+skills_choose_with_race_name|Choose with: race <name>. The choice is permanent.%1
+skills_classes|  %1:9 %2\n            Classes: %3
+skills_you_follow_the|You follow the %1 %2.
+skills_choose_with_name_from|Choose with: %1 <name> (from level %2, permanent):\n%3
+skills_train_which|Train which? %1.
+skills_trained|  (%1 trained)
+skills_you_have_point_s|You have %1 point(s) to spend: train <attribute>
+skills_no_points_to_spend|No points to spend; you earn one each level. 'help attributes' says what each does.
+skills_level|level %1, 
+skills_rank|, rank %1
+skills_you_sense_nothing|You sense nothing.
+skills_flees|%1 flees %2.
+tinker_a_tinker_peddler|a tinker peddler
+tinker_a_broad_man_in|A broad man in a coat of a hundred pockets, with a cloth spread out and every kind of useful thing on it. A painted sign says %1.
+tinker_everything_on_the_cloth|Everything on the cloth is for sale. 'list' shows what and for how much, 'buy' takes it, 'sell' lets me look at what you have.
+tinker_my_sister_at_the|My sister at the fire mends worn gear. She is a step away, mind the sparks.
+tinker_a_tinker_mender|a tinker mender
+tinker_a_lean_woman_with|A lean woman with a small anvil on a stump, a hammer in her belt and a pot of glowing coals. A painted sign says %1.
+tinker_show_me_your_gear|Show me your gear. 'repair' lists what is worn and what I charge, 'repair all' sets it right. I do not enchant; that is smith's work.
+tinker_my_brother_sells_from|My brother sells from the wagon. He charges fair, for a tinker.
+tinker_we_walk_where_the|We walk where the road goes, %1 folk, and we are never in one place for long.
+tinker_tomorrow_ask_the_wind|Tomorrow? Ask the wind. We follow the road a day's walk and see what is there.
+tinker_they_rattle_a_pot|They rattle a pot and smile. "Ask about wares or mending, friend."
+torch_lit| (lit)
+torch_a_sputters_and_goes|A %1 sputters and goes out for good.
+torch_lights_a|%1 lights a %2.
+wayfarer_they_shrug_ask_me|They shrug. "Ask me about work, if you are looking for some."
+wayfarer_i_have_work_but|I have work, but not for someone I don't trust yet. Earn the goodwill of my people first.
+wayfarer_since_you_ask_yes|Since you ask: yes. Your quest log has the details.
+wayfarer_finish_what_i_asked|Finish what I asked first. 'quests' will remind you.
+wayfarer_you_have_done_all|You have done all I asked, and I thank you. Come back some day; there is always more trouble.
+weapon_broken| (broken)
+weapon_worn| (worn)
+wizard_you_can_t_do|You can't do that.
+wizard_updated|Updated %1
+wizard_or_a_player_s|, or a player's name
+wizard_give_a_room_s|Give a room's path, such as %1%2.
+wizard_no_such_file|No such file.
+wizard_created|Created.
+wizard_could_not_create_it|Could not create it.
+wizard_removed|Removed.
+wizard_could_not_remove_it|Could not remove it.
+wizard_cancelled|Cancelled.
+wizard_no_restart_is_planned|No restart is planned.
+wizard_nothing_logged_yet|Nothing logged yet.
+wizard_editing_lines_type_h|Editing %1, %2 lines. Type h for help.\n:
+wizard_target| <- target
+wizard_account|account 
+wizard_temporary_password_for_or|Temporary password for %1%2 (8 or more characters): 
+wizard_s_locker|%1's locker:
+wizard_s_locker_is_empty|%1's locker is empty.
+wizard_min_left|  %1: %2 min left

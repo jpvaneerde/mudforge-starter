@@ -41,8 +41,7 @@ string command(object who, string verb, string arg) {
         if (!sizeof(list))
             return "/daemon/message_d"->text("smith_the_smith_eyes_your_empty", ({  })) + "\n";
         foreach (object ob in list)
-            out += sprintf("%-32s wear %3d%%  repair %s%s\n", ob->short(), 100 - ob->query_durability(), "/daemon/money_d"->text(repair_cost(ob, who)),
-                ob->query_plus() < 5 ? ", next enchant " + "/daemon/money_d"->text(enchant_cost(ob->query_plus())) : ", fully enchanted");
+            out += "/daemon/message_d"->text("smith_wear_repair", ({ ob->short(), 100 - ob->query_durability(), "/daemon/money_d"->text(repair_cost(ob, who)), ob->query_plus() < 5 ? "/daemon/message_d"->text("smith_next_enchant", ({ "/daemon/money_d"->text(enchant_cost(ob->query_plus())) })) : "/daemon/message_d"->text("smith_fully_enchanted", ({ })) })) + "\n";
         return out;
     }
     if (verb == "repair") {
@@ -55,14 +54,14 @@ string command(object who, string verb, string arg) {
                 continue;
             cost = repair_cost(ob, who);
             if (!who->pay(cost)) {
-                out += "You cannot afford the " + "/daemon/money_d"->text(cost) + " for " + ob->short() + ".\n";
+                out += "/daemon/message_d"->text("smith_you_cannot_afford_the", ({ "/daemon/money_d"->text(cost), ob->short() })) + "\n";
                 continue;
             }
-            out += "The smith mends " + ob->short() + " for " + "/daemon/money_d"->text(cost) + ".\n";
+            out += "/daemon/message_d"->text("smith_the_smith_mends_for", ({ ob->short(), "/daemon/money_d"->text(cost) })) + "\n";
             ob->mend();
             total += cost;
         }
-        return out == "" ? "Nothing to mend.\n" : out;
+        return out == "" ? "/daemon/message_d"->text("smith_nothing_to_mend", ({ })) + "\n" : out;
     }
     foreach (object ob in list) {
         int cost;

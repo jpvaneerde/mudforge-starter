@@ -5,3 +5,9 @@ smith_that_cannot_be_improved_further|That cannot be improved further.
 smith_the_smith_wants_gold_to|The smith wants {$1} to enchant %2.
 smith_the_smith_works_for_a|The smith works for a long time. You now have %1.
 smith_you_have_no_the_smith|You have no %1 the smith can work on.
+smith_next_enchant|, next enchant %1
+smith_fully_enchanted|, fully enchanted
+smith_wear_repair|%1:32 wear %2:>3%  repair %3%4
+smith_you_cannot_afford_the|You cannot afford the %1 for %2.
+smith_the_smith_mends_for|The smith mends %1 for %2.
+smith_nothing_to_mend|Nothing to mend.

@@ -11,7 +11,7 @@ int WAIT = 300;                     // seconds before an unused request or deal 
 private mapping deal_of(string name) {
     mapping d = deals[name];
     if (d && d["at"] + WAIT < time()) {
-        drop(d, "The trade timed out.");
+        drop(d, "/daemon/message_d"->text("trade_the_trade_timed_out", ({ })));
         return 0;
     }
     return d;
@@ -29,14 +29,13 @@ private void drop(mapping d, string why) {
 
 // what both sides see
 private string show(mapping d, string me) {
-    string out = "Trade between " + capitalize(d["a"]) + " and " + capitalize(d["b"]) + ":\n";
+    string out = "/daemon/message_d"->text("trade_trade_between_and", ({ capitalize(d["a"]), capitalize(d["b"]) })) + "\n";
     foreach (string who in ({ d["a"], d["b"] })) {
         string *names = ({ });
         foreach (object ob in d["items"][who])
             if (objectp(ob))
                 names += ({ ob->short() });
-        out += sprintf("  %s offers: %s%s%s\n", capitalize(who), sizeof(names) ? implode(names, ", ") : "no things",
-            d["gold"][who] ? " and " + "/daemon/money_d"->text(d["gold"][who]) : "", d["ok"][who] ? "  [accepted]" : "");
+        out += "/daemon/message_d"->text("trade_offers", ({ capitalize(who), sizeof(names) ? implode(names, ", ") : "/daemon/message_d"->text("trade_no_things", ({ })), d["gold"][who] ? "/daemon/message_d"->text("trade_and", ({ "/daemon/money_d"->text(d["gold"][who]) })) : "", d["ok"][who] ? "/daemon/message_d"->text("trade_accepted", ({ })) : "" })) + "\n";
     }
     return out;
 }
@@ -56,31 +55,31 @@ private string finish(mapping d) {
     object *sides;
     mapping boxes = ([ ]);
     if (!pa || !pb || environment(pa) != environment(pb))
-        return "You are no longer in the same place.";
+        return "/daemon/message_d"->text("trade_you_are_no_longer", ({ }));
     // everything must still be there and fit
     foreach (string who in ({ d["a"], d["b"] })) {
         object p = find_player(who);
         foreach (object ob in d["items"][who])
             if (!carried(p, ob))
-                return capitalize(who) + " no longer has everything offered.";
+                return "/daemon/message_d"->text("trade_no_longer_has_everything", ({ capitalize(who) }));
         if (d["gold"][who] > p->query_gold())
-            return capitalize(who) + " no longer has the " + "/daemon/money_d"->word() + ".";
+            return "/daemon/message_d"->text("trade_no_longer_has_the", ({ capitalize(who), "/daemon/money_d"->word() }));
     }
     if (sizeof(d["items"][d["a"]]) > pb->free_places() + sizeof(d["items"][d["b"]]) ||
         sizeof(d["items"][d["b"]]) > pa->free_places() + sizeof(d["items"][d["a"]]))
-        return "One of you has no room for what is offered.";
+        return "/daemon/message_d"->text("trade_one_of_you_has", ({ }));
     // everything must be tradeable before anything is packed, so a refusal can't strand one side's things
     foreach (string who in ({ d["a"], d["b"] }))
         foreach (object ob in d["items"][who])
             if (!find_player(who)->can_pack(ob))
-                return "Something in the offer can't be traded.";
+                return "/daemon/message_d"->text("trade_something_in_the_offer", ({ }));
     // pack both sides first, then hand over
     foreach (string who in ({ d["a"], d["b"] })) {
         mixed *packed = ({ });
         foreach (object ob in d["items"][who]) {
             mapping e = find_player(who)->pack_item(ob);
             if (!e)
-                return "Something in the offer can't be traded.";
+                return "/daemon/message_d"->text("trade_something_in_the_offer", ({ }));
             packed += ({ e });
         }
         boxes[who] = packed;
@@ -117,13 +116,13 @@ string command(object who, string arg) {
     d = deal_of(name);
     switch (verb) {
     case "":
-        return d ? show(d, name) : "Trade with whom? 'trade <player>' in the same room.\n";
+        return d ? show(d, name) : "/daemon/message_d"->text("trade_trade_with_whom_trade", ({ })) + "\n";
     case "show":
-        return d ? show(d, name) : "You are not trading.\n";
+        return d ? show(d, name) : "/daemon/message_d"->text("trade_you_are_not_trading2", ({ })) + "\n";
     case "cancel":
         if (!d)
             return "/daemon/message_d"->text("trade_you_are_not_trading", ({  })) + "\n";
-        drop(d, capitalize(name) + " calls the trade off.");
+        drop(d, "/daemon/message_d"->text("trade_calls_the_trade_off", ({ capitalize(name) })));
         return 0;
     case "add":
         if (!d)
@@ -166,7 +165,7 @@ string command(object who, string arg) {
         d["ok"][name] = 1;
         d["at"] = time();
         if (!d["ok"][other(d, name)]) {
-            tell_object(find_player(other(d, name)), capitalize(name) + " accepts the offer. 'trade accept' to agree.\n");
+            tell_object(find_player(other(d, name)), "/daemon/message_d"->text("trade_accepts_the_offer_trade", ({ capitalize(name) })) + "\n");
             return "/daemon/message_d"->text("trade_you_accept_waiting_for", ({ capitalize(other(d, name)) })) + "\n";
         }
         with = finish(d);
@@ -175,7 +174,7 @@ string command(object who, string arg) {
             tell_object(find_player(other(d, name)), with + "\n");
             return with + "\n";
         }
-        with = capitalize(d["a"]) + " and " + capitalize(d["b"]) + " complete a trade.";
+        with = "/daemon/message_d"->text("trade_and_complete_a_trade", ({ capitalize(d["a"]), capitalize(d["b"]) }));
         "/daemon/system_d"->ask("achievement_d", "count", ({ d["a"], "trades", 1 }));
         "/daemon/system_d"->ask("achievement_d", "count", ({ d["b"], "trades", 1 }));
         drop(d, with);

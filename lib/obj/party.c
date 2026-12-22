@@ -62,7 +62,7 @@ string join(string host) {
     m_delete(invites, name);
     leader_of[host] = host;
     leader_of[name] = host;
-    announce(name, capitalize(name) + " joins the party.\n");
+    announce(name, "/daemon/message_d"->text("party_joins_the_party", ({ capitalize(name) })) + "\n");
     return "";
 }
 
@@ -86,7 +86,7 @@ private void remove_member(string name) {
     if (leader == name) {
         foreach (string who in rest)
             leader_of[who] = rest[0];
-        announce(rest[0], capitalize(rest[0]) + " now leads the party.\n");
+        announce(rest[0], "/daemon/message_d"->text("party_now_leads_the_party", ({ capitalize(rest[0]) })) + "\n");
     }
 }
 
@@ -97,7 +97,7 @@ void leave_party() {
     m_delete(invites, name);
     if (!leader_of[name])
         return;
-    announce(name, capitalize(name) + " leaves the party.\n");
+    announce(name, "/daemon/message_d"->text("party_leaves_the_party", ({ capitalize(name) })) + "\n");
     remove_member(name);
 }
 
@@ -109,7 +109,7 @@ string kick(string other) {
         return "/daemon/message_d"->text("party_only_the_party_leader_can2", ({  })) + "\n";
     if (other == name || leader_of[other] != name)
         return "/daemon/message_d"->text("party_they_are_not_in_your", ({  })) + "\n";
-    announce(name, capitalize(other) + " is removed from the party.\n");
+    announce(name, "/daemon/message_d"->text("party_is_removed_from_the", ({ capitalize(other) })) + "\n");
     remove_member(other);
     return "";
 }

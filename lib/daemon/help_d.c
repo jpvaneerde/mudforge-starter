@@ -47,7 +47,7 @@ private string entry(string name, mixed *e) {
                 parts[i] = word;
         usage = implode(parts, " ");
     }
-    return usage + "\n    " + replace_string(e[2], "{coin}", "/daemon/money_d"->word()) + (sizeof(also) ? " (also: " + implode(also, ", ") + ")" : "") + "\n";
+    return usage + "\n    " + replace_string(e[2], "{coin}", "/daemon/money_d"->word()) + (sizeof(also) ? "/daemon/message_d"->text("help_also", ({ implode(also, ", ") })) : "") + "\n";
 }
 
 // the skill table and classes live in /std/skills; a copy of it is asked
@@ -105,11 +105,11 @@ private string class_help(string id) {
     all = probe->query_skill_table();
     if (!info || !info[id])
         return 0;
-    out = info[id][5] + ": " + info[id][4] + ".\n" + sprintf("Health %d + %d a level, mana %d + %d a level.\nSkills:\n", info[id][0], info[id][1], info[id][2], info[id][3]);
+    out = "/daemon/message_d"->text("help_health_a_level_mana", ({ info[id][5], info[id][4], info[id][0], info[id][1], info[id][2], info[id][3] })) + "\n";
     for (lvl = 1; lvl <= "/obj/rules"->query_max_level(); lvl++)
         foreach (string skill in sort_array(keys(all), 1))
             if (all[skill][1] == lvl && member(all[skill][0], id) >= 0)
-                out += sprintf("  level %2d  %-10s %2d %s, %2d s   %s\n", all[skill][1], skill, all[skill][2], "/daemon/pool_d"->query_name(all[skill][5]), all[skill][3], all[skill][4]);
+                out += "/daemon/message_d"->text("help_level_s", ({ all[skill][1], skill, all[skill][2], "/daemon/pool_d"->query_name(all[skill][5]), all[skill][3], all[skill][4] })) + "\n";
     return "/daemon/message_d"->text("help_choose_with_class", ({ out, id })) + "\n";
 }
 
@@ -120,18 +120,18 @@ private string race_help(string id) {
         return 0;
     foreach (string c in all[id][4])
         names += ({ skills()->class_name(c) });
-    return all[id][5] + ": " + all[id][2] + ".\nHealth " + (all[id][0] >= 0 ? "+" : "") + all[id][0] + "%, mana " + (all[id][1] >= 0 ? "+" : "") + all[id][1] + "%.\nClasses: " + implode(names, ", ") + ".\n";
+    return "/daemon/message_d"->text("help_health_mana_classes", ({ all[id][5], all[id][2], (all[id][0] >= 0 ? "+" : ""), all[id][0], (all[id][1] >= 0 ? "+" : ""), all[id][1], implode(names, ", ") })) + "\n";
 }
 
 private string skill_help(string id) {
     mapping all = skills()->query_skill_table();
     if (!all || !all[id])
         return 0;
-    return sprintf("%s: %s.\nFor: %s, from level %d. Costs %d %s; then wait %d seconds.\n", id, all[id][4], implode(all[id][0], ", "), all[id][1], all[id][2], "/daemon/pool_d"->query_name(all[id][5]), all[id][3]);
+    return "/daemon/message_d"->text("help_for_from_level_costs", ({ id, all[id][4], implode(all[id][0], ", "), all[id][1], all[id][2], "/daemon/pool_d"->query_name(all[id][5]), all[id][3] })) + "\n";
 }
 
 private string index(int wizard) {
-    string out = "Help topics ('help <topic>'):\n";
+    string out = "/daemon/message_d"->text("help_help_topics_help_topic", ({ })) + "\n";
     mapping all = wizard ? topics + staff_topics : topics;
     foreach (string cat in ({ "Starting out", "Fighting", "Living there", "People", "Going further", "Staff" }))
         if (all[cat]) {
@@ -141,8 +141,7 @@ private string index(int wizard) {
                     shown += ({ t });
             out += sprintf("  %-14s %s\n", cat, implode(shown, ", "));
         }
-    return out + "Also: 'help <command>' (help kill), 'help <class>' (help mage), 'help <skill>' (help fireball),\n" +
-        "'help search <word>', and 'commands' for every command. New here? 'help newbie'.\n";
+    return "/daemon/message_d"->text("help_also_help_command_help", ({ out })) + "\n";
 }
 
 private string search(string word, int wizard) {
@@ -151,18 +150,18 @@ private string search(string word, int wizard) {
     word = lower_case(word);
     foreach (string c in sort_array(keys(commands), 1))
         if (!off(c) && (strsrch(c, word) >= 0 || strsrch(lower_case(commands[c][2]), word) >= 0)) {
-            out += sprintf("  command %-12s %s\n", "/daemon/command_d"->word(c), commands[c][2]);
+            out += "/daemon/message_d"->text("help_command", ({ "/daemon/command_d"->word(c), commands[c][2] })) + "\n";
             n++;
         }
     if (wizard)
         foreach (string c in sort_array(keys(staff), 1))
             if (!off(c) && (strsrch(c, word) >= 0 || strsrch(lower_case(staff[c][2]), word) >= 0))
-                out += sprintf("  command %-12s %s\n", "/daemon/command_d"->word(c), staff[c][2]);
+                out += "/daemon/message_d"->text("help_command", ({ "/daemon/command_d"->word(c), staff[c][2] })) + "\n";
     foreach (string cat in keys(topics) + (wizard ? keys(staff_topics) : ({ })))
         foreach (string t in (topics[cat] || staff_topics[cat]))
             if (t != "classes" && topic_file(t) && strsrch(lower_case(topic_file(t)), word) >= 0)
-                out += "  topic   " + t + "\n";
-    return out == "" ? "Nothing about '" + word + "'.\n" : "Help about '" + word + "':\n" + out;
+                out += "/daemon/message_d"->text("help_topic", ({ t })) + "\n";
+    return out == "" ? "/daemon/message_d"->text("help_nothing_about", ({ word })) + "\n" : "/daemon/message_d"->text("help_help_about", ({ word, out }));
 }
 
 string help(object who, string arg) {

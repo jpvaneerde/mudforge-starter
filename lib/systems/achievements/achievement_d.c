@@ -150,12 +150,11 @@ string command(object who, string arg) {
     int total = sizeof(keys(defs));
     if (!trusted())
         return 0;
-    out += sprintf("Kills %d, deaths %d, rooms found %d, things crafted %d, quests %d, trades %d.\n", value(name, "kills"), value(name, "deaths"),
-        value(name, "rooms"), value(name, "crafted"), value(name, "quests"), value(name, "trades"));
-    out += "Achievements (" + sizeof(done[name] || ({ })) + " of " + total + "):\n";
+    out += "/daemon/message_d"->text("achievement_kills_deaths_rooms_found", ({ value(name, "kills"), value(name, "deaths"), value(name, "rooms"), value(name, "crafted"), value(name, "quests"), value(name, "trades") })) + "\n";
+    out += "/daemon/message_d"->text("achievement_achievements_of", ({ sizeof(done[name] || ({ })), total })) + "\n";
     foreach (string id in sort_array(keys(defs), 1))
         out += sprintf("  %s %-18s %s\n", member_array(id, done[name] || ({ })) >= 0 ? "[x]" : "[ ]", defs[id][0],
-            member_array(id, done[name] || ({ })) >= 0 ? "" : sprintf("(%d of %d)", value(name, defs[id][1]) > defs[id][2] ? defs[id][2] : value(name, defs[id][1]), defs[id][2]));
+            member_array(id, done[name] || ({ })) >= 0 ? "" : "/daemon/message_d"->text("achievement_of", ({ value(name, defs[id][1]) > defs[id][2] ? defs[id][2] : value(name, defs[id][1]), defs[id][2] })));
     return out;
 }
 
@@ -178,23 +177,23 @@ string top(string what) {
                 size[clan_name(who)] += board[who]["level"] + board[who]["legacy"] * 25;
         sortkey = size;
         ids = sort_array(keys(size), (: sortkey[$2] - sortkey[$1] :));
-        out = "Clans by combined level:\n";
+        out = "/daemon/message_d"->text("achievement_clans_by_combined_level", ({ })) + "\n";
         foreach (string id in ids) {
             if (n++ >= 10)
                 break;
             out += sprintf("  %2d. %-20s %d\n", n, "/daemon/system_d"->ask("clan_d", "clan_title", ({ id })), size[id]);
         }
-        return n ? out : "No clans yet.\n";
+        return n ? out : "/daemon/message_d"->text("achievement_no_clans_yet", ({ })) + "\n";
     }
     sortkey = ([ ]);
     foreach (string who in names)
         sortkey[who] = what == "kills" ? value(who, "kills") : what == "rich" ? board[who]["gold"] : rank_score(who);
     names = sort_array(names, (: sortkey[$2] - sortkey[$1] :));
-    out = "Top players" + (what == "kills" ? " by kills" : what == "rich" ? " by " + "/daemon/money_d"->word() : "") + ":\n";
+    out = "/daemon/message_d"->text("achievement_top_players", ({ (what == "kills" ? "/daemon/message_d"->text("achievement_by_kills", ({ })) : what == "rich" ? "/daemon/message_d"->text("achievement_by", ({ "/daemon/money_d"->word() })) : "") })) + "\n";
     foreach (string who in names) {
         if (n++ >= 10)
             break;
-        out += sprintf("  %2d. %-12s level %2d%s  kills %d\n", n, capitalize(who), board[who]["level"], board[who]["legacy"] ? " (ascended " + board[who]["legacy"] + ")" : "", value(who, "kills"));
+        out += "/daemon/message_d"->text("achievement_level_kills", ({ n, capitalize(who), board[who]["level"], board[who]["legacy"] ? "/daemon/message_d"->text("achievement_ascended", ({ board[who]["legacy"] })) : "", value(who, "kills") })) + "\n";
     }
-    return n ? out : "Nobody is ranked yet.\n";
+    return n ? out : "/daemon/message_d"->text("achievement_nobody_is_ranked_yet", ({ })) + "\n";
 }

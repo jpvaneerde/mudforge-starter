@@ -100,14 +100,12 @@ string command(object who, string arg) {
     }
     switch (verb) {
     case "":
-        return sprintf("You wear the title '%s' and the colour '%s'. You own titles: %s. Colours: %s.\n",
-            v["title"] == "" ? "none" : v["title"], v["colour"] == "" ? "none" : v["colour"],
-            sizeof(v["titles"]) ? implode(v["titles"], ", ") : "none", sizeof(v["colours"]) ? implode(v["colours"], ", ") : "none");
+        return "/daemon/message_d"->text("vanity_you_wear_the_title", ({ v["title"] == "" ? "none" : v["title"], v["colour"] == "" ? "none" : v["colour"], sizeof(v["titles"]) ? implode(v["titles"], ", ") : "none", sizeof(v["colours"]) ? implode(v["colours"], ", ") : "none" })) + "\n";
     case "list":
-        out = "Titles:\n";
+        out = "/daemon/message_d"->text("vanity_titles", ({ })) + "\n";
         foreach (string t in sort_array(keys(titles), 1))
             out += sprintf("  %-14s %10s\n", t, "/daemon/money_d"->text(price("title", t)));
-        out += "Name colours:\n";
+        out += "/daemon/message_d"->text("vanity_name_colours", ({ })) + "\n";
         foreach (string c in sort_array(keys(colours), 1))
             out += sprintf("  %-14s %10s\n", c, "/daemon/money_d"->text(price("colour", c)));
         return "/daemon/message_d"->text("vanity_buy_at_the_boutique_vanity", ({ out })) + "\n";

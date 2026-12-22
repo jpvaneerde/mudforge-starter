@@ -33,7 +33,7 @@ string ignore(object who, string arg) {
     me = who->query_name();
     list = ignoring[me] || ({ });
     if (!arg || arg == "")
-        return sizeof(list) ? "You ignore: " + implode(map_array(sort_array(list, 1), (: capitalize($1) :)), ", ") + ".\n" : "You ignore nobody. 'ignore <player>' stops their tells, channel lines, socials and mail reaching you.\n";
+        return sizeof(list) ? "/daemon/message_d"->text("social_you_ignore", ({ implode(map_array(sort_array(list, 1), (: capitalize($1) :)), ", ") })) + "\n" : "/daemon/message_d"->text("social_you_ignore_nobody_ignore", ({ })) + "\n";
     arg = lower_case(arg);
     if (member(list, arg) >= 0) {
         ignoring[me] = list - ({ arg });
@@ -103,7 +103,7 @@ string emote(object who, string text) {
 
 string list() {
     string *names = query_socials();
-    string out = "Socials (" + sizeof(names) + "), alone or at someone here, for example 'wave' or 'wave bob':\n";
+    string out = "/daemon/message_d"->text("social_socials_alone_or_at", ({ sizeof(names) })) + "\n";
     int i;
     for (i = 0; i < sizeof(names); i++)
         out += sprintf("%-11s%s", names[i], i % 7 == 6 ? "\n" : "");

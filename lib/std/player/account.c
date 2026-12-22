@@ -26,11 +26,11 @@ private int account_cmd(string arg) {
         write("/daemon/message_d"->text("player_done_next_time_log", ({ capitalize(arg), capitalize(name) })) + "\n");
         return 1;
     }
-    write("/daemon/message_d"->text("account_character", ({ capitalize(name), (owner ? " (account " + capitalize(owner) + ")" : "") })) + "\n");
+    write("/daemon/message_d"->text("account_character", ({ capitalize(name), (owner ? "/daemon/message_d"->text("account_account", ({ capitalize(owner) })) : "") })) + "\n");
     if (!owner)
         write("/daemon/message_d"->text("player_to_put_this_character", ({  })) + "\n");
-    write("Email: " + (email ? email + ("/obj/accounts"->is_verified(acct_key()) ? " (verified)" : " (not verified)") : "none") + "\n");
-    write("Linked: " + (sizeof(linked) ? implode(linked, ", ") : "nothing") + "\n");
+    write("/daemon/message_d"->text("account_email", ({ (email ? email + ("/obj/accounts"->is_verified(acct_key()) ? "/daemon/message_d"->text("account_verified", ({ })) : "/daemon/message_d"->text("account_not_verified", ({ }))) : "none") })) + "\n");
+    write("/daemon/message_d"->text("account_linked", ({ (sizeof(linked) ? implode(linked, ", ") : "nothing") })) + "\n");
     return 1;
 }
 
@@ -39,15 +39,15 @@ private int link_cmd(string arg) {
     mixed result;
     string url;
     if (!arg)
-        return notify_fail("Link what? " + implode(auth_providers(), " or ") + "\n");
+        return notify_fail("/daemon/message_d"->text("account_link_what", ({ implode(auth_providers(), "/daemon/message_d"->text("account_or", ({ }))) })) + "\n");
     if (member(auth_providers(), lower_case(arg)) >= 0) {
         url = auth_start(lower_case(arg));
-        write(url ? "Open this link in your browser:\n  " + url + "\nThen type: link <code>\n" : "Sign-in is busy. Try again shortly.\n");
+        write(url ? "/daemon/message_d"->text("account_open_this_link_in", ({ url })) + "\n" : "/daemon/message_d"->text("account_sign_in_is_busy", ({ })) + "\n");
         return 1;
     }
     result = auth_confirm(arg);
     if (!mapp(result)) {
-        write(result == 0 ? "That isn't the code.\n" : "Nothing to confirm. Start with: link <provider>\n");
+        write(result == 0 ? "/daemon/message_d"->text("account_that_isn_t_the", ({ })) + "\n" : "/daemon/message_d"->text("account_nothing_to_confirm_start", ({ })) + "\n");
         return 1;
     }
     if (!"/obj/accounts"->link(acct_key(), result["key"])) {
@@ -76,7 +76,7 @@ private int email_cmd(string address) {
     if (!address)
         return notify_fail("/daemon/message_d"->text("login_usage_email_address", ({  })) + "\n");
     new_email = address;
-    write("Your password: ");
+    write("/daemon/message_d"->text("account_your_password", ({ })));
     input_to("email_password", 1);
     return 1;
 }

@@ -31,7 +31,7 @@ void start_raid() {
         return;
     boss = clone_object("/obj/rules"->query_raid_boss());
     move_object(boss, room);
-    announce("A dreadful bellow rolls over the land: the Bog King has come to " + room->short() + "! Bring him down together before he leaves.");
+    announce("/daemon/message_d"->text("world_event_a_dreadful_bellow_rolls", ({ room->short() })));
     call_out("boss_leaves", 1800);
 }
 
@@ -39,7 +39,7 @@ void boss_leaves() {
     if (!trusted())
         return;
     if (boss) {
-        announce("The Bog King grows bored and slips away.");
+        announce("/daemon/message_d"->text("world_event_the_bog_king_grows", ({ })));
         destruct(boss);
     }
 }
@@ -48,7 +48,7 @@ void start_festival() {
     if (!trusted())
         return;
     festival_until = time() + 1800;
-    announce("The Harvest Festival begins! Everyone earns half as much experience again for the next half hour.");
+    announce("/daemon/message_d"->text("world_event_the_harvest_festival_begins", ({ })));
 }
 
 void stop() {
@@ -75,9 +75,9 @@ string command(string what) {
     if (!trusted())
         return 0;
     switch (what) {
-        case "raid": start_raid(); return "Raid started.\n";
-        case "festival": start_festival(); return "Festival started.\n";
-        case "stop": stop(); return "Stopped.\n";
+        case "raid": start_raid(); return "/daemon/message_d"->text("world_event_raid_started", ({ })) + "\n";
+        case "festival": start_festival(); return "/daemon/message_d"->text("world_event_festival_started", ({ })) + "\n";
+        case "stop": stop(); return "/daemon/message_d"->text("world_event_stopped", ({ })) + "\n";
     }
-    return "worldevent raid|festival|stop\n";
+    return "/daemon/message_d"->text("world_event_worldevent_raid_festival_stop", ({ })) + "\n";
 }

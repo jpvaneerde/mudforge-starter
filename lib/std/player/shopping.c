@@ -38,15 +38,15 @@ private int buy_cmd(string arg) {
         }
         where = room_for(item);
         if (!where) {
-            write(is_bag(item) ? "You already carry a bag.\n" : "Your hands are full and there is no room in a bag.\n");
+            write(is_bag(item) ? "/daemon/message_d"->text("shopping_you_already_carry_a", ({ })) + "\n" : "/daemon/message_d"->text("shopping_your_hands_are_full", ({ })) + "\n");
             return 1;
         }
         gold -= shop_price(item);
         item = clone_object(path);
         move_object(item, where);
         "/daemon/event_d"->emit("buy", environment(), this_object(), item, shop_price(item));
-        write("You buy " + item->short() + (where != this_object() ? " and put it in your bag" : "") + ".\n");
-        hint("buy", "Drink potions with 'drink healing potion' (from your hands, not the bag). Each kind has a cooldown.");
+        write("/daemon/message_d"->text("shopping_you_buy", ({ item->short(), (where != this_object() ? "/daemon/message_d"->text("shopping_and_put_it_in", ({ })) : "") })) + "\n");
+        hint("buy", "/daemon/message_d"->text("shopping_drink_potions_with_drink", ({ })));
         save_me();
         return 1;
     }
@@ -108,9 +108,9 @@ private int quests_cmd(string arg) {
     }
     story = ("/daemon/system_d"->ask("quest_d", "summary", ({ this_object() })) || "");
     if (story != "")
-        write("Stories:\n" + story);
+        write("/daemon/message_d"->text("shopping_stories", ({ story })));
     if (sizeof(done))
-        write("Finished: " + implode(done, ", ") + "\n");
+        write("/daemon/message_d"->text("shopping_finished", ({ implode(done, ", ") })) + "\n");
     else if (!notices && !sizeof(keys(quests)) && story == "")
         write("/daemon/message_d"->text("player_no_quests_look_for", ({  })) + "\n");
     return 1;

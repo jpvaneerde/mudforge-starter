@@ -16,7 +16,7 @@ int query_plus() { return plus; }
 int query_durability() { return durability; }
 
 string short() {
-    return short_desc + (plus ? " +" + plus : "") + (durability <= 0 ? " (broken)" : durability < 25 ? " (worn)" : "");
+    return short_desc + (plus ? " +" + plus : "") + (durability <= 0 ? "/daemon/message_d"->text("armour_broken", ({ })) : durability < 25 ? "/daemon/message_d"->text("armour_worn", ({ })) : "");
 }
 int query_value() { return value * durability / 100; }
 

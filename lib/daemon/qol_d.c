@@ -10,7 +10,7 @@ private mapping step() { return "/daemon/direction_d"->query_steps(); }
 // the map in words, for screen readers: each way out and what lies a step and two beyond
 private string map_words(object who) {
     mapping exits = environment(who)->query_exits();
-    string out = "You are in " + environment(who)->short() + ".\n";
+    string out = "/daemon/message_d"->text("qol_you_are_in", ({ environment(who)->short() })) + "\n";
     foreach (string dir in sort_array(keys(exits), 1)) {
         object room = load_object(exits[dir]);
         string beyond = "";
@@ -19,9 +19,9 @@ private string map_words(object who) {
         foreach (string d2 in sort_array(keys(room->query_exits()), 1)) {
             object r2 = load_object(room->query_exits()[d2]);
             if (r2 && r2 != environment(who))
-                beyond += (beyond == "" ? "" : ", ") + d2 + " to " + r2->short();
+                beyond += "/daemon/message_d"->text("qol_to", ({ (beyond == "" ? "" : ", ") + d2, r2->short() }));
         }
-        out += capitalize(dir) + ": " + room->short() + (beyond != "" ? "; from there " + beyond : "") + ".\n";
+        out += capitalize(dir) + ": " + room->short() + (beyond != "" ? "/daemon/message_d"->text("qol_from_there", ({ beyond })) : "") + ".\n";
     }
     return out;
 }
@@ -59,14 +59,14 @@ int *locate(object room) {
 // how far, in the words a traveller would use (squares are about a half a day's walk across country)
 private string far_word(int d) {
     if (d <= 2)
-        return "close by";
+        return "/daemon/message_d"->text("qol_close_by", ({ }));
     if (d <= 8)
-        return "a day or so on foot";
+        return "/daemon/message_d"->text("qol_a_day_or_so", ({ }));
     if (d <= 20)
-        return "several days away";
+        return "/daemon/message_d"->text("qol_several_days_away", ({ }));
     if (d <= 40)
-        return "far away";
-    return "very far away";
+        return "/daemon/message_d"->text("qol_far_away", ({ }));
+    return "/daemon/message_d"->text("qol_very_far_away", ({ }));
 }
 
 // the eight compass points
@@ -111,17 +111,17 @@ string directions_from(object room, string name) {
     if (!sizeof(hits))
         return 0;
     if (sizeof(hits) > 1)
-        return "That could be " + implode(hits[0..sizeof(hits) > 5 ? 4 : sizeof(hits) - 2], ", ") + (sizeof(hits) > 5 ? " and others" : " or " + hits[sizeof(hits) - 1]) + ". Which do you mean?";
+        return "/daemon/message_d"->text("qol_that_could_be_which", ({ implode(hits[0..sizeof(hits) > 5 ? 4 : sizeof(hits) - 2], ", "), (sizeof(hits) > 5 ? "/daemon/message_d"->text("qol_and_others", ({ })) : "/daemon/message_d"->text("qol_or", ({ hits[sizeof(hits) - 1] }))) }));
     there = "/daemon/map_d"->where_is(hits[0]);
     at = locate(room);
     if (!at)
-        return hits[0] + " is somewhere in the world, but you cannot tell which way from here.";
+        return "/daemon/message_d"->text("qol_is_somewhere_in_the", ({ hits[0] }));
     dx = there[0] - at[0];
     dy = there[1] - at[1];
     d = abs(dx) > abs(dy) ? abs(dx) : abs(dy);
     if (!d)
-        return "You are in " + hits[0] + " already.";
-    return hits[0] + " lies to the " + bearing(dx, dy) + ", " + far_word(d) + ".";
+        return "/daemon/message_d"->text("qol_you_are_in_already", ({ hits[0] }));
+    return "/daemon/message_d"->text("qol_lies_to_the", ({ hits[0], bearing(dx, dy), far_word(d) }));
 }
 
 string map(object who) {
@@ -145,10 +145,8 @@ string map(object who) {
     if (environment(who)->query_square()) {
         sq = environment(who)->query_square();
         if ("/daemon/time_d"->query_weather() == "fog")
-            return "/daemon/map_d"->window(sq[0], sq[1], 4, 2) + "/daemon/message_d"->text("map_legend", ({  })) + "\n" +
-                   environment(who)->query_prop("zone") + " (levels " + environment(who)->query_prop("level_lo") + " to " + environment(who)->query_prop("level_hi") + ")\nFog hides the land beyond a few squares.\n";
-        return "/daemon/map_d"->window(sq[0], sq[1], 15, 6) + "/daemon/message_d"->text("map_legend", ({  })) + "\n" +
-               environment(who)->query_prop("zone") + " (levels " + environment(who)->query_prop("level_lo") + " to " + environment(who)->query_prop("level_hi") + ")\n";
+            return "/daemon/message_d"->text("qol_levels_to_fog_hides", ({ "/daemon/map_d"->window(sq[0], sq[1], 4, 2) + "/daemon/message_d"->text("map_legend", ({  })), environment(who)->query_prop("zone"), environment(who)->query_prop("level_lo"), environment(who)->query_prop("level_hi") })) + "\n";
+        return "/daemon/message_d"->text("qol_levels_to", ({ "/daemon/map_d"->window(sq[0], sq[1], 15, 6) + "/daemon/message_d"->text("map_legend", ({  })), environment(who)->query_prop("zone"), environment(who)->query_prop("level_lo"), environment(who)->query_prop("level_hi") })) + "\n";
     }
     at[r + "," + r] = file_name(environment(who));
     dist[r + "," + r] = 0;
@@ -205,7 +203,7 @@ string map(object who) {
     foreach (string dir in ({ "up", "down" }))
         if (environment(who)->query_exit(dir))
             extra += (extra == "" ? "" : ", ") + dir;
-    return "/daemon/message_d"->text("qol_is_you", ({ out, (extra != "" ? "Also: " + extra + ".\n" : ""), environment(who)->short() })) + "\n";
+    return "/daemon/message_d"->text("qol_is_you", ({ out, (extra != "" ? "/daemon/message_d"->text("qol_also", ({ extra })) + "\n" : ""), environment(who)->short() })) + "\n";
 }
 
 string scan(object who) {
@@ -227,7 +225,7 @@ string scan(object who) {
         if (here != "")
             out += sprintf("%-6s %s\n", dir + ":", here);
     }
-    return out == "" ? "Nothing stirs nearby.\n" : out;
+    return out == "" ? "/daemon/message_d"->text("qol_nothing_stirs_nearby", ({ })) + "\n" : out;
 }
 
 string recall(object who) {

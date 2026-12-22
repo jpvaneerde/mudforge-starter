@@ -16,8 +16,8 @@ void setup(string who, string what, string called) {
     owner = who;
     kind = what;
     pet_name = called;
-    set_short(called + ", " + (member_array(what[0..0], ({ "a", "e", "i", "o", "u" })) >= 0 ? "an " : "a ") + what);
-    set_long(called + " is " + (member_array(what[0..0], ({ "a", "e", "i", "o", "u" })) >= 0 ? "an " : "a ") + what + " who has decided to stay with " + capitalize(who) + ".");
+    set_short(called + ", " + (member_array(what[0..0], ({ "a", "e", "i", "o", "u" })) >= 0 ? "/daemon/message_d"->text("pet_an", ({ })) : "a ") + what);
+    set_long("/daemon/message_d"->text("pet_is_who_has_decided", ({ called, (member_array(what[0..0], ({ "a", "e", "i", "o", "u" })) >= 0 ? "/daemon/message_d"->text("pet_an", ({ })) : "a "), what, capitalize(who) })));
     set_ids(({ "pet", what, lower_case(called) }));
     if (!started) {
         started = 1;
@@ -27,13 +27,13 @@ void setup(string who, string what, string called) {
 
 private string emote() {
     mapping lines = ([
-        "cat": ({ "purrs", "washes a paw", "stretches and yawns" }),
-        "dog": ({ "wags its tail", "pants happily", "sniffs the ground" }),
-        "fox": ({ "flicks its tail", "listens to something far away", "trots a small circle" }),
-        "owl": ({ "blinks slowly", "ruffles its feathers", "turns its head right around" }),
-        "rabbit": ({ "twitches its nose", "thumps a foot", "nibbles at nothing" }),
+        "cat": ({ "purrs", "/daemon/message_d"->text("pet_washes_a_paw", ({ })), "/daemon/message_d"->text("pet_stretches_and_yawns", ({ })) }),
+        "dog": ({ "/daemon/message_d"->text("pet_wags_its_tail", ({ })), "/daemon/message_d"->text("pet_pants_happily", ({ })), "/daemon/message_d"->text("pet_sniffs_the_ground", ({ })) }),
+        "fox": ({ "/daemon/message_d"->text("pet_flicks_its_tail", ({ })), "/daemon/message_d"->text("pet_listens_to_something_far", ({ })), "/daemon/message_d"->text("pet_trots_a_small_circle", ({ })) }),
+        "owl": ({ "/daemon/message_d"->text("pet_blinks_slowly", ({ })), "/daemon/message_d"->text("pet_ruffles_its_feathers", ({ })), "/daemon/message_d"->text("pet_turns_its_head_right", ({ })) }),
+        "rabbit": ({ "/daemon/message_d"->text("pet_twitches_its_nose", ({ })), "/daemon/message_d"->text("pet_thumps_a_foot", ({ })), "/daemon/message_d"->text("pet_nibbles_at_nothing", ({ })) }),
     ]);
-    string *list = lines[kind] || ({ "looks around" });
+    string *list = lines[kind] || ({ "/daemon/message_d"->text("pet_looks_around", ({ })) });
     return list[random(sizeof(list))];
 }
 
@@ -47,9 +47,9 @@ void tick() {
     call_out("tick", 3);
     if (here != environment(boss)) {
         if (here)
-            tell_room(here, capitalize(short()) + " trots after " + capitalize(owner) + ".\n", this_object());
+            tell_room(here, "/daemon/message_d"->text("pet_trots_after", ({ capitalize(short()), capitalize(owner) })) + "\n", this_object());
         move_object(environment(boss));
-        tell_room(environment(boss), capitalize(short()) + " trots in.\n", this_object());
+        tell_room(environment(boss), "/daemon/message_d"->text("pet_trots_in", ({ capitalize(short()) })) + "\n", this_object());
     } else if (random(100) < 8)
         tell_room(here, capitalize(pet_name) + " " + emote() + ".\n");
 }
