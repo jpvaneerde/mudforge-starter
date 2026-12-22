@@ -62,16 +62,12 @@ private int off(string verb) {
     return "/daemon/command_d"->word(verb) == "-" || row[3] != "" && !"/daemon/config_d"->feature(row[3]);
 }
 
-// is this help topic about a system that is switched off?
+// is this help topic a page of a system that is switched off?
 private int off_topic(string topic) {
-    mixed systems = ([ "bank": ({ "bank" }), "crafting": ({ "crafting" }), "housing": ({ "housing" }), "clans": ({ "clans" }),
-                       "quests": ({ "quests" }), "market": ({ "trade", "auction", "mail" }) ])[topic];
-    if (!systems)
-        return 0;
-    foreach (string system in systems)
-        if ("/daemon/config_d"->feature(system))
-            return 0;
-    return 1;
+    foreach (string dir in "/daemon/system_d"->folders())
+        if (read_file(dir + "help/" + topic + ".txt"))
+            return !"/daemon/config_d"->feature(dir[9..<2]);
+    return 0;
 }
 
 // {coin} in a help file is what the game calls money

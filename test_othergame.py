@@ -90,8 +90,8 @@ try:
     out=say(c,"commands",2)
     check("commands lists nothing of the switched-off systems", not re.search(r"\b(auction|balance|trade|craft|house|clan|mail|ascend|quests|reputation|achievements)\b",out), out)
     check("commands names the game's directions, not north", "north" not in out and "fore" in out, out)
-    for topic in ("bank","housing","clans","quests","crafting","market"):
-        out=say(c,"help "+topic); check("no help topic for a system that is off (%s)"%topic, "Trading, auctions" not in out and (topic == "market" or "No help on" in out), out)
+    for topic in ("bank","housing","clans","quests","crafting","trading","auctions","post"):
+        out=say(c,"help "+topic); check("no help topic for a system that is off (%s)"%topic, "No help on" in out, out)
     out=say(c,"help attributes",2)
     check("help on attributes lists the game's own", "Strength" in out and "Might" not in out, out)
     out=say(c,"help basics",2)

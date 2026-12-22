@@ -60,7 +60,7 @@ object room_of(string key) {
         return 0;
     if (objectp(rooms[key]))
         return rooms[key];
-    room = clone_object("/std/house");
+    room = clone_object("/systems/housing/house");
     room->setup(key, homes[key]["kind"], homes[key]["owner"]);
     rooms[key] = room;
     return room;

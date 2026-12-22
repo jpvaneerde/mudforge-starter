@@ -1,0 +1,3 @@
+The auction house
+  auction             in the Market Hall: list, sell <thing> <price>, buy <id>, cancel <id>, mine, collect
+                      (5% fee to list, 10% cut on a sale, a week to sell, 5 listings at a time)

@@ -337,7 +337,7 @@ nothing else is affected. `give <thing> to <someone>` is the new command behind 
 
 ## Story quests
 
-Quest files live in `/area/<area>/quest/` and inherit `std/quest` (see its header for the format):
+Quest files live in `/area/<area>/quest/` and inherit `systems/quests/quest` (see its header for the format):
 steps of type `kill`, `visit` or `manual`, and a reward. `/systems/quests/quest_d` loads them at start,
 follows the events, and keeps progress in the player's `story` property. Start one with
 `"/systems/quests/quest_d"->start(player, id)` (the old monk does it on arrival); `quests` lists progress.

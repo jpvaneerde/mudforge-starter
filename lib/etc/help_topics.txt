@@ -1,7 +1,7 @@
 # Help topics: category|topic files in /help, separated by commas. The last column is "staff" for the categories only wizards see.
 Starting out|newbie,basics,items,account,client|player
 Fighting|combat,attributes,magic,potions,pvp,parties,classes|player
-Living there|world,shops,lockers,market|player
+Living there|world,shops,lockers|player
 People|social,channels|player
 Going further|progress,comfort|player
 Staff|wizard,building,builders,admin,modifiers|staff

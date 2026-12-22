@@ -1,5 +1,0 @@
-Trading, auctions and mail
-  trade <player>      start a safe swap with someone in the room (add/remove/{coin}/show/accept/cancel)
-  auction             in the Market Hall: list, sell <thing> <price>, buy <id>, cancel <id>, mine, collect
-                      (5% fee to list, 10% cut on a sale, a week to sell, 5 listings at a time)
-  mail                read, send <player> <text>, delete <n|all>; the game also mails you about evictions and sales

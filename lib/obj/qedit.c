@@ -34,7 +34,7 @@ private int good_id(string id) { return stringp(id) && sizeof(regexp(({ id }), "
 private string q(string s) { return "\"" + s + "\""; }
 
 private string quest_file(string name, string id, mapping s) {
-    string out = "// Made with qedit. qedit writes this whole file again on every change.\ninherit \"std/quest\";\n\nvoid create() {\n";
+    string out = "// Made with qedit. qedit writes this whole file again on every change.\ninherit \"systems/quests/quest\";\n\nvoid create() {\n";
     int xp = name == query_admin() ? s["xp"] : 0, gold = name == query_admin() ? s["gold"] : 0;
     out += "    set_id(" + q(qid(name, id)) + ");\n    set_title(" + q(s["title"]) + ");\n";
     if (s["intro"] != "")

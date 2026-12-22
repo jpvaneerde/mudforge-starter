@@ -1,6 +1,6 @@
 // A quest is a file under /area/<area>/quest/ that inherits this. /systems/quests/quest_d finds it at boot.
 //
-//   inherit "std/quest";
+//   inherit "systems/quests/quest";
 //   void create() {
 //       set_id("pest_control"); set_title("Pest control");
 //       add_step(([ "text": "Kill two rats.", "type": "kill", "target": "rat", "need": 2 ]));

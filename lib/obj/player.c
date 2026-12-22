@@ -1248,10 +1248,6 @@ private int commands_cmd(string arg) {
     return 1;
 }
 
-private string *help_topics() {
-    return ({ "basics", "combat", "magic", "potions", "items", "shops", "lockers", "crafting", "quests", "parties", "pvp", "housing", "market", "progress", "comfort", "account" });
-}
-
 // the tutorial's last gate (finished) or its 'skip' (not)
 void tutorial_done(int finished) {
     object from = previous_object();
