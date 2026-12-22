@@ -544,6 +544,12 @@ impl Driver {
         if !taken && self.lib.join(&mine[1..]).is_file() { mine } else { path.to_string() }
     }
 
+    /// The same for the files that are taken whole, help pages and maps (tables are merged row by row, by /daemon/data_d).
+    pub fn own_page(&self, path: &str) -> String {
+        let page = path.starts_with("/help/") || path.starts_with("/map/") || path.starts_with("/systems/") && path.contains("/help/");
+        if page && !path.contains("..") { self.own(path) } else { path.to_string() }
+    }
+
     /// A line of the game's settings (etc/game.txt, or the game's own game/etc/game.txt).
     pub fn setting(lib: &std::path::Path, key: &str) -> Option<String> {
         Self::value_in(lib, "game.txt", key)

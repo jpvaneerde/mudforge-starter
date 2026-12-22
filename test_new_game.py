@@ -39,6 +39,8 @@ try:
     for way,room,back in (("north","The Bank","south"),("east","The Shop","west"),("up","The Inn","down"),
                           ("south","The Estate Office","north"),("west","The Smithy","east")):
         out=send(s,way); check("%s of the square is %s"%(way,room), room in out, out); send(s,back)
+    out=send(s,"where demo"); check("the map is the game's own, not the demo's", "Demo" not in out, out)
+    out=send(s,"where home"); check("and its place is known", "Home" in out, out)
     send(s,"up"); out=send(s,"list"); check("the inn sells potions", "potion" in out, out)
 finally:
     p.terminate(); p.wait()
