@@ -1,0 +1,15 @@
+bank_there_is_no_bank_here|There is no bank here. The bank is north of the Market Hall.
+bank_deposit_how_much_deposit_gold|Deposit how much? deposit <amount> or deposit all
+bank_you_don_t_have_that|You don't have that much.
+bank_withdraw_how_much_withdraw_gold|Withdraw how much? withdraw <amount> or withdraw all
+bank_your_purse_can_t_hold|Your purse can't hold that much at once.
+bank_there_is_no_such_player|There is no such player.
+bank_you_have_gold_in_the|You have {$1} in the bank and %2 in your purse.
+bank_you_deposit_gold_your_balance|You deposit {$1}. Your balance is %2.
+bank_you_only_have_gold_in|You only have {$1} in the bank.
+bank_you_withdraw_gold_your_balance|You withdraw {$1}. Your balance is %2.
+bank_you_only_have_gold_in2|You only have {$1} in the bank.
+bank_you_transfer_gold_to|You transfer {$1} to %2.
+bank_transfer_gold_to_player|transfer <amount> to <player>
+bank_the_bank|the bank
+bank_transferred_into_your_account|%1 transferred %2 into your account.

@@ -1,0 +1,31 @@
+trade_agrees_to_trade_trade|%1 agrees to trade. 'trade add <thing>', 'trade {coin} <n>', 'trade accept'.
+trade_asks_to_trade_type|%1 asks to trade. Type: trade %2
+trade_you_are_not_trading|You are not trading.
+trade_add_what_it_must_be|Add what? It must be in your hands or bag.
+trade_it_is_already_in_the|It is already in the offer.
+trade_up_to_six_things_at|Up to six things at a time.
+trade_that_is_not_in_your|That is not in your offer.
+trade_you_are_already_trading_trade|You are already trading. 'trade cancel' first.
+trade_there_is_no_one_like|There is no one like that here to trade with.
+trade_offer_how_much_gold_you|Offer how much? You have {$1}.
+trade_you_accept_waiting_for|You accept. Waiting for %1.
+trade_is_already_in_a_trade|%1 is already in a trade.
+trade_you_start_trading_with_trade|You start trading with %1. 'trade add <thing>', 'trade {coin} <n>', 'trade accept'.
+trade_you_ask_to_trade|You ask %1 to trade.
+trade_that_can_t_be_traded|That can't be traded.
+trade_the_trade_timed_out|The trade timed out.
+trade_trade_between_and|Trade between %1 and %2:
+trade_no_things|no things
+trade_and| and %1
+trade_accepted|  [accepted]
+trade_offers|  %1 offers: %2%3%4
+trade_you_are_no_longer|You are no longer in the same place.
+trade_no_longer_has_everything|%1 no longer has everything offered.
+trade_no_longer_has_the|%1 no longer has the %2.
+trade_one_of_you_has|One of you has no room for what is offered.
+trade_something_in_the_offer|Something in the offer can't be traded.
+trade_trade_with_whom_trade|Trade with whom? 'trade <player>' in the same room.
+trade_you_are_not_trading2|You are not trading.
+trade_calls_the_trade_off|%1 calls the trade off.
+trade_accepts_the_offer_trade|%1 accepts the offer. 'trade accept' to agree.
+trade_and_complete_a_trade|%1 and %2 complete a trade.

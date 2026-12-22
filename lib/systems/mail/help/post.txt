@@ -1,0 +1,2 @@
+Mail
+  mail                read, send <player> <text>, delete <n|all>; the game also mails you about evictions and sales

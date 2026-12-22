@@ -1,6 +1,8 @@
 """Doors and keys, darkness and light, food."""
 import os,re,shutil,socket,subprocess,tempfile,time
+import testworld
 tmp=tempfile.mkdtemp(); shutil.copytree("lib",tmp+"/lib",ignore=shutil.ignore_patterns("data"))
+testworld.install(tmp+"/lib")
 _rp=tmp+"/lib/obj/rules.c"; _t=open(_rp).read(); open(_rp,"w").write(_t.replace('string query_tutorial_room() { return "/daemon/config_d"->get("tutorial_room"); }','string query_tutorial_room() { return 0; }'))
 open(tmp+"/lib/room/a.c","w").write('''inherit "std/room";
 void create() { set_short("Hall A"); set_long("A plain hall."); add_exit("north", "/room/b"); add_door("north", "locked", "iron key"); }
@@ -51,7 +53,7 @@ try:
     check("the other side is locked too", "locked" in a.send("south"))
     a.send("unlock south"); a.send("open south")
     a.send("south")
-    a.send("clone /area/demo/item/torch"); a.send("get torch")
+    a.send("clone /area/testworld/item/torch"); a.send("get torch")
     check("a torch shows as unlit", "pitch torch" in a.send("inventory") and "(lit)" not in a.send("inventory"))
     check("lighting", "You light" in a.send("light torch"))
     check("a lit torch shows in inventory", "(lit)" in a.send("inventory"))
@@ -62,13 +64,13 @@ try:
     check("dark again", "pitch dark" in a.send("look"))
     a.send("goto /room/a")
     a.send("drop torch"); a.send("drop key")
-    a.send("clone /area/demo/item/stew"); a.send("get stew")
+    a.send("clone /area/testworld/item/stew"); a.send("get stew")
     check("eating", "You eat a bowl of stew" in a.send("eat stew"))
     a.send("drop all")
-    a.send("clone /area/demo/item/bread"); a.send("get bread")
+    a.send("clone /area/testworld/item/bread"); a.send("get bread")
     check("a second meal at once is refused", "still full" in a.send("eat bread"))
     a.send("drop bread")
-    a.send("clone /area/demo/item/ale"); a.send("get ale")
+    a.send("clone /area/testworld/item/ale"); a.send("get ale")
     check("ale cannot be eaten", "can't eat" in a.send("eat ale"))
 finally:
     p.terminate()

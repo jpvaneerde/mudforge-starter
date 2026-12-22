@@ -17,7 +17,7 @@ int query_plus() { return plus; }
 int query_durability() { return durability; }
 
 string short() {
-    return short_desc + (plus ? " +" + plus : "") + (durability <= 0 ? " (broken)" : durability < 25 ? " (worn)" : "");
+    return short_desc + (plus ? " +" + plus : "") + (durability <= 0 ? "/daemon/message_d"->text("weapon_broken", ({ })) : durability < 25 ? "/daemon/message_d"->text("weapon_worn", ({ })) : "");
 }
 int query_value() { return value * durability / 100; }
 
@@ -46,5 +46,6 @@ int wield(string arg) {
         return 0;
     this_player()->set_weapon(this_object());
     write("/daemon/message_d"->text("weapon_you_wield", ({ short() })) + "\n");
+    "/daemon/event_d"->emit("wield", environment(this_player()), this_player(), this_object());
     return 1;
 }

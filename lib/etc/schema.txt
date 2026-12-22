@@ -9,15 +9,10 @@
 /etc/disciplines.txt|pipe|4|xssp
 /etc/resistances.txt|pipe|2|xp
 /etc/damage_types.txt|pipe|2|xl
-/etc/factions.txt|pipe|3|xxs
-/etc/recipes.txt|pipe|6|xipixx
-/etc/vanity.txt|pipe|3|xxsn
-/etc/achievements.txt|pipe|5|xxxis
-/etc/tinkers.txt|pipe|3|xxx
 /etc/channels.txt|pipe|3|xxx
 /etc/socials.txt|pipe|6|xssssss
 /etc/messages.txt|pipe|2|xr
-/etc/commands.txt|pipe|5|xlxxxs
+/etc/commands.txt|pipe|3|xsxssss
 /etc/help_commands.txt|tab|4|xxxxs
 /etc/help_topics.txt|pipe|2|xlx
 /map/zones.txt|pipe|7|xxiissl
@@ -32,3 +27,4 @@
 /etc/directions.txt|pipe|2|xxsnn
 /etc/coins.txt|pipe|4|xixx
 /etc/pools.txt|pipe|4|xxxxssssl
+/etc/login.txt|pipe|1|xsss

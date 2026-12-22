@@ -52,8 +52,8 @@ void tick() {
         return;
     call_out("tick", 20);
     if (phase != last_phase) {
-        mapping words = ([ "dawn": "The sky grows pale in the east.", "day": "The sun climbs high.",
-                           "dusk": "The light fades toward evening.", "night": "Night falls." ]);
+        mapping words = ([ "dawn": "/daemon/message_d"->text("time_the_sky_grows_pale", ({ })), "day": "/daemon/message_d"->text("time_the_sun_climbs_high", ({ })),
+                           "dusk": "/daemon/message_d"->text("time_the_light_fades_toward", ({ })), "night": "/daemon/message_d"->text("time_night_falls", ({ })) ]);
         if (last_phase)
             tell_outdoors(words[phase]);
         last_phase = phase;
@@ -64,8 +64,8 @@ void tick() {
         weather = conditions[random(sizeof(conditions))];
         weather_until = time() + 900 + random(900);
         if (weather != was && last_phase) {
-            tell_outdoors(([ "clear": "The clouds part.", "cloudy": "Clouds roll in.", "rain": "Rain begins to fall.",
-                             "fog": "A thick fog settles.", "storm": "A storm breaks overhead." ])[weather]);
+            tell_outdoors(([ "clear": "/daemon/message_d"->text("time_the_clouds_part", ({ })), "cloudy": "/daemon/message_d"->text("time_clouds_roll_in", ({ })), "rain": "/daemon/message_d"->text("time_rain_begins_to_fall", ({ })),
+                             "fog": "/daemon/message_d"->text("time_a_thick_fog_settles", ({ })), "storm": "/daemon/message_d"->text("time_a_storm_breaks_overhead", ({ })) ])[weather]);
             "/daemon/event_d"->emit("weather", 0, weather);
         }
     }

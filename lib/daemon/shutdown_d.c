@@ -25,13 +25,12 @@ void tick() {
     }
     left--;
     if (left <= 0) {
-        say("The game restarts now. Your character is saved. Please reconnect in a minute.");
+        say("/daemon/message_d"->text("shutdown_the_game_restarts_now", ({ })));
         shutdown();
         return;
     }
     if (member_array(left, ({ 300, 120, 60, 30, 10, 5, 4, 3, 2, 1 })) >= 0)
-        say("The game restarts in " + (left >= 120 ? (left / 60) + " minutes" : left + (left == 1 ? " second" : " seconds"))
-            + (reason ? " for " + reason : "") + ".");
+        say("/daemon/message_d"->text("shutdown_the_game_restarts_in", ({ (left >= 120 ? "/daemon/message_d"->text("shutdown_minutes", ({ (left / 60) })) : left + (left == 1 ? "/daemon/message_d"->text("shutdown_second", ({ })) : "/daemon/message_d"->text("shutdown_seconds", ({ })))), (reason ? "/daemon/message_d"->text("shutdown_for", ({ reason })) : "") })));
     call_out("tick", 1);
 }
 
@@ -40,8 +39,7 @@ int start(int seconds, string why) {
         return 0;
     left = seconds;
     reason = why;
-    say("The game restarts in " + (seconds >= 120 ? (seconds / 60) + " minutes" : seconds + " seconds")
-        + (why ? " for " + why : "") + ". Find a safe place.");
+    say("/daemon/message_d"->text("shutdown_the_game_restarts_in2", ({ (seconds >= 120 ? "/daemon/message_d"->text("shutdown_minutes", ({ (seconds / 60) })) : "/daemon/message_d"->text("shutdown_seconds2", ({ seconds }))), (why ? "/daemon/message_d"->text("shutdown_for", ({ why })) : "") })));
     if (!running) {
         running = 1;
         call_out("tick", 1);
@@ -53,6 +51,6 @@ int cancel() {
     if (!trusted() || !left)
         return 0;
     left = 0;
-    say("The restart is cancelled.");
+    say("/daemon/message_d"->text("shutdown_the_restart_is_cancelled", ({ })));
     return 1;
 }

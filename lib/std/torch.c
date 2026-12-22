@@ -18,7 +18,7 @@ void init() {
     }
 }
 
-string short() { return short_desc + (lit ? " (lit)" : ""); }
+string short() { return short_desc + (lit ? "/daemon/message_d"->text("torch_lit", ({ })) : ""); }
 
 void burn_out() {
     object holder = environment();
@@ -26,7 +26,7 @@ void burn_out() {
     if (holder && living(holder))
         tell_object(holder, "/daemon/message_d"->text("torch_your_sputters_and_goes", ({ short_desc })) + "\n");
     else if (holder)
-        tell_room(holder, "A " + short_desc + " sputters and goes out for good.\n");
+        tell_room(holder, "/daemon/message_d"->text("torch_a_sputters_and_goes", ({ short_desc })) + "\n");
     destruct(this_object());
 }
 
@@ -39,7 +39,7 @@ int light_it(string arg) {
     started = time();
     call_out("burn_out", fuel);
     write("/daemon/message_d"->text("torch_you_light_the", ({ short_desc })) + "\n");
-    say(capitalize(this_player()->query_name()) + " lights a " + short_desc + ".\n");
+    say("/daemon/message_d"->text("torch_lights_a", ({ capitalize(this_player()->query_name()), short_desc })) + "\n");
     return 1;
 }
 

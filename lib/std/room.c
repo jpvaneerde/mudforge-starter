@@ -105,7 +105,7 @@ void clear_own() {
     foreach (object ob in all_inventory(this_object()))
         if (ob->query_belongs() == file_name(this_object()))
             destruct(ob);
-    tell_room(this_object(), "The world shimmers and changes around you.\n");
+    tell_room(this_object(), "/daemon/message_d"->text("room_the_world_shimmers_and", ({ })) + "\n");
 }
 
 // exits written in the file, plus those added with "dig"
@@ -152,7 +152,7 @@ void set_door_quietly(string dir, string state) {
 
 // ---------- gates of standing ----------
 // add_gate("north", "bandits", 150, "The guards know your face and shake their heads."): only those with at least
-// that standing with the faction (see /daemon/faction_d) may go that way (-149 keeps out only the Unfriendly and
+// that standing with the faction (see /systems/factions/faction_d) may go that way (-149 keeps out only the Unfriendly and
 // worse). Wizards pass.
 nosave mapping gates = ([ ]);
 void add_gate(string dir, string faction, int points, string why) { gates[dir] = ({ faction, points, why }); }
@@ -161,7 +161,7 @@ string gate_block(string dir, object who) {
     int have;
     if (!g || !who->is_player() || who->is_wizard() || !"/daemon/config_d"->feature("factions"))
         return 0;
-    have = "/daemon/faction_d"->points(who->query_name(), g[0]);
+    have = "/daemon/system_d"->ask("faction_d", "points", ({ who->query_name(), g[0] }));
     if (have < g[1])
         return g[2];
     return 0;
@@ -193,13 +193,13 @@ string exit_list() {
     mapping all = query_exits();
     string *out = ({ });
     foreach (string dir in keys(all))
-        out += ({ doors[dir] && doors[dir][0] != "open" ? dir + " (" + doors[dir][0] + " door)" : dir });
+        out += ({ doors[dir] && doors[dir][0] != "open" ? "/daemon/message_d"->text("room_door", ({ dir, doors[dir][0] })) : dir });
     return implode(out, ", ");
 }
 
 string long() {
     string text = "/obj/builder"->text_for(file_name(this_object()));
-    return (text ? text + "\n" : long_desc) + "Exits: " + exit_list() + "\n";
+    return "/daemon/message_d"->text("room_exits", ({ (text ? text + "\n" : long_desc), exit_list() })) + "\n";
 }
 
 void set_respawn(int seconds) { respawn_after = seconds; }

@@ -80,7 +80,7 @@ private int resisted(int damage, string type, object from) {
     if (!r)
         return damage;
     if (from && from != this_object() && !armoured(type))
-        tell_object(from, capitalize(short()) + (r > 0 ? " resists " : " is weak to ") + type + ".\n");
+        tell_object(from, capitalize(short()) + (r > 0 ? "/daemon/message_d"->text("living_resists", ({ })) : "/daemon/message_d"->text("living_is_weak_to", ({ }))) + type + ".\n");
     damage = damage * (100 - r) / 100;
     return damage < 0 ? 0 : damage;
 }
@@ -296,7 +296,7 @@ private string with_weapon(object from) {
     if (!living(from))
         return "";
     held = from->query_weapon();
-    return held && environment(held) == from ? " with " + held->short() : "";
+    return held && environment(held) == from ? "/daemon/message_d"->text("living_with", ({ held->short() })) : "";
 }
 
 // told of damage taken and who did it
@@ -325,7 +325,7 @@ int strike_damage() {
     // what Might and the others do to a blow is in rules.txt (attr_strike_percent)
     damage = damage * "/daemon/body_d"->figure(this_object(), "attr_strike_percent", "100") / 100;
     if (this_object()->is_player() && "/daemon/config_d"->feature("ascend"))
-        damage = damage * (100 + 2 * "/daemon/legacy_d"->rank_of(query_name())) / 100;
+        damage = damage * (100 + 2 * "/daemon/system_d"->ask("legacy_d", "rank_of", ({ query_name() }))) / 100;
     return damage;
 }
 

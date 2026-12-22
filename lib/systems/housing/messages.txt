@@ -1,0 +1,79 @@
+housing_you_are_shown_out|You are shown out.
+housing_overdue|{danger}Your rent is overdue and you cannot pay it. You are evicted in %1 {%1|day|days}.{/}
+housing_claimed|You claim %1 {%1|thing|things} ({$2} each).
+housing_claimed_more|You claim %1 {%1|thing|things} ({$2} each). %3 more wait: you need free hands or bag room and gold.
+housing_visit_whom_visit_player_for|Visit whom? visit <player> for their house, visit <clan name> for a clan hall.
+housing_you_have_not_been_invited|You have not been invited there.
+housing_you_can_only_visit_from|You can only visit from the town.
+housing_do_that_standing_in_your|Do that standing in your own house, or in your clan's hall.
+housing_name_someone_else|Name someone else.
+housing_that_is_enough_invitations_for|That is enough invitations for now.
+housing_no_one_by_that_name|No one by that name is here in the game.
+housing_that_person_is_not_invited|That person is not invited.
+housing_invitation_withdrawn|Invitation withdrawn.
+housing_you_already_have_a_house|You already have a house.
+housing_the_clan_already_has_a|The clan already has a hall.
+housing_you_have_no_such_home|You have no such home.
+housing_you_can_only_go_home|You can only go home from the town (square, inn, market, estate office, boutique).
+housing_houses_are_sold_at_the|Houses are sold at the Estate Office.
+housing_claim_your_things_at_the|Claim your things at the Estate Office.
+housing_nothing_of_yours_is_waiting|Nothing of yours is waiting.
+housing_to_end_your_lease_house|To end your lease: house give up (your things go to the claim box).
+housing_you_can_only_decorate_your|You can only decorate your own house, or your clan's hall if you lead the clan, standing in it.
+housing_place_what_furniture_and_trophies|Place what? Furniture and trophies can be placed.
+housing_you_place_it|You place it.
+housing_you_can_only_do_that|You can only do that in your own house, or your clan's hall if you lead the clan.
+housing_there_is_no_such_placed|There is no such placed thing.
+housing_you_have_no_hand_or|You have no hand or bag room. Free one first.
+housing_house_commands_house_house_buy|House commands: house, house buy, house place <thing>, house unplace <thing>, house claim, house give up. 'home' goes there.
+housing_your_clan_has_no_hall|Your clan has no hall.
+housing_you_have_no_house_buy|You have no house. Buy one at the Estate Office.
+housing_pets_are_sold_at_the|Pets are sold at the boutique.
+housing_you_already_have_a_pet|You already have a pet.
+housing_you_have_no_pet|You have no pet.
+housing_your_pet_wanders_off_for|Your pet wanders off for now. 'pet call' brings it back.
+housing_you_let_your_pet_go|You let your pet go. You may buy another.
+housing_pet_commands_pet_pet_buy|Pet commands: pet, pet buy <kind> <name>, pet call, pet dismiss, pet release.
+housing_invites_you_to_visit_from|%1 invites you to %2: visit %3 (from the town, within two hours).
+housing_you_invite_for_two_hours|You invite %1 for two hours.
+housing_there_is_no_room_for|There is no room for more (%1).
+housing_you_take_down|You take down %1.
+housing_usage_pet_buy_name_of|Usage: pet buy <%1> <name of 2 to 12 letters>
+housing_you_take_home_the|You take home %1 the %2.
+housing_that_can_t_be_placed|That can't be placed.
+housing_you_whistle|You whistle.
+house_clan_hall|%1 Clan Hall
+house_s_house|%1's House
+house_a_long_hall_with|A long hall with a smoke-blackened roof, where the clan gathers.
+house_a_small_private_house|A small, private house. The door south leads back to the square.
+house_placed_here|Placed here: %1.
+house_it_is_bare_place|It is bare. Place furniture with 'house place <thing>'.
+house_exits_south|%1\n%2Exits: south
+housing_not_now|Not now.
+housing_hall|%1 hall
+housing_s_house|%1's house
+housing_min|%1 (%2 min)
+housing_no_invitations_are_open|No invitations are open.
+housing_invited|Invited: %1
+housing_their_clan_hall|their clan hall
+housing_their_house|their house
+housing_the_rent_was_not|the rent was not paid
+housing_estate_office|estate office
+housing_evicted_your_placed_things|Evicted: %1. Your placed things wait at the Estate Office for %2 days ('house claim').
+housing_the_clan_hall_is|The clan hall is lost: %1.
+housing_owner_rent_due_in|%1:22 %2:5 owner %3:14 rent due in %4:>3 days, %5 things
+housing_no_houses_or_halls|No houses or halls.
+housing_house_rent_due_in|house, rent due in %1 days, %2 things placed
+housing_a_house_costs|A house costs %1.
+housing_the_agent_hands_you|The agent hands you a key. Your house is yours: type 'home' in town. Rent is %1 every %2 days, taken when you log in.
+housing_a_clan_hall_costs|A clan hall costs %1 from the treasury (it holds %2).
+housing_the_clan_rents_a|The clan rents a hall. Type 'hall' in town to go there. Rent is %1 every %2 days from the treasury.
+housing_the_clan_has_no|The clan has no hall. The leader can rent one at the Estate Office: clan hall buy (%1 from the treasury).
+housing_the_clan_hall_holds|The clan hall holds %1 of %2 things. Rent %3 a period, next due in %4 days. Treasury: %5.
+housing_things_of_yours_wait|Things of yours wait in the claim box: house claim.
+housing_you_have_no_house|You have no house. Buy one at the Estate Office: house buy (%1, rent %2 per %3 days).\n%4
+housing_your_house_holds_of|Your house holds %1 of %2 things. Rent %3 per %4 days, next due in %5 days.\n%6
+housing_you_gave_the_house|you gave the house up
+housing_your_pet_is_the|Your pet is %1 the %2. 'pet call' brings it, 'pet dismiss' sends it off.
+housing_you_have_no_pet2|You have no pet. At the boutique: pet buy <%1> <name> (%2).
+housing_a_pet_costs|A pet costs %1.

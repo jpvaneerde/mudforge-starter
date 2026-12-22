@@ -1,6 +1,8 @@
 """The builder tools: redit (room behaviour), shedit (shops) and qedit (quests), and a monster that gives a quest."""
 import os,re,shutil,socket,subprocess,tempfile,time
+import testworld
 tmp=tempfile.mkdtemp(); shutil.copytree("lib",tmp+"/lib",ignore=shutil.ignore_patterns("data"))
+testworld.install(tmp+"/lib")
 _rp=tmp+"/lib/obj/rules.c"; _t=open(_rp).read(); open(_rp,"w").write(_t.replace('string query_tutorial_room() { return "/daemon/config_d"->get("tutorial_room"); }','string query_tutorial_room() { return 0; }'))
 os.makedirs(tmp+"/lib/area/lab/room",exist_ok=True)
 open(tmp+"/lib/area/lab/room/lab.c","w").write('''inherit "std/room";
@@ -47,8 +49,8 @@ try:
     # shops
     check("not a shop yet", "not a shop" in a.send("shedit list"))
     check("open a shop", "now a shop" in a.send("shedit open"))
-    check("add stock", "For sale" in a.send("shedit add /area/demo/item/torch"))
-    check("an unloadable item is refused", "doesn't load" in a.send("shedit add /area/demo/item/nothing"))
+    check("add stock", "For sale" in a.send("shedit add /area/testworld/item/torch"))
+    check("an unloadable item is refused", "doesn't load" in a.send("shedit add /area/testworld/item/nothing"))
     check("list", "torch" in a.send("shedit list"))
     a.send("redit dark off")  # state is only applied at reload; test the shop as a player after reload
     a.send("update /area/lab/room/lab")

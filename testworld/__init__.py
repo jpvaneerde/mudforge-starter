@@ -1,0 +1,27 @@
+"""The small world the play tests run in, so they do not depend on whatever world your game has.
+
+testworld.install(lib) is called on a test's own copy of lib: it adds the test areas, map and recipes and points
+the world settings in /etc/game.txt at them. Change a room here when a test needs it; your own game stays as it is."""
+import os, shutil
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def install(lib):
+    # these belong to the world as a whole, so the game's own are taken out first
+    for part in ("area/demo", "area/tutorial", "area/testworld", "map"):
+        shutil.rmtree(os.path.join(lib, part), ignore_errors=True)
+    for part in ("area", "map", "systems"):
+        shutil.copytree(os.path.join(HERE, part), os.path.join(lib, part), dirs_exist_ok=True)
+    settings = rows(os.path.join(HERE, "etc", "world.txt"))
+    game = os.path.join(lib, "etc", "game.txt")
+    out = []
+    for line in open(game).read().split("\n"):
+        key = line.split("|", 1)[0]
+        out.append(f"{key}|{settings.pop(key)}" if "|" in line and key in settings else line)
+    out += [f"{k}|{v}" for k, v in settings.items()]
+    open(game, "w").write("\n".join(out).rstrip("\n") + "\n")
+
+
+def rows(path):
+    return dict(l.split("|", 1) for l in open(path).read().split("\n") if "|" in l and not l.startswith("#"))

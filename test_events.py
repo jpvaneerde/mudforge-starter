@@ -1,6 +1,8 @@
 """Events, story quests, the scheduler, monster states and the language additions."""
 import os,re,shutil,socket,subprocess,tempfile,time
+import testworld
 tmp=tempfile.mkdtemp(); shutil.copytree("lib",tmp+"/lib",ignore=shutil.ignore_patterns("data"))
+testworld.install(tmp+"/lib")
 # these tests start new characters in the village, not the tutorial
 _rp=tmp+"/lib" + "/obj/rules.c"; _t=open(_rp).read(); open(_rp, "w").write(_t.replace('string query_tutorial_room() { return "/daemon/config_d"->get("tutorial_room"); }', 'string query_tutorial_room() { return 0; }'))
 L=tmp+"/lib"
@@ -49,10 +51,10 @@ open(L+"/wizards/bob/job.c","w").write('inherit "std/room";\nvoid ring(mixed arg
 open(L+"/wizards/bob/sched.c","w").write(r'''inherit "std/room";
 void create() { set_short("Sched Room"); }
 int go() { return "/daemon/schedule_d"->schedule("/wizards/bob/job", "ring", 3, "bob"); }
-int other() { return "/daemon/schedule_d"->schedule("/area/demo/room/inn", "create", 3, 0); }
+int other() { return "/daemon/schedule_d"->schedule("/area/testworld/room/inn", "create", 3, 0); }
 int go2() { return "/daemon/schedule_d"->schedule("/wizards/bob/job", "ring", 6, "again"); }
 int cancelled() { int id = "/daemon/schedule_d"->schedule("/wizards/bob/job", "ring", 60, "never"); return "/daemon/schedule_d"->cancel(id); }
-int forged() { return "/daemon/quest_d"->start(this_player(), "quiet_favour"); }
+int forged() { return "/systems/quests/quest_d"->start(this_player(), "quiet_favour"); }
 string data() { save_data("mine", ([ "a": 1 ])); return "ok"; }
 void init() {
     add_action("c1", "s1"); add_action("c2", "s2"); add_action("c3", "s3"); add_action("c4", "s4"); add_action("c5", "s5"); add_action("c6", "s6");
@@ -105,20 +107,20 @@ try:
     a.send("goto /room/ev2"); a.send("north"); a.send("south"); a.send("north")
     l=log("ev.log")
     check("on_enter and on_leave", "enter boss" in l and "leave boss /room/ev2" in l)
-    a.send("clone /area/demo/mob/brown_rat"); a.send("kill rat",3)
+    a.send("clone /area/testworld/mob/brown_rat"); a.send("kill rat",3)
     for _ in range(30):
         if "death a brown rat" in log("ev.log"): break
         time.sleep(1)
     l=log("ev.log"); check("on_hit", "hit boss 1" in l); check("on_death", "death a brown rat" in l)
-    a.send("clone /area/demo/item/gold_coin"); a.send("get coin"); a.send("clone /area/demo/mob/brown_rat"); a.send("give coin to rat")
+    a.send("clone /area/testworld/item/gold_coin"); a.send("get coin"); a.send("clone /area/testworld/mob/brown_rat"); a.send("give coin to rat")
     check("on_give", "give boss a gold coin" in log("ev.log"))
     a.send("goto /room/ev"); out=a.send("kill rat"); time.sleep(0.5)
     out=a.send("boom"); check("a failing handler is logged and does nothing else", "boomed" in out and "handler failure" in log("events.log"))
     # ---- story quest
-    a.send("goto /area/demo/room/sunny_meadow"); out=a.send("south")
+    a.send("goto /area/testworld/room/sunny_meadow"); out=a.send("south")
     check("the monk offers the quest", "A quiet favour" in out and "Kill two rats" in out)
     out=a.send("quests"); check("quests shows it", "A quiet favour: Kill two rats. (0 of 2)" in out)
-    a.send("clone /area/demo/mob/brown_rat"); a.send("clone /area/demo/mob/brown_rat")
+    a.send("clone /area/testworld/mob/brown_rat"); a.send("clone /area/testworld/mob/brown_rat")
     out=""
     for _ in range(40):
         a.send("kill rat",1); time.sleep(2)
@@ -187,9 +189,9 @@ int go() {
         out+=a.send("",1)
     check("a hit wakes it", "wakes up" in out)
     a.send("goto /room/ev2"); a.send("clone /room/bot")
-    a.send("clone /area/demo/item/gold_coin"); a.send("get coin"); out=a.send("give coin to bot")
+    a.send("clone /area/testworld/item/gold_coin"); a.send("get coin"); out=a.send("give coin to bot")
     check("a monster starts idle", "state idle" in a.send("look bot"))
-    a.send("clone /area/demo/item/gold_coin"); a.send("get coin"); a.send("give coin to bot")
+    a.send("clone /area/testworld/item/gold_coin"); a.send("get coin"); a.send("give coin to bot")
     until(lambda: "state guard" in a.send("look bot"), 30); check("an event can change a monster's state", "state guard" in a.send("look bot"))
     a.send("goto /room/ev"); a.send("clone /room/walker")
     seen = set()

@@ -40,11 +40,9 @@ private int party_cmd(string arg) {
     if (!sizeof(group))
         return notify_fail("/daemon/message_d"->text("player_you_are_not_in2", ({  })) + "\n");
     foreach (object who in group) {
-        string mark = "/obj/party"->query_leader(name) == who->query_name() ? " (leader)" : "";
+        string mark = "/obj/party"->query_leader(name) == who->query_name() ? "/daemon/message_d"->text("party_leader", ({ })) : "";
         string where = who->query_hp() > 0 ? environment(who)->short() : "fallen";
-        write(sprintf("  %s%s: level %d %s, %s, %s\n", capitalize(who->query_name()), mark,
-                      who->query_level(), who->class_name(who->query_profession()),
-                      who->pool_text(0), where));
+        write("/daemon/message_d"->text("party_level", ({ capitalize(who->query_name()), mark, who->query_level(), who->class_name(who->query_profession()), who->pool_text(0), where })) + "\n");
     }
     return 1;
 }

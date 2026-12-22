@@ -1,15 +1,17 @@
 """Feature switches, the command table and the data checks: a system switched off in game.txt has no commands, a new command is one row
 in commands.txt, and a bad row in a data file is reported instead of breaking something later."""
 import os,re,shutil,socket,subprocess,sys,tempfile,time
+import testworld
 tmp=tempfile.mkdtemp(); shutil.copytree("lib",tmp+"/lib",ignore=shutil.ignore_patterns("data"))
+testworld.install(tmp+"/lib")
 _rp=tmp+"/lib/obj/rules.c"; _t=open(_rp).read(); open(_rp,"w").write(_t.replace('string query_tutorial_room() { return "/daemon/config_d"->get("tutorial_room"); }','string query_tutorial_room() { return 0; }'))
 L=tmp+"/lib"
 # switch things off, add a command with one row, and break one row of the recipes
 g=open(L+"/etc/game.txt").read()
 for f in ("housing","tinkers","vanity"): g=g.replace("feature_%s|on"%f,"feature_%s|off"%f)
 open(L+"/etc/game.txt","w").write(g)
-open(L+"/etc/commands.txt","a").write("mail|post|/daemon/mail_d|command|wa|\n")
-open(L+"/etc/recipes.txt","a").write("broken recipe|one|herb=2|1|alchemy|/area/demo/item/healing_potion\n")
+open(L+"/etc/commands.txt","a").write("post||/systems/mail/mail_d|command|wa|mail|\n")
+open(L+"/systems/crafting/recipes.txt","a").write("broken recipe|one|herb=2|1|alchemy|/area/testworld/item/healing_potion\n")
 env=dict(os.environ,MUD_BIND="127.0.0.1:5430",MUD_LIB=L,MUD_LEGACY_LOGIN="1",MUD_ADMIN="boss")
 p=subprocess.Popen([os.environ.get("MUD_BIN","target/release/mudforge")],env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True); p.stdout.readline()
 failed=[]
@@ -39,7 +41,7 @@ try:
     check("a system that is on still works (mail)", "mail" in a.send("mail").lower() or "no mail" in a.send("mail").lower() or "inbox" in a.send("mail").lower())
     check("a row in commands.txt makes a new command (post = mail)", a.send("post") == a.send("mail") or "mail" in a.send("post").lower())
     check("the who list works with vanity off", "boss" in a.send("who").lower())
-    check("the demo world still plays with tinkers off", "Village" in a.send("look") or "Square" in a.send("look"))
+    check("the world still plays with tinkers off", "Village" in a.send("look") or "Square" in a.send("look"))
 finally:
     p.terminate()
 log=open(L+"/data/log/data.log").read() if os.path.exists(L+"/data/log/data.log") else ""
@@ -47,6 +49,7 @@ check("a bad row is reported in data.log", "recipes.txt" in log and "not a whole
 r=subprocess.run([sys.executable,"tools/check_data.py"],capture_output=True,text=True)
 check("check_data.py passes on the shipped files", r.returncode==0)
 shutil.copytree("lib",tmp+"/bad",ignore=shutil.ignore_patterns("data"))
+testworld.install(tmp+"/bad")
 open(tmp+"/bad/etc/skills.txt","a").write("ghost|nonesuch|1|1|1|a skill for a class that is not there|\n")
 r=subprocess.run([sys.executable,"tools/check_data.py",tmp+"/bad"],capture_output=True,text=True)
 check("check_data.py finds a skill whose class does not exist", r.returncode!=0 and "nonesuch" in r.stdout+r.stderr)

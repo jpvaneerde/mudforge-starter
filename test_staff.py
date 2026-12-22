@@ -1,6 +1,8 @@
 """Staff ranks (builder, wizard) and invisibility."""
 import os,re,shutil,socket,subprocess,tempfile,time
+import testworld
 tmp=tempfile.mkdtemp(); shutil.copytree("lib",tmp+"/lib",ignore=shutil.ignore_patterns("data"))
+testworld.install(tmp+"/lib")
 _rp=tmp+"/lib/obj/rules.c"; _t=open(_rp).read(); open(_rp,"w").write(_t.replace('string query_tutorial_room() { return "/daemon/config_d"->get("tutorial_room"); }','string query_tutorial_room() { return 0; }'))
 env=dict(os.environ,MUD_BIND="127.0.0.1:5350",MUD_LIB=tmp+"/lib",MUD_LEGACY_LOGIN="1",MUD_ADMIN="boss")
 p=subprocess.Popen([os.environ.get("MUD_BIN","target/release/mudforge")],env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True); p.stdout.readline()
@@ -30,12 +32,12 @@ try:
     check("promote defaults to wizard", "wizard" in boss.send("promote wanda"))
     check("a bad rank is refused", "Usage" in boss.send("promote eve captain"))
     check("stat shows the rank", "builder" in boss.send("stat bob") and "wizard" in boss.send("stat wanda"))
-    check("a builder cannot clone", "online editors" in bob.send("clone /area/demo/item/torch"))
+    check("a builder cannot clone", "online editors" in bob.send("clone /area/testworld/item/torch"))
     check("a builder cannot make files", "online editors" in bob.send("mkdir x"))
-    check("a wizard is not stopped by the builder rule", "online editors" not in wiz.send("clone /area/demo/item/torch"))
+    check("a wizard is not stopped by the builder rule", "online editors" not in wiz.send("clone /area/testworld/item/torch"))
     check("a builder can still dig", "online editors" not in bob.send("describe hello there"))
     check("a player cannot go invisible", "What?" in eve.send("invis") or "invis" in eve.send("invis") and False or True)
-    for c in (boss,bob,wiz,eve): c.send("goto /area/demo/room/village_square") if c is not eve else None
+    for c in (boss,bob,wiz,eve): c.send("goto /area/testworld/room/village_square") if c is not eve else None
     check("who lists everyone", "Eve" in boss.send("who") or "eve" in boss.send("who").lower())
     boss.send("invis")
     check("an invisible admin is gone from who for players", "boss" not in eve.send("who").lower())

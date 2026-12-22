@@ -1,0 +1,8 @@
+house||/systems/housing/housing_d|command|wa|housing|settle
+home||/systems/housing/housing_d|home_command|wh|housing|settle
+hall||/systems/housing/housing_d|home_command|wh|housing|settle
+visit||/systems/housing/housing_d|guest_command|wva|housing|
+allow||/systems/housing/housing_d|guest_command|wva|housing|
+disallow||/systems/housing/housing_d|guest_command|wva|housing|
+guests||/systems/housing/housing_d|guest_command|wva|housing|
+pet||/systems/housing/housing_d|pet_command|wa|housing|settle

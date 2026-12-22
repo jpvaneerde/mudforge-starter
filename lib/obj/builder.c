@@ -68,7 +68,7 @@ string describe(string text) {
         return "/daemon/message_d"->text("builder_you_can_t_build_here", ({  })) + "\n";
     texts[file_name(environment(previous_object()))] = text;
     save_object("/data/built");
-    return "Done.\n";
+    return "/daemon/message_d"->text("builder_done", ({ })) + "\n";
 }
 
 // what a builder may put in a room: the admin anything under /area or /wizards, others their own directory
@@ -163,10 +163,10 @@ string shop(string arg) {
     if (!arg || arg == "list") {
         if (!member(shops, here))
             return "/daemon/message_d"->text("builder_this_room_is_not_a", ({  })) + "\n";
-        out = "Shop stock:\n";
+        out = "/daemon/message_d"->text("builder_shop_stock", ({ })) + "\n";
         foreach (string item in shops[here])
             out += "  " + item + "\n";
-        return sizeof(shops[here]) ? out : "The shop is open but has nothing to sell. 'shedit add <item path>'\n";
+        return sizeof(shops[here]) ? out : "/daemon/message_d"->text("builder_the_shop_is_open", ({ })) + "\n";
     }
     if (arg == "open") {
         if (member(shops, here))
@@ -203,9 +203,9 @@ string shop(string arg) {
             return "/daemon/message_d"->text("builder_that_isn_t_for_sale", ({  })) + "\n";
         shops[here] -= ({ path });
         save_object("/data/built");
-        return "Removed.\n";
+        return "/daemon/message_d"->text("builder_removed", ({ })) + "\n";
     }
-    return "shedit open | close | list | add <item path> | remove <item path>\n";
+    return "/daemon/message_d"->text("builder_shedit_open_close_list", ({ })) + "\n";
 }
 
 // ---------- room behaviours ----------
@@ -233,15 +233,15 @@ string behaviour(string arg) {
         behaviours[here] = ([ "details": ([ ]), "doors": ([ ]), "ambient": ({ }) ]);
     b = behaviours[here];
     if (!arg || arg == "info") {
-        string out = "Behaviour of " + here + ":\n";
+        string out = "/daemon/message_d"->text("builder_behaviour_of", ({ here })) + "\n";
         foreach (string flag in ({ "dark", "no_combat", "no_magic" }))
             out += "  " + flag + ": " + (b[flag] ? "on" : "off") + "\n";
         foreach (string w in sort_array(keys(b["details"]), 1))
-            out += "  detail " + w + ": " + b["details"][w] + "\n";
+            out += "/daemon/message_d"->text("builder_detail", ({ w, b["details"][w] })) + "\n";
         foreach (string d in sort_array(keys(b["doors"]), 1))
-            out += "  door " + d + ": " + b["doors"][d][0] + (b["doors"][d][1] ? " (key '" + b["doors"][d][1] + "')" : "") + "\n";
+            out += "/daemon/message_d"->text("builder_door", ({ d, b["doors"][d][0], (b["doors"][d][1] ? "/daemon/message_d"->text("builder_key", ({ b["doors"][d][1] })) : "") })) + "\n";
         foreach (mixed line in b["ambient"])
-            out += "  every ~" + line[0] + "s: " + line[1] + "\n";
+            out += "/daemon/message_d"->text("builder_every_s", ({ line[0], line[1] })) + "\n";
         return out;
     }
     if (sscanf(arg, "%s %s", what, text) != 2)
@@ -249,7 +249,7 @@ string behaviour(string arg) {
     switch (what) {
     case "dark": case "nocombat": case "nomagic":
         if (text != "on" && text != "off")
-            return "redit " + what + " on|off\n";
+            return "/daemon/message_d"->text("builder_redit_on_off", ({ what })) + "\n";
         b[what == "nocombat" ? "no_combat" : what == "nomagic" ? "no_magic" : "dark"] = text == "on";
         break;
     case "detail":
@@ -270,7 +270,7 @@ string behaviour(string arg) {
         }
         if (sscanf(text, "%s %s %s", dir, state, key) != 3) {
             if (sscanf(text, "%s %s", dir, state) != 2)
-                return "door <direction> open|closed|locked [key id] | door <direction> remove\n";
+                return "/daemon/message_d"->text("builder_door_direction_open_closed", ({ })) + "\n";
             key = 0;
         }
         if (member(({ "open", "closed", "locked" }), state) < 0 || !environment(who)->query_exit(dir))
@@ -291,7 +291,7 @@ string behaviour(string arg) {
         b["ambient"] += ({ ({ n, clean_text(text, 200) }) });
         break;
     default:
-        return "redit dark|nocombat|nomagic on|off | detail | door | ambient | info\n";
+        return "/daemon/message_d"->text("builder_redit_dark_nocombat_nomagic", ({ })) + "\n";
     }
     save_object("/data/built");
     environment(who)->apply_built();

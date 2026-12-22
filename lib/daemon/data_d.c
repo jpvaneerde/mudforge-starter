@@ -18,9 +18,9 @@ private void problem(string file, int line, string what) {
 }
 
 void create() {
-    string text = read_file("/etc/schema.txt");
-    if (!text)
-        return;
+    string text = read_file("/etc/schema.txt") || "";
+    foreach (string dir in "/daemon/system_d"->folders())
+        text += "\n" + (read_file(dir + "schema.txt") || "");
     foreach (string line in explode(text, "\n")) {
         string *f = explode(line, "|");
         if (line == "" || line[0] == '#' || sizeof(f) < 4)
@@ -57,9 +57,11 @@ private int fits(int type, string value) {
 
 string *query_problems() { return problems + ({ }); }
 
-mixed *table(string file) {
+private mixed *rows(string file, string as) {
     mixed *out = ({ });
-    mixed rule = schema[file];
+    string *lines;
+    int kept = 0;
+    mixed rule = schema[as];
     string text = read_file(file);
     string sep, types;
     int min, number = 0;
@@ -74,7 +76,10 @@ mixed *table(string file) {
         problem(file, 0, "cannot be read");
         return out;
     }
-    foreach (string line in explode(text, "\n")) {
+    lines = explode(text, "\n");
+    // the rows are filled in place: adding to an array one row at a time costs the square of the rows
+    out = allocate(sizeof(lines));
+    foreach (string line in lines) {
         string *f;
         string bad = 0;
         int i;
@@ -88,7 +93,7 @@ mixed *table(string file) {
             problem(file, number, "has " + sizeof(f) + " fields, needs at least " + min);
             continue;
         }
-        foreach (int at in checked[file]) {
+        foreach (int at in checked[as]) {
             i = at;
             if (i >= sizeof(f))
                 break;
@@ -100,7 +105,20 @@ mixed *table(string file) {
             problem(file, number, bad);
             continue;
         }
-        out += ({ f });
+        out[kept] = f;
+        kept += 1;
     }
-    return out;
+    return kept ? out[0..kept - 1] : ({ });
+}
+
+// A table. The ones every system may add to are read from the systems' folders too, those rows first.
+mixed *table(string file) {
+    mixed *out = ({ });
+    if (member(({ "/etc/commands.txt", "/etc/help_commands.txt", "/etc/help_topics.txt", "/etc/messages.txt" }), file) >= 0)
+        foreach (string dir in "/daemon/system_d"->folders()) {
+            string own = dir + file[5..];
+            if (read_file(own))
+                out += rows(own, file);
+        }
+    return out + rows(file, file);
 }

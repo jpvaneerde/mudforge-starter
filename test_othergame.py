@@ -2,8 +2,10 @@
 attributes, armour slots, hands and directions, and every optional system off. It must play from start to finish, and nothing of the
 demo game may show through. If this test fails, something that belongs in data has been written into code."""
 import os,re,shutil,socket,subprocess,sys,tempfile,time
+import testworld
 tmp=tempfile.mkdtemp(); T=tmp+"/lib"
 shutil.copytree("lib",T,ignore=shutil.ignore_patterns("data"))
+testworld.install(T)
 def w(p,t):
     os.makedirs(os.path.dirname(T+p),exist_ok=True); open(T+p,"w").write(t)
 shutil.rmtree(T+"/area",ignore_errors=True)
@@ -20,7 +22,7 @@ r=re.sub(r"attr_strike_percent\|.*","attr_strike_percent|100 + strength - 10",r)
 r=re.sub(r"attr_regen_percent\|.*","attr_regen_percent|100",r); r=re.sub(r"attr_hp_percent\|.*","attr_hp_percent|100",r); r=re.sub(r"attr_mana_percent\|.*","attr_mana_percent|100 + tech",r)
 w("/etc/rules.txt",r+"\nshop_faction|none\n")
 w("/etc/directions.txt","fore|aft|f||\naft|fore|a||\nport|starboard|p||\nstarboard|port|sb||\n")
-for f in("factions","recipes","achievements","tinkers"): w(f"/etc/{f}.txt","")
+shutil.rmtree(T+"/systems")     # no optional system at all: the folders are simply not there
 for f in("zones.txt","places.csv","entries.txt","fauna.txt","terrain.txt","zonemap.txt","terrain_text.txt","givers.txt","ships.txt"): w("/map/"+f,"")
 g=open(T+"/etc/game.txt").read(); g=re.sub(r"(feature_(?!classes|races|levels)\w+)\|on",r"\1|off",g)
 g=re.sub(r"(?m)^(staff_room|tutorial_room|start_room|raid_rooms|raid_boss|tinker_wares|inn_wares|name|weather)\|.*\n","",g)
@@ -90,8 +92,8 @@ try:
     out=say(c,"commands",2)
     check("commands lists nothing of the switched-off systems", not re.search(r"\b(auction|balance|trade|craft|house|clan|mail|ascend|quests|reputation|achievements)\b",out), out)
     check("commands names the game's directions, not north", "north" not in out and "fore" in out, out)
-    for topic in ("bank","housing","clans","quests","crafting","market"):
-        out=say(c,"help "+topic); check("no help topic for a system that is off (%s)"%topic, "Trading, auctions" not in out and (topic == "market" or "No help on" in out), out)
+    for topic in ("bank","housing","clans","quests","crafting","trading","auctions","post"):
+        out=say(c,"help "+topic); check("no help topic for a system that is off (%s)"%topic, "No help on" in out, out)
     out=say(c,"help attributes",2)
     check("help on attributes lists the game's own", "Strength" in out and "Might" not in out, out)
     out=say(c,"help basics",2)

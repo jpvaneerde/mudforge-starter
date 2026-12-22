@@ -86,7 +86,7 @@ varargs void post(string text, string channel) {
         others[channel] = all;
     save_object("/data/chat");
     // staff are marked, so a new player knows whose answer it is
-    label = capitalize(name) + ("/daemon/mod_d"->is_staff(name) ? " (staff)" : "");
+    label = capitalize(name) + ("/daemon/mod_d"->is_staff(name) ? "/daemon/message_d"->text("chat_staff", ({ })) : "");
     foreach (object listener in users())
         if (listener->query_listening(channel) && !listener->ignores(name))
         {

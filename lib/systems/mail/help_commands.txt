@@ -1,0 +1,1 @@
+mail	Talking	mail | mail read <n> | mail send <player> <text> | mail delete <n|all>	letters, kept while you are away	

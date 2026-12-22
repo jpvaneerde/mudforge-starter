@@ -25,7 +25,7 @@ limbo_room|/room/limbo
 weather|clear,clear,clear,cloudy,cloudy,rain,fog,storm
 seconds_per_hour|120
 
-# the wandering tinker bands live in /etc/tinkers.txt; this is what they sell (items under /area/demo/item/)
+# the wandering tinker bands live in /etc/tinkers.txt; this is what they sell (a list of item paths)
 tinker_wares|/area/demo/item/torch,/area/demo/item/lantern,/area/demo/item/bread,/area/demo/item/stew,/area/demo/item/ale,/area/demo/item/healing_potion,/area/demo/item/leather_bag,/area/demo/item/leather_cap
 
 # the inn's shelf: what every inn sells

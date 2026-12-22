@@ -1,0 +1,13 @@
+craft_usage|Craft what? Type 'recipes' to see what you can make.
+profession_level|{reward}Your %1 reaches level %2.{/}
+craft_you_don_t_know_that|You don't know that recipe. Type 'recipes'.
+craft_gather_herbs_in_the_meadow|%1Gather herbs in the meadow, moss by the stream, pelts from wolves. Then: craft <recipe>
+craft_you_need_a_station_for|You need a %1 station for that. Look for a workshop.
+craft_the_workshop_wants_gold|The workshop wants {$1}.
+craft_recipes_a_room_with|Recipes (a room with the right station is needed):
+craft_here| <- here
+craft_level|  %1:24 %2 + %3  [%4, level %5]%6
+craft_that_needs_crafting_level|That needs crafting level %1 (you have %2). Craft the simpler things first.
+craft_you_need|You need %1.
+craft_you_make|You make %1.
+profession_levels|Gathering level %1 (%2 uses), crafting level %3 (%4 uses).\nGathering level 3 and up sometimes finds a second item; crafting level 2, 3 unlock the bag and the greater potions.

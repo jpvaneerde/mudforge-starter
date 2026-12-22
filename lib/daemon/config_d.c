@@ -31,5 +31,8 @@ int get_int(string key, int fallback) {
 // is a part of the game switched on? Everything is on unless /etc/game.txt says  feature_<name>|off  (or 0, no, false).
 int feature(string name) {
     string v = values["feature_" + name];
-    return !v || (v != "off" && v != "0" && v != "no" && v != "false");
+    if (v && (v == "off" || v == "0" || v == "no" || v == "false"))
+        return 0;
+    // a system whose folder is not there is off too; these three are part of the core
+    return name == "classes" || name == "races" || name == "levels" || "/daemon/system_d"->has(name);
 }

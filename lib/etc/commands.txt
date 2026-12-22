@@ -1,26 +1,175 @@
-# The commands of the optional systems. A system is a daemon with a function that takes the player and the words typed;
-# it returns the text to show (or nothing). Adding a system is one daemon and a few rows here: player.c does not change.
-# feature|verbs (comma separated)|daemon|function|arguments|after
-#   feature    the switch in /etc/game.txt (feature_<name>|off turns these commands and the system's effects off)
-#   arguments  what the function is given, in order: w = the player, v = the verb typed, a = the rest of the line,
-#              h = "hall" if the verb was hall, else "house"
-#   after      "settle" saves the character afterwards
-bank|balance,deposit,withdraw,transfer|/daemon/bank_d|command|wva|
-housing|house|/daemon/housing_d|command|wa|settle
-housing|home,hall|/daemon/housing_d|home_command|wh|settle
-housing|visit,allow,disallow,guests|/daemon/housing_d|guest_command|wva|
-housing|pet|/daemon/housing_d|pet_command|wa|settle
-clans|clan|/daemon/clan_d|command|wa|settle
-clans|cc|/daemon/clan_d|speak|wa|
-vanity|vanity|/daemon/vanity_d|command|wa|settle
-trade|trade|/daemon/trade_d|command|wa|settle
-mail|mail|/daemon/mail_d|command|wa|
-auction|auction|/daemon/auction_d|command|wa|settle
-ascend|ascend|/daemon/legacy_d|command|wa|settle
-smith|repair,enchant|/daemon/smith_d|command|wva|settle
-factions|reputation|/daemon/faction_d|command|w|
-achievements|achievements|/daemon/achievement_d|command|wa|
-achievements|top|/daemon/achievement_d|top|a|
-crafting|craft|/daemon/craft_d|craft|wa|
-crafting|recipes|/daemon/craft_d|list_for|w|
-crafting|professions|/daemon/profession_d|command|w|
+# Every command of the game. Change the words to rename a command or give it aliases; delete a row (or put - as its words)
+# to remove it. What a player types is turned into the command's name before anything reads it.
+# name|words|handler|function|args|feature|after
+#   name      what the code calls the command; also the key in help_commands.txt. Do not change it.
+#   words     what players type, comma separated, the first one shown in help. Empty = the name. - = nobody can type it.
+#   handler   self = a function of the player, object = added by a thing (only words matter), else a daemon
+#   args      for a daemon: w = the player, v = the command name, a = the rest of the line, h = "hall" or "house"
+#   feature   the switch in /etc/game.txt (feature_<name>|off) that the command belongs to
+#   after     "settle" saves the character afterwards
+# Directions are named in directions.txt, skills in skills.txt and socials in socials.txt.
+# The word for choosing a discipline is discipline_word in rules.txt.
+
+# looking and moving
+look|look,l|self|look|||
+open||self|door_cmd|||
+close||self|door_cmd|||
+lock||self|door_cmd|||
+unlock||self|door_cmd|||
+map||self|qol|||
+scan||self|qol|||
+recall||self|qol|||
+where|where,whereis|self|where_cmd|||
+brief||self|brief_cmd|||
+prompt||self|prompt_cmd|||
+
+# things
+get|get,take|self|get|||
+drop||self|drop|||
+put||self|put|||
+store||self|store|||
+retrieve||self|retrieve|||
+locker||self|locker_cmd|||
+inventory|inventory,i|self|inventory|||
+give||self|give_cmd|||
+unwield||self|unwield_cmd|||
+remove||self|remove_cmd|||
+wear||self|wear_cmd|||
+list||self|list_cmd|||
+buy||self|buy_cmd|||
+sell||self|sell_cmd|||
+
+# fighting, resting and the character
+kill||self|kill|||
+pvp||self|pvp|||
+ask||self|ask|||
+consider|consider,con,assess|self|assess|||
+rest||self|rest_cmd|||
+sleep||self|rest_cmd|||
+stand||self|rest_cmd|||
+wake||self|rest_cmd|||
+wimpy||self|wimpy_cmd|||
+release||self|release|||
+score||self|score_cmd|||
+skills||self|skills_cmd|||
+attributes|attributes,attr|self|attr_cmd|||
+train||self|attr_cmd|||
+class||self|class_cmd||classes|
+classes||self|class_cmd||classes|
+race||self|race_cmd||races|
+races||self|race_cmd||races|
+
+# talking and other players
+say||self|say_cmd|||
+tell||self|tell_cmd|||
+reply|reply,r|self|reply_cmd|||
+newbie||self|channel_cmd|||
+market||self|channel_cmd|||
+ooc||self|channel_cmd|||
+channels||self|channels_cmd|||
+socials||self|socials_cmd|||
+ignore||self|ignore_cmd|||
+emote|emote,me|self|emote_cmd|||
+finger||self|finger_cmd|||
+last||self|finger_cmd|||
+seen||self|finger_cmd|||
+chat||self|chat_cmd|||
+history||self|history_cmd|||
+report||self|report_cmd|||
+afk||self|afk_cmd|||
+who||self|who|||
+invite||self|invite_cmd|||
+join||self|join_cmd|||
+kick||self|kick_cmd|||
+party||self|party_cmd|||
+follow||self|follow_cmd|||
+leave||self|party_leave|||
+psay|psay,p|self|party_say|||
+
+# settings, account and help
+colour|colour,color|self|colour_cmd|||
+screenreader||self|screenreader_cmd|||
+client||self|client_cmd|||
+commands||self|commands_cmd|||
+time||self|time_cmd|||
+account||self|account_cmd|||
+link||self|link_cmd|||
+unlink||self|unlink_cmd|||
+email||self|email_cmd|||
+verify||self|verify_cmd|||
+hints||self|hints|||
+memory||self|memory|||
+help||self|help|||
+quit||self|quit|||
+
+# the optional systems: handler is the daemon, args and after as described above
+
+# builders and staff (each command checks the player's rights itself)
+clone||self|clone_cmd|||
+update||self|update_cmd|||
+goto||self|goto_cmd|||
+ls||self|ls_cmd|||
+cat||self|cat_cmd|||
+mkdir||self|mkdir_cmd|||
+rm||self|rm_cmd|||
+ed||self|ed_cmd|||
+promote||self|promote_cmd|||
+shutdown||self|shutdown_cmd|||
+dig||self|dig_cmd|||
+describe||self|describe_cmd|||
+addmob||self|addmob_cmd|||
+additem||self|additem_cmd|||
+unstock||self|unstock_cmd|||
+undig||self|undig_cmd|||
+title||self|title_cmd|||
+advance||self|advance_cmd|||
+setclass||self|setclass_cmd|||
+threat||self|threat_cmd|||
+aggro||self|aggro_cmd|||
+mute||self|mute_cmd|||
+unmute||self|unmute_cmd|||
+mutes||self|mutes_cmd|||
+resetpw||self|resetpw_cmd|||
+lockerof||self|lockerof_cmd|||
+ban||self|ban_cmd|||
+unban||self|unban_cmd|||
+bans||self|bans_cmd|||
+worldevent||self|worldevent_cmd|||
+audit||self|audit_cmd|||
+wizhall||self|wizhall_cmd|||
+invis||self|invis_cmd|||
+vis||self|vis_cmd|||
+qedit||self|qedit_cmd|||
+shedit||self|shedit_cmd|||
+redit||self|redit_cmd|||
+stat||self|staff_cmd|||
+disconnect||self|staff_cmd|||
+announce||self|staff_cmd|||
+reports||self|staff_cmd|||
+summon||self|staff_cmd|||
+setgold||self|staff_cmd|||
+giveitem||self|staff_cmd|||
+takeitem||self|staff_cmd|||
+houses||self|staff_cmd|||
+evicthouse||self|staff_cmd|||
+clanadmin||self|staff_cmd|||
+auctionadmin||self|staff_cmd|||
+mailpurge||self|staff_cmd|||
+economy||self|staff_cmd|||
+saveall||self|staff_cmd|||
+errors||self|staff_cmd|||
+helper||self|staff_cmd|||
+banip||self|staff_cmd|||
+unbanip||self|staff_cmd|||
+ipbans||self|staff_cmd|||
+demote||self|demote_cmd|||
+medit||self|olc_cmd|||
+oedit||self|olc_cmd|||
+
+# commands that a thing in the room or the pack adds: listed here so they can be renamed or switched off too
+wield||object||||
+eat||object||||
+drink||object||||
+light||object||||
+douse||object||||
+extinguish||object||||

@@ -1,0 +1,2 @@
+achievements	Progress	achievements	what you have done, and titles it earned	
+top	Progress	top [clans|kills|rich]	the rankings	

@@ -17,9 +17,9 @@ void create() {
 }
 
 string favour_talk(object who) {
-    string state = "/daemon/quest_d"->query_state(who, "quiet_favour");
+    string state = "/daemon/system_d"->ask("quest_d", "query_state", ({ who, "quiet_favour" }));
     if (state == "none") {
-        "/daemon/quest_d"->start(who, "quiet_favour");
+        "/daemon/system_d"->ask("quest_d", "start", ({ who, "quiet_favour" }));
         return "Since you ask: there is a small matter. See your quest log.";
     }
     return state == "done" ? "You have already done me that kindness." : "Go on with what I asked. Check 'quests' if you forget.";
@@ -28,6 +28,6 @@ string favour_talk(object who) {
 // offers the story quest to anyone who walks up
 void on_enter(object who, object from) {
     ::on_enter(who, from);
-    if (who && who->is_player() && "/daemon/quest_d"->query_state(who, "quiet_favour") == "none")
-        "/daemon/quest_d"->start(who, "quiet_favour");
+    if (who && who->is_player() && "/daemon/system_d"->ask("quest_d", "query_state", ({ who, "quiet_favour" })) == "none")
+        "/daemon/system_d"->ask("quest_d", "start", ({ who, "quiet_favour" }));
 }

@@ -19,17 +19,7 @@ int is_builder() { return wizard && builder && name != query_admin(); }
 int query_invisible() { return invisible; }
 private int can_go_unseen() { return is_wizard() || "/daemon/mod_d"->is_staff(name); }
 
-// Everyone gets these; each one refuses players without the right.
-void wizard_commands() {
-    foreach (string verb in ({ "clone", "update", "goto", "ls", "cat", "mkdir", "rm", "ed", "promote", "shutdown", "dig", "describe", "addmob", "additem", "unstock", "undig", "title", "advance", "setclass", "threat", "aggro", "mute", "unmute", "mutes", "resetpw", "lockerof", "ban", "unban", "bans", "worldevent", "audit", "wizhall", "invis", "vis", "qedit", "shedit", "redit", "tinkers" }))
-        add_action(verb + "_cmd", verb);
-    // the administrator's and the helpers' tools live in /daemon/admin_d
-    foreach (string verb in ({ "stat", "disconnect", "announce", "reports", "summon", "setgold", "giveitem", "takeitem", "houses", "evicthouse", "clanadmin", "auctionadmin", "mailpurge", "economy", "saveall", "errors", "helper", "banip", "unbanip", "ipbans" }))
-        add_action("staff_cmd", verb);
-    add_action("demote_cmd", "demote");
-    add_action("olc_cmd", "medit");
-    add_action("olc_cmd", "oedit");
-}
+// The builder and staff commands are rows in /etc/commands.txt; each one refuses players without the right.
 
 // the online editors for monsters and items
 private int olc_cmd(string arg) {
@@ -37,7 +27,7 @@ private int olc_cmd(string arg) {
     if (!is_wizard())
         return 0;
     out = query_verb() == "medit" ? "/obj/olc"->medit(arg) : "/obj/olc"->oedit(arg);
-    write(out || "You can't do that.\n");
+    write(out || "/daemon/message_d"->text("wizard_you_can_t_do", ({ })) + "\n");
     return 1;
 }
 
@@ -139,7 +129,7 @@ private int update_cmd(string arg) {
     if (!path)
         return 1;
     err = catch(update(path));
-    write(err ? err + "\n" : "Updated " + path + "\n");
+    write(err ? err + "\n" : "/daemon/message_d"->text("wizard_updated", ({ path })) + "\n");
     return 1;
 }
 
@@ -152,9 +142,9 @@ private int tinkers_cmd(string arg) {
         if (!is_admin())
             return notify_fail("/daemon/message_d"->text("wizard_only_the_administrator_can", ({  })) + "\n");
         "/daemon/mod_d"->audit(name, "tinkers", "move");
-        "/daemon/tinker_d"->move_all();
+        "/daemon/system_d"->daemon("tinker_d")->move_all();
     }
-    write("/daemon/tinker_d"->report());
+    write("/daemon/system_d"->ask("tinker_d", "report", ({ })));
     return 1;
 }
 
@@ -182,7 +172,7 @@ private int goto_cmd(string path) {
         return 1;
     }
     if (strsrch(path, "/") != 0)
-        return notify_fail("Give a room's path, such as " + "/obj/rules"->query_start_room() + (is_admin() ? ", or a player's name" : "") + ".\n");
+        return notify_fail("/daemon/message_d"->text("wizard_give_a_room_s", ({ "/obj/rules"->query_start_room(), (is_admin() ? "/daemon/message_d"->text("wizard_or_a_player_s", ({ })) : "") })) + "\n");
     if (catch(move_object(path))) {
         write("/daemon/message_d"->text("wizard_there_is_no_room", ({ path })) + "\n");
         return 1;
@@ -214,7 +204,7 @@ private int cat_cmd(string arg) {
     if (!path || !arg)
         return 1;
     text = read_file(path);
-    write(text ? text : "No such file.\n");
+    write(text ? text : "/daemon/message_d"->text("wizard_no_such_file", ({ })) + "\n");
     return 1;
 }
 
@@ -226,7 +216,7 @@ private int mkdir_cmd(string arg) {
         return notify_fail("/daemon/message_d"->text("wizard_builders_use_the_online", ({  })) + "\n");
     path = path_of(arg);
     if (path && arg)
-        write(mkdir(path) ? "Created.\n" : "Could not create it.\n");
+        write(mkdir(path) ? "/daemon/message_d"->text("wizard_created", ({ })) + "\n" : "/daemon/message_d"->text("wizard_could_not_create_it", ({ })) + "\n");
     return 1;
 }
 
@@ -238,7 +228,7 @@ private int rm_cmd(string arg) {
         return notify_fail("/daemon/message_d"->text("wizard_builders_use_the_online", ({  })) + "\n");
     path = path_of(arg);
     if (path && arg)
-        write(rm(path) ? "Removed.\n" : "Could not remove it.\n");
+        write(rm(path) ? "/daemon/message_d"->text("wizard_removed", ({ })) + "\n" : "/daemon/message_d"->text("wizard_could_not_remove_it", ({ })) + "\n");
     return 1;
 }
 
@@ -253,7 +243,7 @@ private int shutdown_cmd(string arg) {
         return 0;
     "/daemon/mod_d"->audit(name, "shutdown", arg);
     if (arg == "cancel") {
-        write(daemon->cancel() ? "Cancelled.\n" : "No restart is planned.\n");
+        write(daemon->cancel() ? "/daemon/message_d"->text("wizard_cancelled", ({ })) + "\n" : "/daemon/message_d"->text("wizard_no_restart_is_planned", ({ })) + "\n");
         return 1;
     }
     if (arg && arg != "now") {
@@ -297,7 +287,7 @@ private int worldevent_cmd(string arg) {
 private int audit_cmd(string arg) {
     if (!is_admin())
         return 0;
-    write(read_file("/data/log/admin.log") ? tail_text(read_file("/data/log/admin.log"), 20) : "Nothing logged yet.\n");
+    write(read_file("/data/log/admin.log") ? tail_text(read_file("/data/log/admin.log"), 20) : "/daemon/message_d"->text("wizard_nothing_logged_yet", ({ })) + "\n");
     return 1;
 }
 private string tail_text(string text, int lines) {
@@ -314,7 +304,7 @@ private int qedit_cmd(string arg) {
     if (!is_wizard())
         return 0;
     out = "/obj/qedit"->qedit(arg);
-    write(out || "You can't do that.\n");
+    write(out || "/daemon/message_d"->text("wizard_you_can_t_do", ({ })) + "\n");
     return 1;
 }
 private int shedit_cmd(string arg) {
@@ -385,7 +375,7 @@ private int ed_cmd(string arg) {
     if (sizeof(ed_lines) && ed_lines[<1] == "")
         ed_lines = ed_lines[0..<2];
     ed_dirty = 0;
-    write(sprintf("Editing %s, %d lines. Type h for help.\n:", path, sizeof(ed_lines)));
+    write("/daemon/message_d"->text("wizard_editing_lines_type_h", ({ path, sizeof(ed_lines) })));
     input_to("ed_command");
     return 1;
 }
@@ -399,10 +389,7 @@ private void ed_command(string line) {
     }
     switch (cmd) {
     case "h":
-        write("p  print\na  append at the end\ni N  insert before line N\n"
-              "c N  replace line N\nd N  delete line N\nw  save\n"
-              "q  quit\nQ  quit without saving\n"
-              "Finish typed text with a single . on its own line.\n");
+        write("/daemon/message_d"->text("wizard_editor_help", ({ })) + "\n");
         break;
     case "p":
         for (i = 0; i < sizeof(ed_lines); i++)
@@ -564,7 +551,7 @@ private int threat_cmd(string arg) {
     table = target->query_threat();
     write("/daemon/message_d"->text("wizard_mode", ({ target->query_aggro() })) + "\n");
     foreach (string id in keys(table))
-        write(sprintf("  %s: %d%s\n", id, table[id], target->query_attacker() == find_player(id) ? " <- target" : ""));
+        write(sprintf("  %s: %d%s\n", id, table[id], target->query_attacker() == find_player(id) ? "/daemon/message_d"->text("wizard_target", ({ })) : ""));
     return 1;
 }
 
@@ -615,7 +602,7 @@ private int resetpw_cmd(string who) {
     if (who == name || !sizeof(regexp(({ who }), "^[a-z]+$")) || !find_player(who) && !read_file("/data/players/" + who + ".o") && !"/daemon/acct_d"->admin_chars_of(who))
         return notify_fail("/daemon/message_d"->text("wizard_there_is_no_such2", ({  })) + "\n");
     reset_who = who;
-    write("Temporary password for " + (!"/daemon/acct_d"->admin_chars_of(who) ? "" : "account ") + capitalize(who) + " (8 or more characters): ");
+    write("/daemon/message_d"->text("wizard_temporary_password_for_or", ({ (!"/daemon/acct_d"->admin_chars_of(who) ? "" : "/daemon/message_d"->text("wizard_account", ({ }))), capitalize(who) })));
     input_to("reset_entered", 1);
     return 1;
 }
@@ -685,7 +672,7 @@ private int lockerof_cmd(string who) {
         names = view->names();
         destruct(view);
     }
-    write(sizeof(names) ? capitalize(who) + "'s locker:\n" : capitalize(who) + "'s locker is empty.\n");
+    write(sizeof(names) ? "/daemon/message_d"->text("wizard_s_locker", ({ capitalize(who) })) + "\n" : "/daemon/message_d"->text("wizard_s_locker_is_empty", ({ capitalize(who) })) + "\n");
     foreach (string entry in names)
         write("  " + entry + "\n");
     return 1;
@@ -713,6 +700,6 @@ private int mutes_cmd(string arg) {
     if (!sizeof(names))
         write("/daemon/message_d"->text("wizard_nobody_is_muted", ({  })) + "\n");
     foreach (string who in names)
-        write(sprintf("  %s: %d min left\n", capitalize(who), ("/obj/chat"->muted_for(who) + 59) / 60));
+        write("/daemon/message_d"->text("wizard_min_left", ({ capitalize(who), ("/obj/chat"->muted_for(who) + 59) / 60 })) + "\n");
     return 1;
 }

@@ -1,8 +1,10 @@
 """Telnet for MUD clients: NAWS, TTYPE and MTTS, MCCP2 compression, MSSP, EOR, screen reader mode."""
 # a client that speaks telnet: answers NAWS, TTYPE (with MTTS), MCCP2, MSSP, EOR
 import socket,time,zlib,os,subprocess,shutil,tempfile,sys
+import testworld
 IAC,DO,DONT,WILL,WONT,SB,SE=255,253,254,251,252,250,240
 tmp=tempfile.mkdtemp(); shutil.copytree("lib",tmp+"/lib",ignore=shutil.ignore_patterns("data"))
+testworld.install(tmp+"/lib")
 # these tests start new characters in the village, not the tutorial
 _rp=tmp+"/lib" + "/obj/rules.c"; _t=open(_rp).read(); open(_rp, "w").write(_t.replace('string query_tutorial_room() { return "/daemon/config_d"->get("tutorial_room"); }', 'string query_tutorial_room() { return 0; }'))
 env=dict(os.environ,MUD_BIND="127.0.0.1:5300",MUD_LIB=tmp+"/lib",MUD_LEGACY_LOGIN="1",MUD_ADMIN="boss",MUD_NAME="Testforge")

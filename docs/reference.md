@@ -330,17 +330,20 @@ admin sees anyone's with `lockerof <player>`, online or not.
 
 `/daemon/event_d` announces what happens and any object can react by defining a function:
 `on_enter(who, from)`, `on_leave(who, to)`, `on_death(victim, killer, fighters)`,
-`on_hit(attacker, victim, damage)`, `on_give(giver, taker, item)`. A room and everything in it hear
+`on_hit(attacker, victim, damage)`, `on_give(giver, taker, item)`, `on_attack(attacker, victim)`, `on_skill(who, skill, target)`,
+`on_level(who, level)`, `on_quest_done(who, id)`, `on_get`/`on_drop`/`on_wear`/`on_wield(who, item)`,
+`on_buy`/`on_sell(who, item, price)`, `on_gather(who, material)`, `on_craft(who, item)`, `on_login(who)` and `on_quit(who)`.
+`skill`, `attack`, `buy` and the other player events come from players only. A room and everything in it hear
 the room's events. `"/daemon/event_d"->listen("phase", this_object())` hears an event anywhere (the
 clock sends `phase` and `weather`). A handler that fails is logged to `data/log/events.log` and
 nothing else is affected. `give <thing> to <someone>` is the new command behind `on_give`.
 
 ## Story quests
 
-Quest files live in `/area/<area>/quest/` and inherit `std/quest` (see its header for the format):
-steps of type `kill`, `visit` or `manual`, and a reward. `/daemon/quest_d` loads them at start,
+Quest files live in `/area/<area>/quest/` and inherit `systems/quests/quest` (see its header for the format):
+steps of type `kill`, `visit` or `manual`, and a reward. `/systems/quests/quest_d` loads them at start,
 follows the events, and keeps progress in the player's `story` property. Start one with
-`"/daemon/quest_d"->start(player, id)` (the old monk does it on arrival); `quests` lists progress.
+`"/systems/quests/quest_d"->start(player, id)` (the old monk does it on arrival); `quests` lists progress.
 Only trusted code (no wizard code in the call chain) can start or advance quests, and rewards are
 capped, so a wizard's script cannot hand them out. The notice board quests work as before.
 
@@ -462,7 +465,7 @@ In `ed`, type `h` for help.
 
 - **PvP** is off by default. `pvp on` from both players allows fighting outside safe rooms; it can't be switched off for a minute after a blow, and winning gives nothing.
 - **Talking:** `ask monk` lists topics, `ask monk about well` answers. Monsters set them with `add_topic("a|b", "text")`, `"@func"` for an answer that calls a function, and `set_topic_default`.
-- **Gathering and crafting:** a room with prop `gather` ([ "herb": ({ path }) ]) lets `gather` find materials. A room with prop `crafting` ({ "alchemy" }) is a station: `recipes` lists them, `craft <recipe>` makes the thing for materials and a gold fee. Recipes are in `lib/daemon/craft_d.c`.
+- **Gathering and crafting:** a room with prop `gather` ([ "herb": ({ path }) ]) lets `gather` find materials. A room with prop `crafting` ({ "alchemy" }) is a station: `recipes` lists them, `craft <recipe>` makes the thing for materials and a gold fee. Recipes are in `lib/systems/crafting/craft_d.c`.
 - **Help and hints:** `help <topic>` reads `lib/help/<topic>.txt`. Characters below level 7 get a one-time hint at the first fight, pickup, purchase, fall and level; `hints off` silences them.
 
 ## The world's mechanics: doors, light, food, attributes, weather, standing
@@ -479,9 +482,9 @@ In `ed`, type `h` for help.
 
 **Roads and directions.** Roads are `=` squares in `lib/map/terrain.txt` (a bridge or ford is `#`). They are quick to walk and kept clear of wild creatures. A square beside or on a road says where it goes on. `where <place>` (or asking a person) gives a compass bearing and a rough distance.
 
-**Wandering tinkers.** Bands listed in `lib/etc/tinkers.txt` camp on the overland map, each on two neighbouring squares: a wagon of wares (a shop) and a mending fire. The camp is no-combat ground. Once a real day a band moves on a day's travel and its place is saved. An empty file means no bands.
+**Wandering tinkers.** Bands listed in `lib/systems/tinkers/tinkers.txt` camp on the overland map, each on two neighbouring squares: a wagon of wares (a shop) and a mending fire. The camp is no-combat ground. Once a real day a band moves on a day's travel and its place is saved. An empty file means no bands.
 
-**Standing.** `/daemon/faction_d`: a group's own creatures do not attack someone it holds dear (`friendly`); `add_gate(dir, faction, points, why)` closes an exit to those it doesn't; a quest can ask for standing (`set_requires`); the village's shops refuse the Hated.
+**Standing.** `/systems/factions/faction_d`: a group's own creatures do not attack someone it holds dear (`friendly`); `add_gate(dir, faction, points, why)` closes an exit to those it doesn't; a quest can ask for standing (`set_requires`); the village's shops refuse the Hated.
 
 **Staff.** Ranks: helper, builder (the online editors only), wizard, administrator (`promote <player> [builder|wizard]`). `invis` and `vis` hide staff from players in rooms, `who` and `tell`.
 

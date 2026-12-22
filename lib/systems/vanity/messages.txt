@@ -1,0 +1,18 @@
+vanity_vanity_is_sold_at_the|Vanity is sold at the boutique.
+vanity_you_own_that_already|You own that already.
+vanity_the_boutique_has_no_such|The boutique has no such thing.
+vanity_you_go_plain|You go plain.
+vanity_buy_at_the_boutique_vanity|%1Buy at the boutique: vanity buy <name>.
+vanity_that_costs_gold|That costs {$1}.
+vanity_you_earn_the_right_to|You earn the right to be called %1. 'vanity set %2' to wear it.
+vanity_that_costs_gold2|That costs {$1}.
+vanity_you_may_now_wear_vanity|You may now wear %1. 'vanity set %2'.
+vanity_you_are_now_known_as|You are now known as %1, %2.
+vanity_your_name_shows|Your name shows %1.
+vanity_buy_which_type_vanity_list|Buy which? Type 'vanity list'.
+vanity_wear_which|Wear which?
+vanity_you_don_t_own_that|You don't own that.
+vanity_vanity_list_buy_thing_set|Vanity: list, buy <thing>, set <thing>, off.
+vanity_you_wear_the_title|You wear the title '%1' and the colour '%2'. You own titles: %3. Colours: %4.
+vanity_titles|Titles:
+vanity_name_colours|Name colours:

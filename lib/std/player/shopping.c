@@ -8,14 +8,14 @@ string *done = ({ });
 
 // village shops charge by standing with the villagers
 private int shop_price(object item) {
-    int price = item->query_value() * "/daemon/faction_d"->shop_percent(name) / 100;
+    int price = item->query_value() * ("/daemon/system_d"->ask("faction_d", "shop_percent", ({ name })) || 100) / 100;
     return price < 1 ? 1 : price;
 }
 
 private int list_cmd(string arg) {
     if (!environment()->is_shop())
         return notify_fail("/daemon/message_d"->text("player_there_is_no_shop", ({  })) + "\n");
-    if ("/daemon/faction_d"->shop_refuses(name))
+    if ("/daemon/system_d"->ask("faction_d", "shop_refuses", ({ name })))
         return notify_fail("/daemon/message_d"->text("player_the_shopkeeper_turns_their", ({  })) + "\n");
     foreach (string path in environment()->query_stock()) {
         object item = load_object(path);
@@ -38,14 +38,15 @@ private int buy_cmd(string arg) {
         }
         where = room_for(item);
         if (!where) {
-            write(is_bag(item) ? "You already carry a bag.\n" : "Your hands are full and there is no room in a bag.\n");
+            write(is_bag(item) ? "/daemon/message_d"->text("shopping_you_already_carry_a", ({ })) + "\n" : "/daemon/message_d"->text("shopping_your_hands_are_full", ({ })) + "\n");
             return 1;
         }
         gold -= shop_price(item);
         item = clone_object(path);
         move_object(item, where);
-        write("You buy " + item->short() + (where != this_object() ? " and put it in your bag" : "") + ".\n");
-        hint("buy", "Drink potions with 'drink healing potion' (from your hands, not the bag). Each kind has a cooldown.");
+        "/daemon/event_d"->emit("buy", environment(), this_object(), item, shop_price(item));
+        write("/daemon/message_d"->text("shopping_you_buy", ({ item->short(), (where != this_object() ? "/daemon/message_d"->text("shopping_and_put_it_in", ({ })) : "") })) + "\n");
+        hint("buy", "/daemon/message_d"->text("shopping_drink_potions_with_drink", ({ })));
         save_me();
         return 1;
     }
@@ -79,6 +80,7 @@ private int sell_cmd(string arg) {
     }
     gold += price;
     write("/daemon/message_d"->text("player_you_sell_for_gold", ({ ob->short(), price })) + "\n");
+    "/daemon/event_d"->emit("sell", environment(), this_object(), ob, price);
     destruct(ob);
     save_me();
     return 1;
@@ -104,11 +106,11 @@ private int quests_cmd(string arg) {
             if (!quests[id] && member(done, id) < 0)
                 "/daemon/message_d"->send(this_object(), "player_quest_offered", ({ id, offers[id]["title"], offers[id]["xp"], offers[id]["gold"] }));
     }
-    story = "/daemon/quest_d"->summary(this_object());
+    story = ("/daemon/system_d"->ask("quest_d", "summary", ({ this_object() })) || "");
     if (story != "")
-        write("Stories:\n" + story);
+        write("/daemon/message_d"->text("shopping_stories", ({ story })));
     if (sizeof(done))
-        write("Finished: " + implode(done, ", ") + "\n");
+        write("/daemon/message_d"->text("shopping_finished", ({ implode(done, ", ") })) + "\n");
     else if (!notices && !sizeof(keys(quests)) && story == "")
         write("/daemon/message_d"->text("player_no_quests_look_for", ({  })) + "\n");
     return 1;

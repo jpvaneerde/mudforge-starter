@@ -1,5 +1,5 @@
 // A small story quest: the old monk at the stream asks for a favour.
-inherit "std/quest";
+inherit "systems/quests/quest";
 
 void create() {
     set_id("quiet_favour");

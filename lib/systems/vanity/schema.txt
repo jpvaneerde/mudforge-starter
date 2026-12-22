@@ -1,0 +1,1 @@
+/systems/vanity/vanity.txt|pipe|3|xxsn

@@ -10,8 +10,8 @@ private int rest_cmd(string arg) {
     if (verb == "stand" || verb == "wake") {
         if (position == "standing")
             return notify_fail("/daemon/message_d"->text("player_you_are_already_up", ({  })) + "\n");
-        write(position == "sleeping" ? "You wake and get up.\n" : "You get up.\n");
-        say(capitalize(name) + " gets up.\n");
+        write(position == "sleeping" ? "/daemon/message_d"->text("resting_you_wake_and_get", ({ })) + "\n" : "/daemon/message_d"->text("resting_you_get_up", ({ })) + "\n");
+        say("/daemon/message_d"->text("resting_gets_up", ({ capitalize(name) })) + "\n");
         position = "standing";
         return 1;
     }
@@ -22,15 +22,14 @@ private int rest_cmd(string arg) {
             return notify_fail("/daemon/message_d"->text("player_you_are_already_resting", ({  })) + "\n");
         position = "resting";
         write("/daemon/message_d"->text("player_you_sit_down_and", ({  })) + "\n");
-        say(capitalize(name) + " sits down to rest.\n");
+        say("/daemon/message_d"->text("resting_sits_down_to_rest", ({ capitalize(name) })) + "\n");
         return 1;
     }
     if (position == "sleeping")
         return notify_fail("/daemon/message_d"->text("player_you_are_already_asleep", ({  })) + "\n");
     position = "sleeping";
-    write("You lie down and fall asleep. You recover " + (environment()->query_prop("inn") || environment()->is_home() ? "four" : "three") +
-        " times as fast, but anything that finds you catches you off guard. 'wake' gets you up.\n");
-    say(capitalize(name) + " lies down and falls asleep.\n");
+    write("/daemon/message_d"->text("resting_you_lie_down_and", ({ (environment()->query_prop("inn") || environment()->is_home() ? "four" : "three") })) + "\n");
+    say("/daemon/message_d"->text("resting_lies_down_and_falls", ({ capitalize(name) })) + "\n");
     set_heart_beat(1);
     return 1;
 }
@@ -38,7 +37,7 @@ private int rest_cmd(string arg) {
 private int wimpy_cmd(string arg) {
     int n;
     if (!arg) {
-        write(wimpy ? "You flee on your own below " + wimpy + "% of your health.\n" : "Wimpy is off: you fight to the end. 'wimpy <percent>' (up to 50) changes it.\n");
+        write(wimpy ? "/daemon/message_d"->text("resting_you_flee_on_your", ({ wimpy })) + "\n" : "/daemon/message_d"->text("resting_wimpy_is_off_you", ({ })) + "\n");
         return 1;
     }
     if (arg == "off")
@@ -46,7 +45,7 @@ private int wimpy_cmd(string arg) {
     else if (sscanf(arg, "%d", n) != 1 || n < 0 || n > 50)
         return notify_fail("/daemon/message_d"->text("player_usage_wimpy_or_wimpy", ({  })) + "\n");
     wimpy = n;
-    write(n ? "You will flee on your own below " + n + "% of your health (once every 10 seconds).\n" : "Wimpy off.\n");
+    write(n ? "/daemon/message_d"->text("resting_you_will_flee_on", ({ n })) + "\n" : "/daemon/message_d"->text("resting_wimpy_off", ({ })) + "\n");
     return 1;
 }
 

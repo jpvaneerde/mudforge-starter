@@ -1,7 +1,9 @@
 """The overland map: virtual rooms, blocking terrain, step delay, entries to places."""
 import os,re,shutil,socket,subprocess,tempfile,time
+import testworld
 from collections import deque
 tmp=tempfile.mkdtemp(); shutil.copytree("lib",tmp+"/lib",ignore=shutil.ignore_patterns("data"))
+testworld.install(tmp+"/lib")
 open(tmp+"/lib/room/probe.c","w").write('''inherit "std/room";
 void create() { set_short("Probe"); set_long("."); }
 void init() { add_action("probe", "probe"); }
@@ -35,9 +37,9 @@ for sq,short in (("8_11","Village Square"),):
     t=send("in",1.0); check(f"{sq}: 'in' arrives at {short}", short in t)
     t=send("out",1.5); check(f"{sq}: 'out' returns to the map", "in" in exits(send("look",0.6)))
 # terrain data
-rows=[r for r in open("lib/map/terrain.txt").read().split("\n") if r]; H=len(rows); W=len(rows[0])
+rows=[r for r in open("testworld/map/terrain.txt").read().split("\n") if r]; H=len(rows); W=len(rows[0])
 places={}
-for l in open("lib/map/places.csv").read().split("\n"):
+for l in open("testworld/map/places.csv").read().split("\n"):
     if l: f=l.split("|"); places[(int(f[1]),int(f[2]))]=f[0]
 def ok(x,y): return 0<=x<W and 0<=y<H and ((x,y) in places or rows[y][x] not in "~SMr")
 seen={(8,11)}; q=deque([(8,11)])
@@ -67,7 +69,7 @@ for x in range(3,19):
     if re.search(r"\b(is|are) here|stands here|waits here|lurks here",t) : found=True; break
 # people choose their start
 t=send("goto /room/probe",1); t=send("probe",1)
-check("each people has a start (the game start room unless races.txt gives one)", "STARTS /area/demo/room/village_square /area/demo/room/village_square /area/demo/room/village_square" in t)
+check("each people has a start (the game start room unless races.txt gives one)", "STARTS /area/testworld/room/village_square /area/testworld/room/village_square /area/testworld/room/village_square" in t)
 p.kill(); shutil.rmtree(tmp)
 if failed: print("FAILED",failed); raise SystemExit(1)
 print("ALL PASSED")

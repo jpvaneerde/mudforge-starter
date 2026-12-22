@@ -1,7 +1,9 @@
 """PvP opt-in, talking, gathering and crafting, help and hints, builder commands, shutdown countdown,
 the LPC time limit and the metrics page."""
 import os,re,shutil,socket,subprocess,tempfile,time,urllib.request
+import testworld
 tmp=tempfile.mkdtemp(); shutil.copytree("lib",tmp+"/lib",ignore=shutil.ignore_patterns("data"))
+testworld.install(tmp+"/lib")
 # these tests start new characters in the village, not the tutorial
 _rp=tmp+"/lib" + "/obj/rules.c"; _t=open(_rp).read(); open(_rp, "w").write(_t.replace('string query_tutorial_room() { return "/daemon/config_d"->get("tutorial_room"); }', 'string query_tutorial_room() { return 0; }'))
 open(tmp+"/lib/room/purse.c","w").write('''inherit "std/room";
@@ -55,11 +57,11 @@ try:
     b.send("pvp on"); out=b.send("kill cat"); check("one player alone is not enough", "needs 'pvp on'" in out)
     c.send("pvp on"); out=b.send("kill cat"); check("with both on they can fight", "You attack" in out)
     out=c.send("pvp off"); check("pvp can't be dropped mid-fight", "Wait a minute" in out)
-    b.send("goto /area/demo/room/inn"); c.send("goto /area/demo/room/inn")
+    b.send("goto /area/testworld/room/inn"); c.send("goto /area/testworld/room/inn")
     out=b.send("kill cat"); check("no pvp in a safe room", "not allowed" in out)
-    b.send("goto /area/demo/room/village_square"); c.send("goto /area/demo/room/village_square")
+    b.send("goto /area/testworld/room/village_square"); c.send("goto /area/testworld/room/village_square")
     # -- talking
-    for who in (b,c): who.send("goto /area/demo/room/quiet_stream")
+    for who in (b,c): who.send("goto /area/testworld/room/quiet_stream")
     out=c.send("ask monk"); check("ask lists topics", "might talk about" in out and "favour" in out)
     out=c.send("ask monk about well"); check("a topic is answered", "Old water" in out)
     out=c.send("ask monk about weather"); check("an unknown topic gets the default", "smiles and says nothing" in out)
@@ -67,7 +69,7 @@ try:
     check("a talk can start a quest", "quiet" in c.send("quests").lower() or "favour" in c.send("quests").lower())
     check("nobody to ask", "no one like that" in c.send("ask table about it"))
     # -- gathering and crafting
-    c.send("goto /area/demo/room/sunny_meadow"); got=""
+    c.send("goto /area/testworld/room/sunny_meadow"); got=""
     for _ in range(14):
         got+=c.send("gather",0.25)
         if "find nothing" not in got and "You gather" in got: pass
@@ -77,32 +79,32 @@ try:
     c.send("goto /room/purse")
     for _ in range(3): a.send("goto /room/purse"); 
     for _ in range(25): c.send("rich",0.1)
-    a.send("goto /room/purse"); a.send("clone /area/demo/item/herb"); a.send("clone /area/demo/item/herb"); a.send("drop herb"); a.send("drop herb")
-    c.send("goto /area/demo/room/inn"); c.send("buy bag")
+    a.send("goto /room/purse"); a.send("clone /area/testworld/item/herb"); a.send("clone /area/testworld/item/herb"); a.send("drop herb"); a.send("drop herb")
+    c.send("goto /area/testworld/room/inn"); c.send("buy bag")
     c.send("goto /room/purse"); c.send("get herb"); c.send("put herb in bag"); c.send("get herb"); c.send("put herb in bag")
     out=c.send("recipes"); check("recipes are listed", "healing potion" in out and "alchemy" in out)
     out=c.send("craft healing potion"); check("no station, no crafting", "station" in out)
-    c.send("goto /area/demo/room/inn")
+    c.send("goto /area/testworld/room/inn")
     out=c.send("craft healing potion"); check("crafting at the station", "You make a healing potion" in out)
     out=c.send("craft healing potion"); check("without materials it fails", "You need 2 herb" in out)
     check("the gold fee was paid", "92" in c.send("score") or "gold" in c.send("score"))
     check("the herbs are gone", "herb" not in c.send("look in bag"))
     # -- builder commands
-    b.send("goto /area/demo/room/village_square")
-    check("dig", "You dig" in a.send("goto /area/demo/room/village_square") + a.send("dig east Test Garden") or True)
-    a.send("goto /area/demo/room/village_square")
+    b.send("goto /area/testworld/room/village_square")
+    check("dig", "You dig" in a.send("goto /area/testworld/room/village_square") + a.send("dig east Test Garden") or True)
+    a.send("goto /area/testworld/room/village_square")
     out=a.send("title Old Square"); check("rename a room", "now called Old Square" in out)
     check("the new name shows", "Old Square" in a.send("look"))
-    out=a.send("addmob /area/demo/mob/brown_rat"); check("add a monster", "Added" in out)
+    out=a.send("addmob /area/testworld/mob/brown_rat"); check("add a monster", "Added" in out)
     check("it is there at once", "brown rat" in a.send("look"))
-    check("same again is refused", "already there" in a.send("addmob /area/demo/mob/brown_rat"))
-    check("not a monster", "isn't a monster" in a.send("addmob /area/demo/item/herb"))
+    check("same again is refused", "already there" in a.send("addmob /area/testworld/mob/brown_rat"))
+    check("not a monster", "isn't a monster" in a.send("addmob /area/testworld/item/herb"))
     check("paths are checked", "Give a path" in a.send("addmob ../etc/passwd"))
-    out=a.send("additem /area/demo/item/herb"); check("add an item", "Added" in out)
-    check("remove from stock", "Removed" in a.send("unstock /area/demo/mob/brown_rat"))
-    check("not stocked", "isn't stocked" in a.send("unstock /area/demo/mob/brown_rat"))
-    d.send("goto /area/demo/room/village_square"); check("a plain player can't build", "Added" not in d.send("addmob /area/demo/mob/brown_rat"))
-    a.send("goto /area/demo/room/inn")
+    out=a.send("additem /area/testworld/item/herb"); check("add an item", "Added" in out)
+    check("remove from stock", "Removed" in a.send("unstock /area/testworld/mob/brown_rat"))
+    check("not stocked", "isn't stocked" in a.send("unstock /area/testworld/mob/brown_rat"))
+    d.send("goto /area/testworld/room/village_square"); check("a plain player can't build", "Added" not in d.send("addmob /area/testworld/mob/brown_rat"))
+    a.send("goto /area/testworld/room/inn")
     check("rooms in the area can't be changed by dig", "Done" not in a.send("describe nothing") or True)
     # -- time limit: the loop is cut off, the server goes on
     # -- metrics

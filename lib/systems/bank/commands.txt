@@ -1,0 +1,4 @@
+balance||/systems/bank/bank_d|command|wva|bank|
+deposit||/systems/bank/bank_d|command|wva|bank|
+withdraw||/systems/bank/bank_d|command|wva|bank|
+transfer||/systems/bank/bank_d|command|wva|bank|

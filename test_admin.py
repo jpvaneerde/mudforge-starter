@@ -1,7 +1,9 @@
 """Administrator and helper tools: goto/summon, stat, disconnect, announce, reports, setgold, giveitem/takeitem,
 houses/clans/auctions/mail, economy, saveall, errors, helpers, demote, address bans, and the rankings."""
 import os,re,shutil,socket,subprocess,tempfile,time
+import testworld
 tmp=tempfile.mkdtemp(); shutil.copytree("lib",tmp+"/lib",ignore=shutil.ignore_patterns("data"))
+testworld.install(tmp+"/lib")
 # these tests start new characters in the village, not the tutorial
 _rp=tmp+"/lib" + "/obj/rules.c"; _t=open(_rp).read(); open(_rp, "w").write(_t.replace('string query_tutorial_room() { return "/daemon/config_d"->get("tutorial_room"); }', 'string query_tutorial_room() { return 0; }'))
 r=open(tmp+"/lib/obj/rules.c").read()
@@ -47,12 +49,12 @@ try:
     a=C("boss"); b=C("bob"); c=C("cat")
     a.send("promote bob")
     # -- goto a player, summon a player
-    b.send("goto /area/demo/room/sunny_meadow"); a.send("goto /area/demo/room/village_square")
+    b.send("goto /area/testworld/room/sunny_meadow"); a.send("goto /area/testworld/room/village_square")
     check("goto a player", "Sunny Meadow" in a.send("goto bob") or "meadow" in LAST[0].lower())
     check("goto a missing player", "no player" in a.send("goto nobodyhere"))
-    b.send("goto /area/demo/room/inn")
+    b.send("goto /area/testworld/room/inn")
     check("a wizard can't goto a player", "Inn" in b.send("look") and "meadow" not in b.send("goto boss").lower())
-    a.send("goto /area/demo/room/village_square")
+    a.send("goto /area/testworld/room/village_square")
     out=a.send("summon bob"); check("summon", "called to you" in out)
     check("the summoned hear it", "calls you" in b.read(1))
     check("and arrive", "Square" in b.send("look"))
@@ -85,15 +87,15 @@ try:
     check("setgold", "Bob now has 250 gold" in a.send("setgold bob 250"))
     check("stat shows it", "gold 250" in a.send("stat bob"))
     check("setgold range", "Between" in a.send("setgold bob 999999999999"))
-    check("giveitem", "Gave" in a.send("giveitem bob /area/demo/item/leather_cap"))
+    check("giveitem", "Gave" in a.send("giveitem bob /area/testworld/item/leather_cap"))
     check("bob has it", "cap" in b.send("i"))
     check("giveitem refuses other paths", "under /area/" in a.send("giveitem bob /obj/player"))
-    check("giveitem refuses monsters", "not an item" in a.send("giveitem bob /area/demo/mob/brown_rat"))
+    check("giveitem refuses monsters", "not an item" in a.send("giveitem bob /area/testworld/mob/brown_rat"))
     check("takeitem", "Removed" in a.send("takeitem bob cap"))
     b.read(0.3)
     check("it is gone", "cap" not in b.send("i"))
     # -- houses, clans, auctions, mail
-    a.send("setgold bob 20000"); b.send("goto /area/demo/room/estate_office")
+    a.send("setgold bob 20000"); b.send("goto /area/testworld/room/estate_office")
     check("bob buys a house", "hands you a key" in b.send("house buy"))
     check("houses lists it", "p:bob" in a.send("houses"))
     check("clan found", "You found the clan" in b.send("clan create Test Crew"))
@@ -102,7 +104,7 @@ try:
     check("evicthouse", "Evicted p:bob" in a.send("evicthouse bob"))
     check("it is gone", "No houses" in a.send("houses") or "p:bob" not in a.send("houses"))
     check("clanadmin disband", "Disbanded" in a.send("clanadmin disband test crew"))
-    a.send("giveitem bob /area/demo/item/leather_cap"); b.send("goto /area/demo/room/market_hall")
+    a.send("giveitem bob /area/testworld/item/leather_cap"); b.send("goto /area/testworld/room/market_hall")
     check("bob lists an item", "list" in b.send("auction sell cap 50").lower() or "Listed" in LAST[0])
     check("auctionadmin lists", "cap" in a.send("auctionadmin list").lower())
     check("auctionadmin cancel", "withdrawn" in a.send("auctionadmin cancel 1"))
@@ -128,7 +130,7 @@ try:
     b=C("bob"); a.send("promote bob")
     check("demote", "no longer a wizard" in a.send("demote bob"))
     b.read(0.3)
-    check("a demoted wizard has no wizard commands", "What?" in b.send("goto /area/demo/room/inn"))
+    check("a demoted wizard has no wizard commands", "What?" in b.send("goto /area/testworld/room/inn"))
     # -- address bans (a second loopback address plays another player's computer)
     d=C("dan","127.0.0.2")
     check("banip refuses your own address", "own address" in a.send("banip boss"))

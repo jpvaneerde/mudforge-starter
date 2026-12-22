@@ -3,11 +3,12 @@
 
 // the daemons that run on their own
 void boot() {
-    foreach (string daemon in ({ "event_d", "quest_d", "schedule_d", "time_d", "shutdown_d", "craft_d", "clan_d", "vanity_d", "housing_d", "trade_d", "mail_d", "auction_d", "legacy_d", "faction_d", "achievement_d", "mod_d", "bank_d", "social_d", "admin_d", "profession_d", "world_event_d", "tinker_d" })) {
+    foreach (string daemon in ({ "event_d", "schedule_d", "time_d", "shutdown_d", "mod_d", "social_d", "admin_d", "world_event_d" })) {
         string err = catch(load_object("/daemon/" + daemon));
         if (err)
             log_file("boot.log", daemon + ": " + err);
     }
+    "/daemon/system_d"->boot();
 }
 
 object connect() {

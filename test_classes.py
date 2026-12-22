@@ -1,6 +1,8 @@
 """Races and the eight classes: choosing, limits, and every skill working."""
 import os,re,shutil,socket,subprocess,tempfile,time
+import testworld
 tmp=tempfile.mkdtemp(); shutil.copytree("lib",tmp+"/lib",ignore=shutil.ignore_patterns("data"))
+testworld.install(tmp+"/lib")
 rules=open(tmp+"/lib/obj/rules.c").read()
 rules=rules.replace('query_tutorial_room()','query_tutorial_room_off()',1) if False else rules
 open(tmp+"/lib/room/dummy.c","w").write('''inherit "std/foe";

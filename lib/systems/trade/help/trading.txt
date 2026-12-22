@@ -1,0 +1,3 @@
+Trading with another player
+  trade <player>      start a safe swap with someone in the room
+  trade add|remove <thing>, trade {coin} <n>, trade show, trade accept, trade cancel

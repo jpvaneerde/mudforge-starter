@@ -1,6 +1,7 @@
 """The core rules as data: formulas, weapon damage types, coins, resource pools, a second class, skill ranks, death rules, and a game
 with no classes, races or levels."""
 import os,re,shutil,socket,subprocess,sys,tempfile,time
+import testworld
 tmp=tempfile.mkdtemp()
 failed=[]
 def check(what, ok, seen=""):
@@ -22,6 +23,7 @@ void create(){ ::create(); setup("a brute","brute",1); set_resist("fire",50); }
 def build(name, rules, game, extra={}):
     lib=tmp+"/"+name
     shutil.copytree("lib",lib,ignore=shutil.ignore_patterns("data"))
+    testworld.install(lib)
     def w(p,t,mode="w"):
         os.makedirs(os.path.dirname(lib+p),exist_ok=True); open(lib+p,mode).write(t)
     w("/area/t/room/arena.c",ROOM); w("/area/t/item/torchblade.c",BLADE); w("/area/t/mob/brute.c",BRUTE)

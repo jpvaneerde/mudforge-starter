@@ -180,7 +180,7 @@ string near_places(int x, int y) {
             p = places[(x + dx) + "_" + (y + dy)];
             if (!p || p[1] == "site" && dist > 1)
                 continue;
-            out += " " + p[0] + " lies " + (dist == 1 ? "a day's walk" : "two days' walk") + " to the " + compass(dx < 0 ? -1 : dx > 0 ? 1 : 0, dy < 0 ? -1 : dy > 0 ? 1 : 0) + ".";
+            out += "/daemon/message_d"->text("map_lies_to_the", ({ p[0], (dist == 1 ? "/daemon/message_d"->text("map_a_day_s_walk", ({ })) : "/daemon/message_d"->text("map_two_days_walk", ({ }))), compass(dx < 0 ? -1 : dx > 0 ? 1 : 0, dy < 0 ? -1 : dy > 0 ? 1 : 0) }));
         }
     return out;
 }

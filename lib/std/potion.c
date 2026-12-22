@@ -30,7 +30,7 @@ int drink(string arg) {
         return notify_fail("/daemon/message_d"->text("potion_you_don_t_need", ({  })) + "\n");
     foreach (string kind in ({ "health", "mana" }))
         if ((kind == "health" ? heal : refresh) && me->potion_wait(kind))
-            return notify_fail(sprintf("You can't drink another %s potion for %d seconds.\n", kind, me->potion_wait(kind)));
+            return notify_fail("/daemon/message_d"->text("potion_you_can_t_drink", ({ kind, me->potion_wait(kind) })) + "\n");
     if (heal)
         me->potion_used("health", "/obj/rules"->query_potion_cooldown());
     if (refresh)
@@ -41,7 +41,7 @@ int drink(string arg) {
         me->restore_mana(refresh);
     foreach (string id in keys(extra))
         me->change_pool(id, extra[id]);
-    write(refresh && !heal ? "A cool tingle fills your mind.\n" : "Warmth spreads through you.\n");
+    write(refresh && !heal ? "/daemon/message_d"->text("potion_a_cool_tingle_fills", ({ })) + "\n" : "/daemon/message_d"->text("potion_warmth_spreads_through_you", ({ })) + "\n");
     destruct(this_object());
     return 1;
 }

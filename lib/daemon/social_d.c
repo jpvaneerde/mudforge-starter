@@ -6,6 +6,12 @@ mapping socials = ([ ]);   // name : ({ alone to you, alone to the room, to you,
 
 mapping ignoring = ([ ]);   // player : ({ names they ignore })
 
+// is there a character of this name, online or saved?
+int exists(string name) {
+    return stringp(name) && sizeof(regexp(({ name }), "^[a-z]{2,16}$")) &&
+        (find_player(name) || read_file("/data/players/" + name + ".o"));
+}
+
 void create() {
     ignoring = store_load("social.ignoring");
     foreach (string *f in "/daemon/data_d"->table("/etc/socials.txt"))
@@ -27,7 +33,7 @@ string ignore(object who, string arg) {
     me = who->query_name();
     list = ignoring[me] || ({ });
     if (!arg || arg == "")
-        return sizeof(list) ? "You ignore: " + implode(map_array(sort_array(list, 1), (: capitalize($1) :)), ", ") + ".\n" : "You ignore nobody. 'ignore <player>' stops their tells, channel lines, socials and mail reaching you.\n";
+        return sizeof(list) ? "/daemon/message_d"->text("social_you_ignore", ({ implode(map_array(sort_array(list, 1), (: capitalize($1) :)), ", ") })) + "\n" : "/daemon/message_d"->text("social_you_ignore_nobody_ignore", ({ })) + "\n";
     arg = lower_case(arg);
     if (member(list, arg) >= 0) {
         ignoring[me] = list - ({ arg });
@@ -40,7 +46,7 @@ string ignore(object who, string arg) {
         return "/daemon/message_d"->text("social_you_can_t_ignore_yourself", ({  })) + "\n";
     if ("/daemon/mod_d"->is_staff(arg))
         return "/daemon/message_d"->text("social_the_staff_can_t_be", ({  })) + "\n";
-    if (!"/daemon/mail_d"->exists(arg))
+    if (!"/daemon/social_d"->exists(arg))
         return "/daemon/message_d"->text("social_there_is_no_such_player", ({  })) + "\n";
     if (sizeof(list) >= 50)
         return "/daemon/message_d"->text("social_you_ignore_people_already", ({  })) + "\n";
@@ -97,7 +103,7 @@ string emote(object who, string text) {
 
 string list() {
     string *names = query_socials();
-    string out = "Socials (" + sizeof(names) + "), alone or at someone here, for example 'wave' or 'wave bob':\n";
+    string out = "/daemon/message_d"->text("social_socials_alone_or_at", ({ sizeof(names) })) + "\n";
     int i;
     for (i = 0; i < sizeof(names); i++)
         out += sprintf("%-11s%s", names[i], i % 7 == 6 ? "\n" : "");
