@@ -1,0 +1,711 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="editor-key" content="%KEY%">
+<link rel="icon" href="data:,">
+<title>Map editor</title>
+<style>
+:root {
+  --panel: #f3f5f6; --field: #ffffff; --ink: #1d2a33; --soft: #566874; --line: #cfd8dd; --hover: #e4eaed;
+  --mark: #a6321f; --mark-ink: #ffffff; --desk: #dde4e8; --warn: #8a4b00; --good: #246b3f;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --panel: #1b242a; --field: #11181d; --ink: #e4ebee; --soft: #9fb0ba; --line: #35444d; --hover: #26323a;
+    --mark: #e8745c; --mark-ink: #1b0d09; --desk: #0c1216; --warn: #e9ad5b; --good: #7cc597;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { display: grid; grid-template: auto minmax(0, 1fr) auto / 268px minmax(0, 1fr) 304px; font: 14px/1.4 system-ui, sans-serif; color: var(--ink); background: var(--panel); }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { background: var(--field); border: 1px solid var(--line); border-radius: 4px; padding: 5px 10px; cursor: pointer; }
+button:hover:not(:disabled) { background: var(--hover); }
+button:disabled { opacity: .45; cursor: default; }
+button.main { background: var(--mark); border-color: var(--mark); color: var(--mark-ink); font-weight: 600; }
+button.main:hover:not(:disabled) { background: var(--mark); filter: brightness(1.1); }
+button.plain { border-color: transparent; background: none; color: var(--soft); padding: 4px 6px; }
+:focus-visible { outline: 2px solid var(--mark); outline-offset: 1px; }
+input, select, textarea { width: 100%; background: var(--field); border: 1px solid var(--line); border-radius: 4px; padding: 5px 7px; }
+input[type=checkbox] { width: auto; margin: 0; }
+input[type=color] { padding: 1px; height: 30px; }
+textarea { resize: vertical; min-height: 60px; }
+header { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+header h1 { font-size: 15px; margin: 0 8px 0 0; }
+header select { width: auto; min-width: 130px; }
+header .gap { flex: 1; }
+#state { color: var(--soft); }
+aside { overflow: auto; padding: 12px; min-height: 0; }
+#left { border-right: 1px solid var(--line); }
+#right { border-left: 1px solid var(--line); display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+#inspect { flex: 1; overflow: auto; padding: 12px; min-height: 0; }
+#trouble { border-top: 1px solid var(--line); padding: 10px 12px; max-height: 38%; overflow: auto; }
+footer { grid-column: 1 / -1; border-top: 1px solid var(--line); padding: 5px 12px; min-height: 30px; display: flex; gap: 16px; font-variant-numeric: tabular-nums; }
+footer span:last-child { margin-left: auto; color: var(--soft); }
+#stage { position: relative; background: var(--desk); overflow: hidden; min-width: 0; }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+#zoom { position: absolute; right: 12px; bottom: 12px; display: flex; gap: 4px; }
+h2 { font-size: 14px; margin: 18px 0 8px; }
+h2:first-child { margin-top: 0; }
+.tabs, .tools { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+.tabs { margin-bottom: 12px; border-bottom: 1px solid var(--line); }
+.tabs button { border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; padding: 6px 4px; color: var(--soft); }
+.tabs button[aria-selected=true] { color: var(--ink); border-color: var(--mark); font-weight: 600; }
+.tools { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.tools button { padding: 6px 2px; }
+button[aria-pressed=true] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+button[aria-pressed=true]:hover { background: var(--ink); }
+.list { display: grid; gap: 1px; margin: 0 -6px; }
+.list button { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 8px; align-items: center; text-align: left; border: 2px solid transparent; background: none; padding: 4px; }
+.list button:hover { background: var(--hover); }
+.list button[aria-pressed=true] { background: var(--field); color: var(--ink); border-color: var(--mark); }
+.list .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.list .side { color: var(--soft); font-size: 12px; }
+.chip { width: 22px; height: 22px; border-radius: 3px; display: grid; place-items: center; font: 600 13px/1 ui-monospace, monospace; }
+label { display: block; margin: 0 0 9px; }
+label > span { display: block; color: var(--soft); font-size: 12.5px; margin-bottom: 2px; }
+label.tick { display: flex; gap: 7px; align-items: center; }
+label.tick > span { margin: 0; font-size: inherit; color: inherit; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; align-items: end; }
+.row { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+.note { color: var(--soft); font-size: 13px; margin: 6px 0; overflow-wrap: anywhere; }
+.box { border-top: 1px solid var(--line); padding: 10px 0 2px; }
+#problems button { display: block; width: 100%; text-align: left; border: 0; border-left: 3px solid var(--warn); border-radius: 0; background: none; padding: 5px 8px; margin-bottom: 4px; }
+#problems button:hover { background: var(--hover); }
+.good { color: var(--good); }
+dialog { border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); width: min(520px, 92vw); padding: 18px; }
+dialog::backdrop { background: rgb(0 0 0 / .45); }
+dialog h2 { font-size: 17px; }
+dialog pre { max-height: 45vh; overflow: auto; white-space: pre-wrap; background: var(--field); border: 1px solid var(--line); padding: 8px; font: 12.5px/1.45 ui-monospace, monospace; }
+dialog .row { justify-content: flex-end; margin: 14px 0 0; }
+@media (max-width: 900px) {
+  body { grid-template: auto minmax(240px, 48vh) auto auto auto / 1fr; height: auto; }
+  header { flex-wrap: wrap; } #stage { order: 1; } #left { order: 2; border: 0; } #right { order: 3; border: 0; } footer { order: 4; flex-wrap: wrap; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Map editor</h1>
+  <select id="map" aria-label="Which map"></select>
+  <button id="new">New map…</button>
+  <button id="undo" title="Ctrl+Z">Undo</button>
+  <button id="redo" title="Ctrl+Y">Redo</button>
+  <span class="gap"></span>
+  <span id="state" role="status"></span>
+  <button id="check">Check files</button>
+  <button id="save" class="main" title="Ctrl+S">Save</button>
+</header>
+<aside id="left">
+  <div class="tabs" role="tablist" aria-label="What to work on">
+    <button role="tab" data-mode="land">Land</button><button role="tab" data-mode="zones">Zones</button><button role="tab" data-mode="places">Places</button>
+  </div>
+  <div id="work"></div>
+</aside>
+<main id="stage"><canvas id="c" tabindex="0" aria-label="The map. Arrow keys move the view, plus and minus zoom."></canvas>
+  <div id="zoom"><button id="in" aria-label="Zoom in">+</button><button id="out" aria-label="Zoom out">−</button><button id="fit">Whole map</button></div>
+</main>
+<aside id="right"><div id="inspect"></div><section id="trouble"><h2>Problems</h2><div id="problems"></div></section></aside>
+<footer><span id="where"></span><span>Wheel zooms. Drag with the right button, or hold space, to move.</span></footer>
+<dialog id="dialog"></dialog>
+<datalist id="rooms"></datalist>
+<datalist id="fauna"></datalist>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const KEY = document.querySelector("meta[name=editor-key]").content;
+const TABLES = ["ground.txt", "terrain_text.txt", "zones.txt", "places.csv", "place_kinds.txt", "entries.txt", "ships.txt", "givers.txt", "fauna.txt"];
+const HEADERS = {
+  "entries.txt": "# x|y|room: the room a place's square leads into (its exit 'in'); the room's exit 'out' leads back",
+  "ships.txt": "# x|y|room: a ship square on the map, and the room that is its deck",
+};
+
+// ---- what is being edited. `now` is never changed in place, except by a stroke that has not ended: undo keeps the older ones.
+let info = null;                    // what the server said: files, rooms, steps, mentions
+let now = null;                     // { w, h, land: [letters], zone: [letters], tables: {file: [{raw, f}]}, moves: [[x, y, new x, new y]] }
+let saved = {};                     // file: the text it had when it was loaded or saved
+let past = [], future = [];
+let mode = "land", tool = "brush", size = 1, ground = ".", zone = "", crossing = "";
+let chosen = null;                  // the square looked at: [x, y]
+let hover = null, stroke = null, lost = new Set(), showLost = true, showZones = false;
+const view = { x: 0, y: 0, s: 12 };
+
+async function ask(path, body) {
+  let r;
+  try {
+    r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json", "X-Editor-Key": KEY }, body: JSON.stringify(body) });
+  } catch { throw new Error("The editor program does not answer. Is it still running in your terminal?"); }
+  const out = await r.json();
+  if (!r.ok) throw Object.assign(new Error(out.error || "Something went wrong."), { status: r.status });
+  return out;
+}
+
+const el = (tag, props = {}, ...kids) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === "style" || k.includes("-") || k === "list" || k === "role") e.setAttribute(k, v); else e[k] = v;
+  }
+  e.append(...kids.filter(k => k != null));
+  return e;
+};
+const field = (label, input) => el("label", {}, el("span", {}, label), input);
+const clean = s => s.replace(/[|\s]+/g, " ").trim();
+
+// ---- tables: a line that nobody changed is written back exactly as it was
+const isRow = raw => raw !== "" && raw !== "!replace" && !("#-".includes(raw[0]) && raw[1] !== "|");
+const parse = text => (text ?? "").replace(/\n$/, "").split("\n").map(raw => ({ raw, f: isRow(raw) ? raw.split("|") : null }));
+const makeRow = f => ({ raw: f.join("|"), f });
+const rows = (file, at = now) => at.tables[file].filter(l => l.f).map(l => l.f);
+const find = (file, test) => rows(file).find(test);
+const setTable = (state, file, lines) => ({ ...state, tables: { ...state.tables, [file]: lines } });
+const addRow = (state, file, f) => {
+  let lines = state.tables[file].filter((l, i, a) => l.raw !== "" || i < a.length - 1 && a.length > 1);
+  if (!lines.length && HEADERS[file]) lines = [{ raw: HEADERS[file], f: null }];
+  return setTable(state, file, [...lines, makeRow(f)]);
+};
+const editRows = (state, file, change) => setTable(state, file, state.tables[file].flatMap(l => {
+  if (!l.f) return [l];
+  const f = change(l.f);
+  return f === l.f ? [l] : f ? [makeRow(f)] : [];
+}));
+
+const at = (x, y) => y * now.w + x;
+const inside = (x, y) => x >= 0 && y >= 0 && x < now.w && y < now.h;
+function gridText(cells, w) {
+  const out = [];
+  for (let i = 0; i < cells.length; i += w) out.push(cells.slice(i, i + w).join(""));
+  return out.join("\n") + "\n";
+}
+function textOf(file, state = now) {
+  if (file === "terrain.txt") return gridText(state.land, state.w);
+  if (file === "zonemap.txt") return gridText(state.zone, state.w);
+  const lines = state.tables[file].map(l => l.raw);
+  return lines.length === 1 && lines[0] === "" || !lines.length ? "" : lines.join("\n") + "\n";
+}
+const allFiles = ["terrain.txt", "zonemap.txt", ...TABLES];
+const changedFiles = () => allFiles.filter(f => textOf(f) !== saved[f]);
+
+function commit(next) {
+  if (next === now) return;
+  past.push(now); if (past.length > 200) past.shift();
+  future = []; now = next; refresh();
+}
+function step(from, to) { if (!from.length || stroke) return; to.push(now); now = from.pop(); refresh(); }
+
+// ---- loading
+async function load(name, fresh) {
+  try { info = await ask("/load", { name }); } catch (e) { return say("The map could not be opened", e.message); }
+  const lines = file => (info.files[file].text ?? "").split("\n").filter(l => l !== "");
+  let land = lines("terrain.txt"), zones = lines("zonemap.txt");
+  const notes = [];
+  if (fresh) land = Array(fresh.h).fill(fresh.ground.repeat(fresh.w));
+  if (!land.length) land = Array(20).fill(".".repeat(40));
+  const w = Math.max(...land.map(l => l.length)), h = land.length;
+  if (land.some(l => l.length !== w)) notes.push("Some rows of terrain.txt were shorter than the others. They are filled up with their last letter; saving keeps that.");
+  if (zones.length && (zones.length !== h || zones.some(l => l.length !== w))) notes.push("zonemap.txt was not the same size as terrain.txt. It is cut or filled up with empty squares; saving keeps that.");
+  const tables = Object.fromEntries(TABLES.map(f => [f, parse(info.files[f].text)]));
+  now = {
+    w, h, tables, moves: [],
+    land: land.flatMap(l => [...l.padEnd(w, l.at(-1))]),
+    zone: Array.from({ length: h }, (_, y) => [...(zones[y] ?? "").padEnd(w).slice(0, w)]).flat(),
+  };
+  if (fresh?.zone) now.zone.fill(fresh.zone);
+  saved = Object.fromEntries(allFiles.map(f => [f, info.files[f].text === null ? (f === "zonemap.txt" && !fresh?.zone ? textOf(f) : TABLES.includes(f) ? "" : null) : TABLES.includes(f) ? textOf(f) : info.files[f].text]));
+  past = []; future = []; chosen = null; stroke = null;
+  const letters = rows("ground.txt").map(f => f[0]);
+  if (!letters.includes(ground)) ground = letters[0] ?? ".";
+  zone = rows("zones.txt")[0]?.[0] ?? "";
+  crossing = rows("ground.txt").filter(f => hasTag(f, "road")).at(-1)?.[0] ?? "";
+  $("map").replaceChildren(...[...new Set([...info.maps, name])].map(n => el("option", { value: n, selected: n === name }, n || "Main map")));
+  $("rooms").replaceChildren(...info.rooms.map(r => el("option", { value: r })));
+  $("fauna").replaceChildren(...rows("fauna.txt").map(f => el("option", { value: f[0] })));
+  fit(); refresh();
+  if (notes.length) say("This map was not quite even", notes.join(" "));
+}
+
+// ---- colours: by what the ground is called, then by its letter; your own choice is kept in this browser
+const WORDS = [[/sea|ocean|water|lake/, "#4a7fa8"], [/river|stream|ford/, "#6ea6c9"], [/swamp|marsh|bog/, "#7d8f6b"], [/forest|wood|jungle/, "#6f9a5e"], [/hill|moor/, "#b5a672"],
+  [/mountain|cliff|peak|crag/, "#857f7c"], [/desert|sand|dune/, "#e2c98f"], [/snow|ice|glacier/, "#e9eff3"], [/road|street|path|bridge/, "#a8793f"], [/poison|blight|curse/, "#745a78"],
+  [/closed|ash|scorch|lava|waste/, "#55474a"], [/field|open|grass|plain|country|meadow/, "#c5d39a"]];
+let own = {};
+try { own = JSON.parse(localStorage.getItem("map-editor-colours") || "{}"); } catch { }
+function colour(letter) {
+  const id = (info.files["ground.txt"].from) + letter;
+  if (own[id]) return own[id];
+  const g = find("ground.txt", f => f[0] === letter), t = find("terrain_text.txt", f => f[0] === letter);
+  if (!g) return "#ff2fa0";
+  for (const words of [g[5] ?? "", g[7] ?? "", t?.[1] ?? ""])
+    for (const [re, c] of WORDS) if (re.test(words.toLowerCase())) return c;
+  return `hsl(${letter.charCodeAt(0) * 47 % 360} 22% 62%)`;
+}
+const zoneColour = letter => { const i = rows("zones.txt").findIndex(f => f[0] === letter); return i < 0 ? null : `hsl(${i * 137.5 % 360} 62% 46%)`; };
+const dark = c => { const g = document.createElement("canvas").getContext("2d"); g.fillStyle = c; g.fillRect(0, 0, 1, 1); const d = g.getImageData(0, 0, 1, 1).data; return d[0] * .3 + d[1] * .59 + d[2] * .11 < 125; };
+const hasTag = (f, tag) => (f[5] ?? "").split(",").includes(tag);
+const groundName = l => {
+  const g = find("ground.txt", f => f[0] === l), t = find("terrain_text.txt", f => f[0] === l);
+  return !g ? "Unknown ground" : t?.[1] ?? (g[7] ? g[7][0].toUpperCase() + g[7].slice(1) : "Ground " + l);
+};
+
+// ---- drawing
+const canvas = $("c"), pen = canvas.getContext("2d");
+let queued = false, paint = {};
+function draw() { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; render(); }); } }
+function render() {
+  const W = canvas.clientWidth, H = canvas.clientHeight, d = devicePixelRatio || 1;
+  if (canvas.width !== Math.round(W * d) || canvas.height !== Math.round(H * d)) { canvas.width = Math.round(W * d); canvas.height = Math.round(H * d); }
+  pen.setTransform(d, 0, 0, d, 0, 0); pen.clearRect(0, 0, W, H);
+  if (!now) return;
+  const s = view.s, X = x => Math.round(view.x + x * s), Y = y => Math.round(view.y + y * s);
+  const x0 = Math.max(0, Math.floor(-view.x / s)), x1 = Math.min(now.w - 1, Math.floor((W - view.x) / s));
+  const y0 = Math.max(0, Math.floor(-view.y / s)), y1 = Math.min(now.h - 1, Math.floor((H - view.y) / s));
+  const preview = stroke?.cells ? new Map(stroke.cells.map(c => [c, stroke.letters?.get(c) ?? stroke.letter])) : null;
+  const landAt = i => preview && mode === "land" && preview.has(i) ? preview.get(i) : now.land[i];
+  const zoneAt = i => preview && mode === "zones" && preview.has(i) ? preview.get(i) : now.zone[i];
+  const isRoad = i => paint.road.has(landAt(i));
+  const zonesOn = mode === "zones" || showZones;
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const i = at(x, y), l = landAt(i), px = X(x), py = Y(y), w = X(x + 1) - px, h = Y(y + 1) - py;
+    let base = l;
+    if (paint.road.has(l)) {          // a road is a line over the land beside it
+      const count = {};
+      for (const [dx, dy] of [[0, -1], [0, 1], [1, 0], [-1, 0]]) if (inside(x + dx, y + dy) && !isRoad(at(x + dx, y + dy))) { const n = landAt(at(x + dx, y + dy)); count[n] = (count[n] || 0) + 1; }
+      base = Object.keys(count).sort((a, b) => count[b] - count[a])[0] ?? ".";
+    }
+    pen.fillStyle = paint.fill[base] ??= colour(base); pen.fillRect(px, py, w, h);
+    if (paint.road.has(l)) {
+      const t = Math.max(1.5, s * .34), cx = px + w / 2, cy = py + h / 2;
+      pen.fillStyle = paint.fill[l] ??= colour(l);
+      pen.fillRect(cx - t / 2, cy - t / 2, t, t);
+      for (const [dx, dy] of [[0, -1], [0, 1], [1, 0], [-1, 0]]) if (inside(x + dx, y + dy) && isRoad(at(x + dx, y + dy)))
+        pen.fillRect(dx < 0 ? px : dx > 0 ? cx : cx - t / 2, dy < 0 ? py : dy > 0 ? cy : cy - t / 2, dx ? w / 2 + .5 : t, dy ? h / 2 + .5 : t);
+      if (l === crossing && paint.road.size > 1 && s >= 6) { pen.strokeStyle = "#fff"; pen.lineWidth = Math.max(1, s * .07); pen.strokeRect(cx - t * .8, cy - t * .8, t * 1.6, t * 1.6); }
+    } else if (s >= 16) {
+      pen.fillStyle = paint.ink[l] ??= dark(paint.fill[l]) ? "rgb(255 255 255 / .42)" : "rgb(20 30 36 / .3)";
+      pen.font = `${Math.round(s * .5)}px ui-monospace, monospace`; pen.textAlign = "center"; pen.textBaseline = "middle"; pen.fillText(l, px + w / 2, py + h / 2);
+    }
+    if (zonesOn) {
+      const z = zoneAt(i), c = paint.zone[z] ??= zoneColour(z) ?? "none";
+      if (c !== "none") { pen.globalAlpha = mode === "zones" ? .42 : .2; pen.fillStyle = c; pen.fillRect(px, py, w, h); pen.globalAlpha = 1; }
+      pen.fillStyle = "rgb(15 20 25 / .75)";
+      if (x && zoneAt(i - 1) !== z) pen.fillRect(px - .75, py, 1.5, h);
+      if (y && zoneAt(i - now.w) !== z) pen.fillRect(px, py - .75, w, 1.5);
+    }
+    if (showLost && lost.has(i)) { pen.strokeStyle = "#d3152c"; pen.lineWidth = 1.5; pen.beginPath(); pen.moveTo(px + 2, py + 2); pen.lineTo(px + w - 2, py + h - 2); pen.moveTo(px + w - 2, py + 2); pen.lineTo(px + 2, py + h - 2); pen.stroke(); }
+    if (preview?.has(i)) { pen.fillStyle = "rgb(255 255 255 / .28)"; pen.fillRect(px, py, w, h); }
+  }
+  pen.strokeStyle = "rgb(20 30 36 / .6)"; pen.lineWidth = 1; pen.strokeRect(X(0) - .5, Y(0) - .5, X(now.w) - X(0) + 1, Y(now.h) - Y(0) + 1);
+  if (zonesOn && s >= 5) {
+    const taken = [];                 // the name where there is room for it, else only the levels
+    for (const m of paint.middle.values()) for (const text of [`${m.name}  ${m.levels}`, m.levels]) {
+      pen.font = "600 12px system-ui, sans-serif";
+      const w = pen.measureText(text).width / 2 + 3, x = X(m.x) + s / 2, y = Y(m.y) + s / 2;
+      if (taken.some(t => x - w < t[2] && x + w > t[0] && y - 8 < t[3] && y + 8 > t[1])) continue;
+      taken.push([x - w, y - 8, x + w, y + 8]); label(text, x, y, 600); break;
+    }
+  }
+  drawThings(X, Y, s);
+  const ring = (x, y, n, c) => { pen.strokeStyle = c; pen.lineWidth = 2; pen.strokeRect(X(x) - 1, Y(y) - 1, X(x + n) - X(x) + 2, Y(y + n) - Y(y) + 2); };
+  if (chosen) { ring(chosen[0], chosen[1], 1, "#fff"); pen.strokeStyle = "#a6321f"; pen.strokeRect(X(chosen[0]) - 3, Y(chosen[1]) - 3, s + 6, s + 6); }
+  if (hover && !panning && inside(...hover)) { const n = mode !== "places" && tool === "brush" ? size : 1, o = n >> 1; ring(hover[0] - o, hover[1] - o, n, "#10181d"); }
+}
+function label(text, x, y, weight = 500, side = 0) {
+  pen.font = `${weight} 12px system-ui, sans-serif`; pen.textAlign = side ? "left" : "center"; pen.textBaseline = "middle"; pen.lineJoin = "round";
+  pen.strokeStyle = "rgb(255 255 255 / .9)"; pen.lineWidth = 3.5; pen.strokeText(text, x, y); pen.fillStyle = "#16202a"; pen.fillText(text, x, y);
+}
+function drawThings(X, Y, s) {
+  const r = Math.max(3, Math.min(9, s * .42)), taken = [];
+  const spot = (x, y) => { const m = stroke?.move; const p = m && m[0] === x && m[1] === y && hover ? hover : [x, y]; return [X(p[0]) + s / 2, Y(p[1]) + s / 2]; };
+  for (const f of rows("givers.txt")) if (s >= 9) { const [x, y] = spot(+f[0], +f[1]); pen.fillStyle = "#f2c230"; pen.strokeStyle = "#16202a"; pen.lineWidth = 1; pen.beginPath(); pen.arc(x + s * .3, y - s * .3, r * .45, 0, 7); pen.fill(); pen.stroke(); }
+  for (const f of rows("ships.txt")) { const [x, y] = spot(+f[0], +f[1]); pen.fillStyle = "#fff"; pen.strokeStyle = "#16202a"; pen.lineWidth = 1.5; pen.beginPath(); pen.moveTo(x - r, y); pen.lineTo(x + r, y); pen.lineTo(x + r * .5, y + r * .8); pen.lineTo(x - r * .5, y + r * .8); pen.closePath(); pen.fill(); pen.stroke(); pen.beginPath(); pen.moveTo(x, y); pen.lineTo(x, y - r * 1.2); pen.stroke(); }
+  for (const f of rows("places.csv")) {
+    const [x, y] = spot(+f[1], +f[2]), start = f[3] === "start", k = paint.kinds[f[3]];
+    pen.fillStyle = start ? "#a6321f" : "#fff"; pen.strokeStyle = "#16202a"; pen.lineWidth = 1.5; pen.beginPath();
+    if (k?.inn) pen.rect(x - r, y - r, r * 2, r * 2); else pen.arc(x, y, r, 0, 7);
+    pen.fill(); pen.stroke();
+    if (r >= 6 && k) { pen.fillStyle = start ? "#fff" : "#16202a"; pen.font = `600 ${Math.round(r * 1.35)}px system-ui`; pen.textAlign = "center"; pen.textBaseline = "middle"; pen.fillText(k.letter, x, y + .5); }
+  }
+  if (s < 7 || mode === "zones") return;
+  for (const f of rows("places.csv")) {     // names, where there is room for them
+    const [x, y] = spot(+f[1], +f[2]); pen.font = "500 12px system-ui, sans-serif";
+    const w = pen.measureText(f[0]).width, b = [x + r + 4, y - 8, x + r + 4 + w, y + 8];
+    if (taken.some(t => b[0] < t[2] && b[2] > t[0] && b[1] < t[3] && b[3] > t[1])) continue;
+    taken.push(b); label(f[0], x + r + 4, y, 500, 1);
+  }
+}
+function prepare() {
+  paint = { fill: {}, ink: {}, zone: {}, road: new Set(rows("ground.txt").filter(f => hasTag(f, "road")).map(f => f[0])), middle: new Map(),
+    kinds: Object.fromEntries(rows("place_kinds.txt").map(f => [f[0], { letter: f[1], inn: f[2] === "yes" }])) };
+  const sum = {};
+  now.zone.forEach((z, i) => { const t = sum[z] ??= [0, 0, 0]; t[0] += i % now.w; t[1] += Math.floor(i / now.w); t[2]++; });
+  const best = {};
+  now.zone.forEach((z, i) => { const t = sum[z], x = i % now.w, y = Math.floor(i / now.w), d = (x - t[0] / t[2]) ** 2 + (y - t[1] / t[2]) ** 2; if (!best[z] || d < best[z][2]) best[z] = [x, y, d]; });
+  for (const f of rows("zones.txt")) if (best[f[0]]) paint.middle.set(f[0], { x: best[f[0]][0], y: best[f[0]][1], name: f[1], levels: f[2] === f[3] ? f[2] : `${f[2]}–${f[3]}` });
+}
+
+// ---- looking around
+let panning = null, space = false;
+function zoomAt(px, py, k) { const s = Math.min(48, Math.max(2, view.s * k)); view.x = px - (px - view.x) * s / view.s; view.y = py - (py - view.y) * s / view.s; view.s = s; draw(); }
+function fit() { const W = canvas.clientWidth, H = canvas.clientHeight; view.s = Math.min(48, Math.max(2, Math.min((W - 40) / now.w, (H - 40) / now.h))); view.x = (W - now.w * view.s) / 2; view.y = (H - now.h * view.s) / 2; draw(); }
+function goTo(x, y) { chosen = [x, y]; if (view.s < 14) view.s = 14; view.x = canvas.clientWidth / 2 - (x + .5) * view.s; view.y = canvas.clientHeight / 2 - (y + .5) * view.s; work(); inspect(); draw(); }
+const squareAt = e => { const b = canvas.getBoundingClientRect(); return [Math.floor((e.clientX - b.left - view.x) / view.s), Math.floor((e.clientY - b.top - view.y) / view.s)]; };
+
+// ---- painting
+function line(x0, y0, x1, y1) {        // every square touches the next by a side, so that a road drawn this way can be walked
+  const out = [[x0, y0]], dx = Math.abs(x1 - x0), dy = Math.abs(y1 - y0), sx = Math.sign(x1 - x0), sy = Math.sign(y1 - y0);
+  for (let i = 0, j = 0; i < dx || j < dy;) { if ((1 + 2 * i) * dy < (1 + 2 * j) * dx) { x0 += sx; i++; } else { y0 += sy; j++; } out.push([x0, y0]); }
+  return out;
+}
+function brush(points) {
+  const o = size >> 1, out = new Set();
+  for (const [x, y] of points) for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) if (inside(x - o + i, y - o + j)) out.add(at(x - o + i, y - o + j));
+  return [...out];
+}
+function flood(x, y) {
+  const cells = mode === "land" ? now.land : now.zone, want = cells[at(x, y)], seen = new Set([at(x, y)]), todo = [[x, y]];
+  while (todo.length) { const [a, b] = todo.pop(); for (const [dx, dy] of [[0, -1], [0, 1], [1, 0], [-1, 0]]) { const i = at(a + dx, b + dy); if (inside(a + dx, b + dy) && !seen.has(i) && cells[i] === want) { seen.add(i); todo.push([a + dx, b + dy]); } } }
+  return [...seen];
+}
+function route(from, to) {              // the easiest way for a road: along roads there are, over open land, across water only where it must
+  const kind = Object.fromEntries(rows("ground.txt").map(f => [f[0], f])), towns = new Set(rows("places.csv").map(f => at(+f[1], +f[2])));
+  const cost = i => { const f = kind[now.land[i]]; return !f ? 40 : hasTag(f, "road") ? .3 : f[1] !== "yes" ? 40 : Math.max(.5, +f[2] || 1); };
+  const goal = at(...to), dist = new Map([[at(...from), 0]]), back = new Map(), heap = [[0, at(...from)]], done = new Set();
+  const push = v => { heap.push(v); let i = heap.length - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
+  const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; for (let i = 0; ;) { let c = 2 * i + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1][0] < heap[c][0]) c++; if (heap[i][0] <= heap[c][0]) break; [heap[c], heap[i]] = [heap[i], heap[c]]; i = c; } } return top; };
+  while (heap.length) {
+    const [d, i] = pop(); if (done.has(i)) continue; done.add(i); if (i === goal) break;
+    const x = i % now.w, y = Math.floor(i / now.w);
+    for (const [dx, dy] of [[0, -1], [0, 1], [1, 0], [-1, 0]]) if (inside(x + dx, y + dy)) { const n = at(x + dx, y + dy), v = d + cost(n); if (v < (dist.get(n) ?? Infinity)) { dist.set(n, v); back.set(n, i); push([v, n]); } }
+  }
+  const letters = new Map(), road = hasTag(kind[ground] ?? [], "road") ? ground : [...paint.road][0];
+  for (let i = goal; i !== undefined; i = back.get(i)) { const f = kind[now.land[i]]; letters.set(i, f && hasTag(f, "road") ? now.land[i] : f && f[1] !== "yes" && !towns.has(i) ? crossing || road : road); }
+  return letters;
+}
+function apply(cells, letters) {
+  const key = mode === "land" ? "land" : "zone", next = now[key].slice(); let any = false;
+  for (const i of cells) { const l = letters?.get(i) ?? (mode === "land" ? ground : zone || " "); if (next[i] !== l) { next[i] = l; any = true; } }
+  return any ? { ...now, [key]: next } : now;
+}
+function shape(p) {
+  const [x0, y0] = stroke.from, [x, y] = p;
+  if (tool === "line") stroke.cells = brush(line(x0, y0, x, y));
+  if (tool === "box") { stroke.cells = []; for (let j = Math.max(0, Math.min(y0, y)); j <= Math.min(now.h - 1, Math.max(y0, y)); j++) for (let i = Math.max(0, Math.min(x0, x)); i <= Math.min(now.w - 1, Math.max(x0, x)); i++) stroke.cells.push(at(i, j)); }
+  if (tool === "road" && inside(x, y) && inside(x0, y0)) { stroke.letters = route([x0, y0], [x, y]); stroke.cells = [...stroke.letters.keys()]; }
+}
+canvas.addEventListener("pointerdown", e => {
+  if (!now) return;
+  canvas.focus({ preventScroll: true }); canvas.setPointerCapture(e.pointerId);
+  const p = squareAt(e); hover = p;
+  if (e.button || space) { panning = [e.clientX - view.x, e.clientY - view.y]; canvas.style.cursor = "grabbing"; return; }
+  if (!inside(...p)) return;
+  if (mode === "places") {
+    chosen = p; if (thingsAt(...p).length) stroke = { from: p, move: p };
+    work(); inspect(); return draw();
+  }
+  if (chosen) { chosen = null; inspect(); }
+  if (tool === "pick") { const l = (mode === "land" ? now.land : now.zone)[at(...p)]; if (mode === "land") ground = l; else zone = l.trim(); tool = "brush"; work(); inspect(); return draw(); }
+  if (tool === "fill") return commit(apply(flood(...p)));
+  if (tool === "road" && !paint.road.size) return say("There is no road yet", "Give a kind of ground the tag road first: pick it in the list and tick “It is a road”.");
+  stroke = { from: p, last: p, before: now, letter: mode === "land" ? ground : zone || " " };
+  if (tool === "brush") now = apply(brush([p])); else shape(p);
+  draw();
+});
+canvas.addEventListener("pointermove", e => {
+  if (!now) return;
+  if (panning) { view.x = e.clientX - panning[0]; view.y = e.clientY - panning[1]; return draw(); }
+  const p = squareAt(e); if (hover && p[0] === hover[0] && p[1] === hover[1]) return;
+  hover = p; status();
+  if (stroke && !stroke.move) { if (tool === "brush") { now = apply(brush(line(...stroke.last, ...p))); stroke.last = p; } else shape(p); }
+  draw();
+});
+function endStroke(keep) {
+  if (panning) { panning = null; canvas.style.cursor = ""; }
+  if (!stroke) return;
+  const s = stroke; stroke = null;
+  if (s.move) { if (keep && hover && inside(...hover) && (hover[0] !== s.move[0] || hover[1] !== s.move[1])) moveThings(s.move, hover); return draw(); }
+  const after = tool === "brush" ? now : s.cells ? apply(s.cells, s.letters) : now;
+  now = s.before; if (keep) commit(after); draw();
+}
+canvas.addEventListener("pointerup", () => endStroke(true));
+canvas.addEventListener("pointercancel", () => endStroke(false));
+canvas.addEventListener("pointerleave", () => { if (!stroke && !panning) { hover = null; status(); draw(); } });
+canvas.addEventListener("contextmenu", e => e.preventDefault());
+canvas.addEventListener("wheel", e => { e.preventDefault(); const b = canvas.getBoundingClientRect(); zoomAt(e.clientX - b.left, e.clientY - b.top, Math.exp(-e.deltaY * (e.deltaMode ? .05 : .0015))); }, { passive: false });
+addEventListener("resize", draw);
+
+// ---- places and what else stands on a square
+const ON = { "places.csv": 1, "entries.txt": 0, "ships.txt": 0, "givers.txt": 0 };      // where x is in a row
+const stands = (file, x, y) => f => +f[ON[file]] === x && +f[ON[file] + 1] === y;
+const thingsAt = (x, y) => Object.keys(ON).flatMap(file => rows(file).filter(stands(file, x, y)).map(f => [file, f]));
+function moveThings(from, to) {
+  if (thingsAt(...to).length) return say("That square is taken", "Something stands there already. Move that first, or pick another square.");
+  let next = now;
+  for (const file of Object.keys(ON)) next = editRows(next, file, f => { if (!stands(file, ...from)(f)) return f; const g = f.slice(); g[ON[file]] = String(to[0]); g[ON[file] + 1] = String(to[1]); if (file === "places.csv") g[4] = zoneFor(...to, f[4]); return g; });
+  const old = next.moves.find(m => m[2] === from[0] && m[3] === from[1]), start = old ? [old[0], old[1]] : from;
+  next.moves = [...next.moves.filter(m => m !== old), [...start, ...to]].filter(m => m[0] !== m[2] || m[1] !== m[3]);
+  chosen = to; commit(next);
+}
+const zoneFor = (x, y, other) => { const z = now.zone[at(x, y)]; return z.trim() && z !== "." ? z : other || rows("zones.txt")[0]?.[0] || "A"; };
+function edit(file, test, i, value) { commit(editRows(now, file, f => { if (!test(f) || f[i] === value) return f; const g = f.slice(); while (g.length <= i) g.push(""); g[i] = value; return g; })); }
+// a row of the main map that starts with the same first field is changed; a missing one is added
+const input = (value, set, props = {}) => el("input", { value, ...props, onchange: e => set(clean(e.target.value)) });
+const number = (value, set, low = 0, high = 9999) => el("input", { type: "number", min: low, max: high, value, onchange: e => { const n = Math.round(+e.target.value); if (e.target.value === "" || n < low || n > high) { e.target.value = value; return; } set(String(n)); } });
+const choose = (value, options, set) => el("select", { onchange: e => set(e.target.value) }, ...options.map(([v, t]) => el("option", { value: v, selected: v === value }, t)));
+const tick = (text, on, set) => el("label", { className: "tick" }, el("input", { type: "checkbox", checked: on, onchange: e => set(e.target.checked) }), el("span", {}, text));
+
+function inspect() {
+  const out = $("inspect");
+  if (!now) return;
+  if (mode === "land" && !chosen) return out.replaceChildren(...groundForm());
+  if (mode === "zones" && !chosen) return out.replaceChildren(...zoneForm());
+  if (!chosen || !inside(...chosen)) return out.replaceChildren(el("h2", {}, "Places"), el("p", { className: "note" }, "Click a square to see what is there or to put something on it. Drag a place to move it, with its people and its way in."), ...sizeForm());
+  out.replaceChildren(...squareForm(...chosen));
+}
+function squareForm(x, y) {
+  const l = now.land[at(x, y)], z = find("zones.txt", f => f[0] === now.zone[at(x, y)]);
+  const out = [el("h2", {}, `Square ${x},${y}`), el("p", { className: "note" }, `${groundName(l)}${z ? `, in ${z[1]} (level ${z[2]} to ${z[3]})` : ", in no zone"}`)];
+  const room = info.name ? `/world/${info.name}/${x}_${y}` : `/world/${x}_${y}`;
+  out.push(el("p", { className: "note" }, `In the game: ${room}`));
+  const place = find("places.csv", stands("places.csv", x, y)), entry = find("entries.txt", stands("entries.txt", x, y)), ship = find("ships.txt", stands("ships.txt", x, y));
+  const on = file => stands(file, x, y), take = file => () => commit(editRows(now, file, f => on(file)(f) ? null : f));
+  if (place) out.push(el("div", { className: "box" },
+    field("Name of the place", input(place[0], v => v && edit("places.csv", on("places.csv"), 0, v))),
+    field("Kind", choose(place[3], rows("place_kinds.txt").map(f => [f[0], f[0] + (f[2] === "yes" ? ", with an inn" : "")]), v => edit("places.csv", on("places.csv"), 3, v))),
+    el("div", { className: "row" }, el("button", { onclick: take("places.csv") }, "Remove this place"))));
+  if (entry || place) out.push(el("div", { className: "box" }, field("Room it leads into", input(entry?.[2] ?? "", v => {
+    v = v.replace(/\.c$/, ""); if (!v) return entry && take("entries.txt")();
+    if (v[0] !== "/") v = "/" + v;
+    entry ? edit("entries.txt", on("entries.txt"), 2, v) : commit(addRow(now, "entries.txt", [String(x), String(y), v]));
+  }, { list: "rooms", placeholder: place && paint.kinds[place[3]]?.inn ? "Empty: an inn" : "Empty: nowhere to go in" })),
+    entry ? el("p", { className: "note" }, "Players go in there. The room needs its own exit back to this square.") : null));
+  if (ship) out.push(el("div", { className: "box" }, field("A ship: the room that is its deck", input(ship[2], v => v ? edit("ships.txt", on("ships.txt"), 2, v.replace(/\.c$/, "")) : take("ships.txt")(), { list: "rooms" }))));
+  for (const [n, g] of rows("givers.txt").filter(on("givers.txt")).entries()) {
+    const me = f => f === g, set = i => v => edit("givers.txt", me, i, v);
+    out.push(el("div", { className: "box" }, field("Quest giver", input(g[2], v => v && set(2)(v))), field("What they look like", input(g[4], v => v && set(4)(v))),
+      el("div", { className: "pair" }, field("Word to call them by", input(g[3], v => v && set(3)(v))), field("Level", number(g[6], set(6), 1))),
+      field("Quests, by id", input(g[5], v => set(5)(v.replace(/\s/g, "")))), el("div", { className: "row" }, el("button", { onclick: () => commit(editRows(now, "givers.txt", f => f === g ? null : f)) }, "Remove this giver"))));
+  }
+  const kinds = rows("place_kinds.txt"), adds = el("div", { className: "row" });
+  if (!place && kinds.length) adds.append(el("button", { className: "main", onclick: () => { const names = rows("places.csv").map(f => f[0]); let n = 1; while (names.includes(n > 1 ? `New place ${n}` : "New place")) n++; const kind = (kinds.find(f => f[0] === "village") ?? kinds[0])[0]; commit(addRow(now, "places.csv", [n > 1 ? `New place ${n}` : "New place", String(x), String(y), kind, zoneFor(x, y)])); $("inspect").querySelector("input")?.select(); } }, "Put a place here"));
+  if (!ship) adds.append(el("button", { onclick: () => commit(addRow(now, "ships.txt", [String(x), String(y), info.rooms[0] ?? "/area/ship/room/deck"])) }, "Add a ship"));
+  adds.append(el("button", { onclick: () => commit(addRow(now, "givers.txt", [String(x), String(y), "a traveller", "traveller", "Dusty from the road.", "quest_id", z?.[2] ?? "1"])) }, "Add a quest giver"));
+  out.push(adds);
+  const names = info.mentions[origin(x, y)] ?? [];
+  if (names.length) out.push(el("p", { className: "note" }, `Named in ${names.length} ${names.length === 1 ? "file" : "files"}: ${names.slice(0, 4).join(", ")}${names.length > 4 ? "…" : ""}`));
+  return out;
+}
+const origin = (x, y) => { const m = now.moves.find(m => m[2] === x && m[3] === y); return m ? `${m[0]}_${m[1]}` : `${x}_${y}`; };
+
+function groundForm() {
+  const g = find("ground.txt", f => f[0] === ground), t = find("terrain_text.txt", f => f[0] === ground), me = f => f[0] === ground, set = i => v => edit("ground.txt", me, i, v);
+  if (!g) return [el("h2", {}, `Ground “${ground}”`), el("p", { className: "note" }, "This letter is used on the map but no kind of ground has it."), el("button", { onclick: () => addGround(ground) }, "Make it a kind of ground")];
+  const tags = (g[5] ?? "").split(",").filter(Boolean), tag = (name, on) => set(5)([...tags.filter(v => v !== name), ...(on ? [name] : [])].join(","));
+  const text = v => { const parts = v.split("\n").map(clean).filter(Boolean), row = [ground, t?.[1] ?? "New ground", ...parts]; if (!parts.length) return inspect(); commit(t ? editRows(now, "terrain_text.txt", f => me(f) ? row : f) : addRow(now, "terrain_text.txt", row)); };
+  return [el("h2", {}, `Ground “${ground}”`),
+    el("div", { className: "pair" }, field("Name", input(t?.[1] ?? "", v => v && commit(t ? editRows(now, "terrain_text.txt", f => { if (!me(f)) return f; const n = f.slice(); n[1] = v; return n; }) : addRow(now, "terrain_text.txt", [ground, v, "You are on your way."])))),
+      field("Colour here", el("input", { type: "color", value: hex(colour(ground)), onchange: e => { own[info.files["ground.txt"].from + ground] = e.target.value; try { localStorage.setItem("map-editor-colours", JSON.stringify(own)); } catch { } refresh(); } }))),
+    tick("Players can walk here", g[1] === "yes", v => set(1)(v ? "yes" : "no")), tick("It is a road", tags.includes("road"), v => tag("road", v)), tick("No travelling camps", tags.includes("nocamp"), v => tag("nocamp", v)),
+    el("div", { className: "pair" }, field("Seconds per step", number(g[2], set(2), 0, 60)), field("Wild squares, %", number(g[4], set(4), 0, 100)), field("Letter players see", input(g[3], v => { if ([...v].length === 1) set(3)(v); else inspect(); }, { maxLength: 1 })), field("Word in the legend", input(g[7] ?? "", set(7)))),
+    field("What a player reads, one text per line", el("textarea", { rows: 6, value: (t ?? []).slice(2).join("\n"), onchange: e => text(e.target.value) })),
+    el("p", { className: "note" }, "Squares of this ground take turns with these texts. More of them means less repeating."), ...sizeForm()];
+}
+const hex = c => { const g = document.createElement("canvas").getContext("2d"); g.fillStyle = c; g.fillRect(0, 0, 1, 1); return "#" + [...g.getImageData(0, 0, 1, 1).data].slice(0, 3).map(v => v.toString(16).padStart(2, "0")).join(""); };
+function zoneForm() {
+  const z = find("zones.txt", f => f[0] === zone), me = f => f[0] === zone, set = i => v => edit("zones.txt", me, i, v);
+  if (!z) return [el("h2", {}, "No zone"), el("p", { className: "note" }, "Squares without a zone have no level and no wild things. Use it for the sea."), ...sizeForm()];
+  const beasts = (z[6] ?? "").split(",").filter(Boolean), all = rows("fauna.txt");
+  const level = i => v => { const lo = i === 2 ? +v : Math.min(+z[2], +v), hi = i === 3 ? +v : Math.max(+z[3], +v); commit(editRows(now, "zones.txt", f => { if (!me(f)) return f; const n = f.slice(); n[2] = String(lo); n[3] = String(hi); return n; })); };
+  return [el("h2", {}, `Zone “${zone}”`), field("Name", input(z[1], v => v && set(1)(v))), el("div", { className: "pair" }, field("Lowest level", number(z[2], level(2), 1)), field("Highest level", number(z[3], level(3), 1))),
+    field("How a square's title names it", input(z[4], set(4))), field("A line about the country", el("textarea", { value: z[5], onchange: e => set(5)(clean(e.target.value)) })),
+    el("h2", {}, "Wild things"), ...all.map(f => tick(f[1], beasts.includes(f[0]), on => set(6)([...beasts.filter(b => b !== f[0]), ...(on ? [f[0]] : [])].join(",")))),
+    el("div", { className: "row" }, el("button", { onclick: () => { if (now.zone.includes(zone)) return say("This zone is still on the map", "Paint its squares with another zone first."); commit(editRows(now, "zones.txt", f => me(f) ? null : f)); zone = rows("zones.txt")[0]?.[0] ?? ""; refresh(); } }, "Remove this zone"))];
+}
+function sizeForm() {
+  const w = number(String(now.w), v => resize(+v, now.h), 1, 1000), h = number(String(now.h), v => resize(now.w, +v), 1, 1000);
+  return [el("h2", {}, "Size of the map"), el("div", { className: "pair" }, field("Squares wide", w), field("Squares high", h)), el("p", { className: "note" }, "It grows and shrinks at the right and the bottom, so every square keeps its number.")];
+}
+function resize(w, h) {
+  const off = Object.keys(ON).flatMap(file => rows(file).filter(f => +f[ON[file]] >= w || +f[ON[file] + 1] >= h));
+  if (off.length) { say("Something stands there", `${off.length} of the places, ships or quest givers would fall off the map. Move them first.`); return inspect(); }
+  const grow = (cells, fill) => { const out = []; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) out.push(x < now.w && y < now.h ? cells[at(x, y)] : fill); return out; };
+  commit({ ...now, w, h, land: grow(now.land, ground), zone: grow(now.zone, zone || " ") });
+}
+function freeLetter(file, wish) {
+  const used = new Set([...rows(file).map(f => f[0]), ...(file === "zones.txt" ? [".", " "] : [])]);
+  return [...(wish ?? ""), ..."ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"].find(c => !used.has(c));
+}
+function addGround(letter) {
+  const make = l => { const next = addRow(now, "ground.txt", [l, "yes", "2", l, "20", "", "", ""]); ground = l; commit(find("terrain_text.txt", f => f[0] === l) ? next : addRow(next, "terrain_text.txt", [l, "New ground", "You are on your way."])); };
+  if (letter) return make(letter);
+  const box = el("input", { maxLength: 1, value: freeLetter("ground.txt") });
+  dialog("A new kind of ground", [field("Its letter in terrain.txt", box)], [["Cancel"], ["Add it", () => {
+    const l = box.value; if (l.length !== 1 || /[|\s-]/.test(l) || l.charCodeAt(0) > 126 || find("ground.txt", f => f[0] === l)) return "Use one letter, digit or sign that no ground has yet (not | or -)."; make(l);
+  }, true]]);
+}
+function addZone() { const l = freeLetter("zones.txt"); if (!l) return say("No letters left", "Every letter and digit is in use as a zone."); zone = l; commit(addRow(now, "zones.txt", [l, "New zone", "1", "5", "the new lands", "Quiet country.", rows("fauna.txt")[0]?.[0] ?? ""])); }
+
+// ---- the left side
+const TOOLS = [["brush", "Brush", "B"], ["line", "Line", "L"], ["box", "Box", "R"], ["fill", "Fill", "F"], ["pick", "Pick", "I"], ["road", "Road", "P"]];
+function work() {
+  for (const b of document.querySelectorAll("[data-mode]")) b.setAttribute("aria-selected", b.dataset.mode === mode);
+  const out = [], count = {};
+  if (mode === "places") {
+    const list = el("div", { className: "list" }), search = el("input", { type: "search", placeholder: "Find a place", "aria-label": "Find a place", oninput: () => fill() });
+    const fill = () => list.replaceChildren(...rows("places.csv").filter(f => f[0].toLowerCase().includes(search.value.toLowerCase())).sort((a, b) => a[0].localeCompare(b[0])).map(f => el("button", { "aria-pressed": !!chosen && +f[1] === chosen[0] && +f[2] === chosen[1], onclick: () => goTo(+f[1], +f[2]) },
+      el("span", { className: "chip", style: `background:${f[3] === "start" ? "#a6321f;color:#fff" : "#fff;color:#16202a"};border:1px solid #16202a` }, paint.kinds[f[3]]?.letter ?? "?"), el("span", { className: "name" }, f[0]), el("span", { className: "side" }, `${f[1]},${f[2]}`))));
+    fill(); out.push(search, el("h2", {}, `${rows("places.csv").length} places`), list);
+  } else {
+    out.push(el("div", { className: "tools" }, ...TOOLS.filter(t => mode === "land" || t[0] !== "road").map(([id, name, key]) => el("button", { "aria-pressed": tool === id, title: `Key ${key}`, onclick: () => { tool = id; work(); } }, name))));
+    if (tool === "brush" || tool === "line") out.push(el("label", { style: "margin-top:10px" }, el("span", {}, `Width: ${size} ${size > 1 ? "squares" : "square"}`), el("input", { type: "range", min: 1, max: 9, value: size, style: "padding:0", oninput: e => { size = +e.target.value; e.target.previousSibling.textContent = `Width: ${size} ${size > 1 ? "squares" : "square"}`; draw(); } })));
+    if (tool === "road") { const roads = rows("ground.txt").filter(f => hasTag(f, "road")); out.push(el("p", { className: "note" }, "Drag from one place to another. The road takes the easiest way and joins roads that are there."), roads.length > 1 ? field("Letter where it crosses water or rock", choose(crossing, roads.map(f => [f[0], f[0]]), v => { crossing = v; refresh(); })) : null); }
+    const cells = mode === "land" ? now.land : now.zone; for (const l of cells) count[l] = (count[l] || 0) + 1;
+    const chip = (l, c, name, side, on, click) => el("button", { "aria-pressed": on, onclick: click }, el("span", { className: "chip", style: `background:${c ?? "transparent"};color:${c && dark(c) ? "#fff" : c ? "#16202a" : "inherit"};${c ? "" : "border:1px dashed var(--soft)"}` }, l), el("span", { className: "name" }, name), el("span", { className: "side" }, side));
+    const pick = set => () => { set(); chosen = null; if (tool === "pick") tool = "brush"; work(); inspect(); draw(); };
+    if (mode === "land") {
+      const known = rows("ground.txt").map(f => f[0]), strange = Object.keys(count).filter(l => !known.includes(l));
+      out.push(el("h2", {}, "Kinds of ground"), el("div", { className: "list" }, ...[...known, ...strange].map(l => chip(l, colour(l), groundName(l), count[l] ?? "", ground === l, pick(() => ground = l)))), el("div", { className: "row" }, el("button", { onclick: () => addGround() }, "Add a kind of ground…")), tick("Show zones too", showZones, v => { showZones = v; draw(); }));
+    } else out.push(el("h2", {}, "Zones"), el("div", { className: "list" }, ...rows("zones.txt").map(f => chip(f[0], zoneColour(f[0]), f[1], `${f[2]}–${f[3]}`, zone === f[0], pick(() => zone = f[0]))), chip("", null, "No zone", count[" "] ?? "", zone === "", pick(() => zone = ""))), el("div", { className: "row" }, el("button", { onclick: addZone }, "Add a zone")));
+  }
+  const top = $("left").scrollTop; $("work").replaceChildren(...out.filter(Boolean)); $("left").scrollTop = top;
+}
+
+// ---- problems, worked out again after every change
+function problems() {
+  const out = [], kinds = Object.fromEntries(rows("ground.txt").map(f => [f[0], f])), zones = new Set(rows("zones.txt").map(f => f[0])), texts = new Set(rows("terrain_text.txt").map(f => f[0]));
+  const first = {}, bare = [];
+  now.land.forEach((l, i) => { first[l] ??= i; const z = now.zone[i]; if (kinds[l]?.[1] === "yes" && (z === " " || z === ".")) bare.push(i); });
+  const spot = i => [i % now.w, Math.floor(i / now.w)];
+  for (const l in first) { if (!kinds[l]) out.push([`The letter “${l}” is no kind of ground.`, spot(first[l])]); else if (!texts.has(l) && kinds[l][1] === "yes") out.push([`Ground “${l}” has no text for players to read.`, spot(first[l])]); }
+  const odd = now.zone.findIndex(z => z !== " " && z !== "." && !zones.has(z)); if (odd >= 0) out.push([`The zone letter “${now.zone[odd]}” is no zone.`, spot(odd)]);
+  if (bare.length) out.push([`${bare.length} ${bare.length === 1 ? "square" : "squares"} you can walk on ${bare.length === 1 ? "has" : "have"} no zone, so no level or wild things.`, spot(bare[0])]);
+  const names = {}, places = rows("places.csv"), pkinds = new Set(rows("place_kinds.txt").map(f => f[0])), rooms = new Set(info.rooms);
+  for (const f of places) { const p = [+f[1], +f[2]]; if (names[f[0]]) out.push([`Two places are called ${f[0]}.`, p]); names[f[0]] = 1; if (!pkinds.has(f[3])) out.push([`${f[0]}: there is no kind of place “${f[3]}”.`, p]); }
+  for (const file of ["entries.txt", "ships.txt"]) for (const f of rows(file)) {
+    const p = [+f[0], +f[1]], path = f[2].slice(1) + ".c";
+    if (!rooms.has(f[2]) && !f[2].startsWith("/world/")) out.push([`${p}: there is no room ${f[2]} yet.`, p]);
+    else if (file === "entries.txt" && !(info.mentions[origin(...p)] ?? []).some(m => m.replace(/^game\//, "") === path)) out.push([`${f[2]} has no exit back to ${p}.`, p]);
+  }
+  // what can be walked to from the starts, the ships and every room that leads out onto the map
+  const open = i => kinds[now.land[i]]?.[1] === "yes" || town.has(i), town = new Set(places.map(f => at(+f[1], +f[2]))), from = new Set();
+  const moved = Object.fromEntries(now.moves.map(m => [`${m[0]}_${m[1]}`, [m[2], m[3]]]));
+  for (const f of places) if (f[3] === "start") from.add(at(+f[1], +f[2]));
+  for (const f of rows("ships.txt")) from.add(at(+f[0], +f[1]));
+  for (const [k, files] of Object.entries(info.mentions)) if (files.some(p => p.includes("/room/") || p.startsWith("room/"))) { const p = moved[k] ?? k.split("_").map(Number); if (inside(...p)) from.add(at(...p)); }
+  lost = new Set();
+  if (!from.size && places.length) from.add(at(+places[0][1], +places[0][2]));
+  if (from.size) {
+    const seen = new Set([...from].filter(i => i >= 0 && i < now.land.length)), spread = (todo, seen) => { while (todo.length) { const [x, y] = spot(todo.pop()); for (const [dx, dy] of info.steps) { const i = at(x + dx, y + dy); if (inside(x + dx, y + dy) && !seen.has(i) && open(i)) { seen.add(i); todo.push(i); } } } };
+    spread([...seen], seen);
+    now.land.forEach((_, i) => { if (open(i) && !seen.has(i)) lost.add(i); });
+    const told = new Set();
+    for (const i of lost) if (!told.has(i)) { const n = told.size; told.add(i); spread([i], told); const c = told.size - n; const t = places.find(f => told.has(at(+f[1], +f[2])) && lost.has(at(+f[1], +f[2])) && !(names[f[0]] === 2)); if (t) names[t[0]] = 2; out.push([`${c} ${c === 1 ? "square" : "squares"}${t ? ` round ${t[0]}` : ""} cannot be reached on foot.`, spot(i)]); }
+  }
+  $("problems").replaceChildren(...(out.length ? out.slice(0, 60).map(([text, p]) => el("button", { onclick: () => goTo(...p) }, text)) : [el("p", { className: "note good" }, "None. Every square you can walk on can be reached.")]),
+    ...(out.length > 60 ? [el("p", { className: "note" }, `And ${out.length - 60} more.`)] : []), ...(lost.size ? [tick("Cross out squares nobody can reach", showLost, v => { showLost = v; draw(); })] : []));
+}
+function status() {
+  if (!hover || !now || !inside(...hover)) return void ($("where").textContent = `${now?.w ?? 0} by ${now?.h ?? 0} squares`);
+  const [x, y] = hover, p = find("places.csv", stands("places.csv", x, y)), z = find("zones.txt", f => f[0] === now.zone[at(x, y)]);
+  $("where").textContent = [`${x},${y}`, p?.[0], groundName(now.land[at(x, y)]), z ? `${z[1]}, level ${z[2]} to ${z[3]}` : "no zone"].filter(Boolean).join("   ");
+}
+function refresh() {
+  prepare(); problems(); work(); inspect(); status(); draw();
+  const n = changedFiles().length;
+  $("undo").disabled = !past.length; $("redo").disabled = !future.length; $("save").disabled = !n && !now.moves.length;
+  $("state").textContent = n ? `${n} ${n === 1 ? "file" : "files"} changed` : "Saved";
+  document.title = (n ? "• " : "") + "Map editor";
+}
+
+// ---- dialogs, saving, checking
+function dialog(title, body, buttons) {
+  const d = $("dialog"), wrong = el("p", { className: "note", style: "color:var(--warn)", role: "alert" });
+  if (d.open) d.close();
+  return new Promise(done => {
+    d.replaceChildren(el("h2", {}, title), ...body, wrong, el("div", { className: "row" }, ...buttons.map(([text, act, main]) => el("button", { className: main ? "main" : "", onclick: async () => { const bad = await act?.(); if (bad) wrong.textContent = bad; else { d.close(); done(text); } } }, text))));
+    d.onkeydown = e => { if (e.key === "Enter" && e.target.tagName === "INPUT" && e.target.type !== "checkbox") { e.preventDefault(); d.querySelector("button.main")?.click(); } };
+    d.oncancel = () => done(null);        // Esc
+    d.showModal();
+  });
+}
+const say = (title, text) => dialog(title, [el("p", {}, text)], [["Close", null, true]]);
+async function save(force) {
+  if (!now || $("save").disabled) return;
+  const files = changedFiles(), named = now.moves.filter(m => info.mentions[`${m[0]}_${m[1]}`]);
+  let moves = [];
+  if (named.length && !force) {
+    const list = [...new Set(named.flatMap(m => info.mentions[`${m[0]}_${m[1]}`]))];
+    const box = el("input", { type: "checkbox", checked: true });
+    const answer = await dialog("Places were moved", [el("p", {}, "These files name the old squares, for an exit or a quest:"), el("pre", {}, list.join("\n")), el("label", { className: "tick" }, box, el("span", {}, "Point them to the new squares"))], [["Cancel"], ["Save", null, true]]);
+    if (answer !== "Save") return;
+    if (box.checked) moves = named;
+  } else if (force) moves = force.moves;
+  const state = now, body = { name: info.name, moves, force: !!force, files: Object.fromEntries(files.map(f => [f, { text: textOf(f), mark: info.files[f].mark }])) };
+  $("save").disabled = true; $("state").textContent = "Saving…";
+  try {
+    const r = await ask("/save", body), next = await ask("/load", { name: info.name });
+    info = next; for (const f of files) saved[f] = body.files[f].text;
+    if (now === state) now = { ...now, moves: [] };
+    past = past.map(p => ({ ...p, moves: [] })); future = future.map(p => ({ ...p, moves: [] }));
+    if (moves.length) { past = []; future = []; }       // the other files have moved on: going back would leave them behind
+    $("rooms").replaceChildren(...info.rooms.map(p => el("option", { value: p })));
+    refresh(); $("state").textContent = `Saved ${r.written.length} ${r.written.length === 1 ? "file" : "files"}`; $("state").title = r.written.join("\n");
+  } catch (e) {
+    refresh();
+    if (e.status !== 409) return say("The map was not saved", e.message);
+    const what = await dialog("The map was not saved", [el("p", {}, e.message), el("p", {}, "Saving anyway replaces those changes with what you see here.")], [["Cancel"], ["Save anyway", null, true]]);
+    if (what === "Save anyway") save({ moves });
+  }
+}
+async function check() {
+  if (changedFiles().length) { const a = await dialog("Check the files", [el("p", {}, "The check reads the saved files, and you have changes that are not saved yet.")], [["Cancel"], ["Save first", null, true]]); if (a !== "Save first") return; await save(); if (changedFiles().length) return; }
+  const run = async rooms => {
+    const wait = dialog(rooms ? "Checking every room…" : "Checking the files…", [el("p", {}, rooms ? "The game starts by itself and visits each room. This takes up to a minute." : "One moment.")], []);
+    let r; try { r = await ask("/check", { rooms }); } catch (e) { r = { ok: false, text: e.message }; }
+    const more = await dialog(r.ok ? "All good" : "Something needs a look", [el("pre", {}, r.text || "Nothing was said.")], [...(!rooms && r.ok && info.can_check_rooms ? [["Check the rooms too"]] : []), ["Close", null, true]]);
+    if (more === "Check the rooms too") run(true);
+  };
+  run(false);
+}
+const leave = async () => !changedFiles().length || await dialog("Leave this map?", [el("p", {}, "Your changes to it are not saved and will be lost.")], [["Stay", null, true], ["Leave it"]]) === "Leave it";
+async function newMap() {
+  if (!await leave()) return;
+  const name = el("input", { placeholder: "moon" }), w = el("input", { type: "number", min: 2, max: 1000, value: 40 }), h = el("input", { type: "number", min: 2, max: 1000, value: 25 });
+  let land = ground, area = zone;
+  const kinds = rows("ground.txt"), first = kinds.find(f => f[1] === "yes" && !hasTag(f, "road"))?.[0] ?? kinds[0]?.[0] ?? "."; land = first;
+  await dialog("A new map", [field("Name (small letters)", name), el("div", { className: "pair" }, field("Squares wide", w), field("Squares high", h)),
+    field("Filled with", choose(land, kinds.map(f => [f[0], groundName(f[0])]), v => land = v)), field("Zone", choose(area, [["", "No zone"], ...rows("zones.txt").map(f => [f[0], f[1]])], v => area = v)),
+    el("p", { className: "note" }, "It lies beside the main map. Players get there by an exit, a ship or a skill. It uses the main map's kinds of ground, zones and wild things.")], [["Cancel"], ["Make it", async () => {
+      const n = name.value.trim(); if (!/^[a-z0-9_]*[a-z][a-z0-9_]*$/.test(n)) return "Give it a name of small letters, digits and _.";
+      if (info.maps.includes(n)) return "There is a map with that name."; if (![w, h].every(i => +i.value >= 2 && +i.value <= 1000)) return "A side is 2 to 1000 squares.";
+      setTimeout(() => load(n, { w: Math.round(+w.value), h: Math.round(+h.value), ground: land, zone: area }));
+    }, true]]);
+}
+for (const b of document.querySelectorAll("[data-mode]")) b.onclick = () => { mode = b.dataset.mode; if (mode !== "places") chosen = null; if (mode === "zones" && tool === "road") tool = "brush"; work(); inspect(); draw(); };
+$("undo").onclick = () => step(past, future); $("redo").onclick = () => step(future, past); $("save").onclick = () => save(); $("check").onclick = check; $("new").onclick = newMap;
+$("map").onchange = async e => { const to = e.target.value; if (await leave()) load(to); else e.target.value = info.name; };
+$("in").onclick = () => zoomAt(canvas.clientWidth / 2, canvas.clientHeight / 2, 1.4); $("out").onclick = () => zoomAt(canvas.clientWidth / 2, canvas.clientHeight / 2, 1 / 1.4); $("fit").onclick = fit;
+addEventListener("keydown", e => {
+  if (!now || $("dialog").open) return;
+  const key = e.key.toLowerCase();
+  if (e.ctrlKey || e.metaKey) {
+    if (key === "s") { e.preventDefault(); document.activeElement?.blur?.(); return save(); }
+    if (/^(input|textarea)$/i.test(e.target.tagName) && e.target.type !== "checkbox") return;
+    if (key === "z") { e.preventDefault(); e.shiftKey ? step(future, past) : step(past, future); } if (key === "y") { e.preventDefault(); step(future, past); }
+    return;
+  }
+  if (/^(input|textarea|select)$/i.test(e.target.tagName) || e.altKey) return;
+  if (key === " " && e.target === canvas) { space = true; e.preventDefault(); canvas.style.cursor = "grab"; return; }
+  if (key === "escape") { if (stroke) endStroke(false); else { chosen = null; inspect(); draw(); } return; }
+  if (e.target === canvas && key.startsWith("arrow")) { e.preventDefault(); const d = 60; view.x += key === "arrowleft" ? d : key === "arrowright" ? -d : 0; view.y += key === "arrowup" ? d : key === "arrowdown" ? -d : 0; return draw(); }
+  if (key === "+" || key === "=") return $("in").click(); if (key === "-") return $("out").click();
+  const t = TOOLS.find(t => t[2].toLowerCase() === key); if (t && mode !== "places" && (t[0] !== "road" || mode === "land") && !stroke) { tool = t[0]; work(); }
+});
+addEventListener("keyup", e => { if (e.key === " ") { space = false; if (!panning) canvas.style.cursor = ""; } });
+addEventListener("beforeunload", e => { if (now && changedFiles().length) e.preventDefault(); });
+load("");
+</script>
+</body>
+</html>
