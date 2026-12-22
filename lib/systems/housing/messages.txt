@@ -77,3 +77,4 @@ housing_you_gave_the_house|you gave the house up
 housing_your_pet_is_the|Your pet is %1 the %2. 'pet call' brings it, 'pet dismiss' sends it off.
 housing_you_have_no_pet2|You have no pet. At the boutique: pet buy <%1> <name> (%2).
 housing_a_pet_costs|A pet costs %1.
+admin_homes|Homes let: %1

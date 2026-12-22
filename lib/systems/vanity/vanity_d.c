@@ -158,3 +158,5 @@ string command(object who, string arg) {
     }
     return "/daemon/message_d"->text("vanity_vanity_list_buy_thing_set", ({  })) + "\n";
 }
+
+string name_shown(object who) { return display(who); }

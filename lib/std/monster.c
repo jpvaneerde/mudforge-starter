@@ -264,12 +264,12 @@ void set_quest(string id) {
     add_topic("work|job|jobs|quest|quests|help|task|trouble", "@quest_talk");
 }
 string quest_talk(object who) {
-    string state = "/daemon/system_d"->ask("quest_d", "query_state", ({ who, quest_id }));
+    string state = "/daemon/system_d"->first("query_state", ({ who, quest_id }));
     if (state == "active")
         return "/daemon/message_d"->text("monster_finish_what_i_asked", ({ }));
     if (state == "done")
         return "/daemon/message_d"->text("monster_you_have_done_all", ({ }));
-    if (!"/daemon/system_d"->ask("quest_d", "start", ({ who, quest_id })))
+    if (!"/daemon/system_d"->first("start", ({ who, quest_id })))
         return "/daemon/message_d"->text("monster_i_have_work_but", ({ }));
     return "/daemon/message_d"->text("monster_since_you_ask_yes", ({ }));
 }
@@ -314,7 +314,7 @@ void init() {
 void pounce(object who) {
     if (state == "sleep")
         return;
-    if (objectp(who) && who->is_player() && "/daemon/config_d"->feature("factions") && "/daemon/system_d"->ask("faction_d", "friendly", ({ who->query_name(), kind }))) {
+    if (objectp(who) && who->is_player() && "/daemon/system_d"->first("spares", ({ who, kind }))) {
         tell_object(who, "/daemon/message_d"->text("monster_knows_you_for_a", ({ capitalize(short()) })) + "\n");
         return;
     }

@@ -30,6 +30,14 @@ void create() {
 
 int rank_of(string who) { return ranks[who]; }
 
+// what a rank is worth: see adjust() in /daemon/event_d
+private int more(int n, object who, int percent) { return who->is_player() ? n * (100 + percent * ranks[who->query_name()]) / 100 : n; }
+int adjust_strike(int n, object who) { return more(n, who, 2); }
+int adjust_max_health(int n, object who) { return more(n, who, 4); }
+int adjust_max_mana(int n, object who) { return more(n, who, 4); }
+string finger_lines(string name) { return ranks[name] ? "/daemon/message_d"->text("social_ascended_times", ({ ranks[name] })) + "\n" : 0; }
+string stat_lines(string name) { return ranks[name] ? "/daemon/message_d"->text("admin_ascension_rank", ({ ranks[name] })) + "\n" : 0; }
+
 private int cost(int rank) { return "/obj/rules"->days(20 + rank * 10); }
 
 string command(object who, string arg) {

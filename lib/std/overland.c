@@ -8,9 +8,11 @@ nosave object *wild = ({ });
 nosave object giver;               // the one who gives out the square's quests
 nosave string near_text = "";   // the places named as near, which fog hides
 nosave int want, base_want;       // how many wild things belong here (none while a camp stands here)
-nosave object *folk = ({ });      // the tinkers camped here, if any
-nosave string tinker_role = 0;    // "wares" or "mending"
-nosave string tinker_note = "";
+nosave object *folk = ({ });      // those camped here, if any
+nosave int camped;
+nosave string *camp_stock = ({ });
+nosave string camp_note = "";
+nosave mapping camp_props = ([ ]);
 
 private int roll(int salt) { return (sx * 7919 + sy * 104729 + salt * 31) % 100; }
 
@@ -21,49 +23,42 @@ int query_travel_delay() {
     return "/daemon/map_d"->step_delay(sx, sy) + "/obj/rules"->tune("weather_delay_" + w, 0);
 }
 
-// a wandering band's camp here: a shop at the wagon, mending at the fire
-int is_shop() { return tinker_role == "wares" || ::is_shop(); }
-string *query_stock() { return (tinker_role == "wares" ? ("/daemon/system_d"->ask("tinker_d", "query_wares", ({ })) || ({ })) : ({ })) + ::query_stock(); }
+int is_shop() { return sizeof(camp_stock) || ::is_shop(); }
+string *query_stock() { return camp_stock + ::query_stock(); }
 
-// called when a band has come or gone (and once when the square is made)
-void tinker_update(int announce) {
-    mixed *t = "/daemon/system_d"->ask("tinker_d", "query_at", ({ sx, sy }));
-    string had = tinker_role;
-    object npc;
-    string half;
+// Someone makes camp on this square, or (with nobody in folk) breaks it. For the systems' own code: a square asks for
+// square_made() when it is made, and may be told again at any time.
+//   people: who stand here (they are the square's from now on)    note: what is seen, ahead of the ground's own text
+//   stock: what is for sale    props: room properties while the camp stands    news: told to those present, or 0
+void set_camp(object *people, string note, string *stock, mapping props, string news) {
+    int had = camped;
+    if (!trusted())
+        return;
     foreach (object ob in folk)
         if (objectp(ob))
             destruct(ob);
-    folk = ({ });
-    tinker_role = t ? t[1] : 0;
-    set_prop("no_combat", t ? 1 : 0);
-    set_prop("mender", t && t[1] == "mending" ? 1 : 0);
-    tinker_note = "";
-    if (t) {
-        half = "/daemon/system_d"->ask("tinker_d", "other_half", ({ sx, sy }));
-        tinker_note = t[1] == "wares"
-            ? "/daemon/message_d"->text("overland_the_tinkers_have_drawn", ({ t[0], half }))
-            : "/daemon/message_d"->text("overland_a_tinker_s_mending", ({ half }));
-        npc = clone_object("/std/tinker");
-        npc->configure(t[0], t[1]);
-        move_object(npc, this_object());
-        folk += ({ npc });
+    foreach (string prop in keys(camp_props))
+        remove_prop(prop);
+    folk = people;
+    camped = sizeof(people);
+    camp_note = note;
+    camp_stock = stock;
+    camp_props = props;
+    foreach (string prop in keys(props))
+        set_prop(prop, props[prop]);
+    foreach (object ob in folk)
+        move_object(ob, this_object());
+    if (news)
+        tell_room(this_object(), news + "\n");
+    want = camped ? 0 : base_want;
+    if (camped) {
         // the wild things keep away from a camp
         foreach (object wildling in wild)
             if (objectp(wildling))
                 destruct(wildling);
         wild = ({ });
-        want = 0;
-        if (announce && !had)
-            tell_room(this_object(), "/daemon/message_d"->text("overland_painted_wagons_roll_in", ({ })) + "\n");
-    } else {
-        want = base_want;
-        if (had) {
-            if (announce)
-                tell_room(this_object(), "/daemon/message_d"->text("overland_the_tinkers_pack_up", ({ })) + "\n");
-            restock();
-        }
-    }
+    } else if (had)
+        restock();
 }
 
 string long() {
@@ -92,8 +87,8 @@ string long() {
             text = text[0..at - 2] + " " + roads + "\n" + text[at..];
     }
     // smoke on the horizon, unless fog hides it
-    if (w != "fog" && !tinker_role) {
-        smoke = "/daemon/system_d"->ask("tinker_d", "smoke_near", ({ sx, sy }));
+    if (w != "fog" && !camped) {
+        smoke = "/daemon/system_d"->text("horizon", ({ sx, sy }));
         at = strsrch(text, "Exits:");
         if (smoke != "" && at > 0)
             text = text[0..at - 2] + smoke + "\n" + text[at..];
@@ -104,7 +99,7 @@ string long() {
         if (at >= 0)
             text = text[0..at - 1] + text[at + strlen(near_text)..];
     }
-    note = tinker_note + note;
+    note = camp_note + note;
     return note == "" ? text : note + text;
 }
 
@@ -177,7 +172,7 @@ void create() {
     set_long(text);
     base_want = zone && !place ? spawn_count(zone) : 0;
     want = base_want;
-    tinker_update(0);
+    "/daemon/system_d"->collect("square_made", ({ this_object() }));
     set_respawn(240);
     restock();
 }

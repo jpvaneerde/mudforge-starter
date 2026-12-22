@@ -137,8 +137,9 @@ int pay(int amount) {
 // gather: a room with prop "gather" ([ "herb": ({ path, name }) ]) gives something now and then
 private int gather(string arg) {
     mapping here = environment()->query_prop("gather");
-    string what, *names;
+    string what, *names, no;
     object where, item;
+    int found;
     if (!here || !sizeof(keys(here)))
         return notify_fail("/daemon/message_d"->text("player_there_is_nothing_to", ({  })) + "\n");
     if (fell_at || hp <= 0)
@@ -149,6 +150,8 @@ private int gather(string arg) {
         return notify_fail("/daemon/message_d"->text("player_you_have_only_just", ({  })) + "\n");
     names = keys(here);
     what = arg && member_array(arg, names) >= 0 ? arg : names[0];
+    if ((no = "/daemon/event_d"->may("gather", this_object(), what)))
+        return notify_fail(no);
     where = room_for(load_object(here[what][0]));
     if (!where)
         return notify_fail("/daemon/message_d"->text("player_you_have_no_room2", ({  })) + "\n");
@@ -157,14 +160,16 @@ private int gather(string arg) {
         write("/daemon/message_d"->text("player_you_search_for_a", ({  })) + "\n");
         return 1;
     }
-    item = clone_object(here[what][0]);
-    move_object(item, where);
-    write("/daemon/message_d"->text("player_you_gather", ({ item->short(), (where != this_object() ? "/daemon/message_d"->text("inventory_and_put_it_in", ({ })) : "") })) + "\n");
-    "/daemon/system_d"->ask("profession_d", "add", ({ name, "gathering", 1 }));
-    if ("/daemon/system_d"->ask("profession_d", "bonus_finds", ({ name })) && (where = room_for(load_object(here[what][0])))) {
+    // usually one, more for a practised hand
+    for (int n = "/daemon/event_d"->adjust("finds", 1, this_object(), what); n > 0 && where; n -= 1) {
         item = clone_object(here[what][0]);
         move_object(item, where);
-        write("/daemon/message_d"->text("player_a_keen_eye_finds", ({ item->short() })) + "\n");
+        if (!found)
+            write("/daemon/message_d"->text("player_you_gather", ({ item->short(), (where != this_object() ? "/daemon/message_d"->text("inventory_and_put_it_in", ({ })) : "") })) + "\n");
+        else
+            write("/daemon/message_d"->text("player_a_keen_eye_finds", ({ item->short() })) + "\n");
+        found += 1;
+        where = room_for(load_object(here[what][0]));
     }
     say("/daemon/message_d"->text("inventory_searches_the_ground_for", ({ capitalize(name) })) + "\n");
     "/daemon/event_d"->emit("gather", environment(), this_object(), what);
@@ -174,6 +179,11 @@ private int gather(string arg) {
 // asked by a weapon that is about to be wielded
 int can_wield(object ob) {
     int others = loose_things(ob);
+    string no = "/daemon/event_d"->may("wield", this_object(), ob);
+    if (no) {
+        notify_fail(no);
+        return 0;
+    }
     if (weapon && weapon != ob && environment(weapon) == this_object())
         others++;
     if (others > "/daemon/body_d"->query_hands() - ob->query_hands()) {
@@ -186,10 +196,13 @@ int can_wield(object ob) {
 
 int take_from(object ob, string what) {
     int n;
+    string no;
     if (!ob)
         return notify_fail("/daemon/message_d"->text("player_there_is_no_here", ({ what })) + "\n");
     if (ob->is_fixed() || living(ob) && ob->query_hp() > 0 && !ob->query_damage())
         return notify_fail("/daemon/message_d"->text("player_you_can_t_take", ({  })) + "\n");
+    if ((no = "/daemon/event_d"->may("get", this_object(), ob)))
+        return notify_fail(no);
     // gold goes straight into the purse
     if (ob->query_money() && file_name(ob)[0..10] == "/std/money#" && query_maker(ob) == "root") {
         n = ob->query_money();
@@ -241,10 +254,13 @@ private void set_down(object ob, int minutes) {
 
 private int drop(string arg) {
     object ob;
+    string no;
     if (arg)
         ob = find_mine(arg);
     if (!ob)
         return notify_fail("/daemon/message_d"->text("player_drop_what", ({  })) + "\n");
+    if ((no = "/daemon/event_d"->may("drop", this_object(), ob)))
+        return notify_fail(no);
     set_down(ob, "/obj/rules"->query_litter_minutes());
     write("/daemon/message_d"->text("player_you_drop", ({ ob->short() })) + "\n");
     "/daemon/event_d"->emit("drop", environment(), this_object(), ob);
@@ -301,6 +317,7 @@ private int inventory(string arg) {
 
 private int wear_cmd(string arg) {
     object ob;
+    string no;
     if (arg)
         ob = present(arg, this_object());
     // armour lying here can be put on without picking it up, so full hands don't matter
@@ -315,6 +332,8 @@ private int wear_cmd(string arg) {
     }
     if (!ob || !ob->query_slot() || !"/daemon/body_d"->is_slot(ob->query_slot()))
         return notify_fail("/daemon/message_d"->text("player_wear_what", ({  })) + "\n");
+    if ((no = "/daemon/event_d"->may("wear", this_object(), ob)))
+        return notify_fail(no);
     worn[ob->query_slot()] = ob;
     write("/daemon/message_d"->text("player_you_wear", ({ ob->short() })) + "\n");
     "/daemon/event_d"->emit("wear", environment(), this_object(), ob);
@@ -333,7 +352,7 @@ private int remove_cmd(string arg) {
 }
 
 private int give_cmd(string arg) {
-    string what, who;
+    string what, who, no;
     object ob, target, where;
     if (!arg || sscanf(arg, "%s to %s", what, who) != 2)
         return notify_fail("/daemon/message_d"->text("player_give_what_to_whom", ({  })) + "\n");
@@ -343,6 +362,8 @@ private int give_cmd(string arg) {
         return notify_fail("/daemon/message_d"->text("player_you_can_t_do", ({  })) + "\n");
     if (ob->query_unique() && !target->is_player())
         return notify_fail("/daemon/message_d"->text("player_they_don_t_want", ({  })) + "\n");
+    if ((no = "/daemon/event_d"->may("give", this_object(), ob, target)))
+        return notify_fail(no);
     if (target->is_player()) {
         where = target->hold_place(ob);
         if (!where)

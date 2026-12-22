@@ -62,7 +62,6 @@ oedit	Building	oedit [new <id> <type> | <id> [<field> <value>] | delete <id>]	ma
 addmob	Building	addmob <path> | additem <path> | unstock <path>	what this room puts out when it loads	staff
 undig	Building	undig <direction>	remove an exit you dug	staff
 update	Building	update <file> | clone <file> | ed <file> | ls | cat | rm | mkdir	work with your files	staff
-qedit	Building	qedit [new <id> | <id> [<field> <value>] | delete <id>]	make quests online; 'help builders'	staff
 shedit	Building	shedit open|close|list|add <path>|remove <path>	turn this room into a shop and stock it	staff
 redit	Building	redit info|dark|nocombat|nomagic|detail|door|ambient	set what this room is like, without LPC	staff
 invis	Staff	invis | vis	go unseen, or show yourself again	staff

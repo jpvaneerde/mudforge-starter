@@ -89,11 +89,13 @@ private string *squares_of(string id) {
     return ({ "/world/" + bands[id]["x"] + "_" + bands[id]["y"], "/world/" + bands[id]["x2"] + "_" + bands[id]["y2"] });
 }
 
+void camp(object room, int announce);
+
 private void refresh(string *paths, int announce) {
     foreach (string path in paths) {
         object room = find_object(path);
         if (room)
-            room->tinker_update(announce);
+            camp(room, announce);
     }
 }
 
@@ -205,8 +207,7 @@ string report() {
 
 // for the administrator: move every band now
 int move_all() {
-    object who = previous_object();
-    if (!objectp(who) || who != find_player(query_admin()))
+    if (!trusted())
         return 0;
     // each band moves in a turn of its own, in the next few seconds
     foreach (string id in keys(bands))
@@ -216,4 +217,50 @@ int move_all() {
         remove_call_out("tick");
     call_out("tick", 1);
     return 1;
+}
+
+// puts the band's camp on a square of the map, or takes it away (see set_camp in /std/overland)
+void camp(object room, int announce) {
+    int *at;
+    mixed *here;
+    string half;
+    object npc;
+    if (!trusted() || !objectp(room))
+        return;
+    at = room->query_square();
+    here = query_at(at[0], at[1]);
+    if (!here) {
+        room->set_camp(({ }), "", ({ }), ([ ]), announce ? "/daemon/message_d"->text("overland_the_tinkers_pack_up", ({ })) : 0);
+        return;
+    }
+    half = other_half(at[0], at[1]);
+    npc = clone_object("/systems/tinkers/tinker");
+    npc->configure(here[0], here[1]);
+    room->set_camp(({ npc }),
+        here[1] == "wares" ? "/daemon/message_d"->text("overland_the_tinkers_have_drawn", ({ here[0], half }))
+                           : "/daemon/message_d"->text("overland_a_tinker_s_mending", ({ half })),
+        here[1] == "wares" ? query_wares() : ({ }),
+        ([ "no_combat": 1, "mender": here[1] == "mending" ]),
+        announce ? "/daemon/message_d"->text("overland_painted_wagons_roll_in", ({ })) : 0);
+}
+
+// a square of the map was made: is there a camp on it?
+void square_made(object square) {
+    int *at = square->query_square();
+    if (query_at(at[0], at[1]))
+        camp(square, 0);
+}
+string horizon(int x, int y) { return smoke_near(x, y); }
+
+// where the bands are camped; the administrator can send them on
+string tinkers(object who, string arg) {
+    if (!who->is_wizard())
+        return 0;
+    if (arg == "move") {
+        if (!"/daemon/admin_d"->is_admin(who))
+            return "/daemon/message_d"->text("wizard_only_the_administrator_can", ({ })) + "\n";
+        "/daemon/mod_d"->audit(who->query_name(), "tinkers", "move");
+        move_all();
+    }
+    return report();
 }

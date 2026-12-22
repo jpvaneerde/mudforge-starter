@@ -15,6 +15,22 @@
 //   on_gather(who, material)        on_craft(who, item)
 //   on_login(who)       on_quit(who)
 //
+// The daemons of the systems hear every event, without signing up.
+//
+// Two more kinds of function can change what happens. Both are asked of the room, what is in it, what the one who acts carries,
+// whoever listens for the event, and every system's daemons; only the game's own code is asked, never a wizard's.
+//
+//   may_<what>(who, a, b)            0 to let it happen, or the text to tell them (just 1 for a refusal without a word):
+//     may_move(who, direction, path)   may_get(who, item)     may_drop(who, item)       may_give(who, item, to)
+//     may_wear(who, item)              may_wield(who, item)   may_attack(who, target)   may_skill(who, skill, target)
+//     may_trade(who, room)             may_buy(who, item)     may_sell(who, item)       may_gather(who, material)
+//   adjust_<what>(number, who, a, b)   the new number:
+//     adjust_damage(n, victim, attacker, type)   adjust_strike(n, who)         what a blow of theirs is worth
+//     adjust_heal(n, who)                        adjust_max_health(n, who)     adjust_max_mana(n, who)
+//     adjust_xp(n, who)                          adjust_gold(n, who)           what a kill or a quest pays
+//     adjust_price(n, who, item)                 adjust_sale(n, who, item)     what a shop asks and pays
+//     adjust_step(seconds, who, path)            adjust_finds(n, who, material)   how many things one 'gather' gives
+//
 // The room and everything in it hear room events. An object can also listen("event", this_object())
 // to hear an event wherever it happens; "phase" and "weather" (from /daemon/time_d) have no room.
 // A handler that fails is logged to events.log and nothing else is disturbed.
@@ -39,6 +55,53 @@ void unlisten(string event, object ob) {
         listeners[event] -= ({ ob });
 }
 
+// everyone with a say in something that who does, the systems first
+private object *asked(string fn, string event, object who) {
+    object *out = ({ }), *all = ({ });
+    object where = objectp(who) ? environment(who) : 0;
+    foreach (string path in "/daemon/system_d"->with(fn))
+        out += ({ load_object(path) });
+    if (objectp(who))
+        all += ({ who }) + all_inventory(who);
+    if (where)
+        all += ({ where }) + (all_inventory(where) - ({ who }));
+    if (listeners[event])
+        all += listeners[event];
+    foreach (object ob in all)
+        if (objectp(ob) && function_exists(fn, ob) && member(out, ob) < 0
+            && query_maker(ob) == "root" && strsrch(file_name(ob), "/wizards/") != 0)
+            out += ({ ob });
+    return out;
+}
+
+// may this happen? 0: yes. Otherwise the text to show (which may be empty).
+varargs string may(string event, object who, mixed a, mixed b) {
+    string fn = "may_" + event;
+    foreach (object ob in asked(fn, event, who)) {
+        mixed no = 0;
+        string err = catch(no = call_other(ob, fn, who, a, b));
+        if (err)
+            log_file("events.log", fn + " in " + file_name(ob) + ": " + err);
+        if (no)
+            return stringp(no) ? no + "\n" : "";
+    }
+    return 0;
+}
+
+// a number, after everyone with an interest has had a hand in it
+varargs int adjust(string event, int value, object who, mixed a, mixed b) {
+    string fn = "adjust_" + event;
+    foreach (object ob in asked(fn, event, who)) {
+        mixed now = value;
+        string err = catch(now = call_other(ob, fn, value, who, a, b));
+        if (err)
+            log_file("events.log", fn + " in " + file_name(ob) + ": " + err);
+        else if (intp(now))
+            value = now;
+    }
+    return value;
+}
+
 varargs void emit(string event, object where, mixed a, mixed b, mixed c) {
     string fn = "on_" + event;
     string err;
@@ -54,6 +117,9 @@ varargs void emit(string event, object where, mixed a, mixed b, mixed c) {
             if (member(targets, ob) < 0)
                 targets += ({ ob });
     }
+    foreach (string path in "/daemon/system_d"->with(fn))
+        if (member(targets, load_object(path)) < 0)
+            targets += ({ load_object(path) });
     depth++;
     foreach (object ob in targets) {
         if (!objectp(ob) || !function_exists(fn, ob))

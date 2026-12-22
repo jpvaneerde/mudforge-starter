@@ -324,9 +324,7 @@ int strike_damage() {
     damage = "/daemon/effect_d"->percent(this_object(), "dealt", damage);
     // what Might and the others do to a blow is in rules.txt (attr_strike_percent)
     damage = damage * "/daemon/body_d"->figure(this_object(), "attr_strike_percent", "100") / 100;
-    if (this_object()->is_player() && "/daemon/config_d"->feature("ascend"))
-        damage = damage * (100 + 2 * "/daemon/system_d"->ask("legacy_d", "rank_of", ({ query_name() }))) / 100;
-    return damage;
+    return "/daemon/event_d"->adjust("strike", damage, this_object());
 }
 
 // damage that armour and defences cannot stop, such as poison
@@ -389,6 +387,7 @@ varargs void take_hit(int damage, object from, string type) {
         damage = "/obj/rules"->formula("armour_damage", ([ "damage": damage, "armour": query_armour(), "level": level ]), damage - query_armour());
     damage = resisted(damage, type, from);
     damage = "/daemon/effect_d"->percent(this_object(), "taken", damage);
+    damage = "/daemon/event_d"->adjust("damage", damage, this_object(), from, type);
     if (damage < 1)
         damage = 1;
     damage = "/daemon/effect_d"->absorb(this_object(), damage);

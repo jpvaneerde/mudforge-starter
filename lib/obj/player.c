@@ -149,8 +149,7 @@ void save_me() {
         if (!ob->query_unique())
             carried += ({ record(ob, 0) });
     save_object("/data/players/" + name);
-    if ("/daemon/config_d"->feature("achievements"))
-        "/daemon/system_d"->ask("achievement_d", "note", ({ this_object() }));
+    "/daemon/system_d"->collect("player_saved", ({ this_object() }));
 }
 
 void enter_game() {
@@ -186,10 +185,6 @@ void enter_game() {
     write("/daemon/message_d"->text("player_type_help_for_commands", ({  })) + "\n");
     look(0);
     "/daemon/event_d"->emit("login", environment(), this_object());
-    if ("/daemon/config_d"->feature("housing"))
-        "/daemon/system_d"->ask("housing_d", "login", ({ this_object() }));
-    if ("/daemon/config_d"->feature("mail"))
-        "/daemon/system_d"->ask("mail_d", "login", ({ this_object() }));
     hint("welcome", "/daemon/message_d"->text("player_walk_with_n_s", ({ })));
 }
 
@@ -257,6 +252,8 @@ private int system_cmd(string arg) {
     case 2: out = call_other(row[0], row[1], args[0], args[1]); break;
     default: out = call_other(row[0], row[1], args[0], args[1], args[2]);
     }
+    if (row[4] == "staff" && !stringp(out))
+        return 0;       // not for you: the word means nothing
     if (stringp(out))
         write(out);
     if (row[4] == "settle")
@@ -276,6 +273,7 @@ private string pool_words() {
 
 private int kill(string arg) {
     object target;
+    string no;
     if (arg)
         target = present(arg, environment());
     if (!target || !living(target) || target == this_object())
@@ -288,6 +286,8 @@ private int kill(string arg) {
         return notify_fail("/daemon/message_d"->text("skill_fighting_is_not_allowed", ({  })) + "\n");
     if (position == "sleeping")
         return notify_fail("/daemon/message_d"->text("skill_you_are_asleep_wake", ({  })) + "\n");
+    if ((no = "/daemon/event_d"->may("attack", this_object(), target)))
+        return notify_fail(no);
     position = "standing";
     "/daemon/effect_d"->broken_by_attack(this_object());
     hint("fight", "/daemon/message_d"->text("player_skills_lists_what_your", ({ })));
@@ -450,7 +450,7 @@ private int memory(string arg) {
 private int who(string arg) {
     foreach (object ob in users())
         if (ob->short() && (!ob->query_invisible() || is_wizard() || "/daemon/mod_d"->is_staff(name)))
-            write("  " + ("/daemon/config_d"->feature("vanity") ? "/daemon/system_d"->ask("vanity_d", "display", ({ ob })) : capitalize(ob->query_name())) + (ob->query_invisible() ? "/daemon/message_d"->text("player_invisible", ({ })) : "") + "\n");
+            write("  " + ("/daemon/system_d"->first("name_shown", ({ ob })) || capitalize(ob->query_name())) + (ob->query_invisible() ? "/daemon/message_d"->text("player_invisible", ({ })) : "") + "\n");
     return 1;
 }
 
@@ -637,6 +637,7 @@ void reward(int experience, int money, string kind) {
         experience = most;
     experience = experience * "/daemon/world_event_d"->festival_percent() / 100;
     experience = experience * (100 + perk_plain("xp")) / 100;   // perks of kind "xp", in percent
+    experience = "/daemon/event_d"->adjust("xp", experience, this_object());
     if (experience < 1)
         experience = 1;
     if (experience > xp_cap() - xp)
@@ -644,6 +645,7 @@ void reward(int experience, int money, string kind) {
     // no monster is worth more than this, whatever it claims
     if (!raid && money > 50 * "/obj/rules"->xp_per_kill(previous_object()->query_level()))
         money = 50 * "/obj/rules"->xp_per_kill(previous_object()->query_level());
+    money = "/daemon/event_d"->adjust("gold", money, this_object());
     if (money < 0)
         money = 0;
     if (!has_levels())
@@ -711,7 +713,7 @@ private int score_cmd(string arg) {
     title = implode(who, " ");
     if (has_levels())
         title = "/daemon/message_d"->text("player_level_experience", ({ level, (title == "" ? "" : " " + title), xp, next }));
-    write("/daemon/message_d"->text("player_armour", ({ title == "" ? capitalize(name) : title, capitalize(pool_text(0)), query_armour(), "/daemon/money_d"->word(), "/daemon/money_d"->bare(gold) })) + "\n");
+    write("/daemon/message_d"->text("player_armour", ({ title == "" ? capitalize(name) : title, capitalize(pool_text(0)), query_armour(), "/daemon/money_d"->word(), "/daemon/money_d"->bare(gold) })) + "\n" + "/daemon/system_d"->text("score_lines", ({ this_object() })));
     return 1;
 }
 
@@ -732,14 +734,16 @@ void set_profession(string id) {
 
 // ---------- armour ----------
 
-// a reward from a quest; only the quest daemon may hand these out
+// a reward, from a quest for instance; only the systems' own daemons may hand these out
 void grant(int experience, int money) {
-    if (previous_object() != "/daemon/system_d"->daemon("quest_d") || !trusted())
+    if (!"/daemon/system_d"->is_system(previous_object()) || !trusted())
         return;
     if (experience > 500)
         experience = 500;
     if (money > 1000)
         money = 1000;
+    experience = "/daemon/event_d"->adjust("xp", experience, this_object());
+    money = "/daemon/event_d"->adjust("gold", money, this_object());
     if (experience > 0 && xp_cap() > xp)
         xp += experience > xp_cap() - xp ? xp_cap() - xp : experience;
     if (money > 0)

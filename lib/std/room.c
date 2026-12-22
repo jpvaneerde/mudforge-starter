@@ -158,13 +158,9 @@ nosave mapping gates = ([ ]);
 void add_gate(string dir, string faction, int points, string why) { gates[dir] = ({ faction, points, why }); }
 string gate_block(string dir, object who) {
     mixed g = gates[dir];
-    int have;
-    if (!g || !who->is_player() || who->is_wizard() || !"/daemon/config_d"->feature("factions"))
+    if (!g || !who->is_player() || who->is_wizard())
         return 0;
-    have = "/daemon/system_d"->ask("faction_d", "points", ({ who->query_name(), g[0] }));
-    if (have < g[1])
-        return g[2];
-    return 0;
+    return "/daemon/system_d"->first("gate_shut", ({ who, g[0], g[1] })) ? g[2] : 0;
 }
 
 // ---------- light ----------

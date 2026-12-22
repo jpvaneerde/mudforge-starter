@@ -13,3 +13,4 @@ bank_you_transfer_gold_to|You transfer {$1} to %2.
 bank_transfer_gold_to_player|transfer <amount> to <player>
 bank_the_bank|the bank
 bank_transferred_into_your_account|%1 transferred %2 into your account.
+admin_bank_total|{Coin} in the bank: %1

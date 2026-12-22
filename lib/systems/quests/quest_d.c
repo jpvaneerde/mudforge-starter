@@ -28,7 +28,7 @@ void load_quests() {
 string load_built(string path) {
     object q;
     mixed err;
-    if (previous_object() != find_object("/obj/qedit"))
+    if (previous_object() != find_object("/systems/quests/qedit"))
         return "/daemon/message_d"->text("quest_only_the_quest_editor_loads", ({  })) + "\n";
     if (!sizeof(regexp(({ path }), "^/(" + ("/daemon/config_d"->get("built_dir") || "/area/built")[1..] + "|wizards/[a-z]+)/quest/[a-z0-9_]+$")))
         return "/daemon/message_d"->text("quest_that_is_not_a_quest", ({  })) + "\n";
@@ -109,6 +109,7 @@ void advance(object who, string id) {
 }
 
 // the progress text for the quests command
+string quest_lines(object who) { return summary(who); }
 string summary(object who) {
     string text = "";
     mapping all = story(who);

@@ -59,3 +59,7 @@ string command(object who) {
     string n = who->query_name();
     return "/daemon/message_d"->text("profession_levels", ({ level_of(n, "gathering"), points[n] ? points[n]["gathering"] : 0, level_of(n, "crafting"), points[n] ? points[n]["crafting"] : 0 })) + "\n";
 }
+
+// every find is practice, and a practised hand finds more
+void on_gather(object who, string material) { add(who->query_name(), "gathering", 1); }
+int adjust_finds(int n, object who, string material) { return n + bonus_finds(who->query_name()); }

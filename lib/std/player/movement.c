@@ -158,7 +158,7 @@ private int door_cmd(string arg) {
 
 private int go(string arg) {
     string dir = query_verb();
-    string path;
+    string path, no;
     if (position == "sleeping")
         return notify_fail("/daemon/message_d"->text("skill_you_are_asleep_wake", ({  })) + "\n");
     if (position == "resting") {
@@ -173,6 +173,8 @@ private int go(string arg) {
         return notify_fail(environment()->gate_block(dir, this_object()) + "\n");
     if (environment()->door_shut(dir))
         return notify_fail("/daemon/message_d"->text("player_the_door_is", ({ dir, environment()->query_door(dir) })) + "\n");
+    if ((no = "/daemon/event_d"->may("move", this_object(), dir, path)))
+        return notify_fail(no);
     if (attacker && environment(attacker) == environment() && random(3) == 0) {
         write("/daemon/message_d"->text("player_you_fail_to_get", ({  })) + "\n");
         return 1;
@@ -191,7 +193,7 @@ private int go(string arg) {
 // seconds before the next step onto this ground (0 in towns and buildings)
 private int step_pause(string path) {
     object room = find_object(path);
-    return room ? room->query_travel_delay() : 0;
+    return "/daemon/event_d"->adjust("step", room ? room->query_travel_delay() : 0, this_object(), path);
 }
 
 private void travel(string dir, string path) {
@@ -236,6 +238,7 @@ private void travel_as_follower(string dir, string path) {
 // only the player being followed can lead you, and only within a party
 void follow_move(string dir, string path) {
     object lead = previous_object();
+    string no;
     if (!lead || lead != following || hp <= 0)
         return;
     if ("/obj/party"->query_leader(name) == 0 || "/obj/party"->query_leader(name) != "/obj/party"->query_leader(lead->query_name())) {
@@ -244,6 +247,11 @@ void follow_move(string dir, string path) {
     }
     if (attacker && environment(attacker) == environment()) {
         tell_object(this_object(), "/daemon/message_d"->text("player_you_are_too_busy_fighting", ({  })) + "\n");
+        return;
+    }
+    no = "/daemon/event_d"->may("move", this_object(), dir, path);
+    if (no) {
+        tell_object(this_object(), no);
         return;
     }
     tell_object(this_object(), "/daemon/message_d"->text("player_you_follow", ({ capitalize(lead->query_name()), dir })) + "\n");

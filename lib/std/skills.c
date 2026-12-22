@@ -155,11 +155,8 @@ void set_stats() {
         max_hp = max_hp * (100 + folk[0]) / 100;
         max_mana = max_mana * (100 + folk[1]) / 100;
     }
-    if (this_object()->is_player() && "/daemon/config_d"->feature("ascend")) {
-        int rank = "/daemon/system_d"->ask("legacy_d", "rank_of", ({ query_name() }));
-        max_hp = max_hp * (100 + 4 * rank) / 100;
-        max_mana = max_mana * (100 + 4 * rank) / 100;
-    }
+    max_hp = "/daemon/event_d"->adjust("max_health", max_hp, this_object());
+    max_mana = "/daemon/event_d"->adjust("max_mana", max_mana, this_object());
     hp = max_hp;
     mana = max_mana;
     fill_pools();
@@ -529,6 +526,9 @@ private int use_skill(string arg) {
     if (found[1])
         return notify_fail("/daemon/message_d"->text(found[1], found[2]) + "\n");
     target = found[0];
+    problem = "/daemon/event_d"->may("skill", this_object(), skill, target);
+    if (problem)
+        return notify_fail(problem);
     problem = unmet(fx[2], target);
     if (problem)
         return notify_fail("/daemon/message_d"->text(problem, ({ })) + "\n");
@@ -587,11 +587,11 @@ private void run_steps(mixed steps, object who) {
             calm_down(who);
         else if (w == "restore") {
             last_got = who->query_hp();
-            who->restore_health(path_bonus(current_skill, to_int(st[1]) + to_int(st[2]) * level));
+            who->restore_health("/daemon/event_d"->adjust("heal", path_bonus(current_skill, to_int(st[1]) + to_int(st[2]) * level), who));
             last_got = who->query_hp() - last_got;
         } else if (w == "heal") {
             last_got = who->query_hp();
-            who->restore_health(path_bonus(current_skill, figure(formula_of(st, 1), who)));
+            who->restore_health("/daemon/event_d"->adjust("heal", path_bonus(current_skill, figure(formula_of(st, 1), who)), who));
             last_got = who->query_hp() - last_got;
         } else if (w == "pool")
             who->change_pool(st[1], figure(formula_of(st, 2), who));

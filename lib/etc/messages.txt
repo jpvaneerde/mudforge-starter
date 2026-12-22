@@ -1081,3 +1081,4 @@ login_uses_your_email|The character %1 uses your email address.\nEnter its passw
 wizard_editor_help|p  print\na  append at the end\ni N  insert before line N\nc N  replace line N\nd N  delete line N\nw  save\nq  quit\nQ  quit without saving\nFinish typed text with a single . on its own line.
 
 olc_oedit_help|oedit new <id> weapon|armour|potion|container|item | oedit <id> | oedit <id> <field> <value> | oedit delete <id>\nFields: short, long, ids, value; weapon: damage, hands, damage_type; armour: slot, armour, resist <type> <percent>;\n        potion: heal, mana; container: capacity
+admin_purses|%1 players ranked, %2 online. %3 in purses: %4

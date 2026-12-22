@@ -50,3 +50,4 @@ clan_puts_in_the_treasury|%1 puts %2 in the treasury (%3).
 clan_takes_from_the_treasury|%1 takes %2 from the treasury (%3 left).
 clan_the_clan_was_disbanded3|the clan was disbanded
 clan_the_clan_is_disbanded|The clan is disbanded.
+admin_treasuries|{Coin} in clan treasuries: %1

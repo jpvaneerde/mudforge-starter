@@ -1,1 +1,1 @@
-tinkers||self|tinkers_cmd|||
+tinkers||/systems/tinkers/tinker_d|tinkers|wa||staff
