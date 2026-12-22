@@ -11,6 +11,10 @@ problems = []
 def problem(file, line, text):
     problems.append(f"{file}{':' + str(line) if line else ''}: {text}")
 
+def own(path):
+    """the game's own version of a file (/game/...), if it has one"""
+    return "/game" + path if os.path.isfile(LIB + "/game" + path) else path
+
 def read(path):
     try:
         return open(LIB + path, encoding="utf-8").read()
@@ -19,19 +23,40 @@ def read(path):
 
 _cache = {}
 
-SYSTEMS = sorted(d[len(LIB):] for d in glob.glob(LIB + "/systems/*") if os.path.isdir(d))
-SHARED = ("/etc/commands.txt", "/etc/help_commands.txt", "/etc/help_topics.txt", "/etc/messages.txt")   # every system may add to these
+SYSTEMS = sorted({"/systems/" + os.path.basename(d) for g in ("", "/game") for d in glob.glob(LIB + g + "/systems/*") if os.path.isdir(d)})
 
 def rows(path):
-    """(line number, fields) for each data row of a table file, by its schema; a shared table includes the systems' rows, first."""
+    """(line number, fields) for each data row of a table: what the systems add, the starter's file, and the game's changes in
+    /game, laid over each other as /daemon/data_d does it."""
     if path not in _cache:
+        if path.startswith("/map/"):
+            _cache[path] = _rows(own(path), path)
+            return _cache[path]
         out = []
-        if path in SHARED:
+        if path.startswith("/etc/"):
             for d in SYSTEMS:
-                if os.path.isfile(LIB + d + path[4:]):
-                    out += _rows(d + path[4:], path)
-        _cache[path] = out + _rows(path, path)
+                if os.path.isfile(LIB + own(d + path[4:])):
+                    out += _rows(own(d + path[4:]), path)
+        if read(path) is not None or read("/game" + path) is None:
+            out = lay(out, path, path)
+        if read("/game" + path) is not None:
+            out = lay(out, "/game" + path, path)
+        _cache[path] = out
     return _cache[path]
+
+def lay(base, path, as_path):
+    more, count = _rows(path, as_path), schema[as_path][3] if as_path in schema else 1
+    extra = [l for l in (read(path) or "").split("\n") if l.startswith("-") or l == "!replace"]
+    if extra and extra[0] == "!replace":
+        return more
+    key = lambda f: "|".join(f[:count])
+    at = {key(f): (n, f) for n, f in base}
+    for l in extra:
+        if l[1:] not in at: problem(path, 0, f"'{l}' takes away a row that is not there")
+        at.pop(l[1:], None)
+    for n, f in more:
+        at[key(f)] = (n, f)
+    return list(at.values())
 
 def _rows(path, as_path):
     rule = schema.get(as_path)
@@ -42,10 +67,10 @@ def _rows(path, as_path):
     if text is None:
         problem(path, 0, "cannot be read")
         return []
-    sep, low, types = rule
+    sep, low, types = rule[:3]
     out = []
     for n, line in enumerate(text.split("\n"), 1):
-        if line == "" or line[0] == "#":
+        if line == "" or line[0] in "#-" or line == "!replace":
             continue
         f = line.split(sep)
         if types.endswith("r") and len(f) >= len(types):
@@ -71,21 +96,21 @@ def _rows(path, as_path):
     return out
 
 schema = {}
-for line in "\n".join(read(d + "/schema.txt") or "" for d in ["/etc"] + SYSTEMS).split("\n"):
+for line in "\n".join([read(own(d + "/schema.txt")) or "" for d in SYSTEMS] + [read(p + "/etc/schema.txt") or "" for p in ("", "/game")]).split("\n"):
     f = line.split("|")
     if line and line[0] != "#" and len(f) >= 4:
-        schema[f[0]] = ("\t" if f[1] == "tab" else "|", int(f[2]), f[3])
+        schema[f[0]] = ("\t" if f[1] == "tab" else "|", int(f[2]), f[3], int(f[4]) if len(f) > 4 else 1)
 
 def table_of(system, name):
     """the rows of a system's own data file, or none when the game does not have the system"""
     return rows(f"/systems/{system}/{name}") if "/systems/" + system in SYSTEMS else []
 
 def exists_c(path):
-    return os.path.isfile(LIB + path + ".c")
+    return os.path.isfile(LIB + own(path + ".c"))
 
 def settings(path):
     out = {}
-    for line in (read(path) or "").split("\n"):
+    for line in "\n".join(read(p) or "" for p in [own(d + path[4:]) for d in SYSTEMS] + [path, "/game" + path]).split("\n"):
         if line and line[0] != "#" and "|" in line:
             k, v = line.split("|", 1)
             out[k] = re.sub(r"\s{2,}#.*$", "", v).strip() if path.endswith("rules.txt") else v
@@ -96,7 +121,7 @@ for path in schema:
 
 game = settings("/etc/game.txt")
 rules = settings("/etc/rules.txt")
-FEATURES = {"classes", "races", "levels", "bank", "housing", "clans", "vanity", "trade", "mail", "auction", "ascend", "smith", "factions", "achievements", "crafting", "tinkers", "quests"}
+FEATURES = {"classes", "races", "levels"} | {d[9:] for d in SYSTEMS} | {"bank", "housing", "clans", "vanity", "trade", "mail", "auction", "ascend", "smith", "factions", "achievements", "crafting", "tinkers", "quests"}
 
 # ---- formulas (the same grammar as /daemon/formula_d)
 FUNCS = {"min": 2, "max": 2, "abs": 1, "floor": 1, "sqrt": 1, "random": 1, "clamp": 3, "if": 3}
@@ -351,10 +376,10 @@ for n, f in LAST.values():
     if feature and feature not in FEATURES: problem("/etc/commands.txt", n, f"feature '{feature}' is unknown")
     if handler == "object": continue
     if handler == "self":
-        code = "".join(read(x[len(LIB):-2] + ".c") or "" for x in [LIB + "/obj/player.c", LIB + "/std/skills.c", LIB + "/std/wizard.c"] + glob.glob(LIB + "/std/player/*.c"))
+        code = "".join(read(p + x[len(LIB):-2] + ".c") or "" for p in ("", "/game") for x in [LIB + "/obj/player.c", LIB + "/std/skills.c", LIB + "/std/wizard.c"] + glob.glob(LIB + "/std/player/*.c"))
     else:
         if not exists_c(handler): problem("/etc/commands.txt", n, f"{handler} is not a file"); continue
-        code = read(handler + ".c") or ""
+        code = (read(own(handler + ".c")) or "") + ((read(handler + ".c") or "") if own(handler + ".c") != handler + ".c" else "")
         if not re.fullmatch(r"[wvah]+", args): problem("/etc/commands.txt", n, f"arguments '{args}' may only use w v a h")
     fn = fn.replace("*", name)
     if not re.search(r"^\S[^\n(]*\b%s\(" % re.escape(fn), code, re.M):
@@ -363,7 +388,7 @@ for n, f in LAST.values():
 # ---- help
 for n, f in rows("/etc/help_topics.txt"):
     for t in f[1].split(","):
-        if t != "classes" and not any(os.path.isfile(f"{LIB}{d}/help/{t}.txt") for d in [""] + SYSTEMS):   # "classes" is made from classes.txt
+        if t != "classes" and not any(os.path.isfile(LIB + own(f"{d}/help/{t}.txt")) for d in [""] + SYSTEMS):   # "classes" is made from classes.txt
             problem("/etc/help_topics.txt", n, f"topic file help/{t}.txt is missing")
 
 # ---- colours and messages
@@ -475,8 +500,8 @@ for dp, _, fs in os.walk(LIB):
                     problem(where, line, f"message '{k}' uses %{messages[k]} but the call gives {count} part(s)")
 
 # ---- the map
-terrain = [l for l in (read("/map/terrain.txt") or "").split("\n") if l]
-zonemap = [l for l in (read("/map/zonemap.txt") or "").split("\n") if l]
+terrain = [l for l in (read(own("/map/terrain.txt")) or "").split("\n") if l]
+zonemap = [l for l in (read(own("/map/zonemap.txt")) or "").split("\n") if l]
 if terrain:
     if len({len(l) for l in terrain}) > 1: problem("/map/terrain.txt", 0, "rows are not all the same length")
     if len(zonemap) != len(terrain) or any(len(a) != len(b) for a, b in zip(zonemap, terrain)):

@@ -509,8 +509,27 @@ impl Driver {
         Ok(program)
     }
 
+    /// The game's own version of a file, "/game/std/room.c" for "/std/room.c", if there is one; else the path itself.
+    pub fn own(&self, path: &str) -> String {
+        let mine = format!("/game{path}");
+        let taken = path.starts_with("/game/") || path.starts_with("/wizards/") || path.starts_with("/data/");
+        if !taken && self.lib.join(&mine[1..]).is_file() { mine } else { path.to_string() }
+    }
+
+    /// A line of the game's settings (etc/game.txt, or the game's own game/etc/game.txt).
+    pub fn setting(lib: &std::path::Path, key: &str) -> Option<String> {
+        ["game/etc/game.txt", "etc/game.txt"].iter().find_map(|file| {
+            let text = std::fs::read_to_string(lib.join(file)).ok()?;
+            text.lines().filter_map(|l| l.split_once('|')).find(|(k, v)| *k == key && !v.is_empty()).map(|(_, v)| v.to_string())
+        })
+    }
+
     fn compile_file(&mut self, path: &str) -> Result<Program, String> {
-        let file = self.resolve(&format!("{path}.c"))?;
+        // a game's own version in /game wins; "/core/std/room" is always the starter's (for a file that builds on it)
+        let file = match path.strip_prefix("/core/") {
+            Some(rest) => self.resolve(&format!("/{rest}.c"))?,
+            None => self.resolve(&self.own(&format!("{path}.c")))?,
+        };
         let src = std::fs::read_to_string(file).map_err(|_| format!("cannot load {path}"))?;
         compile::compile(&src, self).map_err(|e| format!("{path}: {e}"))
     }
@@ -596,6 +615,10 @@ impl Driver {
         let path = normalize(path)?;
         if let Some(o) = self.names.get(&path) {
             return Ok(o.clone());
+        }
+        // only something to inherit from: a second copy of a daemon would write over the real one's data
+        if path.starts_with("/core/") || path.starts_with("/game/") {
+            return Err(format!("{path} cannot be loaded by that name; leave out the first part"));
         }
         let program = self.program(&path)?;
         let ob = self.create(path.clone(), program)?;
@@ -1344,6 +1367,7 @@ impl compile::Source for Driver {
 
     /// Only source and header files, so #include cannot read save data.
     fn include(&mut self, path: &str) -> Result<String, String> {
+        let path = &self.own(path);
         let ext = if path.ends_with(".h") { ".h" } else { ".c" };
         let stem = path.strip_suffix(ext).ok_or("#include takes a .h or .c file")?;
         let file = self.resolve(&format!("{}{ext}", normalize(stem)?))?;

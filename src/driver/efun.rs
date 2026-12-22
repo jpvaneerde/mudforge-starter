@@ -659,7 +659,11 @@ impl Driver {
                 return flag(self.restore_object(&this, &path)?);
             }
             "read_file" => {
-                let path = self.file_path(&string(a, 0)?, "read", "read_file")?;
+                let asked = string(a, 0)?.to_string();
+                // help pages and maps: the game's own version wins (tables are merged row by row, by /daemon/data_d)
+                let page = asked.starts_with("/help/") || asked.starts_with("/map/") || asked.starts_with("/systems/") && asked.contains("/help/");
+                let asked = if page && !asked.contains("..") { self.own(&asked) } else { asked };
+                let path = self.file_path(&asked, "read", "read_file")?;
                 if std::fs::metadata(&path).is_ok_and(|m| m.len() > MAX_STR as u64) {
                     return Err("file too large".into());
                 }

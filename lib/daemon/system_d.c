@@ -6,14 +6,20 @@ mapping paths = ([ ]);      // daemon name : its path
 
 string *dirs = ({ });       // the systems' folders, "/systems/<name>/"
 
+private string *entries(string dir) {
+    string *found = ({ });
+    catch(found = get_dir(dir));
+    return found;
+}
+
 void create() {
-    string *found;
-    if (catch(found = get_dir("/systems/")))
-        return;         // a game with no optional systems at all
+    // the starter's systems and the game's own (/game/systems/<name>/), which may also add files to one of the starter's
+    string *found = entries("/systems/");
+    found += entries("/game/systems/") - found;
     foreach (string dir in found)
         if (dir[<1] == '/') {
             dirs += ({ "/systems/" + dir });
-            foreach (string file in get_dir("/systems/" + dir))
+            foreach (string file in entries("/systems/" + dir) + entries("/game/systems/" + dir))
                 if (strlen(file) > 4 && file[<4..] == "_d.c")
                     paths[file[0..<3]] = "/systems/" + dir + file[0..<3];
         }

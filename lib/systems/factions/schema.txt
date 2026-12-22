@@ -1,1 +1,1 @@
-/systems/factions/factions.txt|pipe|3|xxs
+/systems/factions/factions.txt|pipe|3|xxs|2

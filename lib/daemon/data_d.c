@@ -7,7 +7,9 @@
 //
 // Field types in the schema:  x text that must not be empty   s any text   i whole number   n whole number or empty
 //   p perks and pairs: key=number,key=number (or empty)   l a comma list (or empty)   r the rest of the line, as one field
-mapping schema = ([ ]);      // file : ({ separator, minimum fields, types })
+//
+// The last column of a schema row is how many fields name a row (1 when it is left out); see lay().
+mapping schema = ([ ]);      // file : ({ separator, minimum fields, types, fields in the key })
 mapping checked = ([ ]);     // file : the positions of the fields that have something to check (not s, l or r)
 string *problems = ({ });
 
@@ -20,12 +22,13 @@ private void problem(string file, int line, string what) {
 void create() {
     string text = read_file("/etc/schema.txt") || "";
     foreach (string dir in "/daemon/system_d"->folders())
-        text += "\n" + (read_file(dir + "schema.txt") || "");
+        text += "\n" + (read_file(dir + "schema.txt") || read_file("/game" + dir + "schema.txt") || "");
+    text += "\n" + (read_file("/game/etc/schema.txt") || "");
     foreach (string line in explode(text, "\n")) {
         string *f = explode(line, "|");
         if (line == "" || line[0] == '#' || sizeof(f) < 4)
             continue;
-        schema[f[0]] = ({ f[1] == "tab" ? "\t" : "|", to_int(f[2]), f[3] });
+        schema[f[0]] = ({ f[1] == "tab" ? "\t" : "|", to_int(f[2]), f[3], sizeof(f) > 4 ? to_int(f[4]) : 1 });
         checked[f[0]] = ({ });
         for (int i = 0; i < strlen(f[3]); i += 1)
             if (f[3][i] == 'x' || f[3][i] == 'i' || f[3][i] == 'n' || f[3][i] == 'p')
@@ -57,6 +60,11 @@ private int fits(int type, string value) {
 
 string *query_problems() { return problems + ({ }); }
 
+// the lines of a file that are instructions, not rows: "-key" and "!replace"
+private string *marks(string file) {
+    return filter(explode(read_file(file) || "", "\n"), (: $1 != "" && ($1[0] == '-' || $1 == "!replace") :));
+}
+
 private mixed *rows(string file, string as) {
     mixed *out = ({ });
     string *lines;
@@ -84,7 +92,7 @@ private mixed *rows(string file, string as) {
         string bad = 0;
         int i;
         number += 1;
-        if (line == "" || line[0] == '#')
+        if (line == "" || line[0] == '#' || line[0] == '-' || line == "!replace")
             continue;
         f = explode(line, sep);
         if (strlen(types) && types[<1] == 'r' && sizeof(f) >= strlen(types))
@@ -111,14 +119,64 @@ private mixed *rows(string file, string as) {
     return kept ? out[0..kept - 1] : ({ });
 }
 
-// A table. The ones every system may add to are read from the systems' folders too, those rows first.
+// the first fields of a row that together name it: how many is the last column of its schema row (1 when it is left out)
+private string key_of(string *f, int count) { return implode(f[0..count - 1], "|"); }
+
+// Lays a second file over the first: a row with the same key takes the place of the old one, any other is added at the end.
+// A line that starts with "-" takes a row away ("-goblin"), and a first line "!replace" starts from nothing.
+private mixed *lay(mixed *base, string file, string as) {
+    mapping at = ([ ]);
+    mixed *more = rows(file, as);
+    string *extra = marks(file);
+    int count = schema[as] ? schema[as][3] : 1;
+    int n = 0;
+    if (sizeof(extra) && extra[0] == "!replace")
+        return more;
+    foreach (string *f in base) {
+        at[key_of(f, count)] = n;
+        n += 1;
+    }
+    foreach (string line in extra)
+        if (member(at, line[1..]))
+            base[at[line[1..]]] = 0;
+    foreach (string *f in more) {
+        string key = key_of(f, count);
+        if (member(at, key))
+            base[at[key]] = f;
+        else
+            base += ({ f });
+    }
+    return base - ({ 0 });
+}
+
+// A table, put together from up to three places: what the systems add ("/systems/<name>/skills.txt" for "/etc/skills.txt"), the
+// starter's own file, and what this game changes ("/game/etc/skills.txt"). Later ones win.
 mixed *table(string file) {
     mixed *out = ({ });
-    if (member(({ "/etc/commands.txt", "/etc/help_commands.txt", "/etc/help_topics.txt", "/etc/messages.txt" }), file) >= 0)
+    // a map is one drawing: the game's own file stands in for the starter's (the driver sees to that)
+    if (strsrch(file, "/map/") == 0)
+        return rows(file, file);
+    if (strsrch(file, "/etc/") == 0)
         foreach (string dir in "/daemon/system_d"->folders()) {
-            string own = dir + file[5..];
-            if (read_file(own))
-                out += rows(own, file);
+            if (read_file(dir + file[5..]))
+                out += rows(dir + file[5..], file);
+            else if (read_file("/game" + dir + file[5..]))
+                out += rows("/game" + dir + file[5..], file);
         }
-    return out + rows(file, file);
+    if (read_file(file)) {
+        // messages are thousands of rows and their reader keeps the last of each key anyway
+        out = !sizeof(out) || file == "/etc/messages.txt" ? out + rows(file, file) : lay(out, file, file);
+    } else if (!read_file("/game" + file))
+        problem(file, 0, "cannot be read");
+    if (read_file("/game" + file))
+        out = file == "/etc/messages.txt" ? out + rows("/game" + file, file) : lay(out, "/game" + file, file);
+    return out;
+}
+
+// the lines of a key|value file (game.txt, rules.txt) from the same places, in the order they are to be read: the last one wins
+string *lines(string file) {
+    string *out = ({ });
+    foreach (string dir in "/daemon/system_d"->folders())
+        out += explode(read_file(dir + file[5..]) || read_file("/game" + dir + file[5..]) || "", "\n");
+    return out + explode(read_file(file) || "", "\n") + explode(read_file("/game" + file) || "", "\n");
 }
