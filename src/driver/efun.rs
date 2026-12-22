@@ -691,10 +691,7 @@ impl Driver {
                 return flag(self.restore_object(&this, &path)?);
             }
             "read_file" => {
-                let asked = string(a, 0)?.to_string();
-                // help pages and maps: the game's own version wins (tables are merged row by row, by /daemon/data_d)
-                let page = asked.starts_with("/help/") || asked.starts_with("/map/") || asked.starts_with("/systems/") && asked.contains("/help/");
-                let asked = if page && !asked.contains("..") { self.own(&asked) } else { asked };
+                let asked = self.own_page(&string(a, 0)?);
                 let path = self.file_path(&asked, "read", "read_file")?;
                 if std::fs::metadata(&path).is_ok_and(|m| m.len() > MAX_STR as u64) {
                     return Err("file too large".into());
@@ -719,7 +716,7 @@ impl Driver {
             }
             // the lines of a file of any size a table may have (read_file stops at the longest string), or 0 when it is not there
             "file_lines" => {
-                let path = self.file_path(&string(a, 0)?, "read", name)?;
+                let path = self.file_path(&self.own_page(&string(a, 0)?), "read", name)?;
                 if std::fs::metadata(&path).is_ok_and(|m| m.len() > 4 * 1024 * 1024) {
                     return Err("file too large".into());
                 }
@@ -729,7 +726,7 @@ impl Driver {
                 }
             }
             "file_exists" => {
-                let path = self.file_path(&string(a, 0)?, "read", name)?;
+                let path = self.file_path(&self.own_page(&string(a, 0)?), "read", name)?;
                 return flag(path.is_file());
             }
             "get_dir" => {

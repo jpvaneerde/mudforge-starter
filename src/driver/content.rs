@@ -18,6 +18,10 @@ pub struct Content {
 
 /// What may be replaced in a running game. The rest of the mudlib needs a restart.
 fn live(path: &str) -> bool {
+    // what was made in the game (medit, oedit, qedit) is kept with the saves: no archive brings it, and none takes it away
+    if path.starts_with("area/built/") {
+        return false;
+    }
     path.starts_with("area/")
         || path == "obj/rules.c"
         || path.strip_prefix("room/").is_some_and(|p| !p.contains('/') && p.ends_with(".c"))
