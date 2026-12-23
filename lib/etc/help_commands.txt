@@ -74,6 +74,7 @@ threat	Staff	threat <monster> | aggro <monster> threat|first|weakest|random|off|
 lockerof	Staff	lockerof <player>	look into someone's inn locker (administrator)	staff
 worldevent	Staff	worldevent <name>|stop	start or end a world event (administrator)	staff
 helper	Staff	helper add|remove|list <player>	name staff who can look, mute and disconnect (administrator)	staff
+systems	Staff	systems	the systems of this game, which are on, and what they wait for	staff
 saveall	Staff	saveall | errors | shutdown	save everything, read the error log, stop the game (administrator)	staff
 stat	Staff	stat <player>	everything about a player	staff
 summon	Staff	summon <player>	call a player to you (administrator)	staff

@@ -1100,3 +1100,8 @@ description_muted|You have been silenced, and that goes for this too.
 # what {place:bank} says when game.txt has no place_bank
 place_unknown|in town
 skill_nobody_to_use_it_on|There is nobody here to %1.
+systems_title|The systems of this game (starter %1):
+systems_line|  %1 %2  %3
+systems_on|on
+systems_off|off
+systems_waits|{warn}off, needs %1{/}

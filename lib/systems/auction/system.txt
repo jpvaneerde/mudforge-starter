@@ -1,0 +1,4 @@
+about|listings that others bid on
+version|1
+starter|2
+uses|mail,achievements

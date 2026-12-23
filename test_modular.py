@@ -56,6 +56,7 @@ string may_party(object who, string leader) { return "Not with them."; }
 void on_quit(object who) { }
 ''')
     g.put("/game/systems/echo/messages.txt", "echo_alone|There is nobody beside you.\n")
+    g.put("/game/systems/echo/system.txt", "about|words that come back\nversion|3\nneeds|pets\nstarter|2\n")
     g.put("/game/systems/pets/kinds.txt", "newt|blinks,pet_looks_around|2\n-owl\n")
     for name in ("channels", "lockers", "shops"):
         g.setting("feature_" + name, "off")
@@ -65,6 +66,8 @@ void on_quit(object who) { }
     g.check("parts of the core can be switched off", all("What?" in boss.send(x) for x in ("newbie hi", "locker", "list")))
     out = boss.send("help")
     g.check("and their help pages go", "lockers" not in out and "parties" in out, out)
+    out = boss.send("systems")
+    g.check("staff see what the game is made of", "echo           3      on" in out and "words that come back" in out, out)
     boss.send("oedit new acorn charm"); boss.send("oedit acorn motto keep smiling"); boss.send("oedit acorn luck 7")
     g.check("a game's own kind of thing has its limits", "out of range" in boss.send("oedit acorn luck 10"))
     out = boss.send("clone /area/built/item/acorn") + boss.send("look acorn")
@@ -89,4 +92,21 @@ void on_quit(object who) { }
     boss.send("pvp on"); mara.send("pvp on"); mara.send("kill boss"); out = mara.read(4)
     g.check("thorns hurt whoever strikes", "thorns" in out, out)
     code = g.finish() or code
+
+# ---- a plugin that needs what the game has not stays off, and says so
+with Game(5561) as g:
+    g.put("/game/systems/tolls/system.txt", "about|a toll at the bridge\nversion|1\nneeds|bank,ferries\n")
+    g.put("/game/systems/tolls/commands.txt", "toll||/systems/tolls/toll_d|command|w|tolls|\n")
+    g.put("/game/systems/tolls/toll_d.c", 'string command(object who) { return "Pay up.\\n"; }\nstring score_lines(object who) { return "Tolls paid.\\n"; }\n')
+    g.put("/game/systems/news/system.txt", "about|written for a later starter\nstarter|99\n")
+    r = __import__("subprocess").run([sys.executable, "tools/check_data.py", g.lib], capture_output=True, text=True)
+    g.check("check_data.py says what is missing", "needs 'ferries'" in r.stdout and "needs starter 99" in r.stdout and "'bank'" not in r.stdout, r.stdout)
+    g.start()
+    boss = g.player("boss")
+    g.check("the command of a plugin that lacks something is not there", "What?" in boss.send("toll"))
+    g.check("nor does it take part", "Tolls paid" not in boss.send("score"))
+    out = boss.send("systems")
+    g.check("the staff can see why", "off, needs ferries" in out and "off, needs starter 99" in out, out)
+    g.check("and so does the log", "system tolls stays off: it needs ferries" in g.errors())
+    if g.failed: code = 1
 sys.exit(code)

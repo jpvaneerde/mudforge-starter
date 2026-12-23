@@ -1,0 +1,3 @@
+about|companions that follow their owner
+version|1
+starter|2

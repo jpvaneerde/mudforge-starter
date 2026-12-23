@@ -128,6 +128,30 @@ rules = settings("/etc/rules.txt")
 if not re.fullmatch(r"/area/[a-z0-9_]+", game.get("built_dir") or "/area/built"): problem("/etc/game.txt", 0, "built_dir must be a folder right under /area, such as /area/built")
 FEATURES = {"classes", "races", "levels", "parties", "channels", "lockers", "shops"} | {d[9:] for d in SYSTEMS} | {"bank", "housing", "clans", "vanity", "trade", "mail", "auction", "ascend", "smith", "factions", "achievements", "crafting", "tinkers", "quests", "pets"}
 
+# ---- what each system says about itself (system.txt)
+STARTER = int(re.search(r"#define STARTER (\d+)", read("/daemon/system_d.c") or "#define STARTER 0")[1])
+def is_on(name): return game.get("feature_" + name, "on") not in ("off", "0", "no", "false") and ("/systems/" + name in SYSTEMS or name in ("classes", "races", "levels", "parties", "channels", "lockers", "shops"))
+daemons = {os.path.basename(p)[:-2]: d[9:] for d in SYSTEMS for g in ("", "/game") for p in glob.glob(LIB + g + d + "/*_d.c")}
+for d in SYSTEMS:
+    path, its = d + "/system.txt", {}
+    for p in (path, "/game" + path):
+        for n, line in enumerate((read(p) or "").split("\n"), 1):
+            if not line or line[0] == "#": continue
+            k, _, v = line.partition("|")
+            if k not in ("about", "version", "needs", "uses", "starter"): problem(p, n, f"'{k}' is not about, version, needs, uses or starter")
+            its[k] = v.strip()
+    if not its: continue
+    if not is_on(d[9:]): continue
+    if int(its.get("starter") or 0) > STARTER: problem(path, 0, f"needs starter {its['starter']}; this one is {STARTER}")
+    needs, uses = ([x.strip() for x in its.get(k, "").split(",") if x.strip()] for k in ("needs", "uses"))
+    for x in needs:
+        if not is_on(x): problem(path, 0, f"needs '{x}', which this game has not (or has switched off): {d[9:]} will stay off")
+    for g in ("", "/game"):
+        for p in glob.glob(LIB + g + d + "/*.c"):
+            for name in re.findall(r'system_d"->(?:ask|daemon)\("(\w+)"', open(p, encoding="utf-8").read()):
+                other = daemons.get(name)
+                if other and other != d[9:] and other not in needs + uses: problem(path, 0, f"{os.path.basename(p)} calls {name}: name {other} under needs or uses")
+
 # ---- formulas (the same grammar as /daemon/formula_d)
 FUNCS = {"min": 2, "max": 2, "abs": 1, "floor": 1, "sqrt": 1, "random": 1, "clamp": 3, "if": 3}
 
