@@ -28,6 +28,7 @@ you create with the name in `MUD_ADMIN` is the administrator. The web client is 
 | The game's name, start and tutorial rooms, the raid boss | `lib/etc/game.txt` |
 | Classes, peoples (races), skills and their perks (cheaper, quicker, stronger, more experience) | `lib/etc/classes.txt`, `races.txt`, `skills.txt` |
 | What a skill does when used | `lib/etc/skill_effects.txt`, and new words for it in `skill_words.txt` |
+| How the browser page looks | `lib/etc/web.txt` |
 | Time, seasons, weather, world events | `lib/etc/phases.txt`, `seasons.txt`, `weather.txt`, `world_events.txt` |
 | How fights go | `lib/etc/blow.txt`, `rules.txt` |
 | Factions, crafting recipes, wandering bands | `lib/systems/factions/`, `crafting/`, `tinkers/` |

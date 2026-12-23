@@ -1104,4 +1104,4 @@ systems_title|The systems of this game (starter %1):
 systems_line|  %1 %2  %3
 systems_on|on
 systems_off|off
-systems_waits|{warn}off, needs %1{/}
+systems_waits|off, needs %1

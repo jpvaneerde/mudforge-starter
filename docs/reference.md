@@ -347,7 +347,7 @@ a quest that must come first (`set_after`) and hours after which it may be done 
 follows the events, and keeps progress in the player's `story` property. Start one with
 `"/daemon/system_d"->ask("quest_d", "start", ({ player, id }))` (the old monk does it on arrival); `quests` lists progress.
 Only trusted code (no wizard code in the call chain) can start or advance quests, and rewards are
-capped (`quest_xp_most`, `quest_gold_most`), so a wizard's script cannot hand them out. The notice board quests work as before.
+capped (`quest_xp_most`, `quest_gold_most`), so a wizard's script cannot hand them out. A notice board offers the same quests (`accept <id>`).
 
 ## Timers and the clock
 
@@ -513,8 +513,8 @@ Prices are counted in **play days**: the gold an average day of play earns over 
 - **Houses.** At the Estate Office (south of the square) `house buy`. Rent is taken from your gold when you log in (and at the hourly check while you are online). `home` goes there from the town rooms; the south door leads back. Up to 8 things can be placed (`house place X`, `house unplace X`): furniture from the Boutique (east of the Estate Office) and trophies such as a wolf pelt. Selling furniture back to the shop pays half.
 - **Eviction.** Rent more than 14 days overdue ends the lease. The placed things wait for 30 days in a claim box at the Estate Office; `house claim` hands them back for a small fee each, as far as your hands and bag allow. `house give up` ends a lease yourself.
 - **Clans.** `clan create <name>`, `invite`, `join`, `leave`, `kick`, `info`, `disband confirm`; `cc <text>` is the clan channel. Gold put in with `clan deposit <n>` goes to the treasury and cannot be taken out. The leader rents a hall with `clan hall buy` (20 things); rent also comes from the treasury. Members enter with `hall`; only the leader decorates. A hall overdue past the grace period is closed and its things go to the leader's claim box.
-- **Vanity.** `vanity list/buy/set/off` at the Boutique, shown in `who` with the clan tag. `pet buy <cat|dog|fox|owl|rabbit> <name>` gives a companion that follows you and does small things.
-- **Where it is kept.** Ownership of homes, clans, titles and pets is held by the daemons (`housing_d`, `clan_d`, `vanity_d`) with `save_data`, never in player properties, so wizard code cannot hand them out. Only the game's own code can take gold from a player (`pay`).
+- **Vanity.** `vanity list/buy/set/off` at the Boutique, shown in `who` with the clan tag. Pets are a system of their own (`systems/pets`): `pet buy <cat|dog|fox|owl|rabbit> <name>` gives a companion that follows you and does small things.
+- **Where it is kept.** Ownership of homes, clans, titles and pets is held by the daemons (`housing_d`, `clan_d`, `vanity_d`, `pet_d`) with `save_data`, never in player properties, so wizard code cannot hand them out. Only the game's own code can take gold from a player (`pay`).
 - Furniture, trophies: any item inheriting `std/furniture` (price with `set_price_pm`, in thousandths of a play day), or with `query_trophy()` returning 1, can be placed.
 - The prices of potions, bags, crafting fees and quest rewards are still the old small numbers; they are cheap against this scale.
 
