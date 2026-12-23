@@ -37,7 +37,7 @@ Restart the server after renewing the certificate.
 | MUD_STATUS         | Alpha          | What MUD listings show as the state of the game (Alpha, Beta, Live) |
 | MUD_WIZARD_SHARE   | 10             | Percent of the game's time that one wizard's code may take |
 | MUD_WIZARD_MB      | 20             | Megabytes of files that one wizard may keep |
-| MUD_AUTOSAVE       | 60             | Seconds between player saves             |
+| MUD_AUTOSAVE       | 60             | Seconds between saves                    |
 | MUD_MEMORY_MB      | 512            | Memory cap for the server                |
 | MUD_GC             | 60             | Seconds between leak checks              |
 | MUD_CLEANUP        | 900            | Seconds of idleness before clean_up()    |
@@ -46,7 +46,8 @@ Restart the server after renewing the certificate.
 
 ## Saving
 
-Players are saved every MUD_AUTOSAVE seconds, on quit, and on shutdown (including SIGTERM).
+Players, and the systems that have a `sync()` (achievements, crafting, standing, pets), are saved every MUD_AUTOSAVE seconds and on shutdown
+(including SIGTERM); players on quit too. A typed line may be 1000 letters long; of a longer one the first 1000 are taken, and the player is told.
 The save holds what they carry, the contents of containers, and each item's variables.
 Object references inside saved variables come back as 0. Things left on the floor are not saved.
 

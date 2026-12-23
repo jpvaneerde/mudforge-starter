@@ -22,7 +22,7 @@ use tokio_rustls::{rustls, TlsAcceptor};
 #[global_allocator]
 static ALLOCATOR: memory::Counting = memory::Counting;
 
-const MAX_LINE: u64 = 512;
+const MAX_LINE: u64 = 1000;
 const MAX_CONNECTIONS: usize = 100;
 
 fn env(name: &str, default: &str) -> String {
@@ -287,7 +287,7 @@ async fn play_ws(
     };
     let id = play.ids.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
     let game = play.game.clone();
-    ws.max_message_size(4096).on_upgrade(move |socket| async move {
+    ws.max_message_size(16 * 1024).on_upgrade(move |socket| async move {
         let _pass = pass;
         web_connection(socket, id, ip, game).await;
     })
@@ -328,7 +328,12 @@ async fn web_connection(mut socket: axum::extract::ws::WebSocket, id: u64, ip: I
                     let wait = Duration::from_millis(50).saturating_sub(last.elapsed());
                     tokio::time::sleep(wait).await;
                     last = Instant::now();
-                    let line: String = line.chars().filter(|c| !c.is_control()).take(MAX_LINE as usize).collect();
+                    let mut line: String = line.chars().filter(|c| !c.is_control()).collect();
+                    if let Some((end, _)) = line.char_indices().nth(MAX_LINE as usize) {
+                        line.truncate(end);
+                        let cut = format!("{}\r\n", words::say("engine_line_cut", &[&MAX_LINE.to_string()]));
+                        socket.send(Message::Binary(cut.into_bytes().into())).await.ok();
+                    }
                     if game.send(driver::Event::Line { id, line: line.trim_end().to_string() }).is_err() { break; }
                 }
             }

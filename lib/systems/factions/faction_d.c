@@ -50,10 +50,9 @@ void create() {
     read_config();
     load_all();
     "/daemon/event_d"->listen("death", this_object());
-    call_out("flush", 300);
 }
 
-void flush() { call_out("flush", 300); save(); }
+// at every autosave, and when the game stops
 void sync() { if (trusted()) save(); }
 
 int points(string who, string faction);

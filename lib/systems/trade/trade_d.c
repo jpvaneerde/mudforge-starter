@@ -8,13 +8,25 @@ nosave mapping asks = ([ ]);        // asker : ([ "to": name, "at": time ])
 nosave mapping deals = ([ ]);       // each of the two names : the shared deal
 #define WAIT "/obj/rules"->tune("trade_wait", 300)
 
+private string other(mapping d, string name);
+private void drop(mapping d, string why);
+
 private mapping deal_of(string name) {
     mapping d = deals[name];
     if (d && d["at"] + WAIT < time()) {
         drop(d, "/daemon/message_d"->text("trade_the_trade_timed_out", ({ })));
         return 0;
     }
+    // the other one is not here any more, whatever way they went
+    if (d && !find_player(other(d, name))) {
+        drop(d, "/daemon/message_d"->text("trade_calls_the_trade_off", ({ capitalize(other(d, name)) })));
+        return 0;
+    }
     return d;
+}
+void on_quit(object who) {
+    if (trusted() && objectp(who) && deals[who->query_name()])
+        drop(deals[who->query_name()], "/daemon/message_d"->text("trade_calls_the_trade_off", ({ capitalize(who->query_name()) })));
 }
 
 private string other(mapping d, string name) { return d["a"] == name ? d["b"] : d["a"]; }

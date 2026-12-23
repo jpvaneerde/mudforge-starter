@@ -55,10 +55,9 @@ void create() {
     load_all();
     "/daemon/event_d"->listen("death", this_object());
     "/daemon/event_d"->listen("enter", this_object());
-    call_out("flush", 300);
 }
 
-void flush() { call_out("flush", 300); save(); }
+// at every autosave, and when the game stops
 void sync() { if (trusted()) save(); }
 mapping board_of(string who) { return trusted() && board[who] ? board[who] + ([ ]) : 0; }
 // what is known of someone who is not here: ([ "level", "class", "gold", "at" ... ])
@@ -124,7 +123,7 @@ void on_death(object victim, object killer, mixed fighters) {
 
 void on_enter(object who, object from) {
     string name, room;
-    if (!trusted() || !objectp(who) || !who->is_player() || !environment(who))
+    if (!trusted() || !objectp(who) || !who->is_player() || !environment(who) || "/daemon/event_d"->is_wizards(environment(who)))
         return;
     name = who->query_name();
     room = file_name(environment(who));
