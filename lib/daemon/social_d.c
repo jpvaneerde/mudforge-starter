@@ -9,7 +9,7 @@ mapping ignoring = ([ ]);   // player : ({ names they ignore })
 // is there a character of this name, online or saved?
 int exists(string name) {
     return stringp(name) && sizeof(regexp(({ name }), "^[a-z]{2,16}$")) &&
-        (find_player(name) || read_file("/data/players/" + name + ".o"));
+        (find_player(name) || file_exists("/data/players/" + name + ".o"));
 }
 
 void create() {

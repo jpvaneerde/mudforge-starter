@@ -184,7 +184,7 @@ string helper(object admin, string arg) {
     if (verb == "add") {
         if (who == query_admin())
             return "/daemon/message_d"->text("mod_you_are_the_administrator_already", ({  })) + "\n";
-        if (!find_player(who) && !read_file("/data/players/" + who + ".o"))
+        if (!find_player(who) && !file_exists("/data/players/" + who + ".o"))
             return "/daemon/message_d"->text("mod_there_is_no_such_player", ({  })) + "\n";
         helpers[who] = admin->query_name();
         save();

@@ -24,7 +24,7 @@ int exists(string acct) { return from_login() && mapp(book[acct]); }
 string hash_of(string acct) { return from_login() && book[acct] ? book[acct]["hash"] : 0; }
 string *chars_of(string acct) { return from_login() && book[acct] ? book[acct]["chars"] + ({ }) : ({ }); }
 
-private int has_file(string name) { return member(get_dir("/data/players/"), name + ".o") >= 0; }
+private int has_file(string name) { return file_exists("/data/players/" + name + ".o"); }
 
 // which account holds this character (or held it), or 0
 string account_of(string name) {

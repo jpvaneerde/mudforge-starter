@@ -248,4 +248,31 @@ with Game(5561) as g:
     g.check("achievements are kept at a restart", found(g.player("vera").send("achievements")) == before)
     g.check("no errors in all this", g.errors() == "", g.errors())
     if g.failed: code = 1
+
+# ---- more characters than one list of a wizard's may hold
+import json, sqlite3
+with Game(5561) as g:
+    for i in range(1500): g.put(f"/area/crowded/quest/a{i}.txt", "x")
+    g.put("/area/crowded/quest/last.c", 'inherit "systems/quests/quest";\nvoid create() { set_id("last"); set_title("The last one"); set_intro("At the very end."); add_step(([ "text": "Go.", "type": "visit", "target": "/area/testworld/room/bank" ])); }\n')
+    g.put("/area/crowded/room/hut.c", 'inherit "std/room";\nvoid create() { set_short("Hut"); set_long("A hut."); add_spawn("/area/crowded/mob/clerk", 1); }\n')
+    g.put("/area/crowded/mob/clerk.c", 'inherit "std/foe";\nvoid create() { ::create(); setup("a clerk", "clerk", 1); set_quest("last"); }\n')
+    g.start()
+    vera = g.player("vera"); boss = g.player("boss"); boss.send("goto /area/crowded/room/hut"); out = boss.send("ask clerk about work")
+    g.check("a folder of any length is read to its end", "At the very end" in out, out)
+    boss.send("setgold vera 700"); boss.send("saveall"); boss.send("shutdown now"); g.process.wait(timeout=20)
+    db = sqlite3.connect(g.lib + "/data/db/store.sqlite")
+    for store, value in db.execute("select store, value from records where key = '\"vera\"' and store like 'root/achievements.%'").fetchall():
+        kept = json.loads(value)
+        if store.endswith("board"): kept["map"] = [x for x in kept["map"] if x[0] not in ("score", "kills", "level")]     # as an older version kept it
+        db.executemany("insert or replace into records values (?, ?, ?, 1)", [(store, json.dumps("p%05d" % i), json.dumps({"map": kept["map"] + [["level", i % 20]]} if store.endswith("board") else kept)) for i in range(12000)])
+    db.commit(); db.close()
+    open(g.lib + "/data/players/bigone.o", "w").write(json.dumps({"name": "bigone", "xp": 1, "carried": ["y" * 70000]}))
+    g.start(); boss = g.player("boss"); zoe = g.player("zoe")
+    boss.send("goto /area/testworld/room/bank"); boss.send("summon zoe")
+    out = zoe.send("achievements"); g.check("a newcomer's deeds count, however many came before", "rooms found 0" not in out and "rooms found" in out, out)
+    out = zoe.send("top", 1); g.check("the rankings hold everyone, also from an older save", out.count("level 19") == 10, out)
+    out = boss.send("economy", 1.5); g.check("so does the economy", "1200" in out and "8400" in out, out)
+    out = boss.send("finger bigone") + boss.send("ban bigone 1 loud"); g.check("someone with a very large save can be looked up and banned", "Error" not in out and "went wrong" not in out and "banned" in out, out)
+    g.check("nothing went wrong", g.errors() == "", g.errors())
+    if g.failed: code = 1
 sys.exit(code)

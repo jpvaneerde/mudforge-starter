@@ -232,14 +232,16 @@ private string economy() {
     foreach (object p in users())
         if (p->is_player())
             online[p->query_name()] = p->query_gold();
+    // everyone's purse as it was saved, and for who is here as it is now
+    purses = sum_by(board, "gold");
     sortkey = ([ ]);
-    foreach (string n in keys(board))
+    foreach (string n in top_by(board, "gold", 5 + sizeof(online)))
         sortkey[n] = board[n]["gold"];
-    foreach (string n in keys(online))
+    foreach (string n in keys(online)) {
+        purses += online[n] - (board[n] ? board[n]["gold"] : 0);
         sortkey[n] = online[n];
-    foreach (string n in keys(sortkey))
-        purses += sortkey[n];
-    out = "/daemon/message_d"->text("admin_purses", ({ sizeof(keys(board)), sizeof(keys(online)), capitalize("/daemon/money_d"->word()), "/daemon/money_d"->bare(purses) })) + "\n";
+    }
+    out = "/daemon/message_d"->text("admin_purses", ({ sizeof(board), sizeof(keys(online)), capitalize("/daemon/money_d"->word()), "/daemon/money_d"->bare(purses) })) + "\n";
     out += "/daemon/system_d"->text("economy_lines", ({ }));
     names = sort_array(keys(sortkey), (: sortkey[$2] - sortkey[$1] :));
     out += "/daemon/message_d"->text("admin_richest", ({ })) + "\n";

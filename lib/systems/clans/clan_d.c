@@ -41,6 +41,7 @@ void create() {
 }
 
 string clan_of(string who) { return member_of[who]; }
+string *clan_ids() { return keys(clans); }
 string clan_title(string id) { return clans[id] ? clans[id]["name"] : 0; }
 string finger_lines(string who) { return member_of[who] ? "/daemon/message_d"->text("social_member_of", ({ clan_title(member_of[who]) })) + "\n" : 0; }
 string stat_lines(string who) {
