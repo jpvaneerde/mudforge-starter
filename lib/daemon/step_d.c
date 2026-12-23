@@ -42,3 +42,16 @@ string outdoors(object user, object target, string number) {
     return environment(user)->query_prop("outdoors") ? 0 : "step_only_outdoors";
 }
 string night(object user, object target, string number) { return "/daemon/time_d"->is_dark() ? 0 : "step_only_at_night"; }
+
+// ---------- targets ----------
+object weakest(object user, string arg, string skill) {
+    object found = user;
+    foreach (object ob in all_inventory(environment(user)))
+        if (living(ob) && user->same_side(ob) && ob->query_hp() > 0
+            && ob->query_hp() * 100 / max(ob->query_max_hp(), 1) < found->query_hp() * 100 / max(found->query_max_hp(), 1))
+            found = ob;
+    return found;
+}
+object *everyone(object user, string arg, string skill) {
+    return filter(all_inventory(environment(user)) - ({ user }), (: living($1) && $1->query_hp() > 0 :));
+}

@@ -126,7 +126,7 @@ for path in schema:
 game = settings("/etc/game.txt")
 rules = settings("/etc/rules.txt")
 if not re.fullmatch(r"/area/[a-z0-9_]+", game.get("built_dir") or "/area/built"): problem("/etc/game.txt", 0, "built_dir must be a folder right under /area, such as /area/built")
-FEATURES = {"classes", "races", "levels"} | {d[9:] for d in SYSTEMS} | {"bank", "housing", "clans", "vanity", "trade", "mail", "auction", "ascend", "smith", "factions", "achievements", "crafting", "tinkers", "quests", "pets"}
+FEATURES = {"classes", "races", "levels", "parties", "channels", "lockers", "shops"} | {d[9:] for d in SYSTEMS} | {"bank", "housing", "clans", "vanity", "trade", "mail", "auction", "ascend", "smith", "factions", "achievements", "crafting", "tinkers", "quests", "pets"}
 
 # ---- formulas (the same grammar as /daemon/formula_d)
 FUNCS = {"min": 2, "max": 2, "abs": 1, "floor": 1, "sqrt": 1, "random": 1, "clamp": 3, "if": 3}
@@ -263,6 +263,22 @@ for path in glob.glob(LIB + "/**/*.c", recursive=True):
 # ---- effects
 HOOKS = {"avoid", "counter", "consume", "taken", "absorb", "share", "survive", "dealt", "strike_pct", "strike_add", "no_weapon", "armour", "resist",
          "skip", "slow", "no_magic", "hidden", "light", "immune", "tick_hurt", "tick_heal", "none"}
+def has_function(table, n, path, fn):
+    if path.startswith("/game/"): problem(table, n, f"write {path[5:]}: files under /game go by their name without it"); return
+    code = read(own(path + ".c"))
+    if code is None: problem(table, n, f"{path} is not a file")
+    elif not re.search(r"\b%s\(" % re.escape(fn), code): problem(table, n, f"{path} has no function {fn}")
+for n, f in rows("/etc/effect_words.txt"):
+    if f[1] not in ("taken", "dealt", "round", "attack", "start", "end", "mark"): problem("/etc/effect_words.txt", n, f"when '{f[1]}' is unknown")
+    if f[0] in HOOKS: problem("/etc/effect_words.txt", n, f"'{f[0]}' is built in")
+    HOOKS.add(f[0])
+    if f[1] != "mark": has_function("/etc/effect_words.txt", n, f[2], f[3])
+kinds = {f[0] for _, f in rows("/etc/item_kinds.txt")}
+for n, f in rows("/etc/item_kinds.txt"):
+    if not exists_c("/" + f[1].lstrip("/")): problem("/etc/item_kinds.txt", n, f"{f[1]} is not a file")
+for n, f in rows("/etc/item_fields.txt"):
+    if f[0] not in kinds: problem("/etc/item_fields.txt", n, f"'{f[0]}' is not a kind of item_kinds.txt")
+    if f[2] not in ("number", "text", "slot", "damage_type", "resists"): problem("/etc/item_fields.txt", n, f"type '{f[2]}' is unknown")
 effects = {}
 MSGKEYS = set()       # (key, file, line): message keys named in data files, checked once the messages are read
 for n, f in rows("/etc/effects.txt"):
@@ -315,17 +331,11 @@ STEPS = {"pool": "f1", "hit": 3, "dmg": "f0", "hits": "f1", "splash": "f1", "aff
 TARGETS = {"foe", "area", "ally", "other", "self", "party", "fallen"}
 NEEDS = {"shield", "weapon", "exits", "hurt", "fresh", "unseen", "hidden"}
 NPC = {"never", "hurt", "no", "foe_no", "shield", "weapon", "foe_weapon", "foe_hurt", "foe_caster"}
-WORDS = {"step": set(), "need": set(), "npc": set()}     # the words a table adds
+WORDS = {"target": set(), "step": set(), "need": set(), "npc": set()}     # the words a table adds
 for n, f in rows("/etc/skill_words.txt"):
-    if f[0] not in WORDS: problem("/etc/skill_words.txt", n, f"kind '{f[0]}' is not step, need or npc"); continue
+    if f[0] not in WORDS: problem("/etc/skill_words.txt", n, f"kind '{f[0]}' is not target, step, need or npc"); continue
     WORDS[f[0]].add(f[1])
-    code = read(own(f[2] + ".c"))
-    if code is None: problem("/etc/skill_words.txt", n, f"{f[2]} is not a file")
-    elif not re.search(r"\b%s\(" % re.escape(f[3]), code): problem("/etc/skill_words.txt", n, f"{f[2]} has no function {f[3]}")
-def has_function(table, n, path, fn):
-    code = read(own(path + ".c"))
-    if code is None: problem(table, n, f"{path} is not a file")
-    elif not re.search(r"\b%s\(" % re.escape(fn), code): problem(table, n, f"{path} has no function {fn}")
+    has_function("/etc/skill_words.txt", n, f[2], f[3])
 for n, f in rows("/etc/behaviours.txt"):
     if f[0] not in ("state", "condition"): problem("/etc/behaviours.txt", n, f"kind '{f[0]}' is not state or condition")
     has_function("/etc/behaviours.txt", n, f[2], f[3])
@@ -333,7 +343,7 @@ for n, f in rows("/etc/blow.txt"):
     f = f + ["", ""]
     if f[1]: has_function("/etc/blow.txt", n, f[1], f[2])
     elif f[0] not in ("avoid", "slip", "guard", "asleep", "armour", "resist", "taken", "adjust", "least", "absorb"): problem("/etc/blow.txt", n, f"step '{f[0]}' is unknown and names no object")
-NEEDS |= WORDS["need"]; NPC |= WORDS["npc"]
+TARGETS |= WORDS["target"]; NEEDS |= WORDS["need"]; NPC |= WORDS["npc"]
 effect_names = set(effects)
 formula_names = SKILL_NAMES | set(attributes) | {f"me_{e}" for e in effect_names} | {f"t_{e}" for e in effect_names}
 effect_rows = rows("/etc/skill_effects.txt")

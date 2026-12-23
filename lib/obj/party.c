@@ -59,10 +59,14 @@ string join(string host) {
         return "/daemon/message_d"->text("party_they_no_longer_lead_that", ({  })) + "\n";
     if (sizeof(members_of(host)) >= SIZE)
         return "/daemon/message_d"->text("party_that_party_is_full", ({  })) + "\n";
+    string no = "/daemon/event_d"->may("party", find_player(name), host);
+    if (no)
+        return no;
     m_delete(invites, name);
     leader_of[host] = host;
     leader_of[name] = host;
     announce(name, "/daemon/message_d"->text("party_joins_the_party", ({ capitalize(name) })) + "\n");
+    "/daemon/event_d"->emit("party_join", 0, find_player(name), host);
     return "";
 }
 
@@ -72,6 +76,8 @@ private void remove_member(string name) {
     if (!leader)
         return;
     m_delete(leader_of, name);
+    if (find_player(name))
+        "/daemon/event_d"->emit("party_leave", 0, find_player(name), leader);
     foreach (string who in keys(leader_of))
         if (leader_of[who] == leader)
             rest += ({ who });

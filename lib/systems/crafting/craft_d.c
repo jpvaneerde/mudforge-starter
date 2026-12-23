@@ -94,6 +94,9 @@ string craft(object who, string name) {
             return "/daemon/message_d"->text("craft_you_need", ({ needs_text(r["needs"]) })) + "\n";
         used += got;
     }
+    string no = "/daemon/event_d"->may("craft", who, name, r["makes"]);
+    if (no)
+        return no;
     who->pay(fee_of(r));
     foreach (object ob in used)
         destruct(ob);

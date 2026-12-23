@@ -73,6 +73,7 @@ private int deliver(string to, string from, string text, int game) {
     save();
     if (find_player(to))
         "/daemon/message_d"->send(find_player(to), "mail_new", ({ capitalize(from) }));
+    "/daemon/event_d"->emit("mail", 0, to, from, text);
     return 1;
 }
 

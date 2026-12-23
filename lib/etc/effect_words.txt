@@ -1,0 +1,14 @@
+# Words for effects.txt that are not built in: word|when|object|function|what it does (for whoever writes effects)
+# The function is called in that object; a system or a game adds its own the same way, in an effect_words.txt of its own.
+#   when      the function
+#   taken     int f(int damage, object bearer, object attacker, int strength, string rest)    a blow lands on the bearer: the new damage,
+#             or -1 when it does not land
+#   dealt     int f(int damage, object bearer, object victim, int strength, string rest)      the bearer deals damage: the new damage
+#   round     void f(object bearer, int strength, object source, string rest)                 every round
+#   attack    void f(object bearer, int strength, object source, string rest)                 the bearer attacks
+#   start     void f(object bearer, int strength, object source, string rest)                 the effect begins
+#   end       void f(object bearer, int strength, object source, string rest)                 it ends (by itself or by a cure)
+#   mark      nothing is called: your own code asks who->has_effect_kind("word")
+#   rest      what stands behind the word in effects.txt, as it is written
+thorns|taken|/daemon/effect_word_d|thorns|thorns PERCENT: the attacker is hurt by this percent of every blow
+drain|dealt|/daemon/effect_word_d|drain|drain PERCENT: the bearer is healed by this percent of the damage dealt

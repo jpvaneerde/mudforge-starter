@@ -1,0 +1,10 @@
+# The kinds of thing oedit can make: kind|the file it inherits|what it is
+# Its fields are in item_fields.txt. A kind of your own needs a file to inherit (which inherits std/object) and a row here.
+weapon|std/weapon|something to wield
+armour|std/armour|something to wear
+potion|std/potion|a drink that restores health or mana
+container|std/container|something that holds things
+food|std/food|something to eat
+light|std/torch|a torch or a lantern
+key|std/key|opens the door that asks for it
+item|std/object|anything else

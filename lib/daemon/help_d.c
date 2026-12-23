@@ -8,6 +8,7 @@
 
 // category : ({ topic files }), from /etc/help_topics.txt
 mapping topics = ([ ]);
+nosave mapping switches = ([ ]);     // topic : the switch of game.txt it belongs to
 mapping staff_topics = ([ ]);
 
 
@@ -25,6 +26,9 @@ private void load_help() {
             commands[f[0]] = ({ f[1], f[2], f[3] });
     }
     foreach (string *f in "/daemon/data_d"->table("/etc/help_topics.txt")) {
+        if (sizeof(f) > 3 && f[3] != "")
+            foreach (string t in explode(f[1], ","))
+                switches[t] = f[3];
         if (sizeof(f) > 2 && f[2] == "staff")
             staff_topics[f[0]] = (staff_topics[f[0]] || ({ })) + explode(f[1], ",");
         else
@@ -66,6 +70,8 @@ private int off(string verb) {
 
 // is this help topic a page of a system that is switched off?
 private int off_topic(string topic) {
+    if (switches[topic])
+        return !"/daemon/config_d"->feature(switches[topic]);
     foreach (string dir in "/daemon/system_d"->folders())
         if (read_file(dir + "help/" + topic + ".txt"))
             return !"/daemon/config_d"->feature(dir[9..<2]);

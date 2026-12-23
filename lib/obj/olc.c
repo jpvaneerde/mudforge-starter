@@ -8,7 +8,29 @@
 
 mapping specs = ([ ]);      // file path : ([ field : value ])
 
-void create() { specs = store_load("olc.specs"); }
+// what oedit can make, from /etc/item_kinds.txt and /etc/item_fields.txt
+nosave mapping kinds = ([ ]);       // kind : the file it inherits
+nosave string *kind_order = ({ });
+nosave mapping fields = ([ ]);      // kind : ({ ({ field, type, start, least, most, line }) ... })
+
+void create() {
+    specs = store_load("olc.specs");
+    foreach (string *f in "/daemon/data_d"->table("/etc/item_kinds.txt")) {
+        kinds[f[0]] = f[1];
+        kind_order += ({ f[0] });
+        fields[f[0]] = ({ });
+    }
+    foreach (string *f in "/daemon/data_d"->table("/etc/item_fields.txt"))
+        if (fields[f[0]])
+            fields[f[0]] += ({ ({ f[1], f[2], sizeof(f) > 3 ? f[3] : "", sizeof(f) > 4 ? to_int(f[4]) : 0, sizeof(f) > 5 ? f[5] : "", sizeof(f) > 6 ? f[6] : "" }) });
+}
+
+private mixed *field_of(string kind, string name) {
+    foreach (mixed *f in fields[kind] || ({ }))
+        if (f[0] == name)
+            return f;
+    return 0;
+}
 
 // the damage types and armour slots are the game's own (damage_types.txt, body.txt)
 private string *types() { return "/daemon/class_d"->query_damage_types(); }
@@ -95,30 +117,26 @@ private string mob_file(mapping s) {
 }
 
 private string item_file(mapping s) {
-    string base = ([ "weapon": "std/weapon", "armour": "std/armour", "potion": "std/potion", "container": "std/container", "item": "std/object" ])[s["type"]];
-    string out = "// Made with oedit. oedit writes this whole file again on every change.\ninherit " + q(base) + ";\n\nvoid create() {\n";
+    string out = "// Made with oedit. oedit writes this whole file again on every change.\ninherit " + q(kinds[s["type"]] || "std/object") + ";\n\nvoid create() {\n";
     out += "    set_short(" + q(s["short"]) + ");\n";
     out += "    set_ids(({ " + implode(map_array(s["ids"], (: q($1) :)), ", ") + " }));\n";
     if (s["long"] != "")
         out += "    set_long(" + q(s["long"]) + ");\n";
     out += sprintf("    value = %d;\n", s["value"]);
-    switch (s["type"]) {
-    case "weapon":
-        out += sprintf("    set_damage(%d);\n    set_hands(%d);\n", s["damage"], s["hands"]);
-        if (s["damage_type"])
-            out += sprintf("    set_damage_type(%s);\n", q(s["damage_type"]));
-        break;
-    case "armour":
-        out += sprintf("    slot = %s;\n    points = %d;\n", q(s["slot"]), s["armour"]);
-        foreach (string t in sort_array(keys(s["resist"]), 1))
-            out += sprintf("    set_resist(%s, %d);\n", q(t), s["resist"][t]);
-        break;
-    case "potion":
-        out += sprintf("    set_potion(%d, %d);\n", s["heal"], s["mana"]);
-        break;
-    case "container":
-        out += sprintf("    set_capacity(%d);\n", s["capacity"]);
-        break;
+    foreach (mixed *f in fields[s["type"]] || ({ })) {
+        mixed now = s[f[0]];
+        if (f[5] == "" || !now && f[1] != "number" || stringp(now) && now == "")
+            continue;
+        if (f[1] == "resists") {
+            foreach (string t in sort_array(keys(now), 1))
+                out += "    " + replace_string(replace_string(f[5], "{type}", q(t)), "{amount}", "" + now[t]) + "\n";
+            continue;
+        }
+        string line = f[5];
+        foreach (mixed *each in fields[s["type"]])
+            if (each[1] != "resists")
+                line = replace_string(line, "{" + each[0] + "}", each[1] == "number" ? "" + to_int(s[each[0]]) : q("" + (s[each[0]] || "")));
+        out += "    " + line + "\n";
     }
     return out + "}\n";
 }
@@ -164,13 +182,22 @@ private string show(string path) {
     return out;
 }
 
+// "weapon: damage, hands, damage_type; armour: ..."
+private string field_list() {
+    string *out = ({ });
+    foreach (string kind in kind_order)
+        if (sizeof(fields[kind]))
+            out += ({ kind + ": " + implode(map(fields[kind], (: $1[0] :)), ", ") });
+    return implode(out, "; ");
+}
+
 private string list(string name, string kind) {
     string mine = folder(name, kind) + "/";
     string out = "";
     foreach (string path in sort_array(keys(specs), 1))
         if (strsrch(path, mine) == 0)
             out += "  " + path[strlen(mine)..] + "  " + specs[path]["short"] + "\n";
-    return out == "" ? "/daemon/message_d"->text("olc_nothing_made_yet_start", ({ (kind == "mob" ? "/daemon/message_d"->text("olc_medit_new_id", ({ })) : "/daemon/message_d"->text("olc_oedit_new_id_weapon", ({ }))) })) + "\n" : out;
+    return out == "" ? "/daemon/message_d"->text("olc_nothing_made_yet_start", ({ (kind == "mob" ? "/daemon/message_d"->text("olc_medit_new_id", ({ })) : "/daemon/message_d"->text("olc_oedit_new_kinds", ({ implode(kind_order, "|") }))) })) + "\n" : out;
 }
 
 // ---------- the editors ----------
@@ -347,7 +374,7 @@ string oedit(string arg) {
     if (!name)
         return 0;
     if (!arg || arg == "" || arg == "list")
-        return list(name, "item") + "/daemon/message_d"->text("olc_oedit_help", ({ })) + "\n";
+        return list(name, "item") + "/daemon/message_d"->text("olc_oedit_help", ({ implode(kind_order, "|"), field_list() })) + "\n";
     if (sscanf(arg, "new %s %s", id, type) == 2 || sscanf(arg, "delete %s", id) == 1) {
         if (!good_id(id))
             return "/daemon/message_d"->text("olc_an_id_is_lower_case2", ({  })) + "\n";
@@ -360,18 +387,15 @@ string oedit(string arg) {
             "/daemon/mod_d"->audit(name, "oedit delete", path);
             return "/daemon/message_d"->text("olc_forgotten_the_file_c_stays2", ({ path })) + "\n";
         }
-        if (member(({ "weapon", "armour", "potion", "container", "item" }), type) < 0)
-            return "/daemon/message_d"->text("olc_oedit_new_id_weapon", ({ })) + "\n";
+        if (!kinds[type])
+            return "/daemon/message_d"->text("olc_oedit_new_kinds", ({ implode(kind_order, "|") })) + "\n";
         if (specs[path] || read_file(path + ".c"))
             return "/daemon/message_d"->text("olc_that_already_exists_oedit", ({ id })) + "\n";
         specs[path] = ([ "kind": "item", "type": type, "short": a_or_an(id),
             "ids": ({ replace_string(id, "_", " "), explode(id, "_")[<1] }), "long": "", "value": 10 ]);
-        switch (type) {
-        case "weapon": specs[path] += ([ "damage": 4, "hands": 1 ]); break;
-        case "armour": specs[path] += ([ "slot": member(slots(), "body") >= 0 ? "body" : slots()[0], "armour": 1, "resist": ([ ]) ]); break;
-        case "potion": specs[path] += ([ "heal": 20, "mana": 0 ]); break;
-        case "container": specs[path] += ([ "capacity": 5 ]); break;
-        }
+        foreach (mixed *f in fields[type])
+            specs[path][f[0]] = f[1] == "resists" ? ([ ]) : f[1] == "number" ? to_int(f[2])
+                : f[1] == "slot" && member(slots(), f[2]) < 0 ? slots()[0] : f[2];
         err = rewrite(path);
         return (err || "/daemon/message_d"->text("olc_made_additem_puts_one", ({ path, path })) + "\n") + show(path);
     }
@@ -387,9 +411,10 @@ string oedit(string arg) {
         return "/daemon/message_d"->text("olc_there_is_no_item_oedit", ({ id })) + "\n";
     if (!field)
         return show(path);
-    if (field != "damage_type" && (member(keys(s), field) < 0 || field == "kind" || field == "type"))
+    mixed *f = field_of(s["type"], field);
+    if (!f && member(({ "short", "long", "ids", "value" }), field) < 0)
         return "/daemon/message_d"->text("olc_a_has_no_oedit_shows", ({ s["type"], field, id })) + "\n";
-    switch (field) {
+    switch (f ? f[1] : field) {
     case "short": case "long":
         s[field] = clean(value, field == "long" ? 600 : 60);
         break;
@@ -398,34 +423,35 @@ string oedit(string arg) {
         if (!sizeof(s["ids"]))
             return "/daemon/message_d"->text("olc_give_one_or_more_words", ({  })) + "\n";
         break;
+    case "text":
+        s[field] = clean(value, 60);
+        break;
     case "damage_type":
-        if (s["type"] != "weapon" || member(types(), value) < 0)
-            return "/daemon/message_d"->text("olc_weapons_only_damage_type", ({ implode(types(), "|") })) + "\n";
-        s["damage_type"] = value;
+        if (member(types(), value) < 0)
+            return "/daemon/message_d"->text("olc_slot", ({ field, implode(types(), "|") })) + "\n";
+        s[field] = value;
         break;
     case "slot":
         if (member(slots(), value) < 0)
-            return "/daemon/message_d"->text("olc_slot", ({ implode(slots(), "|") })) + "\n";
-        s["slot"] = value;
+            return "/daemon/message_d"->text("olc_slot", ({ field, implode(slots(), "|") })) + "\n";
+        s[field] = value;
         break;
-    case "resist": {
+    case "resists": {
         string t;
-        if (s["type"] != "armour")
-            return "/daemon/message_d"->text("olc_only_armour_resists", ({  })) + "\n";
-        if (sscanf(value, "%s %d", t, n) != 2 || member(types(), t) < 0 || n < -50 || n > 50)
-            return "/daemon/message_d"->text("olc_resist_to2", ({ implode(types(), "|") })) + "\n";
+        if (sscanf(value, "%s %d", t, n) != 2 || member(types(), t) < 0 || n < f[3] || n > to_int(f[4]))
+            return "/daemon/message_d"->text("olc_resist_to2", ({ field, implode(types(), "|"), f[3], f[4] })) + "\n";
+        if (!mapp(s[field]))
+            s[field] = ([ ]);
         if (n)
-            s["resist"][t] = n;
+            s[field][t] = n;
         else
-            m_delete(s["resist"], t);
+            m_delete(s[field], t);
         break;
     }
     default:
         if (sscanf(value, "%d", n) != 1)
             return "/daemon/message_d"->text("olc_that_needs_a_number", ({  })) + "\n";
-        if (field == "value" && (n < 0 || n > "/obj/rules"->days(30)) || field == "damage" && (n < 1 || n > 60)
-            || field == "hands" && (n < 1 || n > "/daemon/body_d"->query_hands()) || field == "armour" && (n < 0 || n > 20)
-            || (field == "heal" || field == "mana") && (n < 0 || n > 500) || field == "capacity" && (n < 1 || n > 20))
+        if (f ? n < f[3] || n > (f[4] == "hands" ? "/daemon/body_d"->query_hands() : to_int(f[4])) : n < 0 || n > "/obj/rules"->days(30))
             return "/daemon/message_d"->text("olc_that_number_is_out_of", ({  })) + "\n";
         s[field] = n;
     }

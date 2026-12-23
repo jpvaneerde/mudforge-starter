@@ -76,6 +76,11 @@ feature_crafting|on
 feature_tinkers|on
 feature_quests|on
 feature_pets|on
+# Parts of the core with a switch of their own: groups of players, the chat channels, lockers at the inn, shops.
+feature_parties|on
+feature_channels|on
+feature_lockers|on
+feature_shops|on
 # ----- the character -----
 # classes, races and levels can each be switched off: feature_classes|off (everyone may use every skill), feature_races|off,
 # feature_levels|off (no experience; skills need no level). max_classes|2 lets a character take a second class.

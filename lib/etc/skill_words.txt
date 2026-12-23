@@ -1,10 +1,14 @@
 # Words for skill_effects.txt that are not built in: kind|word|object|function|what it does (for whoever writes skills)
-#   kind: step, need, or npc (the three columns the word may be used in)
+#   kind: target, step, need, or npc (the columns the word may be used in)
 # The function is called in that object; a system or a game adds its own the same way, in a skill_words.txt of its own.
+#   target: mixed f(object user, string argument, string skill)     whom the skill works on: an object, or several ({ a, b }), or 0 for
+#          nobody, or ({ "message_key" }) to say why not. A monster asks with argument 0.
 #   step:  void f(object user, object subject, string *words, string skill)     words: the rest of the step. A number may be a formula:
 #          user->work_out(text, subject)
 #   need:  string f(object user, object target, string number)      0, or the key of the message that says why not
 #   npc:   int f(object monster, object foe, string number)         1 if it wants to
+target|weakest|/daemon/step_d|weakest|whoever of your side is hurt the most, yourself included
+target|everyone|/daemon/step_d|everyone|every living thing in the room but you, friend and foe
 step|summon|/daemon/step_d|summon|summon PATH SECONDS LEVEL: something appears and fights at your side (PATH inherits std/ally; LEVEL may be a formula)
 step|teleport|/daemon/step_d|teleport|teleport PATH: the subject goes to that room
 step|swap|/daemon/step_d|swap|swap: you and the subject trade health, by percent

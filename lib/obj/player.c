@@ -621,6 +621,7 @@ void net_dead() {
     save_me();
     "/daemon/message_d"->say("player_has_lost_their_connection", ({ capitalize(name) }));
     call_out("link_expired", 60 * minutes);
+    "/daemon/event_d"->emit("link_lost", environment(), this_object());
 }
 
 void link_expired() {
@@ -636,6 +637,7 @@ void reconnect() {
     use_colours();
     "/daemon/message_d"->say("player_is_back", ({ capitalize(name) }));
     write("/daemon/message_d"->text("player_you_pick_up_where", ({  })) + "\n");
+    "/daemon/event_d"->emit("link_back", environment(), this_object());
     look(0);
 }
 

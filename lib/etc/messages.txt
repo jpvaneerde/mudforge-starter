@@ -469,7 +469,6 @@ olc_that_number_is_out_of2|That number is out of range (level -50 to 50, the res
 olc_topic_words_what_it_says|topic <words> = <what it says>
 olc_no_such_field_medit_lists|No such field. '{cmd:medit}' lists them.
 olc_an_id_is_lower_case2|An id is lower case letters, digits and _, such as iron_helm.
-olc_only_armour_resists|Only armour resists.
 party_there_is_no_such_player|There is no such player to invite.
 party_only_the_party_leader_can|Only the party leader can invite.
 party_they_are_already_in_a|They are already in a party.
@@ -542,7 +541,7 @@ olc_forgotten_the_file_c_stays2|Forgotten. The file %1.c stays until you remove 
 olc_that_already_exists_oedit|That already exists: oedit %1
 olc_there_is_no_item_oedit|There is no item %1. '{cmd:oedit}' lists yours.
 olc_a_has_no_oedit_shows|A %1 has no %2. '{cmd:oedit} %3' shows its fields.
-olc_resist_to2|resist <%1> <-50 to 50>
+olc_resist_to2|%1 <%2> <%3 to %4>
 party_invites_you_to_a_party|%1 invites you to a party. Type: join %2
 party_you_invite|You invite %1.
 player_you_follow|You follow %1 %2.
@@ -776,7 +775,7 @@ login_choose_a_password_too2|Choose a password too, so you can also log in witho
 olc_an|an 
 olc_the_file_was_written|The file was written but does not load: %1
 olc_medit_new_id|{cmd:medit} new <id>
-olc_oedit_new_id_weapon|{cmd:oedit} new <id> weapon|armour|potion|container|item
+olc_oedit_new_kinds|{cmd:oedit} new <id> %1
 olc_nothing_made_yet_start|Nothing made yet. Start with: %1
 olc_medit_new_id_medit|%1{cmd:medit} new <id> | {cmd:medit} <id> | {cmd:medit} <id> <field> <value> | {cmd:medit} delete <id>\nFields: short, long, ids, level, class, quest <id>, aggressive, flee, wander, roam here|clear, pack, xp, gold, loot <path> <percent>,\n        loot remove <path>, weapon <path>|none, resist <type> <percent>, topic <words> = <reply>, topic remove <words>,\n        mod level|hp|damage|xp|gold <number or formula>|none   (formula names: level plevel pxp players maxlevel; see '{cmd:help} modifiers')
 olc_made_addmob_puts_one|Made %1. '{cmd:addmob} %2' puts one in this room.
@@ -787,8 +786,7 @@ olc_weapon_item_path_weapon|weapon <item path> | weapon none
 olc_mod_level_hp_damage|mod level|hp|damage|xp|gold <number, formula or none>
 olc_done|Done.
 olc_made_additem_puts_one|Made %1. '{cmd:additem} %2' puts one in this room.
-olc_weapons_only_damage_type|weapons only: damage_type %1
-olc_slot|slot %1
+olc_slot|%1 %2
 party_joins_the_party|%1 joins the party.
 party_now_leads_the_party|%1 now leads the party.
 party_leaves_the_party|%1 leaves the party.
@@ -1034,7 +1032,7 @@ wizard_min_left|  %1: %2 min left
 login_uses_your_email|The character %1 uses your email address.\nEnter its password to link them, or press enter to make a new character.
 wizard_editor_help|p  print\na  append at the end\ni N  insert before line N\nc N  replace line N\nd N  delete line N\nw  save\nq  quit\nQ  quit without saving\nFinish typed text with a single . on its own line.
 
-olc_oedit_help|{cmd:oedit} new <id> weapon|armour|potion|container|item | {cmd:oedit} <id> | {cmd:oedit} <id> <field> <value> | {cmd:oedit} delete <id>\nFields: short, long, ids, value; weapon: damage, hands, damage_type; armour: slot, armour, resist <type> <percent>;\n        potion: heal, mana; container: capacity
+olc_oedit_help|{cmd:oedit} new <id> %1 | {cmd:oedit} <id> | {cmd:oedit} <id> <field> <value> | {cmd:oedit} delete <id>\nFields: short, long, ids, value; %2
 admin_purses|%1 players ranked, %2 online. %3 in purses: %4
 step_appears|%1 appears at %2's side.
 step_fades|%1 fades away.
@@ -1101,3 +1099,4 @@ login_languages|%1 (type: language <code>)\n
 description_muted|You have been silenced, and that goes for this too.
 # what {place:bank} says when game.txt has no place_bank
 place_unknown|in town
+skill_nobody_to_use_it_on|There is nobody here to %1.
