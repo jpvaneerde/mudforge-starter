@@ -41,8 +41,32 @@ string load_built(string path) {
     return 0;
 }
 
+// what wizards published with qedit. The file may have been changed since, so its id must still be the wizard's own.
+private void load_wizards() {
+    mapping all = "/systems/quests/qedit"->query_published();
+    foreach (string path in keys(all)) {
+        object q;
+        string err = catch(q = load_object(path));
+        if (err)
+            log_file("quests.log", "cannot load " + path + ": " + err);
+        else if (q && q->query_id() == all[path] && !quests[all[path]])
+            quests[all[path]] = q;
+    }
+}
+
 void create() {
     load_quests();
+    load_wizards();
+}
+
+// May the code that runs now move someone along in this quest? The game's own code always. A wizard's monster or room only in
+// that wizard's own quests, which pay nothing, and only for someone who is in a room of that wizard.
+private int allowed(object q, object who) {
+    string owner, rest;
+    if (trusted())
+        return 1;
+    return sscanf(file_name(q), "/wizards/%s/%s", owner, rest) == 2 && environment(who)
+        && strsrch(file_name(environment(who)), "/wizards/" + owner + "/") == 0;
 }
 
 object query_quest(string id) { return quests[id]; }
@@ -69,7 +93,7 @@ private void say_step(object who, object q, int n) {
 int start(object who, string id) {
     mapping all;
     object q = quests[id];
-    if (!q || !objectp(who) || !who->is_player() || query_state(who, id) != "none" || !trusted())
+    if (!q || !objectp(who) || !who->is_player() || query_state(who, id) != "none" || !allowed(q, who))
         return 0;
     if (q->query_requires_faction() && "/daemon/system_d"->ask("faction_d", "points", ({ who->query_name(), q->query_requires_faction() })) < q->query_requires_points()) {
         "/daemon/message_d"->send(who, "quest_they_look_you_over", ({ }));
@@ -103,7 +127,7 @@ void advance(object who, string id) {
     mapping st = all[id];
     object q = quests[id];
     int pays;
-    if (!q || !st || st["done"] || !trusted())
+    if (!q || !st || st["done"] || !allowed(q, who))
         return;
     st["step"] = st["step"] + 1;
     st["count"] = 0;
@@ -116,8 +140,8 @@ void advance(object who, string id) {
             who->grant(q->query_xp(), q->query_gold());
             foreach (string path in q->query_items())
                 who->receive(clone_object(path));
+            "/daemon/system_d"->ask("achievement_d", "count", ({ who->query_name(), "quests", 1 }));
         }
-        "/daemon/system_d"->ask("achievement_d", "count", ({ who->query_name(), "quests", 1 }));
         st["at"] = time();
         who->set_prop("story", all);
         "/daemon/event_d"->emit("quest_done", environment(who), who, id);
@@ -180,13 +204,13 @@ private int fits(string target, mixed thing) {
 // Someone did something that a step of this type may be waiting for. A system with steps of its own calls this too:
 //   "/daemon/system_d"->ask("quest_d", "progress", ({ player, "fish", item }))      for a step of type "fish"
 void progress(object who, string type, mixed thing) {
-    if (!trusted() || !objectp(who) || !who->is_player())
+    if (!objectp(who) || !who->is_player())
         return;
     foreach (string id in active(who, type)) {
         mapping all = story(who);
         mapping step = quests[id]->query_steps()[all[id]["step"]];
         int need = step["need"] ? step["need"] : 1;
-        if (!fits(step["target"], thing))
+        if (!allowed(quests[id], who) || !fits(step["target"], thing))
             continue;
         all[id]["count"] = all[id]["count"] + 1;
         who->set_prop("story", all);
@@ -199,7 +223,7 @@ void progress(object who, string type, mixed thing) {
 
 // what the rest of the game announces, as steps (see steps.txt)
 void on_death(object victim, object killer, mixed fighters) {
-    if (!trusted() || !objectp(victim) || victim->is_player())
+    if (!objectp(victim) || victim->is_player())
         return;
     foreach (object p in pointerp(fighters) ? fighters : ({ killer }))
         progress(p, "kill", victim->query_kind());

@@ -243,7 +243,8 @@ string medit(string arg) {
         if (value == "none")
             s["quest"] = "";
         else if (good_id(value))
-            s["quest"] = value;
+            // a wizard's quests are called <name>_<id>; the short id will do
+            s["quest"] = "/daemon/system_d"->ask("quest_d", "query_quest", ({ name + "_" + value })) ? name + "_" + value : value;
         else
             return "/daemon/message_d"->text("olc_quest_quest_id_quest", ({ })) + "\n";
         break;

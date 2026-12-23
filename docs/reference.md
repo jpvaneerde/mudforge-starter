@@ -488,13 +488,13 @@ In `ed`, type `h` for help.
 
 **Standing.** `/systems/factions/faction_d`: a group's own creatures do not attack someone it holds dear (`friendly`); `add_gate(dir, faction, points, why)` closes an exit to those it doesn't; a quest can ask for standing (`set_requires`); the village's shops refuse the Hated.
 
-**Staff.** Ranks: helper, builder (the online editors only), wizard, administrator (`promote <player> [builder|wizard]`). `invis` and `vis` hide staff from players in rooms, `who` and `tell`.
+**Staff.** Ranks: helper, builder (the online editors), wizard (files and code too), administrator (`promote <player> [builder|wizard]`). Each has the tools of the ranks before it. A new builder or wizard gets a first room, `/wizards/<name>/rooms/home`; `goto home` goes there. `invis` and `vis` hide staff from players in rooms, `who` and `tell`.
 
 **Builder tools without LPC** (`lib/obj/builder.c`, `lib/systems/quests/qedit.c`): `redit` sets darkness, no-combat, no-magic, details, doors and ambient lines on the room you stand in; `shedit` makes it a shop; `qedit` writes quests (a wizard's pay nothing; the administrator's pay as written) and `medit <monster> quest <id>` has a monster give one. Help: `help wizard`, `help builders`, `help world`, `help attributes`. Tests: `test_world_mechanics.py`, `test_attributes.py`, `test_effects.py`, `test_staff.py`, `test_builders.py`.
 
 ## Building in the game
 
-Wizards (the admin anywhere, others in rooms of their own directory) have `dig <dir> <name>`, `describe <text>`, `title <name>` (rename the room), `addmob <path>` and `additem <path>` (put out whenever the room loads, up to 10), `unstock <path>` and `undig <dir>` (close a dug exit). Everything is kept in `data/built`.
+Wizards (the admin anywhere, others in rooms of their own directory, starting from `goto home`) have `dig <dir> <name>`, `describe <text>`, `title <name>` (rename the room), `addmob <path>` and `additem <path>` (put out whenever the room loads, up to 10), `unstock <path>` and `undig <dir>` (close a dug exit). Everything is kept in `data/built`.
 
 ## Gold sinks: houses, clans, vanity
 
@@ -539,7 +539,7 @@ The administrator is the character named in `MUD_ADMIN`. Everything below is in 
 - **Looking:** `stat <player>` (online or not: level, class, gold, room, clan, home, standing, bans, mutes; the address for the admin only), `economy` (gold in purses, treasuries and the auction house, the richest players), `houses`, `clanadmin list`, `auctionadmin list`, `reports`, `errors` (the engine's latest problems and slow scripts), `ipbans`.
 - **Fixing:** `setgold <player> <gold>`, `giveitem <player> <path under /area/>`, `takeitem <player> <thing>`, `evicthouse <player|clan>`, `clanadmin disband <clan>` / `treasury <clan> <gold>`, `auctionadmin cancel <id>`, `mailpurge <player>`, `reports clear`, `saveall`.
 - **People:** `disconnect <player> [why]`, `announce <text>`, `mute`/`unmute`/`mutes`, `ban`/`unban`/`bans`, `banip <online player> [days] [why]` / `unbanip <address>`, `promote` and `demote`, `helper add|remove|list`.
-- **Helpers** (named with `helper add`) get only `stat`, `disconnect`, `announce`, `reports`, `mute`, `unmute` and `mutes`, and can never act on the administrator. They need not be wizards.
+- **Helpers** (named with `helper add`) get only `stat`, `disconnect`, `announce`, `reports`, `mute`, `unmute` and `mutes`, and can never act on the administrator. They need not be wizards; builders and wizards have these tools as well.
 - Address bans catch everyone behind the same address, so they are the last resort; the cluster keeps real addresses (`externalTrafficPolicy: Local`). The administrator is never locked out by one.
 - `setgold`, `giveitem` and `takeitem` need the player online. `rename` and deleting a character are not offered: ownership of homes, clans, mail and auctions is keyed by name.
 - Tests: `test_admin.py` (it uses a second loopback address to play another player's computer).

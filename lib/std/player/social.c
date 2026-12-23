@@ -172,7 +172,7 @@ private int finger_cmd(string arg) {
     else if (b)
         out += "/daemon/message_d"->text("social_level", ({ b["level"], (b["class"] && b["class"] != "" ? b["class"] : "adventurer") })) + "\n";
     out += "/daemon/system_d"->text("finger_lines", ({ who }));
-    if ("/daemon/mod_d"->is_staff(who))
+    if (who == query_admin() || "/daemon/mod_d"->is_helper(who))
         out += who == query_admin() ? "/daemon/message_d"->text("social_the_administrator", ({ })) + "\n" : "/daemon/message_d"->text("social_a_helper_on_the", ({ })) + "\n";
     write(out);
     return 1;

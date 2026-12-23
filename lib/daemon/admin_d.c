@@ -1,6 +1,6 @@
 // Tools for the administrator, and a few for helpers. The player object passes each typed verb here.
 //
-//   staff (administrator or helper)   stat <player>   disconnect <player> [why]   announce <text>   reports
+//   all staff (helpers, builders too)  stat <player>   disconnect <player> [why]   announce <text>   reports
 //   administrator only                summon <player>   setgold <player> <gold>   giveitem <player> <path>
 //                                     takeitem <player> <thing>   economy   saveall   errors
 //                                     helper add|remove|list <player>
@@ -46,9 +46,11 @@ private string stat(object who, string arg) {
     if (!p && !"/daemon/social_d"->exists(t))
         return "/daemon/message_d"->text("admin_there_is_no_such_player", ({  })) + "\n";
     out = capitalize(t) + (p ? (interactive(p) ? "/daemon/message_d"->text("admin_online", ({ })) : "/daemon/message_d"->text("admin_link_dead", ({ }))) : "/daemon/message_d"->text("admin_offline", ({ })));
-    if ("/daemon/mod_d"->is_staff(t))
-        out += t == query_admin() ? "/daemon/message_d"->text("admin_administrator", ({ })) : "/daemon/message_d"->text("admin_helper", ({ }));
-    else if (p && p->is_wizard())
+    if (t == query_admin())
+        out += "/daemon/message_d"->text("admin_administrator", ({ }));
+    else if ("/daemon/mod_d"->is_helper(t))
+        out += "/daemon/message_d"->text("admin_helper", ({ }));
+    if (t != query_admin() && p && p->is_wizard())
         out += p->is_builder() ? "/daemon/message_d"->text("admin_builder", ({ })) : "/daemon/message_d"->text("admin_wizard", ({ }));
     out += "\n";
     if (p)
