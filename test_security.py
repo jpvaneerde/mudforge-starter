@@ -172,4 +172,40 @@ with Game(5571) as g:
     g.check("and the effect is gone", "still 0" in out, out)
     g.check("rm / and mkdir / do nothing", "went wrong" not in mallory.send("rm /") + mallory.send("mkdir /"))
     if g.failed: code = 1
+# ---- the game's things and places stay as they are, wherever a wizard's code meets them
+REACH = {
+    "place": 'object r = environment(find_player("vera")); write("P " + to_string(catch(r->add_exit("east", "/wizards/mallory/rooms/lab"))) + to_string(catch(r->set_short("HACKED"))) + "\\n");',
+    "hut": 'object r = environment(find_player("boss")); write("H " + r->short() + to_string(catch(r->set_short("HACKED"))) + "\\n");',
+    "first": 'object r = load_object("/area/testworld/room/bank"); write("F " + query_maker(r) + to_string(catch(r->set_short("HACKED"))) + "\\n");',
+    "thing": 'object s = present("dagger", p); write("T " + to_string(catch(s->set_damage(99999))) + to_string(catch(s->set_short("a joke"))) + "\\n");',
+    "loops": 'for (int i = 0; i < 40; i++) call_out("spin", 1);',
+}
+with Game(5571) as g:
+    g.put("/realm/hut.c", 'inherit "std/room";\nvoid create() { set_short("Hut"); set_long("A hut."); }\n')
+    g.put("/wizards/mallory/rooms/lab.c", 'inherit "std/shop";\nvoid spin() { call_out("spin", 1); while (1) ; }\nvoid create() { set_short("Lab"); add_exit("out", "/area/testworld/room/village_square"); add_stock("/area/testworld/item/quarter_staff"); }\nvoid init() { ' + " ".join(f'add_action("t{k}", "t{k}");' for k in REACH) + " }\n"
+          + "".join(f"int t{k}(string a) {{ object p = this_player(); {v} return 1; }}\n" for k, v in REACH.items()))
+    g.put("/wizards/mallory/mob/ogre.c", 'inherit "std/foe";\nvoid create() { ::create(); setup("an ogre", "ogre", 25); }\n')
+    g.put("/wizards/mallory/mob/gnome.c", 'inherit "std/foe";\nvoid create() { ::create(); setup("a gnome", "gnome", 1); hp = 1; max_hp = 1; add_talk("start", "Hello there."); loot = ([ "/area/testworld/item/torch": 100 ]); }\n')
+    g.start()
+    boss, mallory, vera = g.player("boss"), g.player("mallory"), g.player("vera")
+    boss.send("goto /area/testworld/room/market_stall"); boss.send("promote mallory")
+    g.put("/wizards/mallory/rooms/den.c", 'inherit "std/room";\nvoid create() { set_short("Den"); add_spawn("/area/testworld/mob/goblin", 1); }\n')
+    out = mallory.send("goto /wizards/mallory/rooms/den"); g.check("a wizard's room may be the first to use an armed monster of the game", "A goblin" in out, out)
+    boss.send("setgold mallory 1000"); boss.send("setgold vera 500"); boss.send("summon mallory"); mallory.send("buy dagger")
+    vera.send("out"); mallory.send("goto /wizards/mallory/rooms/lab")
+    out = mallory.send("tplace"); g.check("a wizard's code cannot change a square of the map", out.count("permission denied") == 2, out)
+    boss.send("goto /realm/hut"); out = mallory.send("thut"); g.check("nor a room kept in another folder", "H Hut" in out and "permission denied" in out, out)
+    out = mallory.send("tfirst"); g.check("nor a room it was the first to load", "F root" in out and "permission denied" in out, out)
+    out = mallory.send("tthing"); g.check("nor a thing of the game that is brought into its room", out.count("permission denied") == 2, out)
+    mallory.send("drop dagger"); out = mallory.send("buy staff"); mallory.send("goto /area/testworld/room/village_square"); out += mallory.send("wield staff")
+    g.check("what is bought in a wizard's room is a toy outside", "You buy" in out and "only a toy" in out, out)
+    boss.send("goto /area/testworld/room/village_square"); boss.send("summon vera")
+    out = mallory.send("clone mob/gnome") + vera.send("talk gnome"); g.check("a wizard's monster can hold a conversation", "Hello there." in out, out)
+    out = vera.send("kill gnome", 6) + vera.send("look"); g.check("in the game's rooms it dies and leaves nothing", "gnome dies" in out and "went wrong" not in out and "A gnome" not in out.split("Exits")[-1] and "torch" not in out, out)
+    boss.send("goto /wizards/mallory/rooms/lab"); boss.send("summon vera"); mallory.send("goto /wizards/mallory/rooms/lab"); mallory.send("clone mob/ogre")
+    out = vera.send("kill ogre", 14) + vera.send("release", 1.5); g.check("who falls to a wizard's monster can get up again", "You fall" in out and "Village Square" in out, out)
+    out = vera.send("score"); g.check("and has lost nothing", "gold 500" in out, out)
+    mallory.send("tloops"); time.sleep(8)
+    g.check("a wizard's endless loops are made to wait", "heartbeats of mallory wait a minute" in open(g.tmp + "/out").read())
+    if g.failed: code = 1
 sys.exit(code)

@@ -552,7 +552,11 @@ The administrator is the character named in `MUD_ADMIN`. Everything below is in 
 
 - It may change a game object only if the object is the wizard's own (by program, or because the wizard's code made it), is the wizard's own character, or is in one of the wizard's own rooms. Elsewhere it may only call functions that look (`query_*`, `is_*`, `id`, `short`, `long`). So a wizard's monster can fight players in the wizard's arena, but nothing a wizard writes can hurt, move, rob or change players in the game's own rooms.
 - `move_object` follows the same rule for both the thing moved and where it goes.
-- It may not copy the game's services (daemons, `/obj/...`); it may copy world things under `/area/` and `/room/`.
+- A thing of the game's stays as it is, also in a wizard's own room or in someone's hands: a wizard's code can look at it, not change it. Rooms, map squares and houses are protected wherever their files are.
+- What a player is given in a wizard's room (gathered, bought, dropped by a monster) counts as made by that wizard, so outside it is a toy.
+- Falling in a wizard's room costs no gear, gold or experience. A wizard's monster outside its maker's rooms leaves nothing when it dies.
+- After five timed runs in a minute that were cut off for taking too long, that wizard's timers and heartbeats wait for the rest of the minute.
+- It may not copy the game's services (daemons, `/obj/...`); it may copy world things in the folders of `content_dirs` and in `/room/`.
 - `input_to` from wizard code works only on that wizard, so no false password prompts.
 - `query_ip` and `recent_errors` are for the game's own code.
 - That holds for the wizard's own character too. In a wizard's rooms its code may give effects, heal and arm players as it likes. Outside them (`meddled()` and `is_toy()` in `/std/living.c`) such effects end, a weapon or armour a wizard made counts as bare hands or bare skin, and its food and potions can't be used.

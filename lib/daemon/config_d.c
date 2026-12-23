@@ -33,3 +33,22 @@ int feature(string name) {
     // a system whose folder is not there is off too; these are part of the core
     return member(({ "classes", "races", "levels", "parties", "channels", "lockers", "shops", "map" }), name) >= 0 || "/daemon/system_d"->has(name);
 }
+
+// ----- where the world is written: content_dirs, "/area" when game.txt says nothing -----
+string *content_dirs() { return sizeof(get_list("content_dirs")) ? get_list("content_dirs") : ({ "/area" }); }
+// is this a file of the game's own world? ("/area/village/item/cup")
+int is_content(string path) {
+    if (stringp(path) && strsrch(path, "..") < 0)
+        foreach (string dir in content_dirs())
+            if (strsrch(path, dir + "/") == 0)
+                return 1;
+    return 0;
+}
+// the area a file belongs to, "village" for "/area/village/room/square"; 0 when it is in none
+string area_of(string path) {
+    string area, rest;
+    foreach (string dir in content_dirs())
+        if (strsrch(path, dir + "/") == 0 && sscanf(path[sizeof(dir) + 1..], "%s/%s", area, rest) == 2)
+            return area;
+    return 0;
+}

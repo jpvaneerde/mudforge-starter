@@ -16,7 +16,7 @@ The starter is a working game. The quickest way to your own is to change it a pi
 3. **Set the pace.** `lib/obj/rules.c`: the level cap, hours to the top level, prices and rent. Skill levels and monsters written
    for level 25 are scaled to a different cap.
 4. **Draw your map.** `python3 tools/map_editor.py` opens a map editor in your browser: see [Drawing the map](#drawing-the-map).
-5. **Write rooms.** Copy a file from `lib/area/demo/room/`. `lib/area/demo/README.md` says which room shows what. In game, a wizard
+5. **Write rooms.** They live in `lib/area/<area>/room/`; `content_dirs` in `game.txt` names other or more folders (`/area,/realms`). Copy a file from `lib/area/demo/room/`. `lib/area/demo/README.md` says which room shows what. In game, a wizard
    can build with `redit` (rooms), `medit` (monsters), `oedit` (items) and `qedit` (quests); see `help builders`.
 6. **Set the start.** `lib/etc/game.txt`: `tutorial_room` (where new characters begin; delete the line to skip the tutorial), `start_room`
    (where everyone goes afterwards) and `raid_rooms`/`raid_boss` for the world event.

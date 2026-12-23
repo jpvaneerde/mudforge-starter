@@ -4,4 +4,9 @@
 set -eu
 out=$(cd "$(dirname "$2")" && pwd)/$(basename "$2")
 cd "$1"
-tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner --mode=u=rwX,go=rX -cf - area obj/rules.c room/*.c | gzip -n > "$out"
+# the folders of the world: content_dirs in game.txt, the game's own file last
+dirs=$(cat etc/game.txt game/etc/game.txt 2>/dev/null | sed -n 's/^content_dirs|//p' | tail -1 | tr ',' ' ' | sed 's,/*\([^ ]*\),\1,g')
+found=""
+for d in ${dirs:-area}; do [ -d "$d" ] && found="$found $d"; done
+# shellcheck disable=SC2086
+tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner --mode=u=rwX,go=rX -cf - $found obj/rules.c room/*.c | gzip -n > "$out"

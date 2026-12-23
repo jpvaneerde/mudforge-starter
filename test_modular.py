@@ -113,6 +113,7 @@ with Game(5561) as g:
 # ---- a game with ways and words of its own can be built in, and its map speaks them
 with Game(5561) as g:
     g.put("/game/etc/directions.txt", "!replace\nfore|aft|f|0|-1\naft|fore|a|0|1\nstarboard|port|s|1|0\nport|starboard|p|-1|0\nhatch|ladder|||\nladder|hatch|||\n")
+    g.put("/game/etc/weather.txt", "!replace\nclear|3||||0|time_the_clouds_part|\n")     # fog would hide the road
     g.put("/game/etc/messages.txt", "room_exits|%1Ways out: %2\ndirection_between|%1-%2\n")
     g.put("/game/etc/game.txt", "built_dir|/area/yard\n")
     g.put("/game/etc/rules.txt", "build_mob_loot|1\n")
@@ -192,4 +193,22 @@ with Game(5561) as g:
     g.check("a path with a space is just refused", out.count("A path has letters") == 2, out)
     code = (1 if g.failed else 0) or code
     print(g.errors()[-500:])
+
+# ---- a world in folders of its own
+with Game(5561) as g:
+    g.put("/game/etc/game.txt", "content_dirs|/area,/realms\nbuilt_dir|/realms/built\n")
+    g.put("/realms/north/item/cup.c", 'inherit "std/object";\nvoid create() { set_short("a tin cup"); set_ids(({ "cup" })); }\n')
+    g.put("/realms/north/room/hall.c", 'inherit "std/room";\nvoid create() { set_short("North Hall"); set_long("A hall."); add_spawn("/realms/north/mob/guide", 1); }\n')
+    g.put("/realms/north/quest/errand.c", 'inherit "systems/quests/quest";\nvoid create() { set_id("errand"); set_title("An errand"); set_intro("Would you?"); add_step(([ "text": "Go north.", "type": "visit", "target": "/realms/north/room/hall" ])); }\n')
+    g.put("/realms/north/mob/guide.c", 'inherit "std/foe";\nvoid create() { ::create(); setup("a guide", "guide", 1); set_quest("errand"); }\n')
+    g.data_ok()
+    g.start()
+    boss = g.player("boss")
+    out = boss.send("giveitem boss /realms/north/item/cup") + boss.send("i")
+    g.check("things may be kept in a folder of the game's own", "a tin cup" in out, out)
+    out = boss.send("goto /realms/north/room/hall") + boss.send("medit new imp") + boss.send("medit imp loot /realms/north/item/cup 50") + boss.send("medit imp")
+    g.check("monsters are built there and carry what is there", "/realms/built/mob/imp" in out and "isn't" not in out and "/realms/north/item/cup" in out, out)
+    out = boss.send("ask guide about work") + boss.send("quests")
+    g.check("and its quests load", "Go north." in out, out)
+    if g.failed: code = 1
 sys.exit(code)

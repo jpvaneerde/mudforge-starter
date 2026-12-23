@@ -23,6 +23,9 @@ use value::*;
 
 /// How often heart_beat runs: a round of fighting. round_ms in the game's etc/game.txt.
 const HEART_MS: u64 = 2000;
+/// After this many timed runs cut off within OVERRUN_MS, a wizard's timers and heartbeats wait for the rest of that time.
+const OVERRUNS: u32 = 5;
+const OVERRUN_MS: u64 = 60_000;
 const MAX_OBJECTS: usize = 20_000;
 /// kept back so that people can still log in when a script has used up the rest
 const LOGIN_RESERVE: usize = 500;
@@ -136,6 +139,9 @@ pub struct Driver {
     /// the names of the game's colours, in the order they were first used; text carries the number
     style_names: Vec<String>,
     heart_ms: u64,
+    content_dirs: Vec<String>,
+    /// per wizard: since when, and how many timed runs were cut off
+    overruns: HashMap<String, (u64, u32)>,
     next_cleanup: u64,
     cleanup_after: u64,
     stop: bool,
@@ -154,6 +160,9 @@ pub struct Driver {
     /// when the server started (unix seconds), for MUD lists
     boot_unix: u64,
     stack: Vec<(Ob, Option<Ob>)>,
+    /// While one of the game's own files is being set up: where that began on the stack. Whoever was the first to need the file has
+    /// no part in what it makes of itself.
+    own_since: usize,
     /// milliseconds at the login screen without typing anything
     login_idle: u64,
     /// players to save when the command is over
@@ -267,14 +276,15 @@ impl Driver {
             objects: BTreeMap::new(), names: HashMap::new(), living_names: HashMap::new(),
             programs: HashMap::new(), loading: HashSet::new(), master: None, conns: BTreeMap::new(),
             callouts: vec![], hearts: BTreeMap::new(), sockets: HashMap::new(), databases: HashMap::new(), kv: kv::Kv::from_env(), store: None,
-            started: Instant::now(), next_id: 0, style_names: vec![], next_heart: HEART_MS, heart_ms: HEART_MS, next_cleanup: 0, stop: false,
+            started: Instant::now(), next_id: 0, style_names: vec![], next_heart: HEART_MS, heart_ms: HEART_MS, content_dirs: vec![], overruns: HashMap::new(), next_cleanup: 0, stop: false,
             now: 0, cost: 0, began: Instant::now(), clock_ticks: 0, timed_out: false, time_limit: crate::number("MUD_LPC_MS", 1000) as u128, slow_limit: crate::number("MUD_SLOW_MS", 100) as u128, recent_errors: Default::default(), boot_unix: std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs()), inherited: Default::default(), thrown: None, auth: None, mail: None,
             content: None, hashers: Arc::new(tokio::sync::Semaphore::new(2)), memory_limit,
             leaks_freed: 0, collect_later: false, exempt: false, autosave_every,
-            next_autosave: autosave_every, gc_every, next_gc: gc_every, login_idle: crate::number("MUD_LOGIN_IDLE", 120) * 1000, stack: vec![], save_later: vec![], made: vec![], player: None, verb: String::new(), notify_fail: None,
+            next_autosave: autosave_every, gc_every, next_gc: gc_every, login_idle: crate::number("MUD_LOGIN_IDLE", 120) * 1000, stack: vec![], own_since: 0, save_later: vec![], made: vec![], player: None, verb: String::new(), notify_fail: None,
         };
         d.content = content::Content::from_env(&d.lib);
         d.content_at_start();
+        d.content_dirs = Self::content_dirs(&d.lib);
         d.heart_ms = Self::setting(&d.lib, "round_ms").and_then(|v| v.trim().parse().ok()).unwrap_or(HEART_MS).clamp(100, 60_000);
         d.master = Some(d.load_object("/master")?);
         // the master starts the daemons that run on their own
@@ -405,6 +415,7 @@ impl Driver {
         self.timed_out = false;
         self.made.clear();
         self.stack.clear();
+        self.own_since = 0;
         self.player = player;
         self.inherited = auth;
         self.thrown = None;
@@ -473,7 +484,7 @@ impl Driver {
     /// Every wizard whose code is responsible for what is running now.
     pub fn authority(&self) -> Auth {
         let mut all: BTreeSet<String> = (*self.inherited).clone();
-        all.extend(self.stack.iter().filter(|(o, _)| o.uid != "root").map(|(o, _)| o.uid.clone()));
+        all.extend(self.stack.iter().skip(self.own_since).filter(|(o, _)| o.uid != "root").map(|(o, _)| o.uid.clone()));
         Rc::new(all)
     }
 
@@ -505,7 +516,44 @@ impl Driver {
     /// What the sandbox protects from calls by wizard code: the game's things out in the world
     /// (players, monsters, items, rooms). Daemons and other services guard themselves.
     fn in_world(ob: &Ob) -> bool {
-        ob.uid == "root" && (ob.env.borrow().is_some() || ob.name.starts_with("/area/") || ob.name.starts_with("/room/"))
+        // whatever is built on /std/object has a short(): rooms wherever they are kept, squares of the map, houses, things, creatures
+        ob.uid == "root" && (ob.env.borrow().is_some() || ob.name.starts_with("/room/") || ob.program.funcs.contains_key("short"))
+    }
+
+    /// Is this a file of the game's world: under /room, or one of the folders of content_dirs in game.txt?
+    fn is_content(&self, path: &str) -> bool {
+        path.starts_with("/room/") || self.content_dirs.iter().any(|d| path.strip_prefix(d.as_str()).is_some_and(|p| p.starts_with('/')))
+    }
+
+    /// The folders the world is written in: content_dirs in game.txt, "/area" when it says nothing.
+    pub fn content_dirs(lib: &std::path::Path) -> Vec<String> {
+        let dirs = Self::setting(lib, "content_dirs").unwrap_or_else(|| "/area".into());
+        dirs.split(',').map(|d| format!("/{}", d.trim().trim_matches('/'))).filter(|d| d.len() > 1).collect()
+    }
+
+    /// Whether a wizard's code has just run into the limit so often that the rest of it has to wait (its timers and heartbeats).
+    fn is_paused(&self, auth: &Auth) -> bool {
+        auth.iter().any(|who| self.overruns.get(who).is_some_and(|(since, n)| *n >= OVERRUNS && self.now < since + OVERRUN_MS))
+    }
+
+    /// Counts a run that was cut off against the wizards behind it.
+    fn overran(&mut self, auth: &Auth) {
+        if self.cost <= eval::MAX_COST && !self.timed_out {
+            return;
+        }
+        for who in auth.iter() {
+            let now = self.now;
+            let seen = self.overruns.entry(who.clone()).or_insert((now, 0));
+            if now >= seen.0 + OVERRUN_MS {
+                *seen = (now, 0);
+            }
+            seen.1 += 1;
+            if seen.1 == OVERRUNS {
+                let text = format!("the timers and heartbeats of {who} wait a minute: {OVERRUNS} runs were cut off for taking too long");
+                eprintln!("{text}");
+                self.note_error(text);
+            }
+        }
     }
 
     /// Functions that only look, which wizard code may always call.
@@ -515,7 +563,13 @@ impl Driver {
 
     /// The check call_other makes before running a function in another object.
     pub fn sandbox_call(&self, caller: &Ob, ob: &Ob, name: &str) -> Result<(), String> {
-        if caller.id == ob.id || Self::looks_only(name) || !Self::in_world(ob) || self.may_touch(ob) {
+        if caller.id == ob.id || Self::looks_only(name) || !Self::in_world(ob) {
+            return Ok(());
+        }
+        // In a wizard's own rooms its code may act on whoever is there (fight, heal), but a thing of the game's stays as it is, also
+        // in someone's hands: it would keep the change outside. The game's own code (a blow that wears out armour) goes on as usual.
+        let changes_a_thing = caller.uid != "root" && !ob.living.get() && !self.authority().contains(&*ob.maker.borrow());
+        if self.may_touch(ob) && !changes_a_thing {
             return Ok(());
         }
         Err(format!("permission denied: {}() in {} from wizard code outside its own rooms", name, ob.name))
@@ -595,7 +649,17 @@ impl Driver {
         if self.made.len() >= MAX_PER_EVENT {
             return Err("too many objects made by one command".into());
         }
-        let maker = self.authority().iter().next().cloned().unwrap_or_else(|| "root".into());
+        // The wizard whose code makes it; and what a player is given in a wizard's room (gathered, bought) is that wizard's too. The
+        // game's own files, as loaded and not copied, are always the game's, whoever was the first to need them.
+        let maker = if !name_is_clone(&name) && uid_of(&name) == "root" {
+            None
+        } else {
+            self.authority().iter().next().cloned().or_else(|| {
+                let place = Self::outermost(&self.stack.last()?.0).name.to_string();
+                place.strip_prefix("/wizards/")?.split_once('/').map(|(who, _)| who.to_string())
+            })
+        }
+        .unwrap_or_else(|| "root".into());
         if maker != "root" && self.objects.values().filter(|o| *o.maker.borrow() == maker).count() >= MAX_PER_WIZARD {
             return Err(format!("too many objects belong to {maker}"));
         }
@@ -625,7 +689,12 @@ impl Driver {
         for g in ob.program.globals.clone() {
             ob.vars.borrow_mut().insert(g.name.clone(), Value::Int(0));
         }
+        let before = (self.own_since, self.inherited.clone());
+        if ob.uid == "root" && !name_is_clone(&ob.name) {
+            (self.own_since, self.inherited) = (self.stack.len(), Default::default());
+        }
         let built = self.initialise(&ob);
+        (self.own_since, self.inherited) = before;
         if let Err(e) = built {
             self.destruct(&ob);
             return Err(e);
@@ -683,7 +752,7 @@ impl Driver {
         // Wizard code may copy the game's world things (items, monsters, rooms) but not its services:
         // a second copy of a daemon would run as the game and could write over the real one's data.
         let clean = normalize(path)?;
-        if uid_of(&clean) == "root" && !clean.starts_with("/area/") && !clean.starts_with("/room/") && !self.authority().is_empty() {
+        if uid_of(&clean) == "root" && !self.is_content(&clean) && !self.authority().is_empty() {
             return Err(format!("permission denied: wizard code may not copy {clean}"));
         }
         let blueprint = self.load_object(path)?;
@@ -1235,10 +1304,15 @@ impl Driver {
             }
         }
         for c in due {
+            if self.is_paused(&c.auth) {
+                self.callouts.push(CallOut { due: self.now + 5000, ..c });
+                continue;
+            }
             let player = c.player.filter(|p| !p.dead.get());
-            self.begin(player.clone(), c.auth);
+            self.begin(player.clone(), c.auth.clone());
             let result = self.callback_run(&c.ob, &c.func, c.args);
             self.finish(result, player);
+            self.overran(&c.auth);
         }
         if self.now >= self.next_heart {
             self.next_heart = self.now + self.heart_ms;
@@ -1248,13 +1322,17 @@ impl Driver {
                     self.hearts.remove(&ob.id);
                     continue;
                 }
+                if self.is_paused(&auth) {
+                    continue;
+                }
                 let player = ob.living.get().then(|| ob.clone());
                 // A failing heart_beat is switched off, or it would fail forever.
-                self.begin(player.clone(), auth);
+                self.begin(player.clone(), auth.clone());
                 let result = self.call(&ob, "heart_beat", vec![]);
                 if self.finish(result, player).is_none() {
                     ob.heart.set(false);
                 }
+                self.overran(&auth);
             }
         }
         if self.now >= self.next_autosave {

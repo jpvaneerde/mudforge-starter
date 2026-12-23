@@ -52,7 +52,7 @@ private string folder(string name, string kind) {
 private string clean(string text, int most) { return "/daemon/text_d"->safe(text, most); }
 
 private int good_id(string id) { return stringp(id) && sizeof(regexp(({ id }), "^[a-z][a-z0-9_]{0,30}$")); }
-private int good_path(string p) { return stringp(p) && sizeof(regexp(({ p }), "^/(area|wizards)/[a-z0-9_/]{1,80}$")) && strsrch(p, "//") < 0; }
+private int good_path(string p) { return stringp(p) && sizeof(regexp(({ p }), "^/[a-z0-9_/]{1,80}$")) && ("/daemon/config_d"->is_content(p) || strsrch(p, "/wizards/") == 0) && strsrch(p, "//") < 0; }
 private string q(string s) { return "\"" + s + "\""; }
 private string a_or_an(string id) { return "/daemon/message_d"->with_article(replace_string(id, "_", " ")); }
 
@@ -281,7 +281,7 @@ string medit(string arg) {
         }
         if (sscanf(value, "%s %d", lp, n) != 2 || !good_path(lp) || n < 1 || n > 100)
             return "/daemon/message_d"->text("olc_loot_item_path_percent_or", ({  })) + "\n";
-        if (name != query_admin() && strsrch(lp, "/wizards/" + name + "/") != 0 && strsrch(lp, "/area/") != 0)
+        if (name != query_admin() && strsrch(lp, "/wizards/" + name + "/") != 0 && !"/daemon/config_d"->is_content(lp))
             return "/daemon/message_d"->text("olc_that_item_path_isn_t", ({  })) + "\n";
         if (sizeof(s["loot"]) >= "/obj/rules"->tune("build_mob_loot", 8))
             return "/daemon/message_d"->text("olc_at_most_kinds_of_loot", ({  })) + "\n";

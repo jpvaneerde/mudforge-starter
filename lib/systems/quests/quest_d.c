@@ -1,26 +1,33 @@
 // Quests with several steps. Progress lives in the player's "story" property, so it is saved
-// with the character. Quest files are found under /area/*/quest/ when the server starts.
+// with the character. Quest files are found under /area/*/quest/ (the folders of content_dirs in game.txt) when the server starts.
 
 mapping quests = ([ ]);
+
+private void load_area(string folder) {
+    string *files;
+    if (catch(files = get_dir(folder)) || !files)
+        return;
+    foreach (string file in files) {
+        object q;
+        string err, name;
+        if (sscanf(file, "%s.c", name) != 1)
+            continue;
+        err = catch(q = load_object(folder + name));
+        if (err)
+            log_file("quests.log", "cannot load " + folder + file + ": " + err);
+        else if (q && q->query_id())
+            quests[q->query_id()] = q;
+    }
+}
 
 void load_quests() {
     if (!trusted())
         return;
-    foreach (string area in get_dir("/area/")) {
-        string *files;
-        if (catch(files = get_dir("/area/" + area + "/quest/")) || !files)
-            continue;
-        foreach (string file in files) {
-            object q;
-            string err, name;
-            if (sscanf(file, "%s.c", name) != 1)
-                continue;
-            err = catch(q = load_object("/area/" + area + "/quest/" + name));
-            if (err)
-                log_file("quests.log", "cannot load " + area + "/" + file + ": " + err);
-            else if (q && q->query_id())
-                quests[q->query_id()] = q;
-        }
+    foreach (string dir in "/daemon/config_d"->content_dirs()) {
+        string *areas;
+        if (!catch(areas = get_dir(dir + "/")) && areas)
+            foreach (string area in areas)
+                load_area(dir + "/" + area + "/quest/");
     }
 }
 
@@ -296,9 +303,9 @@ private int fits(string target, mixed thing) {
 //   "/daemon/system_d"->ask("quest_d", "progress", ({ player, "fish", item }))      for a step of type "fish"
 varargs void progress(object who, string type, mixed thing, int wizards) {
     // what a wizard made counts for that wizard's quests alone
-    wizards = wizards || objectp(thing) && "/daemon/event_d"->is_wizards(thing);
     if (!objectp(who) || !who->is_player())
         return;
+    wizards = wizards || objectp(thing) && "/daemon/event_d"->is_wizards(thing) || environment(who) && "/daemon/event_d"->is_wizards(environment(who));
     foreach (string id in active(who, type)) {
         mapping all = story(who);
         mapping step = quests[id]->query_steps()[all[id]["step"]];

@@ -144,6 +144,8 @@ private int rebuild(mapping entry, object where) {
         item = clone_object(entry["path"]);
         if (stringp(entry["maker"]))
             set_maker(item, entry["maker"]);
+        else if (query_maker(item) != "root")
+            set_maker(item, "root");      // unpacked in a wizard's room, but not made there
         if (mapp(entry["data"]))
             item->load_save(entry["data"]);
         move_object(item, where);
@@ -373,19 +375,19 @@ private int talk_cmd(string arg) {
     if (!npc->can_talk())
         return ask(arg);
     "/daemon/message_d"->say("player_talks_quietly_with", ({ capitalize(name), npc->short() }));
-    write(npc->talk(this_object()));
+    write(npc->talk(this_object()) || "/daemon/message_d"->text("monster_talk_over", ({ })) + "\n");
     return 1;
 }
 
 // pvp on / pvp off: whether other players who have it on may fight you
 private int pvp(string arg) {
     if (arg == "on") {
-        set_prop("pvp", 1);
+        ::set_prop("pvp", 1);
         write("/daemon/message_d"->text("player_pvp_is_on_other", ({  })) + "\n");
     } else if (arg == "off") {
         if (query_pvp_until() > time())
             return notify_fail("/daemon/message_d"->text("player_you_are_in_a", ({  })) + "\n");
-        remove_prop("pvp");
+        ::remove_prop("pvp");
         write("/daemon/message_d"->text("player_pvp_is_off", ({  })) + "\n");
     } else
         write("/daemon/message_d"->text("player_pvp_is_use_pvp_on", ({ (query_prop("pvp") ? "on" : "off") })) + "\n");
@@ -529,7 +531,7 @@ void tutorial_done(int finished) {
         return;
     tutorial = 2;
     if (finished && !query_prop("tutorial_reward")) {
-        set_prop("tutorial_reward", 1);
+        ::set_prop("tutorial_reward", 1);
         // tutorial_reward in rules.txt
         if (receive_gold("/obj/rules"->tune("tutorial_reward", 20)))
             write("/daemon/message_d"->text("player_the_gatekeeper_tosses_you", ({ "/obj/rules"->tune("tutorial_reward", 20) })) + "\n");
@@ -548,13 +550,13 @@ private void hint(string key, string text) {
     if (level > 6 || query_prop("hints") == "off" || seen[key])
         return;
     seen[key] = 1;
-    set_prop("hints_seen", seen);
+    ::set_prop("hints_seen", seen);
     "/daemon/message_d"->send(this_object(), "player_hint", ({ text }));
 }
 
 private int hints(string arg) {
     if (arg == "off" || arg == "on") {
-        set_prop("hints", arg);
+        ::set_prop("hints", arg);
         write("/daemon/message_d"->text("player_hints_are", ({ arg })) + "\n");
     } else
         write("/daemon/message_d"->text("player_hints_are_use_hints_on", ({ (query_prop("hints") == "off" ? "off" : "on") })) + "\n");
@@ -619,8 +621,7 @@ void gmcp_report() {
         return;
     foreach (string dir in keys(out))
         exits[dir] = room_id(out[dir]);
-    if (sscanf(file_name(room), "/area/%s/%*s", area) < 1)
-        area = "world";
+    area = "/daemon/config_d"->area_of(file_name(room)) || "world";
     info = ([ "num": room_id(file_name(room)), "name": room->short(), "area": area, "exits": exits ]);
     sq = room->query_square();
     if (sq) {
@@ -753,8 +754,8 @@ string people_and_class() {
     foreach (string id in query_classes())
         who += ({ class_name(id) });
     if (has_classes() && !profession)
-        who += ({ "adventurer" });
-    return implode(who, " ");
+        who += ({ "/daemon/message_d"->text("word_adventurer", ({ })) });
+    return implode(who - ({ "" }), " ");
 }
 string score_title() {
     string title = people_and_class();
