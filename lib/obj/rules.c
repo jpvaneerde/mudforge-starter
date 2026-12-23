@@ -28,7 +28,7 @@ int design_max_level = 25;  // the top level the shipped monsters and items were
 int hours_to_max = 730;     // 2 hours a day for a year
 int kills_per_hour = 100;   // fights against monsters of your own level, rests included
 
-// ----- housing, clans and vanity: the gold sinks -----
+// ----- prices -----
 // Prices are counted in "play days": the gold an average day of play earns over the first six months
 // (play_day below, worked out from the levelling settings, so it follows them when they change).
 // A day is play_hours_per_day hours. A player who saves half of what they earn buys a house in about six
@@ -36,19 +36,7 @@ int kills_per_hour = 100;   // fights against monsters of your own level, rests 
 int play_hours_per_day = 2;
 int gold_per_kill_per_level = 2;    // what a monster pays: this times its level (see std/foe)
 
-int house_days = 90;                // buying a house
-int house_rent_pm = 1000;           // rent per rent period, in thousandths of a play day
-int hall_days = 600;                // a clan hall, paid from the clan treasury
-int hall_rent_pm = 4000;
-int clan_days = 6;                  // founding a clan
-int rent_days = 7;                  // length of a rent period, in real days
-int grace_days = 14;                // days overdue before eviction
-int claim_days = 30;                // days an evicted home's things wait in the claim box
-int claim_fee_pm = 100;             // per thing to claim it back, thousandths of a play day
-int house_slots = 8;                // things placed in a house
-int hall_slots = 20;                // things placed in a clan hall
-int pet_days = 30;
-int colour_days = 4;                // plain colours; special ones cost more (see vanity_d)
+// (the numbers of the systems are not here: each has a rules.txt in its own folder, and asks with tune(), price() or price_pm())
 
 // The numbers above are only defaults. /etc/rules.txt (key|value, with # for notes) overrides each one by name.
 mapping cfg = ([ ]);
@@ -60,6 +48,12 @@ private int n(string key, int fallback) {
 
 // any other number or word in rules.txt, asked by name: "/obj/rules"->tune("spawn_default", 38)
 int tune(string key, int fallback) { return n(key, fallback); }
+
+// true one time in so many: "/obj/rules"->one_in("weapon_wear_one_in", 4); 0 is never
+int one_in(string key, int usual) {
+    int many = n(key, usual);
+    return many > 0 && !random(many);
+}
 
 // a formula from rules.txt if the game gives one for this figure, else the built-in number
 int formula(string key, mapping vars, int built_in) {
@@ -102,19 +96,6 @@ void create() {
     kills_per_hour = n("kills_per_hour", kills_per_hour);
     play_hours_per_day = n("play_hours_per_day", play_hours_per_day);
     gold_per_kill_per_level = n("gold_per_kill_per_level", gold_per_kill_per_level);
-    house_days = n("house_days", house_days);
-    house_rent_pm = n("house_rent_pm", house_rent_pm);
-    hall_days = n("hall_days", hall_days);
-    hall_rent_pm = n("hall_rent_pm", hall_rent_pm);
-    clan_days = n("clan_days", clan_days);
-    rent_days = n("rent_days", rent_days);
-    grace_days = n("grace_days", grace_days);
-    claim_days = n("claim_days", claim_days);
-    claim_fee_pm = n("claim_fee_pm", claim_fee_pm);
-    house_slots = n("house_slots", house_slots);
-    hall_slots = n("hall_slots", hall_slots);
-    pet_days = n("pet_days", pet_days);
-    colour_days = n("colour_days", colour_days);
 }
 
 // ----- scaling the world to the levelling settings -----
@@ -175,19 +156,9 @@ int days_pm(int thousandths) {
 }
 int days(int n) { return days_pm(n * 1000); }
 
-int query_house_price() { return days(house_days); }
-int query_house_rent() { return days_pm(house_rent_pm); }
-int query_hall_price() { return days(hall_days); }
-int query_hall_rent() { return days_pm(hall_rent_pm); }
-int query_clan_price() { return days(clan_days); }
-int query_rent_days() { return rent_days; }
-int query_grace_days() { return grace_days; }
-int query_claim_days() { return claim_days; }
-int query_claim_fee() { return days_pm(claim_fee_pm); }
-int query_house_slots() { return house_slots; }
-int query_hall_slots() { return hall_slots; }
-int query_pet_price() { return days(pet_days); }
-int query_colour_price() { return days(colour_days); }
+// the price that a line of rules.txt sets, in play days or in thousandths of one: "/obj/rules"->price("house_days", 90)
+int price(string key, int usual) { return days(n(key, usual)); }
+int price_pm(string key, int usual) { return days_pm(n(key, usual)); }
 
 int query_link_dead_minutes() { return link_dead_minutes; }
 

@@ -1,0 +1,5 @@
+Pets
+  {cmd:pet}                     your pet
+  {cmd:pet} buy <kind> <name>   a companion who follows you, sold {place:pets}
+  {cmd:pet} dismiss             send it off for a while; '{cmd:pet} call' brings it back
+  {cmd:pet} release             let it go for good, so that you may buy another

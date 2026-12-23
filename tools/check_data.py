@@ -126,7 +126,7 @@ for path in schema:
 game = settings("/etc/game.txt")
 rules = settings("/etc/rules.txt")
 if not re.fullmatch(r"/area/[a-z0-9_]+", game.get("built_dir") or "/area/built"): problem("/etc/game.txt", 0, "built_dir must be a folder right under /area, such as /area/built")
-FEATURES = {"classes", "races", "levels"} | {d[9:] for d in SYSTEMS} | {"bank", "housing", "clans", "vanity", "trade", "mail", "auction", "ascend", "smith", "factions", "achievements", "crafting", "tinkers", "quests"}
+FEATURES = {"classes", "races", "levels"} | {d[9:] for d in SYSTEMS} | {"bank", "housing", "clans", "vanity", "trade", "mail", "auction", "ascend", "smith", "factions", "achievements", "crafting", "tinkers", "quests", "pets"}
 
 # ---- formulas (the same grammar as /daemon/formula_d)
 FUNCS = {"min": 2, "max": 2, "abs": 1, "floor": 1, "sqrt": 1, "random": 1, "clamp": 3, "if": 3}
@@ -465,6 +465,8 @@ for where, n, f in [("/etc/messages.txt", n, f) for n, f in rows("/etc/messages.
             if depth < 0: problem(where, n, f"{key}: {{/}} closes nothing"); depth = 0
         elif inside.startswith("cmd:") or re.fullmatch(r"place:[a-z_]+", inside):
             pass
+        elif inside.startswith("rule:"):
+            if inside[5:] not in rules: problem(where, n, f"{key}: there is no rule '{inside[5:]}' in rules.txt")
         elif inside in ("coin", "Coin") or re.fullmatch(r"\$\d+", inside):
             pass
         elif inside.startswith("%"):
@@ -506,7 +508,10 @@ for n, f in rows("/etc/score.txt") + [(n, ["prompt", f[1]]) for n, f in rows("/e
         if len(t) == 1 and t not in TOKENS: problem("/etc/score.txt", n, f"{f[0]}: '%{t}' means nothing (see the head of the file)")
 for n, f in rows("/etc/help_commands.txt"): names_command("/etc/help_commands.txt", n, f[3])
 for path in glob.glob(LIB + "/help/*.txt") + glob.glob(LIB + "/systems/*/help/*.txt") + glob.glob(LIB + "/game/**/help/*.txt", recursive=True):
-    for i, line in enumerate(open(path, errors="replace"), 1): names_command(path[len(LIB):], i, line)
+    for i, line in enumerate(open(path, errors="replace"), 1):
+        names_command(path[len(LIB):], i, line)
+        for m in re.finditer(r"\{rule:([^}]*)\}", line):
+            if m.group(1) not in rules: problem(path[len(LIB):], i, f"there is no rule '{m.group(1)}' in rules.txt")
 
 def split_args(text):
     """the top-level pieces of an argument list, ignoring commas inside brackets and strings"""

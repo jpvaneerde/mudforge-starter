@@ -40,7 +40,7 @@ void zap(object user, object subject, string *words, string skill) { tell_object
     g.put("/game/etc/seasons.txt", "!replace\nmoonspring|3\n")
     g.put("/game/etc/messages.txt", g.read("/game/etc/messages.txt") + "snow_comes|Snow falls.\nsnow_lies|Snow lies deep. \n")
     # ----- a command under another name: every text follows
-    g.put("/game/etc/commands.txt", "drop|discard|self|drop|||\nquests|errands|self|quests_cmd||quests|\nlook|peer|self|look|||\n")
+    g.put("/game/etc/commands.txt", "drop|discard|self|drop|||\nquests|errands|/systems/quests/quest_d|command|wva|quests|\nlook|peer|self|look|||\n")
     g.data_ok()
     g.start()
     a = g.player("boss")

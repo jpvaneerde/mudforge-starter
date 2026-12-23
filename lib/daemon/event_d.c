@@ -9,7 +9,7 @@
 //   on_attack(attacker, victim)     a player starts a fight
 //   on_skill(who, skill, target)    a player used a skill (target may be 0)
 //   on_level(who, level)            a player reached a new level
-//   on_quest_done(who, quest_id)
+//   on_quest_done(who, quest_id)       on_start_over(who)  (permadeath: the character begins again)
 //   on_get(who, item)   on_drop(who, item)   on_wear(who, item)   on_wield(who, item)
 //   on_buy(who, item, price)        on_sell(who, item, price)
 //   on_gather(who, material)        on_craft(who, item)

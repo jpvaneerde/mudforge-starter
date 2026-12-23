@@ -1,6 +1,4 @@
-// Gathering and crafting skill. Each use adds a point; levels come at 0, 10, 30, 70 and 150 points.
-//   gathering 3+: a chance of a second find     gathering 5: always a good chance of two
-//   crafting: higher recipes need a higher level   (see 'skills' for yours: 'professions')
+// What players get better at by doing it: the rows of professions.txt. Each use adds points, and enough points are a level.
 
 mapping points = ([ ]);     // player : ([ "gathering": n, "crafting": n ])
 
@@ -24,42 +22,88 @@ private void load_all() {
     save();
 }
 
+private void read_kinds();
+
 void create() {
+    read_kinds();
     load_all();
     call_out("flush", 300);
 }
 void flush() { call_out("flush", 300); save(); }
 void sync() { if (trusted()) save(); }
 
+mapping kinds = ([ ]);      // id : ({ name, points for each level after the first, ({ level, percent, ... }) for a second find, what practises it })
+string *order = ({ });
+
+private void read_kinds() {
+    foreach (string *f in "/daemon/data_d"->table("/systems/crafting/professions.txt")) {
+        mixed *finds = ({ });
+        foreach (string pair in explode(sizeof(f) > 3 ? f[3] : "", ",")) {
+            int lvl, percent;
+            if (sscanf(pair, "%d=%d", lvl, percent) == 2)
+                finds += ({ lvl, percent });
+        }
+        kinds[f[0]] = ({ f[1], map(explode(f[2], ",") - ({ "" }), (: to_int($1) :)), finds, explode(sizeof(f) > 4 ? f[4] : "", ",") });
+        order += ({ f[0] });
+    }
+}
+
+string *query_kinds() { return order + ({ }); }
+string query_name(string kind) { return kinds[kind] ? "/daemon/message_d"->text(kinds[kind][0], ({ })) : kind; }
+// the first profession that this practises ("craft", "gather"), for a recipe that names none
+string practised_by(string how) {
+    foreach (string kind in order)
+        if (member(kinds[kind][3], how) >= 0)
+            return kind;
+    return 0;
+}
+
 int level_of(string who, string kind) {
-    int n = points[who] ? points[who][kind] : 0;
-    return n >= 150 ? 5 : n >= 70 ? 4 : n >= 30 ? 3 : n >= 10 ? 2 : 1;
+    int n = points[who] ? points[who][kind] : 0, level = 1;
+    if (kinds[kind])
+        foreach (int needed in kinds[kind][1])
+            if (n >= needed)
+                level += 1;
+    return level;
 }
 
 void add(string who, string kind, int n) {
     int before;
     object p;
-    if (!trusted() || !stringp(who) || n < 1 || n > 5 || (kind != "gathering" && kind != "crafting"))
+    if (!trusted() || !stringp(who) || n < 1 || !kinds[kind])
         return;
     if (!points[who])
         points[who] = ([ ]);
     before = level_of(who, kind);
     points[who][kind] += n;
     if (level_of(who, kind) > before && (p = find_player(who)))
-        "/daemon/message_d"->send(p, "profession_level", ({ kind, level_of(who, kind) }));
-}
-
-// extra things found: the caller adds this many more
-int bonus_finds(string who) {
-    int lvl = level_of(who, "gathering");
-    return lvl >= 5 ? random(100) < 50 : lvl >= 3 ? random(100) < 25 : 0;
+        "/daemon/message_d"->send(p, "profession_level", ({ "/daemon/message_d"->later(kinds[kind][0], ({ })), level_of(who, kind) }));
 }
 
 string command(object who) {
-    string n = who->query_name();
-    return "/daemon/message_d"->text("profession_levels", ({ level_of(n, "gathering"), points[n] ? points[n]["gathering"] : 0, level_of(n, "crafting"), points[n] ? points[n]["crafting"] : 0 })) + "\n";
+    string n = who->query_name(), *out = ({ });
+    foreach (string kind in order)
+        out += ({ "/daemon/message_d"->text("profession_line", ({ query_name(kind), level_of(n, kind), points[n] ? points[n][kind] : 0 })) });
+    return capitalize(implode(out, ", ")) + ".\n" + "/daemon/message_d"->text("profession_hint", ({ })) + "\n";
 }
 
+private int practises(string kind, string material) { return member(kinds[kind][3], "gather") >= 0 || member(kinds[kind][3], "gather:" + material) >= 0; }
+
 // every find is practice, and a practised hand finds more
-void on_gather(object who, string material) { add(who->query_name(), "gathering", 1); }
-int adjust_finds(int n, object who, string material) { return n + bonus_finds(who->query_name()); }
+void on_gather(object who, string material) {
+    foreach (string kind in order)
+        if (practises(kind, material))
+            add(who->query_name(), kind, 1);
+}
+int adjust_finds(int n, object who, string material) {
+    foreach (string kind in order) {
+        int chance = 0, level = level_of(who->query_name(), kind);
+        mixed *finds = kinds[kind][2];
+        for (int i = 0; i + 1 < sizeof(finds); i += 2)
+            if (level >= finds[i])
+                chance = finds[i + 1];
+        if (chance && practises(kind, material) && random(100) < chance)
+            n += 1;
+    }
+    return n;
+}

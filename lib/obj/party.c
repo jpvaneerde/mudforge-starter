@@ -1,5 +1,5 @@
 // Who is in which party. Parties last only while their members are logged in.
-#define SIZE 6
+#define SIZE "/obj/rules"->tune("party_size", 6)
 
 mapping leader_of = ([ ]);  // member name : leader name
 mapping invites = ([ ]);    // invited name : who asked

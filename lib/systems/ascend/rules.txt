@@ -1,0 +1,5 @@
+ascend_most|10    # how often a character may ascend
+ascend_health|4    # percent for each time
+ascend_mana|4
+ascend_strike|2
+# ascend_days|20 + 10 * rank    # what it costs, in play days, from rank: how often you have already

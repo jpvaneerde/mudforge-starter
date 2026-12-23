@@ -8,17 +8,16 @@ _rp=tmp+"/lib" + "/obj/rules.c"; _t=open(_rp).read(); open(_rp, "w").write(_t.re
 # the real prices are a share of a play day worth thousands; the test makes a day worth 100 gold
 r=open(tmp+"/lib/obj/rules.c").read()
 r=r.replace("int play_day() { return gold_after(180 * play_hours_per_day) / 180; }","int play_day() { return 100; }")
-for a,b in (("house_days = 90","house_days = 2"),("house_rent_pm = 1000","house_rent_pm = 250"),("hall_days = 600","hall_days = 20"),
-            ("hall_rent_pm = 4000","hall_rent_pm = 1500"),("clan_days = 6","clan_days = 5"),("pet_days = 30","pet_days = 4"),("colour_days = 4","colour_days = 4")):
-    assert a in r, a
-    r=r.replace(a,b)
 open(tmp+"/lib/obj/rules.c","w").write(r)
 def _rt(**kw):   # rules.txt overrides the defaults in rules.c, so tests change the numbers there
     import re as _re
-    _p=tmp+"/lib/etc/rules.txt"; _s=open(_p).read()
+    import glob as _g
     for _k,_v in kw.items():
-        _s,_n=_re.subn(r"^"+_k+r"\|\d+",_k+"|"+str(_v),_s,flags=_re.M); assert _n==1,_k
-    open(_p,"w").write(_s)
+        _n=0
+        for _p in [tmp+"/lib/etc/rules.txt"]+_g.glob(tmp+"/lib/systems/*/rules.txt"):
+            _s=open(_p).read(); _s,_m=_re.subn(r"^"+_k+r"\|\d+",_k+"|"+str(_v),_s,flags=_re.M); _n+=_m
+            open(_p,"w").write(_s)
+        assert _n==1,_k
 _rt(house_days=2,house_rent_pm=250,hall_days=20,hall_rent_pm=1500,clan_days=5,pet_days=4,colour_days=4)
 # a test room that pays gold, and a lever to move rent due dates (the real timing is days)
 open(tmp+"/lib/room/purse.c","w").write('''inherit "std/room";

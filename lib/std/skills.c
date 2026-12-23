@@ -61,7 +61,7 @@ string race_name() {
 private void practise(string skill) {
     if (!this_object()->is_player() || "/daemon/config_d"->get("skill_ranks") != "on" || ranks[skill] >= 100)
         return;
-    if (random(3) == 0 && random(100) >= ranks[skill]) {
+    if ("/obj/rules"->one_in("skill_practice_one_in", 3) && random(100) >= ranks[skill]) {
         ranks[skill] = ranks[skill] + 1;
         "/daemon/message_d"->send(this_object(), "skill_rank_up", ({ skill, ranks[skill] }));
     }
@@ -352,7 +352,7 @@ private void hit(object target, int damage, string how) {
     if (!is_foe(target))
         return;
     if (!this_object()->is_player())
-        damage = damage * 6 / 10;
+        damage = damage * "/obj/rules"->tune("npc_skill_damage_percent", 60) / 100;
     damage = "/daemon/effect_d"->percent(this_object(), "dealt", damage);
     damage = path_bonus(how, damage);
     me("/daemon/message_d"->text("skill_hit", ({ how, target->short(), damage })) + "\n");
@@ -749,12 +749,13 @@ private int npc_wants(string *conditions, object foe) {
 int npc_turn() {
     mapping all = skill_table();
     string *choices = ({ });
+    int most = "/obj/rules"->tune("npc_skill_level_most", 10);
     object target = attacker;
     mixed fx;
-    if (this_object()->is_player() || !profession || !is_foe(target) || random(2))
+    if (this_object()->is_player() || !profession || !is_foe(target) || random(100) >= "/obj/rules"->tune("npc_skill_percent", 50))
         return 0;
     foreach (string id in keys(all)) {
-        if (member(all[id][0], profession) < 0 || level < all[id][1] || all[id][1] > 10 || ready[id] > time() || query_pool(all[id][5]) < all[id][2])
+        if (member(all[id][0], profession) < 0 || level < all[id][1] || most && all[id][1] > most || ready[id] > time() || query_pool(all[id][5]) < all[id][2])
             continue;
         if (is_magic(id) && (has_effect_kind("no_magic") || !magic_allowed()))
             continue;

@@ -1,0 +1,3 @@
+clan_days|6    # founding a clan, in play days
+clan_members|30
+clan_withdraw_percent|25    # the most of the treasury the leader may take in a day

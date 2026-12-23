@@ -78,7 +78,7 @@ void die(object killer) {
     lose_experience();
     hp = 0;
     move_object("/daemon/config_d"->get("limbo_room") || "/room/limbo");
-    call_out("wake", 30);
+    call_out("wake", "/obj/rules"->tune("fallen_seconds", 30));
     // saved at once, so that what dropped is not still in the save
     save_soon();
 }
@@ -97,8 +97,7 @@ private void start_over() {
     foreach (object ob in all_inventory(this_object()))
         scrap(ob);
     locker = ({ });
-    quests = ([ ]);
-    done = ({ });
+    "/daemon/event_d"->emit("start_over", 0, this_object());
     trained = ([ ]);
     gold = 0;
     xp = 0;

@@ -1,0 +1,1 @@
+pet	Homes	pet | pet buy <kind> <name> | pet call | pet dismiss | pet release	a companion that follows you	

@@ -5,9 +5,9 @@
 // The game's own services send mail with post(to, from, text), for instance the estate office.
 
 mapping boxes = ([ ]);      // player : ({ ([ "from", "text", "at", "read" ]) })
-int LIMIT = 30;
-int SEND_PER_HOUR = 10;     // a player may send this many letters an hour
-int SAME_PER_DAY = 3;       // and this many a day to any one player
+#define LIMIT "/obj/rules"->tune("mail_box", 30)
+#define SEND_PER_HOUR "/obj/rules"->tune("mail_per_hour", 10)
+#define SAME_PER_DAY "/obj/rules"->tune("mail_same_per_day", 3)
 nosave mapping sent = ([ ]);   // sender : ({ ({ time, to }) ... }) for the last day
 
 private void save() {
@@ -56,7 +56,7 @@ int unread(string name) {
 private int deliver(string to, string from, string text, int game) {
     mixed *box;
     int i;
-    if (!"/daemon/social_d"->exists(to) || !stringp(text) || strlen(text) > 400)
+    if (!"/daemon/social_d"->exists(to) || !stringp(text) || strlen(text) > "/obj/rules"->tune("mail_length", 400))
         return 0;
     box = boxes[to] || ({ });
     if (sizeof(box) >= LIMIT) {
@@ -163,7 +163,7 @@ string command(object who, string arg) {
         to = lower_case(to);
         if (!"/daemon/social_d"->exists(to))
             return "/daemon/message_d"->text("mail_there_is_no_player_called", ({ to })) + "\n";
-        if (strlen(text) > 400)
+        if (strlen(text) > "/obj/rules"->tune("mail_length", 400))
             return "/daemon/message_d"->text("mail_up_to_characters", ({  })) + "\n";
         if ("/obj/chat"->muted_for(name))
             return "/daemon/message_d"->text("mail_you_are_muted_and_can", ({  })) + "\n";

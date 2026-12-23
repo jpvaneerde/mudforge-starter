@@ -1,4 +1,4 @@
 Shops
   {cmd:list}          what is for sale here
   {cmd:buy} X         buy it; your hands or bag must have room
-  {cmd:sell} X        the trader pays half of what it is worth
+  {cmd:sell} X        the trader pays {rule:sell_percent}% of what it is worth

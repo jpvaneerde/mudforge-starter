@@ -691,24 +691,6 @@ void reward(int experience, int money, string kind) {
         "/daemon/message_d"->send(this_object(), "player_gain_both", ({ experience, money }));
     else if (money)
         "/daemon/message_d"->send(this_object(), "player_gain_gold", ({ money }));
-    foreach (string id in keys(quests)) {
-        mapping q = quests[id];
-        if (q["kind"] != kind)
-            continue;
-        q["have"] = q["have"] + 1;
-        if (q["have"] < q["need"]) {
-            "/daemon/message_d"->send(this_object(), "player_quest_progress", ({ id, q["have"], q["need"] }));
-            continue;
-        }
-        xp += q["xp"];
-        if (xp > xp_cap())
-            xp = xp_cap();
-        gold += q["gold"];
-        done += ({ id });
-        m_delete(quests, id);
-        "/daemon/message_d"->send(this_object(), "player_quest_complete", ({ id, q["xp"], q["gold"] }));
-        "/daemon/event_d"->emit("quest_done", environment(), this_object(), id);
-    }
     level_up();
     set_heart_beat(1);
 }

@@ -1,1 +1,2 @@
-/systems/crafting/recipes.txt|pipe|6|xipixx
+/systems/crafting/recipes.txt|pipe|6|xipixxs
+/systems/crafting/professions.txt|pipe|3|xxlps

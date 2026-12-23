@@ -6,7 +6,7 @@
 
 nosave mapping asks = ([ ]);        // asker : ([ "to": name, "at": time ])
 nosave mapping deals = ([ ]);       // each of the two names : the shared deal
-int WAIT = 300;                     // seconds before an unused request or deal lapses
+#define WAIT "/obj/rules"->tune("trade_wait", 300)
 
 private mapping deal_of(string name) {
     mapping d = deals[name];

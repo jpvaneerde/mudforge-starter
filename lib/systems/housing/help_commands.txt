@@ -1,4 +1,3 @@
 house	Homes	house | house buy | house place <thing> | house take <thing>	your own house	
 home	Homes	home | hall	go to your house, or your clan's hall, from the town	
 allow	Homes	allow <player> | disallow <player> | guests | visit <player or clan>	guests in your house or hall	
-pet	Homes	pet | pet buy <kind> | pet name <name>	a companion that follows you	

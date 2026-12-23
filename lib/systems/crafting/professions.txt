@@ -1,0 +1,6 @@
+# What players get better at by doing it: id|name|points for level 2,3,4...|a second find (level=percent)|what practises it
+# name: a word, or the key of a message. A second find: the chance, from that level on, that a search finds one more.
+# what practises it: gather (every find), gather:herb (that material only), craft (making things: a recipe gives its level in points).
+# A recipe may name the profession it needs in its last column; without one it is the one that practises "craft".
+gathering|profession_gathering|10,30,70,150|3=25,5=50|gather
+crafting|profession_crafting|10,30,70,150||craft

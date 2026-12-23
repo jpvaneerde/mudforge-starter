@@ -1,3 +1,9 @@
 faction_shop_line|The shops charge you %1% of the listed price.
 faction_see_you|{reward}%1 now see you as %2.{/}
 faction_reputation|Reputation:
+faction_revered|Revered
+faction_honoured|Honoured
+faction_friendly|Friendly
+faction_neutral|Neutral
+faction_unfriendly|Unfriendly
+faction_hated|Hated

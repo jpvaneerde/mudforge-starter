@@ -54,16 +54,13 @@ tinker_wares|/area/demo/item/torch,/area/demo/item/lantern,/area/demo/item/bread
 # the inn's shelf: what every inn sells
 inn_wares|/area/demo/item/healing_potion,/area/demo/item/greater_healing_potion,/area/demo/item/mana_potion,/area/demo/item/greater_mana_potion,/area/demo/item/leather_bag,/area/demo/item/torch,/area/demo/item/lantern,/area/demo/item/bread,/area/demo/item/stew,/area/demo/item/ale
 
-# the pets the boutique sells
-pet_kinds|cat,dog,fox,owl,rabbit
-
 # the Hall of Faces at sign-in: where your characters stand, and what they are doing
 hall_spots|by the door,beside the fountain,under the lamp,near the window,at the foot of the stair
 hall_poses|waits,stands,lingers,watches the room,stretches
 
 # ----- parts of the game you can switch off -----
 # Everything is on unless it says off here. A system that is off has no commands and no effect on play; its data files
-# can stay. Systems: bank housing clans vanity trade mail auction ascend smith factions achievements crafting tinkers quests
+# can stay. Systems: bank housing clans vanity trade mail auction ascend smith factions achievements crafting tinkers quests pets
 feature_bank|on
 feature_housing|on
 feature_clans|on
@@ -78,6 +75,7 @@ feature_achievements|on
 feature_crafting|on
 feature_tinkers|on
 feature_quests|on
+feature_pets|on
 # ----- the character -----
 # classes, races and levels can each be switched off: feature_classes|off (everyone may use every skill), feature_races|off,
 # feature_levels|off (no experience; skills need no level). max_classes|2 lets a character take a second class.

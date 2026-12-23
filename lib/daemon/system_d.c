@@ -9,6 +9,7 @@
 //   string quest_lines(object who)       lines in 'quests'                    string name_shown(object who)      how 'who' writes a name
 //   void player_saved(object who)        a player's file was just written     void sync()                        'saveall': write now
 //   void square_made(object square)      a square of the map was just made    string horizon(int x, int y, object map)   what is seen from there
+//   string group_of(string player) ...  groups of players that can have a hall: see /systems/housing/housing_d
 //   string record_of(string name)        ... and every on_, may_ and adjust_ function of /daemon/event_d.
 //   collect("sync", ({ }))    call it in every system that has it: the answers that are not 0
 //   first(...)                the first of those, or 0                        text(...)   all of them as one text

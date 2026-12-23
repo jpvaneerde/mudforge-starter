@@ -54,6 +54,8 @@ private void load_wizards() {
     }
 }
 
+int start(object who, string id);
+
 void create() {
     load_quests();
     load_wizards();
@@ -187,6 +189,92 @@ private string *active(object who, string type) {
     }
     return ids;
 }
+
+// ---------- notice boards ----------
+// A thing in a room with is_board() and   string *offers() { return ({ "rats", "wolf" }); }   offers those quests: 'accept rats'.
+// (A board of an older game gives a mapping, id : ([ "title", "kind", "need", "xp", "gold" ]); it is made into quests here.)
+private string *offered(object room) {
+    foreach (object ob in room ? all_inventory(room) : ({ })) {
+        mixed offers;
+        if (!ob->is_board())
+            continue;
+        offers = ob->offers();
+        if (mapp(offers)) {
+            foreach (string id in keys(offers)) {
+                mapping o = offers[id];
+                object q;
+                if (quests[id] || query_maker(ob) != "root" || strsrch(file_name(ob), "/wizards/") == 0)
+                    continue;
+                q = clone_object("/systems/quests/quest");
+                q->set_id(id);
+                q->set_title(o["title"]);
+                q->add_step(([ "text": o["title"], "type": "kill", "target": o["kind"], "need": o["need"] ]));
+                q->set_reward(o["xp"], o["gold"]);
+                quests[id] = q;
+            }
+            offers = keys(offers);
+        }
+        return pointerp(offers) ? filter(offers, (: quests[$1] :)) : ({ });
+    }
+    return 0;
+}
+
+// quests, accept <id>, abandon <id>
+string command(object who, string verb, string arg) {
+    string *here, *new = ({ });
+    string out = "", mine;
+    if (!trusted() || !objectp(who) || !who->is_player())
+        return 0;
+    if (verb == "abandon") {
+        mapping all = story(who);
+        if (!arg || !all[arg] || all[arg]["done"])
+            return "/daemon/message_d"->text("quest_abandon_which", ({ })) + "\n";
+        m_delete(all, arg);
+        who->set_prop("story", all);
+        return "/daemon/message_d"->text("quest_abandoned", ({ })) + "\n";
+    }
+    here = offered(environment(who));
+    foreach (string id in here || ({ }))
+        if (query_state(who, id) == "none")
+            new += ({ id });
+    if (verb == "accept") {
+        if (!arg || member(new, arg) < 0)
+            return "/daemon/message_d"->text("quest_none_such_here", ({ })) + "\n";
+        // 0 when they do not trust you yet, or it comes after another: start() has said so
+        if (start(who, arg))
+            "/daemon/message_d"->send(who, "quest_accepted", ({ quests[arg]->query_title() }));
+        return "";
+    }
+    foreach (string id in sort_array(new, 1))
+        out += "/daemon/message_d"->text("quest_offered", ({ id, quests[id]->query_title(), quests[id]->query_xp(), quests[id]->query_gold() })) + "\n";
+    mine = "/daemon/system_d"->text("quest_lines", ({ who }));
+    if (mine != "")
+        out += "/daemon/message_d"->text("quest_your_quests", ({ mine }));
+    return out == "" ? "/daemon/message_d"->text("quest_no_quests", ({ })) + "\n" : out;
+}
+
+// what an older version kept in the player for the boards goes to where the other quests are
+void on_login(object who) {
+    mapping all, old;
+    string *done;
+    mixed *was;
+    if (!trusted() || !objectp(who))
+        return;
+    was = who->take_old_quests();
+    old = was[0];
+    done = was[1];
+    if (!sizeof(old) && !sizeof(done))
+        return;
+    all = story(who);
+    foreach (string id in done)
+        if (!all[id])
+            all[id] = ([ "step": 0, "count": 0, "done": 1, "at": time() ]);
+    foreach (string id in keys(old))
+        if (!all[id])
+            all[id] = ([ "step": 0, "count": old[id]["have"], "done": 0 ]);
+    who->set_prop("story", all);
+}
+void on_start_over(object who) { if (trusted()) who->remove_prop("story"); }
 
 // is this the thing the step asks for? a word: that word; an object: one that answers to it, or whose file it is; no target: anything
 private int fits(string target, mixed thing) {

@@ -143,7 +143,7 @@ try:
     for i in range(80):
         time.sleep(1)
         d.s.sendall(b"kill rat\r\nbash rat\r\n")
-        try: got += d.read("Quest 'rats' complete", 3); break
+        try: got += d.read("Quest complete: Clear rats", 3); break
         except AssertionError:
             if i % 4 == 3: d.s.sendall(random.choice([b"s\r\n", b"n\r\n"]))
     assert "complete" in got, got

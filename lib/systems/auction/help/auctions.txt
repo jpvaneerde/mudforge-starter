@@ -1,3 +1,3 @@
 The auction house
   {cmd:auction}             {place:auction}: list, sell <thing> <price>, buy <id>, cancel <id>, mine, collect
-                      (5% fee to list, 10% cut on a sale, a week to sell, 5 listings at a time)
+                      ({rule:auction_fee_percent}% fee to list, {rule:auction_cut_percent}% cut on a sale, {rule:auction_days} days to sell, {rule:auction_listings} listings at a time)

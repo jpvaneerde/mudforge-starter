@@ -187,10 +187,6 @@ player_the_trader_won_t|The trader won't buy that: it was made by a wizard.
 player_the_trader_won_t2|The trader won't buy that.
 player_remove_it_or_wield|Remove it or wield something else first.
 player_you_sell_for_gold|You sell %1 for {$2}.
-player_no_quests_look_for|No quests. Look for the notice board.
-player_there_is_no_such|There is no such quest to accept here.
-player_abandon_which_quest|Abandon which quest?
-player_abandoned|Abandoned.
 player_invite_whom|Invite whom?
 player_join_whom|Join whom?
 player_kick_whom|Kick whom?
@@ -364,13 +360,9 @@ player_hands_free|Hands free: %1 of %2.
 player_assess_odds|%1 (about %2% chance of dying)
 player_gain_both|You gain %1 experience and {$2}.
 player_gain_gold|You gain {$1}.
-player_quest_progress|Quest '%1': %2 of %3.
-player_quest_complete|{good}Quest '%1' complete!{/} %2 experience and {$3}.
 player_stop_wield|You stop wielding %1.
 player_stop_wield_free|You stop wielding %1. You have %2 of %3 hands free.
 player_shop_line|{$1}: %2
-player_quest_active|Active: %1 (%2 of %3)
-player_quest_offered|Offered: %1 - %2 (%3 xp, {$4})
 player_locker_used|(%1 of %2 places used)
 player_colour_is|{notice}Colour{/} is %1.
 player_darkness|{notice}Darkness{/}\nIt is pitch dark. You can't see a thing. A lit torch or lantern would help.
@@ -572,7 +564,6 @@ account_that_account_is_already_used|That %1 account is already used by another 
 account_your_sign_in_is_now|Your %1 sign-in is now linked.
 account_email_set_to|Email set to %1.
 account_a_code_has_been_sent|A code has been sent to %1. Confirm it with: verify <code>
-shopping_accepted|Accepted: %1.
 psocial_what_your_client_reports_nscreen|What your client reports:\n%1Screen reader mode is %2, colour %3.
 wizard_is_no_longer_a_wizard|%1 is no longer a wizard.
 wizard_promoted_to|Promoted %1 to %2.
@@ -899,25 +890,6 @@ overland_rough_country|Rough country.
 overland_stands_here|%1 stands here. %2
 overland_inn_inn|%1 Inn
 overland_inn_a_low_room_smelling|A low room smelling of woodsmoke, stew and wet wool, with a bench by the hearth and a row of lockers along the back wall. Anything you carry when you leave the game is left on the floor, so lock it away first: store <thing>, retrieve <thing>, locker. The locker is free and the same at every inn. The host sells potions, bags, torches, lanterns and food: list, buy, eat. No fighting and no magic in here.
-pet_an|an 
-pet_is_who_has_decided|%1 is %2%3 who has decided to stay with %4.
-pet_washes_a_paw|washes a paw
-pet_stretches_and_yawns|stretches and yawns
-pet_wags_its_tail|wags its tail
-pet_pants_happily|pants happily
-pet_sniffs_the_ground|sniffs the ground
-pet_flicks_its_tail|flicks its tail
-pet_listens_to_something_far|listens to something far away
-pet_trots_a_small_circle|trots a small circle
-pet_blinks_slowly|blinks slowly
-pet_ruffles_its_feathers|ruffles its feathers
-pet_turns_its_head_right|turns its head right around
-pet_twitches_its_nose|twitches its nose
-pet_thumps_a_foot|thumps a foot
-pet_nibbles_at_nothing|nibbles at nothing
-pet_looks_around|looks around
-pet_trots_after|%1 trots after %2.
-pet_trots_in|%1 trots in.
 account_account| (account %1)
 account_verified| (verified)
 account_not_verified| (not verified)
@@ -977,8 +949,6 @@ shopping_your_hands_are_full|Your hands are full and there is no room in a bag.
 shopping_and_put_it_in| and put it in your bag
 shopping_you_buy|You buy %1%2.
 shopping_drink_potions_with_drink|Drink potions with '{cmd:drink} healing potion' (from your hands, not the bag). Each kind has a cooldown.
-shopping_stories|Stories:\n%1
-shopping_finished|Finished: %1
 social_h_min|%1 h %2 min
 social_just_now|just now
 social_min_ago|%1 min ago

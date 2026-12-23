@@ -28,20 +28,11 @@ housing_you_have_no_hand_or|You have no hand or bag room. Free one first.
 housing_house_commands_house_house_buy|House commands: house, house buy, house place <thing>, house unplace <thing>, house claim, house give up. '{cmd:home}' goes there.
 housing_your_clan_has_no_hall|Your clan has no hall.
 housing_you_have_no_house_buy|You have no house. Buy one {place:housing}.
-housing_pets_are_sold_at_the|Pets are sold {place:pets}.
-housing_you_already_have_a_pet|You already have a pet.
-housing_you_have_no_pet|You have no pet.
-housing_your_pet_wanders_off_for|Your pet wanders off for now. '{cmd:pet} call' brings it back.
-housing_you_let_your_pet_go|You let your pet go. You may buy another.
-housing_pet_commands_pet_pet_buy|Pet commands: pet, pet buy <kind> <name>, pet call, pet dismiss, pet release.
 housing_invites_you_to_visit_from|%1 invites you to %2: visit %3 (from the town, within two hours).
 housing_you_invite_for_two_hours|You invite %1 for two hours.
 housing_there_is_no_room_for|There is no room for more (%1).
 housing_you_take_down|You take down %1.
-housing_usage_pet_buy_name_of|Usage: pet buy <%1> <name of 2 to 12 letters>
-housing_you_take_home_the|You take home %1 the %2.
 housing_that_can_t_be_placed|That can't be placed.
-housing_you_whistle|You whistle.
 house_clan_hall|%1 Clan Hall
 house_s_house|%1's House
 house_a_long_hall_with|A long hall with a smoke-blackened roof, where the clan gathers.
@@ -74,7 +65,4 @@ housing_things_of_yours_wait|Things of yours wait in the claim box: house claim.
 housing_you_have_no_house|You have no house. Buy one {place:housing}: house buy (%1, rent %2 per %3 days).\n%4
 housing_your_house_holds_of|Your house holds %1 of %2 things. Rent %3 per %4 days, next due in %5 days.\n%6
 housing_you_gave_the_house|you gave the house up
-housing_your_pet_is_the|Your pet is %1 the %2. '{cmd:pet} call' brings it, '{cmd:pet} dismiss' sends it off.
-housing_you_have_no_pet2|You have no pet. They are sold {place:pets}: pet buy <%1> <name> (%2).
-housing_a_pet_costs|A pet costs %1.
 admin_homes|Homes let: %1

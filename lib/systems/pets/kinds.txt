@@ -1,0 +1,7 @@
+# The pets on sale: kind|what it does now and then|price in play days (empty: pet_days of rules.txt)
+# What it does: keys of messages (or the words themselves), separated by commas; the pet's name stands before them.
+cat|purrs,pet_washes_a_paw,pet_stretches_and_yawns
+dog|pet_wags_its_tail,pet_pants_happily,pet_sniffs_the_ground
+fox|pet_flicks_its_tail,pet_listens_to_something_far,pet_trots_a_small_circle
+owl|pet_blinks_slowly,pet_ruffles_its_feathers,pet_turns_its_head_right
+rabbit|pet_twitches_its_nose,pet_thumps_a_foot,pet_nibbles_at_nothing

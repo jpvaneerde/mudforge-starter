@@ -146,7 +146,7 @@ private int gather(string arg) {
         return notify_fail("/daemon/message_d"->text("skill_you_can_t_do", ({  })) + "\n");
     if (attacker)
         return notify_fail("/daemon/message_d"->text("player_not_in_the_middle", ({  })) + "\n");
-    if (gathered_at + 20 > time())
+    if (gathered_at + "/obj/rules"->tune("gather_seconds", 20) > time())
         return notify_fail("/daemon/message_d"->text("player_you_have_only_just", ({  })) + "\n");
     names = keys(here);
     what = arg && member_array(arg, names) >= 0 ? arg : names[0];
@@ -156,7 +156,7 @@ private int gather(string arg) {
     if (!where)
         return notify_fail("/daemon/message_d"->text("player_you_have_no_room2", ({  })) + "\n");
     gathered_at = time();
-    if (random(100) < 35) {
+    if (random(100) >= "/obj/rules"->tune("gather_find_percent", 65)) {
         write("/daemon/message_d"->text("player_you_search_for_a", ({  })) + "\n");
         return 1;
     }

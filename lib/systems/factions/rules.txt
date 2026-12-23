@@ -1,0 +1,3 @@
+shop_faction|village    # the faction whose standing sets shop prices ("none": prices do not depend on a faction)
+shop_refuse_points|-600    # shopkeepers refuse anyone this far down with that faction
+faction_most|2000    # standing never goes further up, or down, than this

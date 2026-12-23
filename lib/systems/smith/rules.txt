@@ -1,0 +1,4 @@
+smith_mend_pm|10    # mending a thing that is worn right down, in thousandths of a play day
+mender_percent|120    # what a mender (a tinker) asks, in percent of the smith's price
+enchant_most|5    # how often a thing can be enchanted
+# enchant_days|3 * plus    # the next one, in play days, from plus: what it has now (left out: 1, 3, 9, 27, 81)
