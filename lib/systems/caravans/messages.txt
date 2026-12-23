@@ -1,0 +1,18 @@
+caravan_camp_wares|The %1 caravan has drawn up beside the road, and everything a traveller might need is laid out along its side. Their repair fire burns a step to the %2. 
+caravan_camp_mending|A caravan's repair fire burns here beside a small anvil, and the ring of a hammer carries a long way. Their trader stands a step to the %1. 
+caravan_arrives|A caravan rolls in and makes camp.
+caravan_leaves|The caravan packs up its camp and rolls away down the road.
+caravan_a_trader|a caravan trader
+caravan_trader_looks|A broad-shouldered trader with goods of every useful kind laid out on a cloth. A sign says %1.
+caravan_a_mender|a caravan mender
+caravan_mender_looks|A lean smith with a small anvil on a stump, a hammer in her belt and a pot of glowing coals. A sign says %1.
+caravan_say_mender_is|Our mender at the fire repairs worn gear, a step away from here.
+caravan_say_trader_is|Our trader sells from the wagon, a step away from here.
+caravan_say_road|We go where the road goes, the %1 caravan, and we are never in one place for long.
+caravan_say_tomorrow|Tomorrow we travel on, a day's walk from here. Where to depends on the road.
+caravan_say_anything|They shrug and smile. "Ask about wares or repairs, friend."
+caravan_smoke| Smoke from a caravan's camp curls up to the %1.
+caravan_report|%1:14 wares at %2_%3, mending at %4_%5 (moved on day %6)
+caravan_say_wares|Everything on the cloth is for sale. '{cmd:list}' shows what and for how much, '{cmd:buy}' takes it, '{cmd:sell}' lets me look at what you have.
+caravan_say_mending|Show me your gear. '{cmd:repair}' lists what is worn and what I charge, '{cmd:repair} all' sets it right. I do not enchant; that is smith's work.
+wizard_only_the_administrator_can|Only the administrator can move the bands.

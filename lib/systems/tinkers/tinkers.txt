@@ -1,3 +1,0 @@
-# Wandering bands on the overland map: id|name|square the band starts at (x_y). A game without bands leaves this empty.
-pots|Pot-and-Bell|8_11
-ribbons|Ribbon Wagon|30_5

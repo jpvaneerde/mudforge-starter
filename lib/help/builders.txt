@@ -1,5 +1,5 @@
-Builders: shops, quests and room behaviour
-These tools work on the room you stand in (shops, behaviour) or on files of your own (quests), without writing LPC.
+Builders: shops and room behaviour
+These tools work on the room you stand in, without writing LPC.
 Room behaviour: redit
   {cmd:redit} info                          what is set here
   {cmd:redit} dark on|off                   a dark room needs a light (see '{cmd:help} world')
@@ -13,16 +13,4 @@ Shops: shedit
   shedit open | close | list
   {cmd:shedit} add <item path>, {cmd:shedit} remove <item path>   the room sells it for the item's own value (see '{cmd:help} shops')
   Players use '{cmd:list}' and '{cmd:buy}'. A player's standing may change the prices.
-Quests: qedit
-  {cmd:qedit} new <id>                      then:
-  qedit <id> title <text>, intro <text>
-  {cmd:qedit} <id> step kill <kind> <number> <text>         kill that many of a kind (rat, wolf, goblin ...)
-  {cmd:qedit} <id> step visit <room path> <text>            reach a room
-  {cmd:qedit} <id> step manual <text>                       a step your own code finishes
-  qedit <id> step remove <number>
-  {cmd:qedit} <id> requires <faction> <points>              only those this well liked are trusted with it ('requires none')
-  {cmd:qedit} <id> reward <xp> <amount>                       the administrator's quests only; a wizard's pay nothing
-  {cmd:qedit} <id> publish                                  loads it, so monsters can give it
-  Then: medit <monster> quest <id>. Asked about work, the monster starts the quest.
-  Quest ids are unique; a wizard's are named <you>_<id>.
 Fields of medit and oedit: '{cmd:help} building'.

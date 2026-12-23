@@ -21,6 +21,7 @@ start_room|/area/demo/room/village_square
 # where the services are, in the words of this game: a text that says {place:bank} shows place_bank ("The bank is north of ...").
 # Leave one out and it says "in town".
 place_bank|north of the Market Hall
+place_smith|at the smithy, east of the Market Hall
 place_auction|in the Market Hall, beside the market stall
 place_housing|at the Estate Office, south of the square
 place_vanity|at the boutique, east of the Estate Office
@@ -48,19 +49,19 @@ weather_seconds|900
 # the length of a round of fighting (and of recovery) in thousandths of a second; read when the server starts
 round_ms|2000
 
-# the wandering tinker bands live in /etc/tinkers.txt; this is what they sell (a list of item paths)
-tinker_wares|/area/demo/item/torch,/area/demo/item/lantern,/area/demo/item/bread,/area/demo/item/stew,/area/demo/item/ale,/area/demo/item/healing_potion,/area/demo/item/leather_bag,/area/demo/item/leather_cap
+# the caravans that roam the map are in /systems/caravans/caravans.txt; this is what they sell (a list of item paths)
+caravan_wares|/area/demo/item/torch,/area/demo/item/lantern,/area/demo/item/bread,/area/demo/item/stew,/area/demo/item/ale,/area/demo/item/healing_potion,/area/demo/item/leather_bag,/area/demo/item/leather_cap
 
 # the inn's shelf: what every inn sells
 inn_wares|/area/demo/item/healing_potion,/area/demo/item/greater_healing_potion,/area/demo/item/mana_potion,/area/demo/item/greater_mana_potion,/area/demo/item/leather_bag,/area/demo/item/torch,/area/demo/item/lantern,/area/demo/item/bread,/area/demo/item/stew,/area/demo/item/ale
 
-# the Hall of Faces at sign-in: where your characters stand, and what they are doing
+# the Waiting Hall at sign-in: where your characters stand, and what they are doing
 hall_spots|by the door,beside the fountain,under the lamp,near the window,at the foot of the stair
 hall_poses|waits,stands,lingers,watches the room,stretches
 
 # ----- parts of the game you can switch off -----
 # Everything is on unless it says off here. A system that is off has no commands and no effect on play; its data files
-# can stay. Systems: bank housing clans vanity trade mail auction ascend smith factions achievements crafting tinkers quests pets
+# can stay. Systems: bank housing clans vanity trade mail auction ascend smith factions achievements crafting caravans quests pets
 feature_bank|on
 feature_housing|on
 feature_clans|on
@@ -73,7 +74,7 @@ feature_smith|on
 feature_factions|on
 feature_achievements|on
 feature_crafting|on
-feature_tinkers|on
+feature_caravans|on
 feature_quests|on
 feature_pets|on
 # Parts of the core with a switch of their own: groups of players, the chat channels, lockers at the inn, shops.

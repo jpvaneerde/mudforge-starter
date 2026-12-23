@@ -32,6 +32,7 @@ Restart the server after renewing the certificate.
 | MUD_TLS_CERT, _KEY | (none)         | PEM files; setting them turns TLS on     |
 | MUD_TLS_BIND       | 0.0.0.0:4443   | TLS address                              |
 | MUD_ADMIN          | (none)         | The administrator's character            |
+| MUD_ADMIN_CODE     | (made up)      | Lets that character be made from another machine: type `<name> <code>` as its name. Without this setting the server makes a code up and writes it in its log when someone asks for the name. On the machine itself no code is needed |
 | MUD_LIB            | lib            | Mudlib directory (saves in lib/data)     |
 | MUD_AUTOSAVE       | 60             | Seconds between player saves             |
 | MUD_MEMORY_MB      | 512            | Memory cap for the server                |
@@ -73,7 +74,7 @@ counts and clones that look forgotten.
 
 Skills are used by name, for example `bash goblin` or `heal ann`. The number is the level needed.
 
-Characters choose a people (`race`, once: human, Nomad, Stonekin, Sea Folk or Tinker) and a class (`class`, once). A people sets
+Characters choose a people (`race`, once: human, Nomad, Stonekin, Islander or Marshfolk) and a class (`class`, once). A people sets
 health and mana, a resistance and a trait, and limits the classes (`races`, `classes` and `help races` show what each follows).
 The old names still work: warrior is Guardian, rogue Rogue, mage Mage, cleric Healer.
 
@@ -239,7 +240,7 @@ The goblin has a club, the goblin shaman is a Mage, and the old monk at the stre
 
 To make your own content, copy `area/demo/mob/grey_wolf.c` (monster), `area/demo/room/wolf_den.c` (room with monsters),
 `std/shop.c` + `area/demo/room/market_stall.c` (shop) or `area/demo/item/notice_board.c` (quests). Dug rooms are remembered in
-`lib/data/built.o`, so include `lib/data` and `lib/room/built` in backups.
+`lib/data/built.o`, so include `lib/data` and `lib/area/built` (the folder `built_dir` names; rooms dug by an older version are in `lib/room/built`) in backups.
 
 ## Death
 Everything you carry drops where you fall (anyone can pick it up, and it lasts an hour), and you lose half the experience
@@ -321,7 +322,7 @@ admin sees anyone's with `lockerof <player>`, online or not.
 - Text: `wrap_text(text, width[, indent])`, `columns(list[, width])`, `format_table(rows[, headers])`,
   `ansi_strip(text)`; `sprintf` knows `%|10s` (centre) and `%05d` (zero pad).
 - Debugging: `dump_value(x)`, `trace()` (the objects on the call stack),
-  `log_file("name.log", "text")` which appends a stamped line to `data/log/name.log` (1 MB per file).
+  `log_file("name.log", "text")` which appends a stamped line to `data/log/name.log` (1 MB per file). A wizard's code always writes to `wizard-<name>.log`.
 - `save_data(key, value)`, `load_data(key)`, `delete_data(key)`, `data_keys()` keep values for the
   object's own uid: a wizard's code reaches that wizard's data only, root code reaches the mudlib's.
   Up to 100 keys of 64 KB each, under `data/store/<uid>/`, and mirrored in Redis when it is on (the newer copy wins).
@@ -484,7 +485,7 @@ In `ed`, type `h` for help.
 
 **Roads and directions.** Roads are the squares whose letter has the tag `road` in `lib/map/ground.txt` (`=`, and `#` for a bridge or ford). They are quick to walk and kept clear of wild creatures. A square beside or on a road says where it goes on. `where <place>` (or asking a person) gives a compass bearing and a rough distance.
 
-**Wandering tinkers.** Bands listed in `lib/systems/tinkers/tinkers.txt` camp on the overland map, each on two neighbouring squares: a wagon of wares (a shop) and a mending fire. The camp is no-combat ground. Once a real day a band moves on a day's travel and its place is saved. An empty file means no bands.
+**Caravans.** Bands listed in `lib/systems/caravans/caravans.txt` camp on the overland map, each on two neighbouring squares: a wagon of wares (a shop) and a mending fire. The camp is no-combat ground. Once a real day a band moves on a day's travel and its place is saved. An empty file means no bands.
 
 **Standing.** `/systems/factions/faction_d`: a group's own creatures do not attack someone it holds dear (`friendly`); `add_gate(dir, faction, points, why)` closes an exit to those it doesn't; a quest can ask for standing (`set_requires`); the village's shops refuse the Hated.
 
@@ -562,7 +563,10 @@ The administrator is the character named in `MUD_ADMIN`. Everything below is in 
 
 Places the game's code sends people to (the start room, raid rooms, the raid boss) are set in `/obj/rules`.
 
-Tests: `test_sandbox.py`, and the store checks in `test_redis.py`.
+Arrays and mappings that pass between the game's code and a wizard's (as arguments or as an answer) are copies, so asking for a table never gives a
+hold on it. Text that a wizard's code sends to a player who is somewhere else starts with `[wizard <name>]`.
+
+Tests: `test_sandbox.py`, `test_security.py`, and the store checks in `test_redis.py`.
 
 ## Clients, the web client, and everyday play
 

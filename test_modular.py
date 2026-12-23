@@ -109,4 +109,32 @@ with Game(5561) as g:
     g.check("the staff can see why", "off, needs ferries" in out and "off, needs starter 99" in out, out)
     g.check("and so does the log", "system tolls stays off: it needs ferries" in g.errors())
     if g.failed: code = 1
+
+# ---- a game with ways and words of its own can be built in, and its map speaks them
+with Game(5561) as g:
+    g.put("/game/etc/directions.txt", "!replace\nfore|aft|f|0|-1\naft|fore|a|0|1\nstarboard|port|s|1|0\nport|starboard|p|-1|0\nhatch|ladder|||\nladder|hatch|||\n")
+    g.put("/game/etc/messages.txt", "room_exits|%1Ways out: %2\ndirection_between|%1-%2\n")
+    g.put("/game/etc/game.txt", "built_dir|/area/yard\n")
+    g.put("/game/etc/rules.txt", "build_mob_loot|1\n")
+    g.data_ok()
+    g.start()
+    boss = g.player("boss")
+    boss.send("goto /area/testworld/room/village_square")
+    out = boss.send("dig sideways Lab")
+    g.check("dig names the game's own ways", "fore, aft, starboard, port, hatch, ladder" in out, out)
+    out = boss.send("dig aft The Lab") + boss.send("aft") + boss.send("look")
+    g.check("and digs them, with a way back", "You dig aft" in out and "The Lab" in out and "Ways out: fore" in out, out)
+    import os
+    g.check("rooms go where built_dir says", os.path.exists(g.lib + "/area/yard/room/the_lab.c"))
+    out = boss.send("dig hatch Hold") + boss.send("map")
+    g.check("a way that is not on the flat stands beside the map", "Also: hatch" in out and "[@]" in out, out)
+    out = "".join(boss.send(f"goto /world/{x}_11") for x in range(9, 12))
+    g.check("a road is still mentioned when 'Exits' is reworded", "Ways out:" in out and "road" in out.lower() and ("runs on to" in out or "leads off" in out), out)
+    out = boss.send("goto /world/12_10") + boss.send("where northwatch")
+    g.check("the compass speaks the game's words", "fore-starboard" in out or "to the starboard" in out or "to the fore" in out, out)
+    g.check("nothing says north", "north" not in out.lower().replace("northwatch", ""), out)
+    boss.send("medit new imp"); boss.send("medit imp loot /area/testworld/item/bread 50")
+    out = boss.send("medit imp loot /area/testworld/item/torch 50")
+    g.check("the builders' limits are the game's", "At most 1 kinds" in out, out)
+    if g.finish(): code = 1
 sys.exit(code)

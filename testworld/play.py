@@ -37,7 +37,7 @@ class Game:
         self.put(file, "\n".join(lines).rstrip("\n") + f"\n{key}|{value}\n")
 
     def start(self, **env):
-        env = dict(os.environ, MUD_BIND=f"127.0.0.1:{self.port}", MUD_LIB=self.lib, MUD_LEGACY_LOGIN="1", MUD_ADMIN="boss", **env)
+        env = dict(os.environ, MUD_BIND=f"127.0.0.1:{self.port}", MUD_LIB=self.lib, **{"MUD_LEGACY_LOGIN": "1", "MUD_ADMIN": "boss", **env})
         self.process = subprocess.Popen([os.environ.get("MUD_BIN", "target/release/mudforge")], env=env,
                                         stdout=open(self.tmp + "/out", "w"), stderr=subprocess.STDOUT, text=True)
         for _ in range(100):

@@ -57,19 +57,19 @@ try:
     P={n:C(n) for n in names}
     for n in P: a.send(f"advance {n} 25")
     # ---- races
-    out=P["war"].send("races",1); check("races lists the five peoples", all(w in out for w in ("Human","Nomad","Stonekin","Sea Folk","Tinker")))
+    out=P["war"].send("races",1); check("races lists the five peoples", all(w in out for w in ("Human","Nomad","Stonekin","Islander","Marshfolk")))
     out=P["war"].send("race stonekin"); check("choose a race", "You are now Stonekin" in out)
     check("a race is permanent", "already" in P["war"].send("race nomad"))
     out=P["war"].send("class guardian"); check("an Stonekin may be a Guardian", "You are now a Guardian" in out)
     out=P["war"].send("score"); check("score shows people and class", "Stonekin Guardian" in out)
     m=_re.search(r"Health (\d+)/(\d+)", out); check("an Stonekin has more health (+20%)", m and int(m.group(2))>=(65+24*14)*115//100)
     P["bla"].send("class duelist")
-    check("a class limits the peoples", "do not follow" in P["bla"].send("race tinker"))
+    check("a class limits the peoples", "do not follow" in P["bla"].send("race marshfolk"))
     P["bla"].send("race human")
     check("legacy names still work (cleric is Healer)", "Healer" in P["asa"].send("class cleric"))
-    out=P["ash"].send("race seafolk"); check("Sea Folk choose a race", "Sea Folk" in out)
+    out=P["ash"].send("race islander"); check("Islander choose a race", "Islander" in out)
     out=P["ash"].send("class mage"); check("a Mage by name", "a Mage" in out)
-    out=P["gle"].send("race tinker"); out=P["gle"].send("class bard"); check("a Tinker may be a Bard", "Bard" in out)
+    out=P["gle"].send("race marshfolk"); out=P["gle"].send("class bard"); check("Marshfolk may be a Bard", "Bard" in out)
     out=P["wolf"].send("race stonekin"); check("an Stonekin cannot be a Ranger", "do not follow" in P["wolf"].send("class ranger"))
     P["wolf"].send("race nomad"); out=P["wolf"].send("class seer"); check("an Nomad Seer", "Seer" in out)
     # Ranger is human only: wuff is human by default
@@ -94,7 +94,7 @@ try:
     g=P["gle"]
     skill(g,"jeer dummy","Your jeer hits"); skill(g,"courage","courage|lifts you|Strength|song|^$|>"); skill(g,"lullaby dummy","stun"); skill(g,"discord","silence|Your discord hits")
     skill(g,"soothe","."); skill(g,"dazzle","slow"); skill(g,"ballad","."); skill(g,"march","."); skill(g,"requiem","Your requiem hits"); skill(g,"anthem",".")
-    out=g.send("score"); check("a song lifts the singer", "Tinker Bard" in out)
+    out=g.send("score"); check("a song lifts the singer", "Marshfolk Bard" in out)
     a.send("clear"); a.send("clone /room/dummy"); a.send("clone /room/dummy"); a.send("healall")
     # ---- Healer
     s=P["asa"]
@@ -116,7 +116,7 @@ try:
     h=P["ash"]
     skill(h,"aegis","shield of air"); skill(h,"inferno","Your inferno hits"); skill(h,"frost dummy","slow"); skill(h,"shatter dummy","Your shatter hits")
     skill(h,"rend dummy","Your rend hits"); skill(h,"sunburst","Your sunburst hits")
-    check("Sea Folk pay less for frost", True)
+    check("Islander pay less for frost", True)
     # ---- skills and help
     out=P["bla"].send("skills",1); check("skills lists the ladder up to 25", "perfectcut" in out and "riposte" in out)
     out=P["bla"].send("help seer",1); check("help for a class", "Seer" in out and "thorn" in out and "storm" in out)

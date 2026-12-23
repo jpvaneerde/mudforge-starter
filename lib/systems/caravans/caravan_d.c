@@ -1,6 +1,6 @@
-// The wandering tinker bands. Each band holds two squares of the overland map: a wagon of wares (a shop)
+// The caravans: roaming bands of traders. Each band holds two squares of the overland map: a wagon of wares (a shop)
 // and a mending fire next to it. Once a real day it packs up and moves a day's travel (a walk of about 6 to 14
-// squares) to a new square that is no city, village or site, and never on poisoned ground (B and X). Where it stands is saved,
+// squares) to a new square that is no city, village or site, and never on ground with the tag nocamp (ground.txt). Where it stands is saved,
 // so a restart does not move it. The squares of the map ask here who is camped on them (see /std/overland).
 
 #define DAY 86400
@@ -9,14 +9,14 @@
 
 // band id : ([ "name": , "x": , "y": , "x2": , "y2": , "day": , "seed": ])  (x,y is the wares, x2,y2 the mending fire)
 mapping bands = ([ ]);
-nosave mapping fresh = ([ ]);   // id : ([ "name", "seed" ]), from /systems/tinkers/tinkers.txt
+nosave mapping fresh = ([ ]);   // id : ([ "name", "seed" ]), from /systems/caravans/caravans.txt
 
-private void save() { save_object("/data/tinkers"); }
+private void save() { save_object("/data/caravans"); }
 
 string *query_wares() {
-    if (!"/daemon/config_d"->feature("tinkers"))
+    if (!"/daemon/config_d"->feature("caravans"))
         return ({ });
-    return "/daemon/config_d"->get_list("tinker_wares");
+    return "/daemon/config_d"->get_list("caravan_wares");
 }
 
 private int today() { return time() / DAY; }
@@ -143,22 +143,22 @@ void tick() {
 }
 
 void create() {
-    foreach (string *f in "/daemon/data_d"->table("/systems/tinkers/tinkers.txt"))
+    foreach (string *f in "/daemon/data_d"->table("/systems/caravans/caravans.txt"))
         fresh[f[0]] = ([ "name": f[1], "seed": f[2] ]);
-    restore_object("/data/tinkers");
+    restore_object("/data/caravans");
     if (!mapp(bands))
         bands = ([ ]);
     // a new band is placed on the first tick, one at a time
     foreach (string id in keys(fresh))
         if (!member(bands, id))
             bands[id] = ([ "name": fresh[id]["name"], "seed": fresh[id]["seed"], "x": 0, "y": 0, "x2": 0, "y2": 0, "day": 0 ]);
-    if ("/daemon/config_d"->feature("tinkers"))
+    if ("/daemon/config_d"->feature("caravans"))
         call_out("tick", 1);
 }
 
 // who is camped on a square: ({ band name, "wares" or "mending" }), or 0
 mixed *query_at(int x, int y) {
-    if (!"/daemon/config_d"->feature("tinkers"))
+    if (!"/daemon/config_d"->feature("caravans"))
         return 0;
     foreach (string id in keys(bands)) {
         if (bands[id]["x"] == x && bands[id]["y"] == y)
@@ -171,7 +171,7 @@ mixed *query_at(int x, int y) {
 
 // the other half of a band's camp, as a compass word seen from the square
 string other_half(int x, int y) {
-    if (!"/daemon/config_d"->feature("tinkers"))
+    if (!"/daemon/config_d"->feature("caravans"))
         return 0;
     foreach (string id in keys(bands)) {
         if (bands[id]["x"] == x && bands[id]["y"] == y)
@@ -184,7 +184,7 @@ string other_half(int x, int y) {
 
 // smoke on the horizon: a camp within three squares
 string smoke_near(int x, int y) {
-    if (!"/daemon/config_d"->feature("tinkers"))
+    if (!"/daemon/config_d"->feature("caravans"))
         return "";
     string out = "";
     foreach (string id in keys(bands)) {
@@ -192,7 +192,7 @@ string smoke_near(int x, int y) {
         int dist = abs(dx) > abs(dy) ? abs(dx) : abs(dy);
         if (dist == 0 || dist > 3 || query_at(x, y))
             continue;
-        out += "/daemon/message_d"->text("tinker_smoke_of_a_tinker", ({ "/daemon/map_d"->compass(dx < 0 ? -1 : dx > 0 ? 1 : 0, dy < 0 ? -1 : dy > 0 ? 1 : 0) }));
+        out += "/daemon/message_d"->text("caravan_smoke", ({ "/daemon/map_d"->compass(dx < 0 ? -1 : dx > 0 ? 1 : 0, dy < 0 ? -1 : dy > 0 ? 1 : 0) }));
     }
     return out;
 }
@@ -201,7 +201,7 @@ string smoke_near(int x, int y) {
 string report() {
     string out = "";
     foreach (string id in sort_array(keys(bands), 1))
-        out += "/daemon/message_d"->text("tinker_wares_at_mending_at", ({ bands[id]["name"], bands[id]["x"], bands[id]["y"], bands[id]["x2"], bands[id]["y2"], bands[id]["day"] })) + "\n";
+        out += "/daemon/message_d"->text("caravan_report", ({ bands[id]["name"], bands[id]["x"], bands[id]["y"], bands[id]["x2"], bands[id]["y2"], bands[id]["day"] })) + "\n";
     return out;
 }
 
@@ -230,18 +230,18 @@ void camp(object room, int announce) {
     at = room->query_square();
     here = query_at(at[0], at[1]);
     if (!here) {
-        room->set_camp(({ }), "", ({ }), ([ ]), announce ? "/daemon/message_d"->text("overland_the_tinkers_pack_up", ({ })) : 0);
+        room->set_camp(({ }), "", ({ }), ([ ]), announce ? "/daemon/message_d"->text("caravan_leaves", ({ })) : 0);
         return;
     }
     half = other_half(at[0], at[1]);
-    npc = clone_object("/systems/tinkers/tinker");
+    npc = clone_object("/systems/caravans/trader");
     npc->configure(here[0], here[1]);
     room->set_camp(({ npc }),
-        here[1] == "wares" ? "/daemon/message_d"->text("overland_the_tinkers_have_drawn", ({ here[0], half }))
-                           : "/daemon/message_d"->text("overland_a_tinker_s_mending", ({ half })),
+        here[1] == "wares" ? "/daemon/message_d"->text("caravan_camp_wares", ({ here[0], half }))
+                           : "/daemon/message_d"->text("caravan_camp_mending", ({ half })),
         here[1] == "wares" ? query_wares() : ({ }),
         ([ "no_combat": 1, "mender": here[1] == "mending" ]),
-        announce ? "/daemon/message_d"->text("overland_painted_wagons_roll_in", ({ })) : 0);
+        announce ? "/daemon/message_d"->text("caravan_arrives", ({ })) : 0);
 }
 
 // a square of the map was made: is there a camp on it?
@@ -254,13 +254,13 @@ void square_made(object square) {
 string horizon(int x, int y, object grid) { return grid == find_object("/daemon/map_d") ? smoke_near(x, y) : 0; }
 
 // where the bands are camped; the administrator can send them on
-string tinkers(object who, string arg) {
+string caravans(object who, string arg) {
     if (!who->is_wizard())
         return 0;
     if (arg == "move") {
         if (!"/daemon/admin_d"->is_admin(who))
             return "/daemon/message_d"->text("wizard_only_the_administrator_can", ({ })) + "\n";
-        "/daemon/mod_d"->audit(who->query_name(), "tinkers", "move");
+        "/daemon/mod_d"->audit(who->query_name(), "caravans", "move");
         move_all();
     }
     return report();

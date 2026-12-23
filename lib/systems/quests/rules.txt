@@ -1,0 +1,1 @@
+quest_steps|8    # the most steps a quest made with qedit may have

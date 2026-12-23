@@ -1,5 +1,5 @@
 target/
 lib/data/
+lib/area/built/
 lib/room/built/
-deploy/
 .git/

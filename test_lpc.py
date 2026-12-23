@@ -10,7 +10,7 @@ testworld.install(tmp + "/lib")
 _rp=tmp + "/lib" + "/obj/rules.c"; _t=open(_rp).read(); open(_rp, "w").write(_t.replace('string query_tutorial_room() { return "/daemon/config_d"->get("tutorial_room"); }', 'string query_tutorial_room() { return 0; }'))
 # this suite plays in the test world: send every people there
 _r0 = open(tmp + "/lib/obj/rules.c").read()
-open(tmp + "/lib/obj/rules.c", "w").write(_r0.replace('return all[race] || query_start_room();', 'return "/area/testworld/room/village_square";').replace('"/area/emonds_field/room/green"; }', '"/area/testworld/room/village_square"; }'))
+open(tmp + "/lib/obj/rules.c", "w").write(_r0.replace('return all[race] || query_start_room();', 'return "/area/testworld/room/village_square";'))
 # the real prices are shares of a play day worth thousands of gold; the test makes a day worth 100
 _r = open(tmp + "/lib/obj/rules.c").read()
 open(tmp + "/lib/obj/rules.c", "w").write(_r.replace("int play_day() { return gold_after(180 * play_hours_per_day) / 180; }", "int play_day() { return 100; }"))

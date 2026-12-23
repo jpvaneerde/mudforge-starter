@@ -16,3 +16,36 @@ quest_no_quests|No quests. Ask people about work, or look for a notice board.
 quest_none_such_here|There is no such quest to accept here.
 quest_abandon_which|Abandon which quest? '{cmd:abandon} <id>', as it was on the board.
 quest_abandoned|Abandoned.
+qedit_an_id_is_lower_case|An id is lower case letters, digits and _, such as wolf_trouble.
+qedit_another_quest_already_has_that|Another quest already has that id.
+qedit_give_it_a_title|Give it a title.
+qedit_there_is_no_such_step|There is no such step.
+qedit_a_wizard_s_quests_pay|A wizard's quests pay nothing; the administrator sets rewards.
+qedit_add_at_least_one_step|Add at least one step first.
+qedit_no_such_field_qedit_lists|No such field. '{cmd:qedit}' lists them.
+qedit_there_is_no_quest|There is no quest %1.
+qedit_forgotten_the_file_c_stays|Forgotten. The file %1.c stays until you remove it ('{cmd:rm}').
+qedit_that_already_exists_qedit|That already exists: qedit %1
+qedit_there_is_no_quest_qedit|There is no quest %1. '{cmd:qedit}' lists yours.
+qedit_published_have_a_monster_give|Published %1. Have a monster give it: medit <monster> quest %2
+qedit_at_most_steps|At most {rule:quest_steps} steps.
+qedit_reward_xp_gold_each_to|reward <xp> <amount>, each 0 to 100000
+qedit_the_file_was_written|The file was written but does not load: %1
+qedit_published|  (published)
+qedit_draft|  (draft)
+qedit_quest|Quest %1: %2%3
+qedit_intro|  intro: %1
+qedit_step|  step %1: %2 [%3%4]
+qedit_xp_gold|%1 xp, %2 gold
+qedit_none_a_wizard_s|none (a wizard's quest pays nothing)
+qedit_reward|  reward: %1
+qedit_needs_standing_with|  needs standing %1 with %2
+qedit_no_quests_made_yet|No quests made yet.
+qedit_qedit_new_id_qedit|%1{cmd:qedit} new <id> | {cmd:qedit} <id> | {cmd:qedit} <id> title|intro <text> | {cmd:qedit} <id> step <type> ... ('{cmd:qedit} <id> step' lists them) |\n{cmd:qedit} <id> step remove <number> | {cmd:qedit} <id> reward <xp> <gold> (administrator) | {cmd:qedit} <id> items <path> ... (administrator) |\n{cmd:qedit} <id> after <quest id> | {cmd:qedit} <id> repeat <hours> | {cmd:qedit} <id> requires <faction> <points> | {cmd:qedit} <id> publish | {cmd:qedit} delete <id>
+qedit_made_add_steps_then|Made %1. Add steps, then '{cmd:qedit} %2 publish'.
+qedit_requires_faction_points_requires|requires <faction> <points> | requires none
+qedit_done|Done.\n%1
+qedit_no_such_item|%1 is not an item of the game.
+qedit_repeat_usage|repeat <hours>, 0 for a quest done once
+qedit_more|  items: %1   after: %2   repeat after hours: %3
+quest_not_yet|There is something else you must do first.

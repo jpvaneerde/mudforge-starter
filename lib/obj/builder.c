@@ -38,21 +38,26 @@ private void link(string from, string dir, string to) {
 }
 
 string dig(string dir, string title) {
-    mapping back = ([ "north": "south", "south": "north", "east": "west", "west": "east", "up": "down", "down": "up" ]);
+    mapping back = "/daemon/direction_d"->query_opposites();     // the ways of directions.txt
     object who = previous_object();
     string name = builder_of(who);
     string here, folder, path;
     if (!name)
         return "/daemon/message_d"->text("builder_you_can_t_build_here", ({  })) + "\n";
+    dir = "/daemon/direction_d"->full(dir || "");
     if (!back[dir])
-        return "/daemon/message_d"->text("builder_dig_north_south_east_west", ({  })) + "\n";
+        return "/daemon/message_d"->text("builder_dig_which_way", ({ implode("/daemon/direction_d"->query_names(), ", ") })) + "\n";
     if (!title || !sizeof(regexp(({ title }), "^[A-Za-z][A-Za-z '-]{0,39}$")))
         return "/daemon/message_d"->text("builder_give_the_room_a_name", ({  })) + "\n";
     if (environment(who)->query_exit(dir))
         return "/daemon/message_d"->text("builder_there_is_already_an_exit", ({  })) + "\n";
     here = file_name(environment(who));
-    folder = name == query_admin() ? "/room/built" : "/wizards/" + name + "/rooms";
-    catch(mkdir(folder));
+    folder = name == query_admin() ? ("/daemon/config_d"->get("built_dir") || "/area/built") + "/room" : "/wizards/" + name + "/rooms";
+    path = "";
+    foreach (string part in explode(folder, "/") - ({ "" })) {
+        path += "/" + part;
+        catch(mkdir(path));
+    }
     path = folder + "/" + lower_case(replace_string(replace_string(title, " ", "_"), "'", ""));
     if (read_file(path + ".c"))
         return "/daemon/message_d"->text("builder_a_room_with_that_name", ({  })) + "\n";
@@ -99,7 +104,7 @@ string add_stock(string kind, string path) {
     foreach (mixed entry in stock[here])
         if (entry[1] == path)
             return "/daemon/message_d"->text("builder_it_is_already_there", ({  })) + "\n";
-    if (sizeof(stock[here]) >= 10)
+    if (sizeof(stock[here]) >= "/obj/rules"->tune("build_room_stock", 10))
         return "/daemon/message_d"->text("builder_a_room_holds_at_most", ({  })) + "\n";
     stock[here] += ({ ({ kind, path }) });
     save_object("/data/built");
@@ -192,7 +197,7 @@ string shop(string arg) {
             return "/daemon/message_d"->text("builder_that_doesn_t_load_or", ({  })) + "\n";
         if (member(shops[here], path) >= 0)
             return "/daemon/message_d"->text("builder_it_is_already_for_sale", ({  })) + "\n";
-        if (sizeof(shops[here]) >= 20)
+        if (sizeof(shops[here]) >= "/obj/rules"->tune("build_shop_goods", 20))
             return "/daemon/message_d"->text("builder_a_shop_holds_at_most", ({  })) + "\n";
         shops[here] += ({ path });
         save_object("/data/built");
@@ -259,7 +264,7 @@ string behaviour(string arg) {
         }
         if (sscanf(text, "%s = %s", word, text) != 2 || word == "" || text == "")
             return "/daemon/message_d"->text("builder_detail_word_what_you_see", ({  })) + "\n";
-        if (sizeof(b["details"]) >= 12)
+        if (sizeof(b["details"]) >= "/obj/rules"->tune("build_room_details", 12))
             return "/daemon/message_d"->text("builder_at_most_details_in_a", ({  })) + "\n";
         b["details"][lower_case(clean_text(word, 24))] = clean_text(text, 300);
         break;
@@ -286,7 +291,7 @@ string behaviour(string arg) {
         }
         if (sscanf(text, "%d %s", n, text) != 2 || n < 30 || n > 3600)
             return "/daemon/message_d"->text("builder_ambient_seconds_what_happens_it", ({  })) + "\n";
-        if (sizeof(b["ambient"]) >= 6)
+        if (sizeof(b["ambient"]) >= "/obj/rules"->tune("build_room_ambient", 6))
             return "/daemon/message_d"->text("builder_at_most_ambient_lines_in", ({  })) + "\n";
         b["ambient"] += ({ ({ n, clean_text(text, 200) }) });
         break;

@@ -126,11 +126,13 @@ for path in schema:
 game = settings("/etc/game.txt")
 rules = settings("/etc/rules.txt")
 if not re.fullmatch(r"/area/[a-z0-9_]+", game.get("built_dir") or "/area/built"): problem("/etc/game.txt", 0, "built_dir must be a folder right under /area, such as /area/built")
-FEATURES = {"classes", "races", "levels", "parties", "channels", "lockers", "shops"} | {d[9:] for d in SYSTEMS} | {"bank", "housing", "clans", "vanity", "trade", "mail", "auction", "ascend", "smith", "factions", "achievements", "crafting", "tinkers", "quests", "pets"}
+# the switches of the core: the list in config_d.c
+CORE_SWITCHES = set(re.findall(r'"(\w+)"', re.search(r"member\(\(\{(.*?)\}\), name\)", read("/daemon/config_d.c") or "member(({}), name)")[1]))
+FEATURES = CORE_SWITCHES | {d[9:] for d in SYSTEMS} | {"bank", "housing", "clans", "vanity", "trade", "mail", "auction", "ascend", "smith", "factions", "achievements", "crafting", "caravans", "quests", "pets"}
 
 # ---- what each system says about itself (system.txt)
 STARTER = int(re.search(r"#define STARTER (\d+)", read("/daemon/system_d.c") or "#define STARTER 0")[1])
-def is_on(name): return game.get("feature_" + name, "on") not in ("off", "0", "no", "false") and ("/systems/" + name in SYSTEMS or name in ("classes", "races", "levels", "parties", "channels", "lockers", "shops"))
+def is_on(name): return game.get("feature_" + name, "on") not in ("off", "0", "no", "false") and ("/systems/" + name in SYSTEMS or name in CORE_SWITCHES)
 daemons = {os.path.basename(p)[:-2]: d[9:] for d in SYSTEMS for g in ("", "/game") for p in glob.glob(LIB + g + d + "/*_d.c")}
 for d in SYSTEMS:
     path, its = d + "/system.txt", {}
@@ -206,13 +208,15 @@ def formula_error(text, names):
     return e
 
 # ---- game.txt
+for old, new in {"tinker_wares": "caravan_wares", "feature_tinkers": "feature_caravans", "pet_kinds": "a kinds.txt in /game/systems/pets"}.items():
+    if old in game: problem("/etc/game.txt", 0, f"{old} is now {new}")
 for k in game:
-    if k.startswith("feature_") and k[8:] not in FEATURES:
+    if k.startswith("feature_") and k[8:] not in FEATURES and k != "feature_tinkers":
         problem("/etc/game.txt", 0, f"unknown feature '{k[8:]}'")
 for k in ("tutorial_room", "start_room", "staff_room", "raid_boss"):
     if game.get(k) and not exists_c(game[k]):
         problem("/etc/game.txt", 0, f"{k}: {game[k]} is not a file")
-for k in ("raid_rooms", "inn_wares", "tinker_wares"):
+for k in ("raid_rooms", "inn_wares", "caravan_wares"):
     for p in filter(None, game.get(k, "").split(",")):
         if not exists_c(p):
             problem("/etc/game.txt", 0, f"{k}: {p} is not a file")
@@ -471,6 +475,12 @@ for n, f in LAST.values():
         problem("/etc/commands.txt", n, f"{handler} has no function {fn}")
 
 # ---- help
+# a page of the core that explains a system's command would still be there when the system is not
+SYSTEM_COMMANDS = {l.split("|")[0]: d[9:] for d in SYSTEMS for l in (read(d + "/commands.txt") or "").split("\n") if "|" in l and l[0] not in "#-"}
+for path in sorted(glob.glob(LIB + "/help/*.txt")):
+    for n, line in enumerate(open(path, encoding="utf-8"), 1):
+        for c in re.findall(r"\{cmd:(\w+)\}", line):
+            if c in SYSTEM_COMMANDS: problem("/help/" + os.path.basename(path), n, f"explains '{c}', a command of the system {SYSTEM_COMMANDS[c]}: that belongs in its own help folder")
 for n, f in rows("/etc/help_topics.txt"):
     for t in f[1].split(","):
         if t != "classes" and not any(os.path.isfile(LIB + own(f"{d}/help/{t}.txt")) for d in [""] + SYSTEMS):   # "classes" is made from classes.txt

@@ -1,6 +1,6 @@
 # id|name|health|health per level|mana|mana per level|threat %|attribute bonuses|tags|aliases|perks|description
 # tags: caster (counts for "silence" buffs), discipline (picks a discipline at level 10), potion_bonus (potions heal 30% more)
-guardian|Guardian|65|14|20|3|200|might=2,vigor=2||warrior||the sworn guard: takes the blows meant for others
+guardian|Guardian|65|14|20|3|200|might=2,vigor=2||warrior||stands in front, and takes the blows meant for others
 duelist|Duelist|55|12|25|4|100|agility=3,might=1||||a duellist who turns blows aside and strikes back
 rogue|Rogue|50|11|25|4|80|agility=2,intellect=1||||strikes from hiding and wears foes down
 mage|Mage|37|8|40|8|100|intellect=3,spirit=1|caster|||a battle caster: fire, frost and lightning, but fragile

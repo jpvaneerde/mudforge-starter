@@ -72,13 +72,11 @@ private string far_word(int d) {
 // the eight compass points
 private string bearing(int dx, int dy) {
     int ax = abs(dx), ay = abs(dy);
-    string v = dy < 0 ? "north" : "south";
-    string h = dx > 0 ? "east" : "west";
     if (ax * 2 < ay)
-        return v;
+        dx = 0;
     if (ay * 2 < ax)
-        return h;
-    return v + h;
+        dy = 0;
+    return "/daemon/direction_d"->toward(dx, dy);
 }
 
 // the places whose names match: an exact name wins, else every name that starts with or holds the words
@@ -138,6 +136,7 @@ string map(object who) {
     string *lines = ({ });
     string extra = "";
     int *sq;
+    string right = "/daemon/direction_d"->with_step(1, 0), below = "/daemon/direction_d"->with_step(0, 1);
     if (!trusted() || !environment(who))
         return 0;
     if (who->query_reader_mode())
@@ -186,8 +185,8 @@ string map(object who) {
             string cell = !room ? "   " : (i == r && j == r) ? "[@]" : "[ ]";
             row += cell;
             if (i < w - 1)
-                row += room && room->query_exit("east") && at[(i + 1) + "," + j] ? "-" : " ";
-            link += !room || !room->query_exit("south") || !at[i + "," + (j + 1)] ? "    " : " |  ";
+                row += room && right && room->query_exit(right) && at[(i + 1) + "," + j] ? "-" : " ";
+            link += !room || !below || !room->query_exit(below) || !at[i + "," + (j + 1)] ? "    " : " |  ";
         }
         out += row + "\n";
         if (j < w - 1)
@@ -200,8 +199,8 @@ string map(object who) {
     out = "";
     foreach (string line in lines)
         out += line + "\n";
-    foreach (string dir in ({ "up", "down" }))
-        if (environment(who)->query_exit(dir))
+    foreach (string dir in "/daemon/direction_d"->query_names())     // the ways that are not on the flat of the map
+        if (!step_by[dir] && environment(who)->query_exit(dir))
             extra += (extra == "" ? "" : ", ") + dir;
     return "/daemon/message_d"->text("qol_is_you", ({ out, (extra != "" ? "/daemon/message_d"->text("qol_also", ({ extra })) + "\n" : ""), environment(who)->short() })) + "\n";
 }

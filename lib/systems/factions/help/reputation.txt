@@ -1,0 +1,5 @@
+Reputation
+  {cmd:reputation}     how the groups of the world see you
+  Fighting a group's friends or enemies changes how its people see you. Friendly or better: that group's own creatures leave
+  you alone, its shops may ask less, and some of its leaders will trust you with work. Hated by those who keep the shops: the
+  shops will not serve you. A guarded road may stay shut until you are known.

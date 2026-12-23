@@ -11,8 +11,8 @@ f|yes|3|f|38|||forest
 M|no|3|M|0||overland_mountains_too_steep_to|mountains
 r|no|3|r|0||overland_a_river_runs_to|river
 ~|no|3|~|0|nocamp|overland_the_sea_lies_to|sea
-B|yes|3|b|70|nocamp,crowded||poisoned ground
-X|yes|3|x|70|nocamp||closed lands
+B|yes|3|b|70|nocamp,crowded||bog
+X|yes|3|x|70|nocamp||scorched land
 d|yes|3|:|38|||desert
-t|yes|3|:|38|||desert
+t|yes|3|,|38|||dunes
 S|no|3| |0|nocamp||

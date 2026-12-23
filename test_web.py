@@ -64,7 +64,7 @@ try:
     out=b.send("client"); check("the window size arrives", "width          100" in out and "MUDFORGE-WEB" in out)
     b.ws.send("\x01reader 1"); time.sleep(2.5)
     out=b.read(0.5)+b.send("client"); check("a screen reader can be reported", "screen_reader  1" in out)
-    a=W("boss", forwarded="203.0.113.9")
+    a=W("boss", forwarded="127.0.0.9")
     out=a.send("stat bob"); check("behind the ingress, the player's own address is seen", "Address: 10.0.0.1" in out)
     c=W("cat", forwarded="198.51.100.1"); c2=W("catb", forwarded="198.51.100.1"); c3=W("catc", forwarded="198.51.100.1")
     try:

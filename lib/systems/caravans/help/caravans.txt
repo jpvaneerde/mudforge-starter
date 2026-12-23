@@ -1,0 +1,5 @@
+Caravans
+  Bands of traders roam the country, one wagon of wares and one repair fire each, side by side on two squares of the map.
+  They never camp in a city, village or site, and every day they move on a day's walk. The camp is safe ground: no
+  fighting. '{cmd:list}' and '{cmd:buy}' at the wagon; '{cmd:repair}' at the fire (dearer than a smith, and no enchanting).
+  You may see their smoke from three squares away, unless fog hides it. Look for them off the roads.

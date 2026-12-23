@@ -1,0 +1,1 @@
+caravans	Staff	caravans [move]	where the caravans are camped; 'move' (administrator) sends them on now	staff

@@ -28,12 +28,12 @@ def login(acct):
 try:
     c=C(); t=c.send("newaccount"); check("the login screen offers newaccount", "Account name" in t)
     t=c.send("jpa"); check("an account name is asked for a password", "password" in t.lower())
-    t=c.send(PW,2.5); check("a new account shows its menu", "Hall of Faces" in t and "Account Jpa: 0 of 5" in t and "'new'" in t)
+    t=c.send(PW,2.5); check("a new account shows its menu", "Waiting Hall" in t and "Account Jpa: 0 of 5" in t and "'new'" in t)
     names=["aldrin","bram","cara","dane","elin"]
     for i,n in enumerate(names):
         if i: c,t=login("jpa")
         c.send("new"); t=c.send(n,1.2)
-        if i==0: check("a new character is asked for a people", "Choose a people" in t and "Tinker" in t)
+        if i==0: check("a new character is asked for a people", "Choose a people" in t and "Marshfolk" in t)
         t=c.send("1" if i else "2",1.2)
         if i==0: check("and then a class that suits it", "Choose a class" in t)
         t=c.send("1",1.5)

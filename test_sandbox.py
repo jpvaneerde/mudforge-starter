@@ -10,7 +10,7 @@ _rp=tmp+"/lib" + "/obj/rules.c"; _t=open(_rp).read(); open(_rp, "w").write(_t.re
 L=tmp+"/lib"
 # this suite plays in the test world: send every people there
 _q=open(L+"/obj/rules.c").read()
-open(L+"/obj/rules.c","w").write(_q.replace('return all[race] || query_start_room();','return "/area/testworld/room/village_square";').replace('"/area/emonds_field/room/green"; }','"/area/testworld/room/village_square"; }'))
+open(L+"/obj/rules.c","w").write(_q.replace('return all[race] || query_start_room();','return "/area/testworld/room/village_square";'))
 r=open(L+"/obj/rules.c").read()
 open(L+"/obj/rules.c","w").write(r.replace("int play_day() { return gold_after(180 * play_hours_per_day) / 180; }","int play_day() { return 100; }"))
 m=open(L+"/systems/mail/mail_d.c").read()

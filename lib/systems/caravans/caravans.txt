@@ -1,0 +1,3 @@
+# Caravans on the overland map: id|name|square the band starts at (x_y). A game without bands leaves this empty.
+north|North Road|8_11
+river|Riverside|30_5

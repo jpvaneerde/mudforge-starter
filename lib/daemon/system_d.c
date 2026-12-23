@@ -100,6 +100,8 @@ string overview(object who) {
 
 // start every system's daemons
 void boot() {
+    if (!trusted())
+        return;
     foreach (string dir in dirs) {
         string name = dir[9..<2];
         if (query_lacks(name) == "")
@@ -124,7 +126,7 @@ mixed ask(string name, string func, mixed *args) { return paths[name] ? apply(lo
 nosave mapping having = ([ ]);      // function : the daemons that have it
 
 // after a daemon was changed while the game runs ('update'): look again who has what
-void forget() { having = ([ ]); }
+void forget() { if (trusted()) having = ([ ]); }
 
 // the daemons of the systems in use that have this function
 string *with(string func) {

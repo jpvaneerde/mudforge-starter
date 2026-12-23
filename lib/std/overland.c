@@ -62,10 +62,15 @@ void set_camp(object *people, string note, string *stock, mapping props, string 
         restock();
 }
 
-string long() {
+private string trim_end(string text) {
+    while (text != "" && (text[<1] == '\n' || text[<1] == ' '))
+        text = text[0..<2];
+    return text;
+}
+
+string view() {
     int hidden = "/daemon/time_d"->weather_is("hides");
-    string note = "/daemon/time_d"->weather_note();
-    string text = ::long();
+    string text = trim_end(::view());
     string smoke, roads, t;
     string *ways = ({ });
     int at, i;
@@ -81,16 +86,12 @@ string long() {
     if (sizeof(ways) && !hidden) {
         roads = grid->ground_is(ground_code, "road") ? "/daemon/message_d"->text("overland_the_road_runs_on", ({ })) : "/daemon/message_d"->text("overland_a_road_leads_off", ({ }));
         roads += implode(ways[0..<2], ", ") + (sizeof(ways) > 1 ? (sizeof(ways) > 2 ? "/daemon/message_d"->text("overland_and", ({ })) : "/daemon/message_d"->text("overland_and2", ({ }))) : "") + ways[<1] + ".";
-        at = strsrch(text, "Exits:");
-        if (at > 0)
-            text = text[0..at - 2] + " " + roads + "\n" + text[at..];
+        text += " " + roads;
     }
     // smoke on the horizon, unless fog hides it
     if (!hidden && !camped) {
         smoke = "/daemon/system_d"->text("horizon", ({ sx, sy, grid }));
-        at = strsrch(text, "Exits:");
-        if (smoke != "" && at > 0)
-            text = text[0..at - 2] + smoke + "\n" + text[at..];
+        text += smoke;
     }
     // fog hides the places that lie a day's walk away
     if (hidden && near_text != "") {
@@ -98,8 +99,7 @@ string long() {
         if (at >= 0)
             text = text[0..at - 1] + text[at + strlen(near_text)..];
     }
-    note = camp_note + note;
-    return note == "" ? text : note + text;
+    return camp_note + "/daemon/time_d"->weather_note() + text + "\n";
 }
 
 private string barrier(string dir, int dx, int dy) {

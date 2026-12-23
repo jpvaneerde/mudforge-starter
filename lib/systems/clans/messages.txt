@@ -9,7 +9,7 @@ clan_that_name_is_taken|That name is taken.
 clan_only_a_clan_leader_can|Only a clan leader can invite.
 clan_invite_whom_they_must_be|Invite whom? They must be online.
 clan_they_are_in_a_clan|They are in a clan already.
-clan_a_clan_holds_at_most|A clan holds at most 30 members.
+clan_a_clan_holds_at_most|A clan holds at most {rule:clan_members} members.
 clan_you_have_no_invitation|You have no invitation.
 clan_you_are_not_in_a|You are not in a clan.
 clan_a_leader_can_t_leave|A leader can't leave: '{cmd:clan} disband' ends the clan.
@@ -30,7 +30,7 @@ clan_invites_you_to_join_the|%1 invites you to join the clan %2. Type: clan join
 clan_you_invite|You invite %1.
 clan_you_have_been_removed_from|You have been removed from the clan %1.
 clan_deposit_how_much_you_have|Deposit how much? You have {$1}. The leader can take back a quarter of the treasury a day; deposits pay the hall's rent.
-clan_today_you_may_take_at|Today you may take at most {$1} more (a quarter of the treasury per day).
+clan_today_you_may_take_at|Today you may take at most {$1} more ({rule:clan_withdraw_percent}% of the treasury a day).
 clan_this_ends_the_clan_its|This ends the clan, its hall and its treasury ({$1} is lost). Type: clan disband confirm
 clan_leader_members_treasury|%1:20 leader %2:12 %3:>2 members, treasury %4
 clan_no_clans|No clans.
@@ -52,3 +52,10 @@ clan_the_clan_was_disbanded3|the clan was disbanded
 clan_the_clan_is_disbanded|The clan is disbanded.
 admin_treasuries|{Coin} in clan treasuries: %1
 clan_there_are_no_halls|There are no halls to be had here.
+admin_clanadmin_treasury_clan_gold|{cmd:clanadmin} treasury <clan> <amount>
+admin_leader| (leader)
+admin_clan|Clan: %1%2
+admin_clanadmin_list_disband_clan|{cmd:clanadmin} list | disband <clan> | treasury <clan> <gold>
+admin_no_such_clan|No such clan.
+admin_no_such_clan_or|No such clan, or a bad amount.
+social_member_of|Member of %1.

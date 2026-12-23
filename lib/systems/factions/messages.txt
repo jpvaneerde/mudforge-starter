@@ -7,3 +7,5 @@ faction_friendly|Friendly
 faction_neutral|Neutral
 faction_unfriendly|Unfriendly
 faction_hated|Hated
+player_the_shopkeeper_turns_their|The shopkeeper turns away and will not trade with you until you have made amends.
+admin_standing_with|Standing with %1: %2 (%3)

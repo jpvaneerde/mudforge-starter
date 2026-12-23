@@ -22,15 +22,6 @@ Roads and directions
   Roads join the cities, villages and start towns of the map. They are
   quick to walk; off the road the going is slower. '{cmd:where} <place>' (or asking a person about it) tells you which way a
   place lies on the compass and how far: close by, a day or so on foot, several days away, far away, very far away.
-Wandering tinkers
-  Two bands of tinkers roam the country, one wagon of wares and one mending fire each, side by side on two squares.
-  They never camp in a city, village or site, and every day they move on a day's walk. The camp is safe ground: no
-  fighting. '{cmd:list}' and '{cmd:buy}' at the wagon; '{cmd:repair}' at the fire (a fifth dearer than a smith, and no enchanting).
-  You may see their smoke from three squares away, unless fog hides it. Look for them off the roads.
-Standing
-  Fighting a group's friends or enemies changes how its people see you ('{cmd:reputation}'). Friendly or better: that
-  group's own creatures leave you alone, and some of its leaders will trust you with work. Hated by those who keep the shops:
-  the shops will not serve you. A guarded road may stay shut until you are known.
 Creatures and damage types
   Kinds differ: snakes shrug off poison, shades fear holy fire, crabs conduct lightning. 'assess <thing>' tells you
   how a foe stands. Physical, fire, cold, lightning, poison, shadow, holy.

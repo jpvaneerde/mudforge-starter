@@ -18,3 +18,6 @@ mail_your_mail_read_one|Your mail (read one with '{cmd:mail} read <n>'):
 mail_deleted|Deleted.
 mail_sent_to|Sent to %1.
 mail_mail_mail_mail_read|Mail: mail, mail read <n>, mail delete <n|all>, mail send <player> <text>.
+admin_cleared_the_mailbox_of|Cleared the mailbox of %1.
+admin_mailpurge_player|{cmd:mailpurge} <player>
+admin_mail_waiting_unread|Mail waiting: %1 unread

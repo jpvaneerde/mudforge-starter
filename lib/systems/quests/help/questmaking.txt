@@ -1,0 +1,12 @@
+Making quests: qedit
+  {cmd:qedit} new <id>                      then:
+  qedit <id> title <text>, intro <text>
+  {cmd:qedit} <id> step kill <kind> <number> <text>         kill that many of a kind (rat, wolf, goblin ...)
+  {cmd:qedit} <id> step visit <room path> <text>            reach a room
+  {cmd:qedit} <id> step manual <text>                       a step your own code finishes
+  qedit <id> step remove <number>
+  {cmd:qedit} <id> requires <faction> <points>              only those this well liked are trusted with it ('requires none')
+  {cmd:qedit} <id> reward <xp> <amount>                       the administrator's quests only; a wizard's pay nothing
+  {cmd:qedit} <id> publish                                  loads it, so monsters can give it
+  Then: medit <monster> quest <id>. Asked about work, the monster starts the quest.
+  Quest ids are unique; a wizard's are named <you>_<id>.

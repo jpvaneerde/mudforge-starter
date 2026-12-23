@@ -8,7 +8,7 @@ open(tmp+"/lib/room/probe.c","w").write('''inherit "std/room";
 void create() { set_short("Probe"); set_long("."); }
 void init() { add_action("probe", "probe"); }
 int probe() {
-    write("STARTS " + "/obj/rules"->query_race_start("nomad") + " " + "/obj/rules"->query_race_start("tinker") + " " + "/obj/rules"->query_race_start("dwarf") + "\\n");
+    write("STARTS " + "/obj/rules"->query_race_start("nomad") + " " + "/obj/rules"->query_race_start("marshfolk") + " " + "/obj/rules"->query_race_start("dwarf") + "\\n");
     return 1;
 }
 ''')

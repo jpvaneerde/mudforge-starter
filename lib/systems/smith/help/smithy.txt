@@ -1,0 +1,4 @@
+The smithy
+  {cmd:repair}             what is worn and what it costs; '{cmd:repair} all' sets it right
+  {cmd:enchant} <thing>    make it better, for a price
+  The smithy is {place:smith}. Gear wears with use and stops working at 0.

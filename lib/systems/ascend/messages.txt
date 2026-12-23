@@ -5,3 +5,5 @@ legacy_you_need_gold|You need {$1}.
 legacy_you_are_at_the| (you are at the highest rank)
 legacy_you_must_reach_level|You must reach level %1 first.
 legacy_start_again|Ascension: start again from level 1 and keep a lasting gift (rank %1 now, +%2% health and mana, +%3% damage).\nIt needs level %4 and %5%6. You keep your things, classes and housing. Type '{cmd:ascend} yes' to do it.
+admin_ascension_rank|Ascension rank %1.
+social_ascended_times|Ascended %1 times.

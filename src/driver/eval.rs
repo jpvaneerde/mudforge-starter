@@ -76,12 +76,54 @@ impl Driver {
             return Ok(Value::Int(0));
         }
         self.sandbox_call(caller, ob, name)?;
-        self.call(ob, name, args)
+        if caller.uid == ob.uid {
+            return self.call(ob, name, args);
+        }
+        // between the game and a wizard's code, and between two wizards, arrays and mappings are handed over as copies:
+        // nobody gets hold of another's own tables by asking for them
+        let args = self.copies(args)?;
+        let result = self.call(ob, name, args)?;
+        self.copy(&result, 0)
+    }
+
+    fn copies(&mut self, list: Vec<Value>) -> Result<Vec<Value>, String> {
+        list.iter().map(|v| self.copy(v, 0)).collect()
+    }
+
+    /// A value with arrays and mappings of its own, all the way down.
+    fn copy(&mut self, v: &Value, depth: usize) -> R {
+        if depth > 40 {
+            return Err("that is nested too deep to hand over".into());
+        }
+        Ok(match v {
+            Value::Array(list) => {
+                let list = list.borrow().clone();
+                let out = list.iter().map(|v| self.copy(v, depth + 1)).collect::<Result<Vec<_>, _>>()?;
+                self.new_array(out)?
+            }
+            Value::Map(m) => {
+                let entries: Vec<(Key, Value, Value)> = m.borrow().iter().map(|(k, (key, v))| (k.clone(), key.clone(), v.clone())).collect();
+                self.charge(entries.len())?;
+                self.check_memory()?;
+                let mut out = Mapping::new();
+                for (k, key, v) in entries {
+                    let v = self.copy(&v, depth + 1)?;
+                    out.insert(k, (key, v));
+                }
+                Value::mapping(out)
+            }
+            other => other.clone(),
+        })
     }
 
     pub fn run_closure(&mut self, c: &Closure, mut args: Vec<Value>) -> R {
         if c.owner.dead.get() {
             return Ok(Value::Int(0));
+        }
+        // a function of someone else's code gets copies too, and gives one back (see call_from)
+        let foreign = self.stack.last().is_some_and(|(o, _)| o.uid != c.owner.uid);
+        if foreign {
+            args = self.copies(args)?;
         }
         // Whoever made the closure still limits what it may do.
         let before = self.inherited.clone();
@@ -110,7 +152,7 @@ impl Driver {
             }
         };
         self.inherited = before;
-        result
+        if foreign { let value = result?; self.copy(&value, 0) } else { result }
     }
 
     fn invoke(&mut self, this: Ob, f: &Func, name: &str, args: Vec<Value>) -> R {

@@ -186,8 +186,7 @@ string window(int cx, int cy, int rx, int ry) {
 
 // the compass words for a step from a square
 string compass(int dx, int dy) {
-    string s = (dy < 0 ? "north" : dy > 0 ? "south" : "") + (dx > 0 ? "east" : dx < 0 ? "west" : "");
-    return s;
+    return "/daemon/direction_d"->toward(dx, dy);
 }
 
 // named places within two squares, as "Millstead lies a day's walk to the east."

@@ -9,4 +9,4 @@ Fighting
 Damage types: physical (armour stops it), fire, cold, lightning, poison, shadow and holy (only resistance
 stops these). Monsters and armour can resist some types and be weak to others: '{cmd:consider}' tells you.
 When you fall you lose some experience, your gear stays where you fell, and {rule:fall_gold_percent}% of your purse spills
-(keep {coin} in the bank). Safe rooms such as the inn allow no fighting. See also: help classes, magic, pvp.
+where you fell. Safe rooms such as the inn allow no fighting. See also: help classes, magic, pvp.

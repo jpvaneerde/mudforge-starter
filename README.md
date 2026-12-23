@@ -5,7 +5,7 @@ and a small demo world where every feature appears once. Change the data files, 
 
 What you get out of the box: classes, peoples and skills; combat with threat and groups; quests and factions; shops, an inn, a bank,
 crafting and a market; houses, clans and vanity items; mail and channels; staff tools and an in-game room editor; weather, day and night,
-fog; an overland map with roads, wandering tinkers and directions to places; accounts with email, Google and Microsoft sign-in;
+fog; an overland map with roads, roaming caravans and directions to places; accounts with email, Google and Microsoft sign-in;
 telnet (with GMCP, MCCP2 and MSSP) and a web client; Redis for saves. `docs/reference.md` describes all of it.
 
 ## Run it
@@ -16,8 +16,18 @@ MUD_BIND=127.0.0.1:4000 MUD_ADMIN=yourname MUD_LIB=lib MUD_LEGACY_LOGIN=1 ./targ
 telnet localhost 4000
 ```
 
-Or `docker build -t mudforge-starter . && docker run -p 4000:4443 -e MUD_ADMIN=yourname mudforge-starter`. The first character
-you create with the name in `MUD_ADMIN` is the administrator. The web client is at `/play` on `MUD_WEB_BIND`.
+Or with Docker, for this computer only:
+
+```sh
+docker build -t mudforge-starter .
+docker run -p 127.0.0.1:4000:4000 -p 127.0.0.1:8080:8080 -v mudforge-data:/app/lib/data \
+  -v mudforge-built:/app/lib/area/built \
+  -e MUD_ADMIN=yourname -e MUD_BIND=0.0.0.0:4000 -e MUD_ALLOW_PLAINTEXT=1 -e MUD_WEB_BIND=0.0.0.0:8080 mudforge-starter
+```
+
+Then open <http://localhost:8080/play>, type `newaccount` and make the character named in `MUD_ADMIN`: that is the administrator. Anywhere but
+on the machine itself (and a container counts as elsewhere) it asks for a code, which stands in the server's log. To let others in from the
+internet, give the game a certificate (`MUD_TLS_CERT`, `MUD_TLS_KEY`; it then listens on port 4443) or put it behind a proxy that has one.
 `docs/reference.md` lists every setting (`MUD_*`).
 
 ## Where things are
@@ -31,7 +41,7 @@ you create with the name in `MUD_ADMIN` is the administrator. The web client is 
 | How the browser page looks | `lib/etc/web.txt` |
 | Time, seasons, weather, world events | `lib/etc/phases.txt`, `seasons.txt`, `weather.txt`, `world_events.txt` |
 | How fights go | `lib/etc/blow.txt`, `rules.txt` |
-| Factions, crafting recipes, wandering bands | `lib/systems/factions/`, `crafting/`, `tinkers/` |
+| Factions, crafting recipes, caravans | `lib/systems/factions/`, `crafting/`, `caravans/` |
 | Optional systems, each a folder you can delete or add to | `lib/systems/` |
 | Every command, its words and aliases | `lib/etc/commands.txt` |
 | What the game says | `lib/etc/messages.txt` and each system's `messages.txt` |
