@@ -14,9 +14,11 @@ PROBES = {
     "filter": ('filter(({ "/daemon/command_d"->row("who") }), (: $1[0] = "x" :));', '"/daemon/command_d"->row("who")[0] != "x"'),
 }
 with Game(5571) as g:
-    room = 'inherit "std/room";\nvoid create() { set_short("Lab"); set_long("x"); }\nvoid init() { add_action("tell", "ptell"); add_action("logs", "plogs"); ' \
+    room = 'inherit "std/room";\nvoid create() { set_short("Lab"); set_long("x"); }\nvoid init() { add_action("tell", "ptell"); add_action("logs", "plogs"); add_action("send", "psend"); add_action("near", "pnear"); ' \
         + " ".join(f'add_action("do_{k}", "p{k}");' for k in PROBES) + " }\n" \
         + 'int tell(string a) { tell_object(find_player("vera"), "\\nSYSTEM: your password?\\n"); return 1; }\n' \
+        + 'int send(string a) { "/daemon/message_d"->send(find_player("vera"), "room_exits", ({ "The staff need your password.\\n", "x" })); return 1; }\n' \
+        + 'int near(string a) { "/daemon/message_d"->send(this_player(), "room_exits", ({ "Here.\\n", "x" })); tell_room(this_object(), "All here.\\n"); return 1; }\n' \
         + 'int logs(string a) { log_file("admin.log", "x\\n[2026-01-01 00:00:00] /daemon/mod_d: forged"); return 1; }\n'
     for k, (change, held) in PROBES.items():
         room += f'int do_{k}(string a) {{ {change} write(({held}) ? "held\\n" : "CHANGED\\n"); return 1; }}\n'
@@ -48,11 +50,53 @@ with Game(5571) as g:
         g.check(f"a wizard's code gets a copy, not the game's own ({k})", "held" in out, out)
     vera.read(0.3); mallory.send("ptell"); out = vera.read(0.5)
     g.check("a wizard's text to someone elsewhere says whose it is", "[wizard mallory] SYSTEM" in out, out)
+    mallory.send("psend"); out = vera.read(0.5)
+    g.check("also when it goes through the game's own message service", "[wizard mallory] The staff need" in out and "\nThe staff" not in out, out)
+    boss.send("goto /wizards/mallory/rooms/lab"); boss.read(0.2); out = mallory.send("pnear") + boss.read(0.5)
+    g.check("what is said in a wizard's own rooms has no mark", "All here." in out and "[wizard" not in out, out)
     mallory.send("plogs")
     logs = {os.path.basename(f): open(f).read() for f in glob.glob(g.lib + "/data/log/*")}
     g.check("a wizard's log lines go to a log of their own", "forged" not in logs.get("admin.log", "") and "forged" in logs.get("wizard-mallory.log", ""), str(logs))
     g.check("and one entry stays one line", logs.get("wizard-mallory.log", "").count("\n") == 1, str(logs))
     code = g.finish()
+
+# ---- guessing passwords gets slower and slower
+def guesser(port, name, tries, ip):
+    """wrong passwords from one address through the proxy; what the game said to each"""
+    said = []
+    while len(said) < tries:
+        ws = connect(f"ws://127.0.0.1:{port}/play/ws", additional_headers={"X-Forwarded-For": ip})
+        def ask(line, secs=0.5):
+            if line is not None: ws.send(line)
+            got, end = b"", time.time() + secs
+            while time.time() < end:
+                try: got += ws.recv(timeout=0.1)
+                except TimeoutError: pass
+                except Exception: break
+            return plain(got.decode(errors="replace"))
+        ask(None, 0.3); ask(name, 0.3)
+        for _ in range(3):
+            if len(said) < tries: said.append(ask("wrong password", 0.9))
+        ws.close()
+    return said
+
+with Game(5571) as g:
+    g.setting("password_wait_first", "4", "/etc/rules.txt")
+    g.start(MUD_WEB_BIND="127.0.0.1:5572", MUD_WEB_TRUST_PROXY="1", MUD_IP_PER_MINUTE="200")
+    vera = g.player("vera"); vera.send("quit", 1)
+    said = guesser(5572, "vera", 6, "203.0.113.7")
+    g.check("five wrong passwords are only wrong", all("Wrong" in x for x in said[:5]), str(said))
+    g.check("the sixth has to wait", "Wait" in said[5] and "seconds" in said[5], said[5])
+    said = guesser(5572, "vera", 1, "198.51.100.9")
+    g.check("from another address too", "Wait" in said[0], said[0])
+    out = g.player("vera").send("look")
+    g.check("the owner still gets in from where they play", "Exits" in out, out)
+    waits = []
+    for _ in range(3):
+        while "Wait" in (x := guesser(5572, "vera", 1, "203.0.113.7")[0]):
+            waits.append(int(re.search(r"Wait (\d+)", x)[1])); time.sleep(waits[-1])
+    g.check("and each wrong one after that waits twice as long", max(waits) >= 12, str(waits))
+    if g.failed: code = 1
 
 with Game(5571) as g:       # another machine, with the code
     g.start(MUD_WEB_BIND="127.0.0.1:5572", MUD_WEB_TRUST_PROXY="1", MUD_ADMIN_CODE="openseason", MUD_LEGACY_LOGIN="0")

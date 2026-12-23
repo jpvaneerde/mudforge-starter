@@ -270,6 +270,7 @@ void acct_hashed(mixed hash) {
         give_up();
         return;
     }
+    "/daemon/guess_d"->right(acct, query_ip(this_object()));
     if (identity) {
         // the provider vouches for the address
         if (identity["email"] != "")
@@ -279,6 +280,23 @@ void acct_hashed(mixed hash) {
     }
     write("/daemon/message_d"->text("login_account_created_it_can", ({ capitalize(acct), ACCT->query_max() })) + "\n");
     show_menu();
+}
+
+// after too many wrong passwords the next try has to wait (see /daemon/guess_d); 1 if this one comes too soon
+private int too_soon(string who, string again) {
+    int left = "/daemon/guess_d"->query_wait(who, query_ip(this_object()));
+    if (!left) {
+        "/daemon/guess_d"->tried(who, query_ip(this_object()));
+        return 0;
+    }
+    write("/daemon/message_d"->text(left < 120 ? "login_wait_seconds" : "login_wait_minutes", ({ left < 120 ? left : (left + 59) / 60 })) + "\n");
+    if (++tries >= 3) {
+        give_up();
+        return 1;
+    }
+    write("/daemon/message_d"->text("login_password", ({ })));
+    input_to(again, 1);
+    return 1;
 }
 
 private void get_acct_password(string s) {
@@ -293,6 +311,8 @@ private void get_acct_password(string s) {
         choose_name();
         return;
     }
+    if (too_soon(acct, "get_acct_password"))
+        return;
     entered = s;
     check_password(s, ACCT->hash_of(acct), "acct_checked");
 }
@@ -318,6 +338,7 @@ void acct_checked(int ok) {
         return;
     }
     tries = 0;
+    "/daemon/guess_d"->right(acct, query_ip(this_object()));
     if (linking) {
         linking = 0;
         ACCOUNTS->link(acct, identity["key"]);
@@ -767,6 +788,8 @@ private void get_password(string s) {
         choose_name();
         return;
     }
+    if (too_soon(name, "get_password"))
+        return;
     entered = s;
     player->verify(s);
 }
@@ -784,6 +807,7 @@ void password_result(int ok) {
         ask_password();
         return;
     }
+    "/daemon/guess_d"->right(name, query_ip(this_object()));
     if (linking) {
         ACCOUNTS->link(name, identity["key"]);
         // they know the password and the provider vouches for the address

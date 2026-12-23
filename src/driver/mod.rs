@@ -924,19 +924,24 @@ impl Driver {
         }
     }
 
-    /// Text from a piece of code to someone. When a wizard's code writes to a player who is elsewhere, each line says whose it is,
-    /// so that it cannot pass for the game's own.
+    /// Text to someone. When a wizard's code is behind it, directly or through one of the game's own services, and that wizard has
+    /// nothing in the place where the reader is, each line says whose it is, so that it cannot pass for the game's own.
     fn tell_from(&mut self, from: &Ob, ob: &Ob, text: &str) -> Result<(), String> {
-        let far = from.uid != "root"
-            && ob.conn.get().is_some()
-            && self.living_names.get(&from.uid).is_none_or(|me| me.id != ob.id)
-            && Self::outermost(ob).id != Self::outermost(from).id
-            && !Self::outermost(ob).name.starts_with(&format!("/wizards/{}/", from.uid));
-        if !far {
-            return self.tell(ob, text);
-        }
-        let marked: Vec<String> = text.split('\n').map(|l| if l.trim().is_empty() { l.to_string() } else { format!("[wizard {}] {l}", from.uid) }).collect();
+        let auth = self.authority();
+        let far = if ob.conn.get().is_none() { None } else { auth.iter().find(|uid| self.is_far(uid, from, ob)).cloned() };
+        let Some(uid) = far else { return self.tell(ob, text) };
+        let marked: Vec<String> = text.split('\n').map(|l| if l.trim().is_empty() { l.to_string() } else { format!("[wizard {uid}] {l}") }).collect();
         self.tell(ob, &marked.join("\n"))
+    }
+
+    /// Is this player somewhere that has nothing to do with the wizard whose code is running?
+    fn is_far(&self, uid: &str, from: &Ob, ob: &Ob) -> bool {
+        let place = Self::outermost(ob);
+        let here = |o: &Ob| o.uid == uid && Self::outermost(o).id == place.id;
+        self.living_names.get(uid).is_none_or(|me| me.id != ob.id)
+            && !place.name.starts_with(&format!("/wizards/{uid}/"))
+            && !here(from)
+            && !self.stack.iter().any(|(o, _)| here(o))
     }
 
     fn flush(&mut self) {
