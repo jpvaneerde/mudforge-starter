@@ -79,7 +79,17 @@ private object *asked(string fn, string event, object who) {
 }
 
 // did a wizard's code make this? (what comes of it is for that wizard's rooms, and does not count for the game's quests or standing)
-int is_wizards(object ob) { return objectp(ob) && (query_maker(ob) != "root" || strsrch(file_name(ob), "/wizards/") == 0); }
+int is_wizards(object ob) { return maker_of(ob) != 0; }
+// that wizard's name, 0 for what is the game's own. A system that turns one thing into another (a workshop, a house) asks this of what
+// goes in: refuse it, or make what comes out that wizard's too, with set_maker(). Else a wizard's toy comes out as a real thing.
+string maker_of(object ob) {
+    string who, rest;
+    if (!objectp(ob))
+        return 0;
+    if (query_maker(ob) != "root")
+        return query_maker(ob);
+    return sscanf(file_name(ob), "/wizards/%s/%s", who, rest) == 2 ? who : 0;
+}
 
 // may this happen? 0: yes. Otherwise the text to show (which may be empty).
 varargs string may(string event, object who, mixed a, mixed b) {

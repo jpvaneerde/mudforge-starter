@@ -29,6 +29,10 @@ private string qid(string name, string id) { return name == query_admin() ? id :
 
 private string clean(string text, int most) { return "/daemon/text_d"->safe(text, most); }
 private int good_id(string id) { return stringp(id) && sizeof(regexp(({ id }), "^[a-z][a-z0-9_]{0,30}$")); }
+private int is_place(string path) {
+    return sizeof(regexp(({ path }), "^/[a-z0-9_/]{1,80}$")) && strsrch(path, "//") < 0
+        && ("/daemon/config_d"->is_content(path) || strsrch(path, "/wizards/") == 0 || strsrch(path, "/world/") == 0);
+}
 private string q(string s) { return "\"" + s + "\""; }
 
 // type : ({ what its target is, how it is written }), from steps.txt
@@ -173,7 +177,7 @@ string qedit(string arg) {
             // the number may be left out
             if (sscanf(rest, "%s %d %s", target, n, text) != 3 && sscanf(rest, "%s %s", target, text) != 2)
                 return step_types()[field][1] + "\n";
-            if (n < 0 || n > 50 || field == "visit" && (!sizeof(regexp(({ target }), "^/(area|wizards|world)/[a-z0-9_/]{1,80}$")) || strsrch(target, "//") >= 0)
+            if (n < 0 || n > 50 || field == "visit" && !is_place(target)
                 || field == "kill" && (!good_id(target) || n < 1))
                 return step_types()[field][1] + "\n";
             s["steps"] += ({ ([ "type": field, "target": clean(target, 80), "text": clean(text, 120) ]) + (n ? ([ "need": n ]) : ([ ])) });

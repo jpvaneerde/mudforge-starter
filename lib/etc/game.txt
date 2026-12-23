@@ -96,3 +96,6 @@ feature_races|on
 feature_levels|on
 max_classes|1
 skill_ranks|off
+
+# the people that someone counts as who has not chosen one (default: human, else the first of races.txt)
+#default_race|human

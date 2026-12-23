@@ -23,9 +23,14 @@ use value::*;
 
 /// How often heart_beat runs: a round of fighting. round_ms in the game's etc/game.txt.
 const HEART_MS: u64 = 2000;
-/// After this many timed runs cut off within OVERRUN_MS, a wizard's timers and heartbeats wait for the rest of that time.
-const OVERRUNS: u32 = 5;
-const OVERRUN_MS: u64 = 60_000;
+/// A wizard's code may take this many percent of the game's time (MUD_WIZARD_SHARE), all wizards together three times that.
+/// What it has taken more is waited for: a run of 50 ms means half a second without timers and heartbeats of that wizard.
+const WIZARD_SHARE: u64 = 10;
+/// This much may be saved up while idle, and so be used at once (ms of waiting, so a tenth of it in running time).
+const SAVED_UP_MS: u64 = 3000;
+/// Commands of a wizard's code are refused as well when it has to wait longer than this.
+const COMMANDS_WAIT_MS: u64 = 5000;
+const EVERY_WIZARD: &str = "*";
 const MAX_OBJECTS: usize = 20_000;
 /// kept back so that people can still log in when a script has used up the rest
 const LOGIN_RESERVE: usize = 500;
@@ -140,8 +145,13 @@ pub struct Driver {
     style_names: Vec<String>,
     heart_ms: u64,
     content_dirs: Vec<String>,
-    /// per wizard: since when, and how many timed runs were cut off
-    overruns: HashMap<String, (u64, u32)>,
+    /// per wizard: when its code has waited long enough for the time it took
+    free_at: HashMap<String, u64>,
+    /// the wizards whose code took part in the run that is going on
+    met: Vec<String>,
+    wizard_share: u64,
+    /// per wizard: when its files were last measured, and how many bytes they are
+    kept: HashMap<String, (u64, u64)>,
     next_cleanup: u64,
     cleanup_after: u64,
     stop: bool,
@@ -276,7 +286,7 @@ impl Driver {
             objects: BTreeMap::new(), names: HashMap::new(), living_names: HashMap::new(),
             programs: HashMap::new(), loading: HashSet::new(), master: None, conns: BTreeMap::new(),
             callouts: vec![], hearts: BTreeMap::new(), sockets: HashMap::new(), databases: HashMap::new(), kv: kv::Kv::from_env(), store: None,
-            started: Instant::now(), next_id: 0, style_names: vec![], next_heart: HEART_MS, heart_ms: HEART_MS, content_dirs: vec![], overruns: HashMap::new(), next_cleanup: 0, stop: false,
+            started: Instant::now(), next_id: 0, style_names: vec![], next_heart: HEART_MS, heart_ms: HEART_MS, content_dirs: vec![], free_at: HashMap::new(), met: vec![], wizard_share: crate::number("MUD_WIZARD_SHARE", WIZARD_SHARE).clamp(1, 100), kept: HashMap::new(), next_cleanup: 0, stop: false,
             now: 0, cost: 0, began: Instant::now(), clock_ticks: 0, timed_out: false, time_limit: crate::number("MUD_LPC_MS", 1000) as u128, slow_limit: crate::number("MUD_SLOW_MS", 100) as u128, recent_errors: Default::default(), boot_unix: std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs()), inherited: Default::default(), thrown: None, auth: None, mail: None,
             content: None, hashers: Arc::new(tokio::sync::Semaphore::new(2)), memory_limit,
             leaks_freed: 0, collect_later: false, exempt: false, autosave_every,
@@ -414,6 +424,7 @@ impl Driver {
         self.clock_ticks = 0;
         self.timed_out = false;
         self.made.clear();
+        self.met.clear();
         self.stack.clear();
         self.own_since = 0;
         self.player = player;
@@ -423,6 +434,7 @@ impl Driver {
 
     /// counts one execution in the metrics and logs it when slow
     fn record(&mut self, failed: bool) {
+        self.book_time();
 
             use std::sync::atomic::Ordering::Relaxed;
             use crate::metrics as m;
@@ -445,8 +457,8 @@ impl Driver {
     }
 
     fn finish(&mut self, result: Result<Value, String>, player: Option<Ob>) -> Option<Value> {
-        self.inherited = Default::default();
         self.record(result.is_err());
+        self.inherited = Default::default();
         match result {
             Ok(v) => Some(v),
             Err(e) => {
@@ -486,6 +498,37 @@ impl Driver {
         let mut all: BTreeSet<String> = (*self.inherited).clone();
         all.extend(self.stack.iter().skip(self.own_since).filter(|(o, _)| o.uid != "root").map(|(o, _)| o.uid.clone()));
         Rc::new(all)
+    }
+
+    /// Before a wizard's code writes this many bytes: is there room left in what it may keep (MUD_WIZARD_MB)?
+    pub fn room_to_write(&mut self, bytes: usize) -> Result<(), String> {
+        // a file or folder takes room even when it is empty
+        const EACH: u64 = 512;
+        fn size(dir: &std::path::Path) -> u64 {
+            std::fs::read_dir(dir).into_iter().flatten().flatten().map(|e| EACH + match e.metadata() {
+                Ok(m) if m.is_dir() => size(&e.path()),
+                Ok(m) => m.len(),
+                Err(_) => 0,
+            }).sum()
+        }
+        let most = crate::number("MUD_WIZARD_MB", 20) * 1024 * 1024;
+        let more = bytes as u64 + EACH;
+        for who in self.authority().iter() {
+            let (at, mut used) = self.kept.get(who).copied().unwrap_or((0, 0));
+            let age = self.now.saturating_sub(at);
+            if !self.kept.contains_key(who) || age > 60_000 || used + more > most && age > 1000 {
+                let stored = self.store.as_ref().map_or(0, |s| s.size(&format!("{who}/")));
+                used = size(&self.lib.join("wizards").join(who)) + stored;
+                self.kept.insert(who.clone(), (self.now, used));
+            }
+            if used + more > most {
+                return Err(format!("no room left: {who} may keep {} MB", most / 1024 / 1024));
+            }
+            if let Some(k) = self.kept.get_mut(who) {
+                k.1 += more;
+            }
+        }
+        Ok(())
     }
 
     /// The room an object is finally in (itself when it is in nothing).
@@ -531,25 +574,29 @@ impl Driver {
         dirs.split(',').map(|d| format!("/{}", d.trim().trim_matches('/'))).filter(|d| d.len() > 1).collect()
     }
 
-    /// Whether a wizard's code has just run into the limit so often that the rest of it has to wait (its timers and heartbeats).
-    fn is_paused(&self, auth: &Auth) -> bool {
-        auth.iter().any(|who| self.overruns.get(who).is_some_and(|(since, n)| *n >= OVERRUNS && self.now < since + OVERRUN_MS))
+    /// How long (ms) the code of these wizards still has to wait for its turn.
+    fn waits(&self, auth: &Auth) -> u64 {
+        let every = (!auth.is_empty()).then_some(EVERY_WIZARD);
+        auth.iter().map(String::as_str).chain(every).filter_map(|who| self.free_at.get(who)).map(|at| at.saturating_sub(self.now)).max().unwrap_or(0)
     }
 
-    /// Counts a run that was cut off against the wizards behind it.
-    fn overran(&mut self, auth: &Auth) {
-        if self.cost <= eval::MAX_COST && !self.timed_out {
+    /// Books the time of the run that just ended on the wizards whose code was in it.
+    fn book_time(&mut self) {
+        let mut who: BTreeSet<String> = (*self.inherited).clone();
+        who.extend(self.met.drain(..));
+        if who.is_empty() {
             return;
         }
-        for who in auth.iter() {
+        let took = self.began.elapsed().as_micros() as u64;
+        who.insert(EVERY_WIZARD.into());
+        for name in who {
+            let share = if name == EVERY_WIZARD { (3 * self.wizard_share).min(100) } else { self.wizard_share };
             let now = self.now;
-            let seen = self.overruns.entry(who.clone()).or_insert((now, 0));
-            if now >= seen.0 + OVERRUN_MS {
-                *seen = (now, 0);
-            }
-            seen.1 += 1;
-            if seen.1 == OVERRUNS {
-                let text = format!("the timers and heartbeats of {who} wait a minute: {OVERRUNS} runs were cut off for taking too long");
+            let at = self.free_at.entry(name.clone()).or_insert(0);
+            let before = at.saturating_sub(now);
+            *at = ((*at).max(now.saturating_sub(SAVED_UP_MS)) * 1000 + took * 100 / share).div_ceil(1000).min(now + 60_000);
+            if before < COMMANDS_WAIT_MS && *at >= now + COMMANDS_WAIT_MS && name != EVERY_WIZARD {
+                let text = format!("the code of {name} takes more than its share of the time and has to wait");
                 eprintln!("{text}");
                 self.note_error(text);
             }
@@ -949,6 +996,10 @@ impl Driver {
             if action.owner.dead.get() || !near(player, &action.owner) {
                 continue;
             }
+            if self.waits(&action.auth) > COMMANDS_WAIT_MS {
+                let text = format!("{}\n", crate::words::say("engine_wait", &[]));
+                return self.tell(player, &text);
+            }
             let arg = if rest.is_empty() { Value::Int(0) } else { Value::str(rest) };
             self.inherited = action.auth.clone();
             let handled = self.call(&action.owner, &action.func, vec![arg])?.truthy();
@@ -1304,15 +1355,15 @@ impl Driver {
             }
         }
         for c in due {
-            if self.is_paused(&c.auth) {
-                self.callouts.push(CallOut { due: self.now + 5000, ..c });
+            let wait = self.waits(&c.auth);
+            if wait > 0 {
+                self.callouts.push(CallOut { due: self.now + wait.max(100), ..c });
                 continue;
             }
             let player = c.player.filter(|p| !p.dead.get());
-            self.begin(player.clone(), c.auth.clone());
+            self.begin(player.clone(), c.auth);
             let result = self.callback_run(&c.ob, &c.func, c.args);
             self.finish(result, player);
-            self.overran(&c.auth);
         }
         if self.now >= self.next_heart {
             self.next_heart = self.now + self.heart_ms;
@@ -1322,17 +1373,16 @@ impl Driver {
                     self.hearts.remove(&ob.id);
                     continue;
                 }
-                if self.is_paused(&auth) {
+                if self.waits(&auth) > 0 {
                     continue;
                 }
                 let player = ob.living.get().then(|| ob.clone());
                 // A failing heart_beat is switched off, or it would fail forever.
-                self.begin(player.clone(), auth.clone());
+                self.begin(player.clone(), auth);
                 let result = self.call(&ob, "heart_beat", vec![]);
                 if self.finish(result, player).is_none() {
                     ob.heart.set(false);
                 }
-                self.overran(&auth);
             }
         }
         if self.now >= self.next_autosave {
@@ -1352,6 +1402,9 @@ impl Driver {
                 .cloned()
                 .collect();
             for ob in idle {
+                if ob.uid != "root" && self.waits(&Rc::new(BTreeSet::from([ob.uid.clone()]))) > 0 {
+                    continue;
+                }
                 self.start(&ob, "clean_up", vec![], None);
             }
         }
@@ -1432,6 +1485,7 @@ impl Driver {
         let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64);
         out.insert("__saved".into(), serde_json::Value::from(stamp));
         let text = serde_json::Value::Object(out).to_string();
+        self.room_to_write(text.len())?;
         let key = self.save_key(path);
         if let (Some(kv), Some(key)) = (self.kv.as_mut().filter(|k| k.saves), key.as_ref()) {
             if !kv.set_text(key, &text) {

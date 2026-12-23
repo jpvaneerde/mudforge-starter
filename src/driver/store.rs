@@ -49,6 +49,13 @@ impl Store {
         Ok(Store { conn, written: HashMap::new() })
     }
 
+    /// How many bytes the stores hold whose names begin like this.
+    pub fn size(&self, prefix: &str) -> u64 {
+        self.conn
+            .query_row("SELECT COALESCE(SUM(LENGTH(key) + LENGTH(value)), 0) FROM records WHERE SUBSTR(store, 1, LENGTH(?1)) = ?1", params![prefix], |r| r.get::<_, i64>(0))
+            .unwrap_or(0) as u64
+    }
+
     /// Every record of a store, as (key as JSON, value as JSON, when written).
     pub fn load(&mut self, store: &str) -> Result<Vec<(String, String, u64)>, String> {
         let mut stmt = self.conn.prepare("SELECT key, value, at FROM records WHERE store = ?1").map_err(|e| e.to_string())?;

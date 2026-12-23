@@ -83,6 +83,15 @@ int cancel(int id) {
 // the jobs of a wizard, or all of them for the admin's use
 mapping query_jobs() { return jobs; }
 
+void run_job(string file, string fn, mixed arg) {
+    string err;
+    if (!trusted())
+        return;
+    err = catch(call_other(file, fn, arg));
+    if (err)
+        log_file("schedule.log", file + "->" + fn + ": " + err);
+}
+
 void tick() {
     int changed;
     if (!trusted())
@@ -90,17 +99,16 @@ void tick() {
     call_out("tick", 5);
     foreach (int id in keys(jobs)) {
         mapping job = jobs[id];
-        string err;
         if (!job || job["at"] > time())
             continue;
+        // in a run of its own, so that a long one does not take the time of the others; no timer free: at the next tick
+        if (catch(call_out("run_job", 0, job["file"], job["fn"], job["arg"])))
+            break;
         if (job["every"])
             job["at"] = time() + job["every"];
         else
             m_delete(jobs, id);
         changed = 1;
-        err = catch(call_other(job["file"], job["fn"], job["arg"]));
-        if (err)
-            log_file("schedule.log", job["file"] + "->" + job["fn"] + ": " + err);
     }
     if (changed)
         save_jobs();

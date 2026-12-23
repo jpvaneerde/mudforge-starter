@@ -708,6 +708,7 @@ impl Driver {
                 if std::fs::metadata(&path).is_ok_and(|m| m.len() > 1024 * 1024) {
                     return Err("file too large".into());
                 }
+                self.room_to_write(text.len())?;
                 use std::io::Write;
                 // a third argument of 1 replaces the file instead of appending
                 let replace = number(a, 2)? == 1;
@@ -745,6 +746,7 @@ impl Driver {
             }
             "mkdir" => {
                 let path = self.dir_path(&string(a, 0)?, "write", name)?;
+                self.room_to_write(0)?;
                 return flag(std::fs::create_dir(path).is_ok());
             }
             "rm" => {
@@ -1345,6 +1347,9 @@ impl Driver {
                         }
                         records.push((kj, v.to_json(0)?.to_string()));
                     }
+                }
+                if this.uid != "root" {
+                    self.room_to_write(records.iter().map(|(k, v)| k.len() + v.len()).sum())?;
                 }
                 let (written, gone) = self.store.as_mut().unwrap().sync(&full, records, only)?;
                 if let Some(kv) = self.kv.as_mut().filter(|k| k.saves) {

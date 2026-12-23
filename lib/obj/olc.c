@@ -100,6 +100,18 @@ private string mob_file(mapping s) {
     return out + "}\n";
 }
 
+// {field} becomes its value. In one pass: a value with "{other}" in it stays the text that it is.
+private string filled(string line, mapping values) {
+    string *parts = explode(line, "{");
+    string out = parts[0], name, rest;
+    foreach (string part in parts[1..])
+        if (sscanf(part, "%s}%s", name, rest) == 2 && member(values, name))
+            out += values[name] + rest;
+        else
+            out += "{" + part;
+    return out;
+}
+
 private string item_file(mapping s) {
     string out = "// Made with oedit. oedit writes this whole file again on every change.\ninherit " + q(kinds[s["type"]] || "std/object") + ";\n\nvoid create() {\n";
     out += "    set_short(" + q(s["short"]) + ");\n";
@@ -113,14 +125,14 @@ private string item_file(mapping s) {
             continue;
         if (f[1] == "resists") {
             foreach (string t in sort_array(keys(now), 1))
-                out += "    " + replace_string(replace_string(f[5], "{type}", q(t)), "{amount}", "" + now[t]) + "\n";
+                out += "    " + filled(f[5], ([ "type": q(t), "amount": "" + now[t] ])) + "\n";
             continue;
         }
-        string line = f[5];
+        mapping each_value = ([ ]);
         foreach (mixed *each in fields[s["type"]])
             if (each[1] != "resists")
-                line = replace_string(line, "{" + each[0] + "}", each[1] == "number" ? "" + to_int(s[each[0]]) : q("" + (s[each[0]] || "")));
-        out += "    " + line + "\n";
+                each_value[each[0]] = each[1] == "number" ? "" + to_int(s[each[0]]) : q("" + (s[each[0]] || ""));
+        out += "    " + filled(f[5], each_value) + "\n";
     }
     return out + "}\n";
 }
