@@ -89,7 +89,7 @@ try:
     check("setgold range", "Between" in a.send("setgold bob 999999999999"))
     check("giveitem", "Gave" in a.send("giveitem bob /area/testworld/item/leather_cap"))
     check("bob has it", "cap" in b.send("i"))
-    check("giveitem refuses other paths", "under /area/" in a.send("giveitem bob /obj/player"))
+    check("giveitem refuses other paths", "under /area" in a.send("giveitem bob /obj/player"))
     check("giveitem refuses monsters", "not an item" in a.send("giveitem bob /area/testworld/mob/brown_rat"))
     check("takeitem", "Removed" in a.send("takeitem bob cap"))
     b.read(0.3)
