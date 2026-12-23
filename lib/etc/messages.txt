@@ -576,7 +576,9 @@ shopping_accepted|Accepted: %1.
 psocial_what_your_client_reports_nscreen|What your client reports:\n%1Screen reader mode is %2, colour %3.
 wizard_is_no_longer_a_wizard|%1 is no longer a wizard.
 wizard_promoted_to|Promoted %1 to %2.
-wizard_you_are_now_a_your|You are now a %1. Your directory is %2
+wizard_you_are_now_a_your|You are now a %1. Your directory is %2 and '{cmd:goto} home' takes you to your first room. '{cmd:help} wizard' says what you can do.
+wizard_workshop|%1's Workshop
+wizard_workshop_long|An empty room with bare walls, waiting for ideas.
 wizard_you_have_been_muted_for|You have been muted for %1 h.
 wizard_account_must_sign_in_with|Account %1 must sign in with that password and then choose a new one.
 wizard_must_log_in_with_that|%1 must log in with that password and then choose a new one.

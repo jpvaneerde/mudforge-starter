@@ -69,13 +69,26 @@ void lose_wizard() {
 
 private int is_admin() { return name == query_admin(); }
 
+// The room a builder or wizard starts from, since they may only build in rooms of their own. One that is there is left alone.
+private void make_home() {
+    string path = OWN + "rooms/home.c";
+    foreach (string dir in ({ "/wizards", "/wizards/" + name, OWN + "rooms" }))
+        catch(mkdir(dir));
+    if (read_file(path))
+        return;
+    write_file(path, "inherit \"std/room\";\n\nvoid create() {\n" +
+        "    set_short(\"" + replace_string("/daemon/message_d"->text("wizard_workshop", ({ capitalize(name) })), "\"", "'") + "\");\n" +
+        "    set_long(\"" + replace_string("/daemon/message_d"->text("wizard_workshop_long", ({ })), "\"", "'") + "\");\n" +
+        "    add_exit(\"out\", \"/obj/rules\"->query_start_room());\n    set_prop(\"one_way\", ({ \"out\" }));\n}\n", 1);
+}
+
 // Only the admin's own character may promote.
 void make_wizard(string rank) {
     if (previous_object() != find_player(query_admin()))
         return;
     wizard = 1;
     builder = rank == "builder";
-    mkdir("/wizards/" + name);
+    make_home();
     write("/daemon/message_d"->text("wizard_promoted_to", ({ name, (builder ? "builder" : "wizard") })) + "\n");
     "/daemon/message_d"->send(this_object(), "wizard_you_are_now_a_your", ({ (builder ? "builder" : "wizard"), OWN }));
 }
@@ -148,6 +161,10 @@ private int goto_cmd(string path) {
         return 0;
     if (!path)
         return notify_fail("/daemon/message_d"->text("wizard_go_to_which_room", ({  })) + "\n");
+    if (path == "home" && !is_admin()) {
+        make_home();
+        path = OWN + "rooms/home";
+    }
     // the administrator can also go to a player: goto <name>
     if (is_admin() && strsrch(path, "/") < 0) {
         object who = find_player(lower_case(path));

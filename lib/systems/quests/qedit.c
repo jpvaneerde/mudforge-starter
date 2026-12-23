@@ -7,6 +7,17 @@ mapping specs = ([ ]);      // file path : ([ field : value ])
 
 void create() { specs = store_load("qedit.specs"); }
 
+// what wizards (not the administrator) published, for the quest daemon at the start: file path : quest id
+mapping query_published() {
+    mapping out = ([ ]);
+    foreach (string path in keys(specs)) {
+        string name, id;
+        if (specs[path]["published"] && sscanf(path, "/wizards/%s/quest/%s", name, id) == 2)
+            out[path] = qid(name, id);
+    }
+    return out;
+}
+
 private string editor() {
     object who = previous_object();
     if (!objectp(who) || strsrch(file_name(who), "/obj/player#") != 0 || !who->is_wizard())

@@ -62,21 +62,33 @@ string banned(string who) {
     return "/daemon/message_d"->text("mod_this_character_is_banned", ({ (b["until"] ? "/daemon/message_d"->text("mod_for_more_hours", ({ ((b["until"] - time()) / 3600 + 1) })) : ""), b["why"] })) + "\n";
 }
 
+// "<name> [days] [why]" as ({ name, days (0: for good), why })
+private mixed *ban_words(string arg) {
+    string *words = explode(arg || "", " ") - ({ "" });
+    int days, from = 1;
+    if (!sizeof(words))
+        return ({ "", 0, "" });
+    if (sizeof(words) > 1 && sizeof(regexp(({ words[1] }), "^[0-9]{1,5}$"))) {
+        days = to_int(words[1]);
+        from = 2;
+    }
+    return ({ lower_case(words[0]), days, implode(words[from..], " ") });
+}
+
 string ban(object admin, string arg) {
     string who, why;
     int days;
+    mixed *words = ban_words(arg);
     if (!trusted() || admin->query_name() != query_admin())
         return 0;
-    if (!arg || sscanf(arg, "%s %d %s", who, days, why) < 2) {
-        if (!arg || sscanf(arg, "%s %d", who, days) < 2) {
-            who = arg;
-            days = 0;
-        }
-        why = why || "";
-    }
-    if (!who || who == "" || who == query_admin())
+    who = words[0];
+    days = words[1];
+    why = words[2];
+    if (who == "" || who == query_admin())
         return "/daemon/message_d"->text("mod_ban_whom", ({ })) + "\n";
-    bans[lower_case(who)] = ([ "until": days > 0 ? time() + days * 86400 : 0, "why": why != "" ? why : "/daemon/message_d"->text("mod_no_reason_given", ({ })), "by": admin->query_name() ]);
+    if (!find_player(who) && !"/daemon/social_d"->exists(who))
+        return "/daemon/message_d"->text("mod_there_is_no_such_player", ({ })) + "\n";
+    bans[who] = ([ "until": days > 0 ? time() + days * 86400 : 0, "why": why != "" ? why : "/daemon/message_d"->text("mod_no_reason_given", ({ })), "by": admin->query_name() ]);
     save();
     audit(admin->query_name(), "ban", arg);
     if (find_player(who))
@@ -147,10 +159,19 @@ string afk(object who, string text) {
 string away_note(string name) { return away[name]; }
 void back(string name) { if (trusted() && away[name]) map_delete(away, name); }
 
-// ---------- helpers: staff who are not the administrator ----------
+// ---------- the staff ----------
 
 int is_helper(string who) { return stringp(who) && helpers[who] ? 1 : 0; }
-int is_staff(string who) { return stringp(who) && (who == query_admin() || is_helper(who)); }
+// everyone who looks after the game: helpers, builders, wizards and the administrator
+int is_staff(string who) {
+    object p;
+    if (!stringp(who))
+        return 0;
+    if (who == query_admin() || is_helper(who))
+        return 1;
+    p = find_player(who);
+    return p && p->is_wizard() ? 1 : 0;
+}
 
 string helper(object admin, string arg) {
     string verb, who;
@@ -203,25 +224,22 @@ string ban_ip(object admin, string arg) {
     string who, why, ip;
     int days;
     object target;
+    mixed *words = ban_words(arg);
     if (!trusted() || admin->query_name() != query_admin())
         return 0;
-    if (!arg || sscanf(arg, "%s %d %s", who, days, why) < 2) {
-        if (!arg || sscanf(arg, "%s %d", who, days) < 2) {
-            who = arg;
-            days = 0;
-        }
-        why = why || "";
-    }
-    if (!who || who == "")
+    who = words[0];
+    days = words[1];
+    why = words[2];
+    if (who == "")
         return "/daemon/message_d"->text("mod_banip_online_player_days_why", ({  })) + "\n";
-    target = find_player(lower_case(who));
+    target = find_player(who);
     if (!target || !interactive(target) || !(ip = query_ip(target)))
         return "/daemon/message_d"->text("mod_that_player_is_not_online", ({  })) + "\n";
     if (target == admin || ip == query_ip(admin))
         return "/daemon/message_d"->text("mod_that_is_your_own_address", ({  })) + "\n";
     ipbans[ip] = ([ "until": days > 0 ? time() + days * 86400 : 0, "why": why != "" ? why : "/daemon/message_d"->text("mod_no_reason_given", ({ })), "by": admin->query_name() ]);
     save();
-    audit(admin->query_name(), "banip", lower_case(who) + " " + ip);
+    audit(admin->query_name(), "banip", who + " " + ip);
     foreach (object p in users())
         if (p != admin && interactive(p) && query_ip(p) == ip) {
             "/daemon/message_d"->send(p, "mod_your_address_has_been", ({ }));
