@@ -26,6 +26,7 @@
 /map/fauna.txt|pipe|5|xxxxi
 /etc/colours.txt|pipe|2|xx
 /etc/effects.txt|pipe|2|xxs
+/etc/web.txt|pipe|3|xxxss|2
 /etc/effect_words.txt|pipe|4|xxxxs
 /etc/item_kinds.txt|pipe|2|xxs
 /etc/item_fields.txt|pipe|3|xxxsssr|2

@@ -584,7 +584,7 @@ void gmcp_report() {
     if (!called_by_driver() || !room)
         return;
     gmcp("Char.Vitals", ([ "hp": hp < 0 ? 0 : hp, "maxhp": max_hp, "mana": mana, "maxmana": max_mana,
-        "level": level, "xp": xp, "gold": gold, "pools": pool_report() ]));
+        "level": level, "xp": xp, "gold": gold, "purse": "/daemon/money_d"->text(gold), "pools": pool_report() ]));
     gmcp("Char.Status", ([ "state": fell_at ? "down" : attacker ? "fighting" : "ready", "pvp": query_prop("pvp") ? 1 : 0,
         "target": attacker && environment(attacker) == room ? attacker->short() : "",
         "target_pct": attacker && environment(attacker) == room && attacker->query_max_hp() > 0 ? attacker->query_hp() * 100 / attacker->query_max_hp() : 0,

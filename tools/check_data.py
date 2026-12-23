@@ -273,6 +273,11 @@ for n, f in rows("/etc/effect_words.txt"):
     if f[0] in HOOKS: problem("/etc/effect_words.txt", n, f"'{f[0]}' is built in")
     HOOKS.add(f[0])
     if f[1] != "mark": has_function("/etc/effect_words.txt", n, f[2], f[3])
+for n, f in rows("/etc/web.txt"):
+    if f[0] not in ("colour", "ansi", "bar", "button", "key", "section", "text"): problem("/etc/web.txt", n, f"kind '{f[0]}' is unknown")
+    if f[0] == "bar" and f[1] not in {g[0] for _, g in rows("/etc/pools.txt")} | {"health", "mana"}: problem("/etc/web.txt", n, f"'{f[1]}' is not a pool of pools.txt")
+    if f[0] == "button" and len(f) < 4: problem("/etc/web.txt", n, f"button {f[1]} needs a command")
+    if f[0] == "section" and f[1] not in ("character", "room", "quick", "chat", "settings"): problem("/etc/web.txt", n, f"section '{f[1]}' is unknown")
 kinds = {f[0] for _, f in rows("/etc/item_kinds.txt")}
 for n, f in rows("/etc/item_kinds.txt"):
     if not exists_c("/" + f[1].lstrip("/")): problem("/etc/item_kinds.txt", n, f"{f[1]} is not a file")

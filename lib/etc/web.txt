@@ -1,0 +1,53 @@
+# How the browser client at /play looks: kind|name|value|value|switch    (a row of your own in /game/etc/web.txt replaces one here;
+# -kind|name takes one away). It is sent when a browser connects, so 'update /daemon/web_d' and a reload of the page are enough.
+#   colour|name|colour            bg panel line text dim ok warn down button target     (any colour of CSS)
+#   ansi|number|colour            the sixteen colours of the game's text, 0 to 15
+#   bar|pool|label|colour         a bar for each pool of pools.txt. A pool without a row gets a bar in its own name; hide takes it away:
+#                                 bar|mana|hide
+#   button|name|label|command|switch     the quick buttons, in this order. Switch: a feature_ of game.txt it belongs to
+#   key|key|command               what the keys do while the box is empty (names as browsers have them: ArrowUp, F1, PageUp)
+#   section|name|title            the parts of the side panel, in this order: character room quick chat settings
+#   text|name|words               the words of the page
+# For a page of your own altogether: /game/web/client.html (start from web/client.html), with its pictures and styles in /game/web,
+# which the page asks for as files/<name>.
+colour|bg|#0f1115
+colour|panel|#171a21
+colour|line|#262b36
+colour|text|#d7dae0
+colour|dim|#8a909c
+colour|button|#232836
+colour|ok|#2e7d32
+colour|warn|#c62828
+colour|down|#6a1b9a
+colour|target|#e09b3d
+bar|health|Health|#d9534f
+bar|mana|Mana|#4f8fd9
+button|look|look|look
+button|inventory|inventory|inventory
+button|score|score|score
+button|map|map|map
+button|who|who|who
+button|help|help|help
+key|ArrowUp|north
+key|ArrowDown|south
+key|ArrowRight|east
+key|ArrowLeft|west
+key|PageUp|up
+key|PageDown|down
+section|character|Character
+section|room|Room
+section|quick|Quick
+section|chat|Chat
+section|settings|Settings
+text|prompt|Type a command, Enter to send
+text|password|Password (hidden)
+text|send|Send
+text|nowhere|Not in the world yet
+text|ready|ready
+text|fighting|fighting
+text|down|down
+text|level|level {level}
+text|purse|{purse} · {xp} xp
+text|connecting|Connecting…
+text|connected|Connected.
+text|disconnected|Disconnected. Press Reconnect.
