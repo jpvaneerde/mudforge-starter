@@ -148,7 +148,7 @@ def make(target, name):
 
     settings = dict(row.split("|", 1) for row in own.pop("/etc/game.txt", []))
     settings.update({"name": name, "start_room": AREA + "/room/square", "raid_rooms": "", "raid_boss": "",
-                     "place_bank": "north of the square", "place_auction": "in the market hall, east of the shop",
+                     "place_inn": "up the stairs from the square", "place_bank": "north of the square", "place_auction": "in the market hall, east of the shop",
                      "place_smith": "at the smithy, west of the square",
                      "place_housing": "at the estate office, south of the square",
                      "place_vanity": "at the boutique, east of the estate office",

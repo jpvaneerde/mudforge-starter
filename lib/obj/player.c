@@ -23,6 +23,29 @@ string fell_at;                  // where you lie fallen, or 0
 // things whose file no longer loads are kept in the save, not thrown away
 nosave mixed *broken = ({ });
 
+// What is kept on a player is the game's (quests, settings, what they have seen). A wizard's code may keep things there too, under
+// names that begin with the wizard's own: set_prop("wanda_found_key", 1) for Wanda.
+private int is_plugin(object ob) {
+    string file = objectp(ob) && query_maker(ob) == "root" ? file_name(ob) : "";
+    return (strsrch(file, "/systems/") == 0 || strsrch(file, "/game/systems/") == 0) && strsrch(file, "#") < 0;
+}
+private int may_keep(string prop) {
+    foreach (string who in authors())
+        if (strsrch(prop, who + "_") == 0)
+            return 1;
+    // a plugin's daemon looks for itself at what a wizard's code asks of it (a wizard's quest is kept with the others)
+    return trusted() || is_plugin(previous_object());
+}
+void set_prop(string prop, mixed value) {
+    if (!may_keep(prop))
+        error("a wizard's code may only keep things on a player under a name of its own, such as " + authors()[0] + "_" + prop);
+    ::set_prop(prop, value);
+}
+void remove_prop(string prop) {
+    if (may_keep(prop))
+        ::remove_prop(prop);
+}
+
 void load_save(mapping data) { }
 
 void create() {

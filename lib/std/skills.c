@@ -569,8 +569,8 @@ private int has_step(mixed steps, string word) {
 
 private string say_words(string *words, object who) {
     string text = implode(words, " ");
-    text = implode(explode(text, "%t"), who == this_object() ? "you" : who->short());
-    text = implode(explode(text, "%r"), who == this_object() ? "yourself" : who->short());
+    text = implode(explode(text, "%t"), who == this_object() ? "/daemon/message_d"->text("word_you", ({ })) : who->short());
+    text = implode(explode(text, "%r"), who == this_object() ? "/daemon/message_d"->text("word_yourself", ({ })) : who->short());
     text = implode(explode(text, "%a"), "" + last_got);
     return implode(explode(text, "%c"), capitalize(short()));
 }

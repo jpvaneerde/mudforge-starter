@@ -19,6 +19,8 @@ int drink(string arg) {
     int worth_it;
     if (!arg || !id(arg))
         return notify_fail("/daemon/message_d"->text("potion_drink_what", ({  })) + "\n");
+    if (me->is_toy(this_object()))
+        return notify_fail("/daemon/message_d"->text("toy_only", ({ })) + "\n");
     if (heal && me->query_hp() < me->query_max_hp())
         worth_it = 1;
     if (refresh && me->query_mana() < me->query_max_mana())

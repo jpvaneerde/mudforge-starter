@@ -29,8 +29,8 @@ private int account_cmd(string arg) {
     write("/daemon/message_d"->text("account_character", ({ capitalize(name), (owner ? "/daemon/message_d"->text("account_account", ({ capitalize(owner) })) : "") })) + "\n");
     if (!owner)
         write("/daemon/message_d"->text("player_to_put_this_character", ({  })) + "\n");
-    write("/daemon/message_d"->text("account_email", ({ (email ? email + ("/obj/accounts"->is_verified(acct_key()) ? "/daemon/message_d"->text("account_verified", ({ })) : "/daemon/message_d"->text("account_not_verified", ({ }))) : "none") })) + "\n");
-    write("/daemon/message_d"->text("account_linked", ({ (sizeof(linked) ? implode(linked, ", ") : "nothing") })) + "\n");
+    write("/daemon/message_d"->text("account_email", ({ (email ? email + ("/obj/accounts"->is_verified(acct_key()) ? "/daemon/message_d"->text("account_verified", ({ })) : "/daemon/message_d"->text("account_not_verified", ({ }))) : "/daemon/message_d"->text("word_none", ({ }))) })) + "\n");
+    write("/daemon/message_d"->text("account_linked", ({ (sizeof(linked) ? implode(linked, ", ") : "/daemon/message_d"->text("word_nothing", ({ }))) })) + "\n");
     return 1;
 }
 
@@ -82,10 +82,19 @@ private int email_cmd(string address) {
 }
 
 private void email_password(string password) {
+    int left = "/daemon/guess_d"->query_wait(name, query_ip(this_object()));
+    if (left) {
+        "/daemon/message_d"->send(this_object(), left < 120 ? "login_wait_seconds" : "login_wait_minutes", ({ left < 120 ? left : (left + 59) / 60 }));
+        new_email = 0;
+        return;
+    }
+    "/daemon/guess_d"->tried(name, query_ip(this_object()));
     check_password(password, password_hash, "verified");
 }
 
 private void confirm_email(int ok) {
+    if (ok)
+        "/daemon/guess_d"->right(name, query_ip(this_object()));
     if (!ok)
         "/daemon/message_d"->send(this_object(), "account_wrong_password", ({ }));
     else if (mail_enabled() && "/obj/accounts"->can_claim(acct_key(), new_email)) {

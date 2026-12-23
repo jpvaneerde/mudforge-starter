@@ -17,11 +17,11 @@ int is_admin(object who) { return trusted() && objectp(who) && who->is_player() 
 
 private string age(int seconds) {
     if (seconds < 90)
-        return seconds + " s";
+        return "/daemon/message_d"->text("admin_seconds", ({ seconds }));
     if (seconds < 5400)
         return "/daemon/message_d"->text("admin_min", ({ (seconds + 30) / 60 }));
     if (seconds < 172800)
-        return (seconds + 1800) / 3600 + " h";
+        return "/daemon/message_d"->text("admin_hours", ({ (seconds + 1800) / 3600 }));
     return "/daemon/message_d"->text("admin_days", ({ seconds / 86400 }));
 }
 

@@ -144,7 +144,7 @@ with Game(5561) as g:
     shutil.rmtree(g.lib + "/map")
     g.setting("feature_map", "off")
     g.put("/game/etc/body.txt", "".join(f"-attribute|{a}\n" for a in ("might", "agility", "vigor", "intellect", "spirit")))
-    g.put("/game/etc/rules.txt", "max_level|100\nattr_slip_percent|0\n" + "".join(f"attr_{k}_percent|100\n" for k in ("strike", "regen", "hp", "mana")))
+    g.put("/game/etc/rules.txt", "max_level|100\n")
     g.data_ok()
     g.put("/game/systems/one/commands.txt", "greet||/systems/one/one_d|command|w|one|\nlook||/systems/one/one_d|command|w|one|\n")
     g.put("/game/systems/one/one_d.c", 'string command(object w) { return "one\\n"; }')

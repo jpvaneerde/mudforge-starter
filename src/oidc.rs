@@ -3,6 +3,7 @@
 //! provider; the page then shows a short code which the player types back into the game. The code
 //! ties the browser to that one game session, so a link sent to someone else gains nothing
 //! unless they read the code back to the sender.
+use crate::words::html;
 use axum::extract::{Path, Query, State};
 use axum::http::{header, HeaderMap, StatusCode};
 use axum::response::{Html, IntoResponse, Response};
@@ -265,22 +266,22 @@ fn page(status: StatusCode, title: &str, body: &str) -> Response {
         "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'><title>{title}</title>\
          <body style='font:18px system-ui;max-width:28em;margin:3em auto;padding:0 1em'><h1>{title}</h1>{body}"
     );
-    (status, [(header::CACHE_CONTROL, "no-store"), (header::REFERRER_POLICY, "no-referrer")], Html(html)).into_response()
+    (status, [(header::CACHE_CONTROL, "no-store"), (header::REFERRER_POLICY, "no-referrer"), (header::CONTENT_SECURITY_POLICY, "frame-ancestors 'none'")], Html(html)).into_response()
 }
 
 fn failed(reason: &str) -> Response {
-    page(StatusCode::BAD_REQUEST, "Sign-in failed", &format!("<p>{reason} Go back to the game and start again.</p>"))
+    page(StatusCode::BAD_REQUEST, &html("signin_failed"), &format!("<p>{} {}</p>", html(reason), html("signin_again")))
 }
 
 async fn start_page(State(oidc): State<Arc<Oidc>>, Path(state): Path<String>, headers: HeaderMap) -> Response {
     let (name, challenge, nonce, cookie) = {
         let mut pending = oidc.pending.lock().unwrap();
         let Some(p) = pending.get_mut(&state).filter(|p| p.created.elapsed() < LIFETIME && p.result.is_none()) else {
-            return failed("This link has expired.");
+            return failed("signin_expired");
         };
         // the first browser to open the link is the only one that may finish it
         if p.opened && browser_cookie(&headers).as_deref() != Some(p.cookie.as_str()) {
-            return failed("This link was already opened in another browser.");
+            return failed("signin_other_browser");
         }
         p.opened = true;
         let challenge = URL_SAFE_NO_PAD.encode(Sha256::digest(p.verifier.as_bytes()));
@@ -291,12 +292,12 @@ async fn start_page(State(oidc): State<Arc<Oidc>>, Path(state): Path<String>, he
         Ok(c) => c,
         Err(e) => {
             eprintln!("sign-in: {name}: {e}");
-            return failed("The provider could not be reached.");
+            return failed("signin_no_provider");
         }
     };
     let endpoint = config.get("authorization_endpoint").and_then(Json::as_str).unwrap_or_default();
     if !secure_url(endpoint) {
-        return failed("The provider is misconfigured.");
+        return failed("signin_misconfigured");
     }
     let url = format!(
         "{endpoint}?response_type=code&client_id={}&redirect_uri={}&scope=openid%20email%20profile&state={state}\
@@ -315,15 +316,15 @@ fn browser_cookie(headers: &HeaderMap) -> Option<String> {
 
 async fn callback(State(oidc): State<Arc<Oidc>>, Query(query): Query<HashMap<String, String>>, headers: HeaderMap) -> Response {
     let (Some(state), Some(code)) = (query.get("state"), query.get("code")) else {
-        return failed("The provider did not sign you in.");
+        return failed("signin_refused");
     };
     let (name, verifier, nonce) = {
         let mut pending = oidc.pending.lock().unwrap();
         let Some(p) = pending.get_mut(state).filter(|p| p.created.elapsed() < LIFETIME && p.result.is_none() && !p.exchanging) else {
-            return failed("This sign-in has expired.");
+            return failed("signin_too_late");
         };
         if browser_cookie(&headers).as_deref() != Some(p.cookie.as_str()) {
-            return failed("This sign-in was started in another browser.");
+            return failed("signin_started_elsewhere");
         }
         p.exchanging = true;
         (p.provider, p.verifier.clone(), p.nonce.clone())
@@ -333,17 +334,17 @@ async fn callback(State(oidc): State<Arc<Oidc>>, Query(query): Query<HashMap<Str
         Err(e) => {
             eprintln!("sign-in: {name}: {e}");
             oidc.pending.lock().unwrap().remove(state);
-            return failed("Your identity could not be checked.");
+            return failed("signin_unchecked");
         }
     };
     let typed = short_code();
     match oidc.pending.lock().unwrap().get_mut(state) {
         Some(p) => p.result = Some((typed.clone(), identity)),
-        None => return failed("This sign-in was cancelled."),
+        None => return failed("signin_cancelled"),
     }
-    page(StatusCode::OK, "Almost done", &format!(
-        "<p>Type this code into the game:</p><p style='font:bold 2em monospace;letter-spacing:.15em'>{typed}</p>\
-         <p><b>Only do this if you started the sign-in yourself.</b> Never send this code to anyone.</p>"
+    page(StatusCode::OK, &html("signin_almost"), &format!(
+        "<p>{}</p><p style='font:bold 2em monospace;letter-spacing:.15em'>{typed}</p><p><b>{}</b> {}</p>",
+        html("signin_type_code"), html("signin_warning"), html("signin_tell_nobody")
     ))
 }
 

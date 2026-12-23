@@ -16,8 +16,8 @@ void setup(string who, string what, string called) {
     owner = who;
     kind = what;
     pet_name = called;
-    set_short(called + ", " + (member_array(what[0..0], ({ "a", "e", "i", "o", "u" })) >= 0 ? "/daemon/message_d"->text("pet_an", ({ })) : "a ") + what);
-    set_long("/daemon/message_d"->text("pet_is_who_has_decided", ({ called, (member_array(what[0..0], ({ "a", "e", "i", "o", "u" })) >= 0 ? "/daemon/message_d"->text("pet_an", ({ })) : "a "), what, capitalize(who) })));
+    set_short(called + ", " + "/daemon/message_d"->with_article(what));
+    set_long("/daemon/message_d"->text("pet_is_who_has_decided", ({ called, "/daemon/message_d"->with_article(what), capitalize(who) })));
     set_ids(({ "pet", what, lower_case(called) }));
     if (!started) {
         started = 1;

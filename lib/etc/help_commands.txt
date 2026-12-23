@@ -21,7 +21,7 @@ skills	Fighting	skills	what your class can do, with mana and waits
 flee	Fighting	flee	run from a fight through a random exit	
 wimpy	Fighting	wimpy <0-50>	flee on your own below that much of your health (0 or off: never)	
 rest	Fighting	rest | sleep | stand | wake	rest recovers twice as fast, sleep three times (four at the inn or at home); being hit wakes you	
-release	Fighting	release	after falling, wake in the square instead of waiting for help	
+release	Fighting	release	after falling, wake up somewhere safe instead of waiting for help	
 pvp	Fighting	pvp on|off	whether other players who have it on may fight you	
 class	Fighting	class <name>	choose your class; '{cmd:classes}' lists them	
 say	Talking	say <text>	speak to the room	

@@ -96,6 +96,18 @@ with Game(5571) as g:
         while "Wait" in (x := guesser(5572, "vera", 1, "203.0.113.7")[0]):
             waits.append(int(re.search(r"Wait (\d+)", x)[1])); time.sleep(waits[-1])
     g.check("and each wrong one after that waits twice as long", max(waits) >= 12, str(waits))
+    time.sleep(max(waits) * 4)
+    ws = connect("ws://127.0.0.1:5572/play/ws", additional_headers={"X-Forwarded-For": "203.0.113.7"})
+    def step(line):
+        if line is not None: ws.send(line)
+        got, end = b"", time.time() + 1
+        while time.time() < end:
+            try: got += ws.recv(timeout=0.1)
+            except TimeoutError: pass
+        return plain(got.decode(errors="replace"))
+    step(None); step("vera"); out = step("correcthorse")
+    g.check("after the wait the right password is good, and nothing else stands in the way", "Exits" in out, out)
+    ws.close()
     if g.failed: code = 1
 
 with Game(5571) as g:       # another machine, with the code
@@ -111,5 +123,53 @@ with Game(5571) as g:       # another machine, with the code
     say(None); say("newaccount"); say("keeper"); say("correcthorse", 2); out = say("correcthorse", 2)
     out = say("new"); out = say("boss wrong"); g.check("a wrong code is refused", "is kept for" in out, out)
     out = say("boss openseason"); g.check("the right code lets the name be taken", "is kept for" not in out and "taken" not in out, out)
+    if g.failed: code = 1
+# ---- other sites: they may not play through a visitor's browser, nor show the page inside theirs
+import urllib.request
+from websockets.exceptions import InvalidStatus
+def comes_in(**more):
+    try: connect("ws://127.0.0.1:5572/play/ws", **more).close()
+    except InvalidStatus as e: return e.response.status_code
+    return "in"
+with Game(5571) as g:
+    g.put("/game/etc/messages.txt", "engine_full|All seats are taken.\nengine_too_many|Not so many at once.\n")
+    g.start(MUD_WEB_BIND="127.0.0.1:5572", MUD_WEB_ALLOW="https://friend.example", MUD_IP_PER_MINUTE="200")
+    head = urllib.request.urlopen("http://127.0.0.1:5572/play").headers
+    g.check("only the game itself and the sites it names may show the page", head["content-security-policy"] == "frame-ancestors 'self' https://friend.example", str(head))
+    got = [comes_in(origin=o) for o in ("https://evil.example", "null", "http://127.0.0.1:5572", "https://friend.example")] + [comes_in()]
+    g.check("another site may not connect; our own page, a named one and a program may", got == [403, 403, "in", "in", "in"], str(got))
+    if g.failed: code = 1
+
+# ---- what a wizard makes stays in the wizard's rooms
+TOYS = {
+    "story": 'p->set_prop("story", ([ "quiet_favour": ([ "step": 1, "count": 0, "done": 0 ]) ]));',
+    "ask": 'object q = load_object("/systems/quests/quest_d"); catch(q->start(p, "quiet_favour")); catch(q->advance(p, "quiet_favour")); catch(q->progress(p, "visit", "x"));',
+    "own": 'p->set_prop("mallory_key", 1); write("own " + p->query_prop("mallory_key") + "\\n");',
+    "buff": 'p->add_effect("undying", 9999, 1, p); write("buffed " + p->query_effect("undying") + "\\n");',
+    "show": 'write("still " + p->query_effect("undying") + "\\n");',
+    "bat": 'move_object(clone_object("/wizards/mallory/item/bat"), p);',
+    "far": 'object v = find_player("vera"); catch(v->add_effect("undying", 9999, 1, v)); catch(v->change_pool("mana", -5)); write("far " + v->query_effect("undying") + v->query_mana() + "\\n");',
+}
+with Game(5571) as g:
+    g.put("/wizards/mallory/rooms/lab.c", 'inherit "std/room";\nvoid create() { set_short("Lab"); }\nvoid init() { ' + " ".join(f'add_action("t{k}", "t{k}");' for k in TOYS) + " }\n"
+          + "".join(f"int t{k}(string a) {{ object p = this_player(); {v} return 1; }}\n" for k, v in TOYS.items()))
+    g.put("/wizards/mallory/item/bat.c", 'inherit "std/weapon";\nvoid create() { set_short("a bat"); set_ids(({ "bat" })); set_damage(99999); }\n')
+    g.start()
+    boss, mallory, vera = g.player("boss"), g.player("mallory"), g.player("vera")
+    boss.send("goto /area/testworld/room/village_square"); boss.send("promote mallory"); mallory.send("goto /wizards/mallory/rooms/lab")
+    mallory.send("tstory"); mallory.send("task"); out = mallory.send("quests")
+    g.check("a wizard's code cannot set how far someone is in a quest", "a name of its own" in g.errors() and "avour" not in out, out)
+    g.check("but keeps its own things on a player", "own 1" in mallory.send("town"))
+    g.check("in its own rooms it may strengthen", "buffed 1" in (out := mallory.send("tbuff", 1)), out)
+    out = mallory.send("tfar"); mana = int(re.search(r"mana (\d+)", vera.send("score"))[1])
+    g.check("and nobody elsewhere", re.search(r"far 0(\d+)", out) and int(re.search(r"far 0(\d+)", out)[1]) == mana, out)
+    mallory.send("tbat"); mallory.send("goto /area/testworld/room/village_square", 4)
+    out = mallory.send("wield bat"); g.check("outside them the weapon is a toy", "only a toy" in out, out)
+    mallory.send("goto /area/testworld/room/dark_forest"); mallory.read(0.3); out = mallory.send("kill goblin", 6)
+    hits = [int(x) for x in re.findall(r"You hit a goblin for (\d+)", out)]
+    g.check("it hits like a bare hand", hits and max(hits) < 50, out)
+    mallory.send("flee"); boss.send("goto /area/testworld/room/village_square"); mallory.send("goto /wizards/mallory/rooms/lab"); out = mallory.send("tshow")
+    g.check("and the effect is gone", "still 0" in out, out)
+    g.check("rm / and mkdir / do nothing", "went wrong" not in mallory.send("rm /") + mallory.send("mkdir /"))
     if g.failed: code = 1
 sys.exit(code)

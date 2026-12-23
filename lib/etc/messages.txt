@@ -137,7 +137,7 @@ player_that_refuses_to_be|That refuses to be shut away.
 player_is_full|%1 is full.
 player_that_won_t_fit|That won't fit in %1.
 player_you_put_in|You put %1 in %2.
-player_the_lockers_are_at|The lockers are at the inn, up the stairs from the square.
+player_the_lockers_are_at|The lockers are at the inn, {place:inn}.
 player_store_what|Store what?
 player_the_innkeeper_won_t|The innkeeper won't take that. There is only one of it.
 player_your_locker_is_full|Your locker is full (%1 things). Take something out first.
@@ -147,7 +147,7 @@ player_that_isn_t_in|That isn't in your locker.
 player_the_lock_is_stuck|The lock is stuck. Ask a wizard.
 player_kill_what|Kill what?
 player_you_attack|You attack %1!
-player_ask_whom_try_ask|Ask whom? Try: ask monk about quest
+player_ask_whom_try_ask|Ask whom? For example: {cmd:ask} <name> about work
 player_there_is_no_one|There is no one like that here to ask.
 player_pvp_is_on_other|PvP is on. Other players who have it on may fight you, and you them, outside safe rooms.
 player_you_are_in_a|You are in a fight with another player. Wait a minute after the last blow.
@@ -418,7 +418,7 @@ mod_that_player_is_not_online|That player is not online with a connection. banip
 mod_that_is_your_own_address|That is your own address. Banning it would lock you out.
 mod_no_such_address_is_banned|No such address is banned. See: ipbans
 qol_fog_hides_whatever_lies_nearby|Fog hides whatever lies nearby.
-qol_you_are_in_no_state|You are in no state to do that. '{cmd:release}' wakes you in the square.
+qol_you_are_in_no_state|You are in no state to do that. '{cmd:release}' wakes you up somewhere safe.
 qol_you_can_t_concentrate_while|You can't concentrate while fighting.
 social_you_can_t_ignore_yourself|You can't ignore yourself.
 social_the_staff_can_t_be|The staff can't be ignored.
@@ -617,7 +617,7 @@ help_level_s|  level %1:>2  %2:10 %3:>2 %4, %5:>2 s   %6
 help_health_mana_classes|%1: %2.\nHealth %3%4%, mana %5%6%.\nClasses: %7.
 help_for_from_level_costs|%1: %2.\nFor: %3, from level %4. Costs %5 %6; then wait %7 seconds.
 help_help_topics_help_topic|Help topics ('{cmd:help} <topic>'):
-help_also_help_command_help|%1Also: '{cmd:help} <command>' (help kill), '{cmd:help} <class>' (help mage), '{cmd:help} <skill>' (help fireball),\n'help search <word>', and '{cmd:commands}' for every command. New here? '{cmd:help} newbie'.
+help_also_help_command_help|%1Also: '{cmd:help} <command>', '{cmd:help} <class>', '{cmd:help} <skill>',\n'help search <word>', and '{cmd:commands}' for every command. New here? '{cmd:help} newbie'.
 help_command|  command %1:12 %2
 help_topic|  topic   %1
 help_nothing_about|Nothing about '%1'.
@@ -736,7 +736,6 @@ login_account|account
 login_character|character 
 login_new_here_if_you|New here. If you already have an account, log in with its password and type: link %1\nChoose an account name (3-16 letters): 
 login_choose_a_password_too2|Choose a password too, so you can also log in without %1: 
-olc_an|an 
 olc_the_file_was_written|The file was written but does not load: %1
 olc_medit_new_id|{cmd:medit} new <id>
 olc_oedit_new_kinds|{cmd:oedit} new <id> %1
@@ -784,7 +783,7 @@ player_next_level_at|next level at %1
 player_highest_level|highest level
 player_level_experience|Level %1%2, %3 experience (%4)
 player_it_is|It is %1.
-limbo_you_lie_senseless_someone|You lie senseless. Someone may revive you, or type '{cmd:release}' to wake in the square.
+limbo_you_lie_senseless_someone|You lie senseless. Someone may revive you, or type '{cmd:release}' to wake up somewhere safe.
 armour_broken| (broken)
 armour_worn| (worn)
 living_resists|%1 resists %2.
@@ -856,7 +855,7 @@ inventory_you_need_a_free|You need a free hand for that. Put what you carry in y
 inventory_picks_up_some|%1 picks up some %2.
 inventory_put_it_straight_in| Put it straight in your bag: put %1 in bag.
 inventory_your_hands_are_full|Your hands are full.%1
-inventory_your_hands_hold_only|Your hands hold only so much ('{cmd:inventory}' shows how many are free). A bag takes none: buy one at the inn, then '{cmd:put} X in bag'. See '{cmd:help} items'.
+inventory_your_hands_hold_only|Your hands hold only so much ('{cmd:inventory}' shows how many are free). A bag takes none: buy one, then '{cmd:put} X in bag'. See '{cmd:help} items'.
 inventory_takes|%1 takes %2.
 inventory_wielded| (wielded)
 inventory_worn| (worn)
@@ -1038,3 +1037,38 @@ login_wait_seconds|Too many wrong passwords. Wait %1 seconds before the next try
 login_wait_minutes|Too many wrong passwords. Wait %1 minutes before the next try.
 systems_broken|broken, see boot.log
 wizard_bad_path|A path has letters, digits, _ - and . in it, and no spaces.
+# What the engine itself says (read when the game starts; plain words, no {tags})
+engine_went_wrong|Something went wrong.
+engine_full|The server is full. Try again later.
+engine_restarts|*** The game restarts for an update in %1 seconds. ***
+engine_too_many|Too many connections from your address.
+signin_failed|Sign-in failed
+signin_again|Go back to the game and start again.
+signin_expired|This link has expired.
+signin_other_browser|This link was already opened in another browser.
+signin_no_provider|The provider could not be reached.
+signin_misconfigured|The provider is misconfigured.
+signin_refused|The provider did not sign you in.
+signin_too_late|This sign-in has expired.
+signin_started_elsewhere|This sign-in was started in another browser.
+signin_unchecked|Your identity could not be checked.
+signin_cancelled|This sign-in was cancelled.
+signin_almost|Almost done
+signin_type_code|Type this code into the game:
+signin_warning|Only do this if you started the sign-in yourself.
+signin_tell_nobody|Never send this code to anyone.
+article|a %1
+article_vowel|an %1
+article_vowels|aeiou
+word_you|you
+word_yourself|yourself
+word_none|none
+word_nothing|nothing
+word_newcomer|newcomer
+word_adventurer|adventurer
+word_monster|monster
+food_eats|%1 eats %2.
+food_drinks|%1 drinks %2.
+toy_only|A wizard made this. Outside that wizard's rooms it is only a toy.
+admin_seconds|%1 s
+admin_hours|%1 h

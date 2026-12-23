@@ -462,7 +462,8 @@ impl Driver {
             "set_heart_beat" => {
                 this.heart.set(number(a, 0)? != 0);
                 if this.heart.get() {
-                    let auth = self.authority();
+                    // the game's own things live by the game's own code, whoever set them going
+                    let auth = if this.uid == "root" && *this.maker.borrow() == "root" { Default::default() } else { self.authority() };
                     self.hearts.insert(this.id, (this, auth));
                 }
                 Value::Int(1)
@@ -781,6 +782,11 @@ impl Driver {
                 Value::str(report)
             }
             "query_admin" => Value::str(self.admin.as_str()),
+            // the wizards whose code is behind what is running now; none when it is all the game's own
+            "authors" => {
+                let names = self.authority().iter().map(|n| Value::str(n.as_str())).collect();
+                self.new_array(names)?
+            }
             // is this the code that lets someone make the administrator's character from another machine? Without one, or with a
             // wrong one, the right code is written to the server's log
             "admin_code" => {

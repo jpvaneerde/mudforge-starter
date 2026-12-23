@@ -149,7 +149,7 @@ try:
     for _ in range(10):   # wait until the room's command answers, not for a fixed time
         if "again" in b.send("s3"): break
         time.sleep(0.5)
-    time.sleep(0.5)
+    time.sleep(2)
     server.kill(); server.wait(); time.sleep(7)
     server=start(); until(lambda: "ring again" in log("wizard-bob.log"), 30)
     check("a job survives a restart", "ring again" in log("wizard-bob.log"))
