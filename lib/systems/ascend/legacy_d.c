@@ -1,5 +1,5 @@
 // Ascension: a player at the top level can start again from level 1 and keep a permanent bonus.
-// Each rank adds 4% health and mana and 2% damage, and the cost rises with every rank. Up to 10 ranks.
+// What each rank adds, what it costs and how many there are: rules.txt in this folder.
 //   ascend
 
 mapping ranks = ([ ]);   // player : rank
@@ -30,15 +30,16 @@ void create() {
 
 int rank_of(string who) { return ranks[who]; }
 
+private int rule(string key, int usual) { return "/obj/rules"->tune(key, usual); }
 // what a rank is worth: see adjust() in /daemon/event_d
 private int more(int n, object who, int percent) { return who->is_player() ? n * (100 + percent * ranks[who->query_name()]) / 100 : n; }
-int adjust_strike(int n, object who) { return more(n, who, 2); }
-int adjust_max_health(int n, object who) { return more(n, who, 4); }
-int adjust_max_mana(int n, object who) { return more(n, who, 4); }
+int adjust_strike(int n, object who) { return more(n, who, rule("ascend_strike", 2)); }
+int adjust_max_health(int n, object who) { return more(n, who, rule("ascend_health", 4)); }
+int adjust_max_mana(int n, object who) { return more(n, who, rule("ascend_mana", 4)); }
 string finger_lines(string name) { return ranks[name] ? "/daemon/message_d"->text("social_ascended_times", ({ ranks[name] })) + "\n" : 0; }
 string stat_lines(string name) { return ranks[name] ? "/daemon/message_d"->text("admin_ascension_rank", ({ ranks[name] })) + "\n" : 0; }
 
-private int cost(int rank) { return "/obj/rules"->days(20 + rank * 10); }
+private int cost(int rank) { return "/obj/rules"->days("/obj/rules"->formula("ascend_days", ([ "rank": rank ]), 20 + rank * 10)); }
 
 string command(object who, string arg) {
     string name = who->query_name();
@@ -46,8 +47,8 @@ string command(object who, string arg) {
     if (!trusted())
         return 0;
     if (arg != "yes")
-        return "/daemon/message_d"->text("legacy_start_again", ({ rank, rank * 4, rank * 2, "/obj/rules"->query_max_level(), "/daemon/money_d"->text(cost(rank)), rank >= 10 ? "/daemon/message_d"->text("legacy_you_are_at_the", ({ })) : "" })) + "\n";
-    if (rank >= 10)
+        return "/daemon/message_d"->text("legacy_start_again", ({ rank, rank * rule("ascend_health", 4), rank * rule("ascend_strike", 2), "/obj/rules"->query_max_level(), "/daemon/money_d"->text(cost(rank)), rank >= rule("ascend_most", 10) ? "/daemon/message_d"->text("legacy_you_are_at_the", ({ })) : "" })) + "\n";
+    if (rank >= rule("ascend_most", 10))
         return "/daemon/message_d"->text("legacy_you_can_rise_no_further", ({  })) + "\n";
     if (who->query_level() < "/obj/rules"->query_max_level())
         return "/daemon/message_d"->text("legacy_you_must_reach_level", ({ "/obj/rules"->query_max_level() })) + "\n";

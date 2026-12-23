@@ -30,6 +30,6 @@ int feature(string name) {
     string v = values["feature_" + name];
     if (v && (v == "off" || v == "0" || v == "no" || v == "false"))
         return 0;
-    // a system whose folder is not there is off too; these three are part of the core
-    return name == "classes" || name == "races" || name == "levels" || "/daemon/system_d"->has(name);
+    // a system whose folder is not there is off too; these are part of the core
+    return member(({ "classes", "races", "levels", "parties", "channels", "lockers", "shops" }), name) >= 0 || "/daemon/system_d"->has(name);
 }

@@ -16,7 +16,8 @@ void create() {
             if (sizeof(kv) == 2)
                 needs[kv[0]] = to_int(kv[1]);
         }
-        recipes[f[0]] = ([ "lvl": to_int(f[1]), "needs": needs, "fee": to_int(f[3]), "at": f[4], "makes": f[5] ]);
+        recipes[f[0]] = ([ "lvl": to_int(f[1]), "needs": needs, "fee": to_int(f[3]), "at": f[4], "makes": f[5],
+            "profession": sizeof(f) > 6 && f[6] != "" ? f[6] : "/systems/crafting/profession_d"->practised_by("craft") ]);
     }
 }
 
@@ -80,8 +81,9 @@ string craft(object who, string name) {
             return "/daemon/message_d"->text("craft_you_don_t_know_that", ({  })) + "\n";
     } else
         r = recipes[name];
-    if ("/systems/crafting/profession_d"->level_of(who->query_name(), "crafting") < r["lvl"])
-        return "/daemon/message_d"->text("craft_that_needs_crafting_level", ({ r["lvl"], "/systems/crafting/profession_d"->level_of(who->query_name(), "crafting") })) + "\n";
+    if (r["profession"] && "/systems/crafting/profession_d"->level_of(who->query_name(), r["profession"]) < r["lvl"])
+        return "/daemon/message_d"->text("craft_that_needs_crafting_level", ({ r["lvl"], "/systems/crafting/profession_d"->level_of(who->query_name(), r["profession"]),
+            "/systems/crafting/profession_d"->query_name(r["profession"]) })) + "\n";
     if (!room || member_array(r["at"], room->query_prop("crafting") || ({ })) < 0)
         return "/daemon/message_d"->text("craft_you_need_a_station_for", ({ r["at"] })) + "\n";
     if (who->query_gold() < fee_of(r))
@@ -92,13 +94,17 @@ string craft(object who, string name) {
             return "/daemon/message_d"->text("craft_you_need", ({ needs_text(r["needs"]) })) + "\n";
         used += got;
     }
+    string no = "/daemon/event_d"->may("craft", who, name, r["makes"]);
+    if (no)
+        return no;
     who->pay(fee_of(r));
     foreach (object ob in used)
         destruct(ob);
     item = clone_object(r["makes"]);
     who->receive(item);
     "/daemon/system_d"->ask("achievement_d", "count", ({ who->query_name(), "crafted", 1 }));
-    "/systems/crafting/profession_d"->add(who->query_name(), "crafting", r["lvl"]);
+    if (r["profession"])
+        "/systems/crafting/profession_d"->add(who->query_name(), r["profession"], r["lvl"]);
     "/daemon/event_d"->emit("craft", environment(who), who, item);
     return "/daemon/message_d"->text("craft_you_make", ({ item->short() })) + "\n";
 }

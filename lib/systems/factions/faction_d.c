@@ -6,6 +6,7 @@
 // the monster kind : ({ faction, change, ... }) for each group it matters to
 mapping kinds = ([ ]);     // from /systems/factions/factions.txt
 mapping names = ([ ]);     // from /systems/factions/factions.txt
+mixed *ranks = ({ });       // from /systems/factions/ranks.txt, high to low
 mapping standing = ([ ]);   // player : ([ faction : points ])
 
 private void save() {
@@ -40,6 +41,9 @@ private void read_config() {
             kinds[f[1]] = list;
         }
     }
+    foreach (string *f in "/daemon/data_d"->table("/systems/factions/ranks.txt"))
+        ranks += ({ ({ to_int(f[1]), f[0], to_int(f[2]), sizeof(f) > 3 && f[3] == "yes" }) });
+    ranks = sort_array(ranks, (: $1[0] < $2[0] :));
 }
 
 void create() {
@@ -53,15 +57,16 @@ void flush() { call_out("flush", 300); save(); }
 void sync() { if (trusted()) save(); }
 
 int points(string who, string faction);
+private mixed *rank(int p);
 
 // does this player's standing keep a monster of this kind from attacking? Only those of a group that holds
-// them dear (Friendly or better) are spared by that group's own.
+// them dear (the last column of ranks.txt) are spared by that group's own.
 int friendly(string who, string kind) {
     mixed list = kinds[kind];
     if (!pointerp(list))
         return 0;
     for (int i = 0; i + 1 < sizeof(list); i += 2)
-        if (list[i + 1] < 0 && points(who, list[i]) >= 150)
+        if (list[i + 1] < 0 && rank(points(who, list[i]))[3])
             return 1;
     return 0;
 }
@@ -70,14 +75,14 @@ string query_name(string id) { return names[id] || id; }
 
 int points(string who, string faction) { return standing[who] ? standing[who][faction] : 0; }
 
-string level_name(int p) {
-    if (p >= 1500) return "Revered";
-    if (p >= 600) return "Honoured";
-    if (p >= 150) return "Friendly";
-    if (p > -150) return "Neutral";
-    if (p > -600) return "Unfriendly";
-    return "Hated";
+// the row of ranks.txt for this many points: ({ from, name, shop percent, spares })
+private mixed *rank(int p) {
+    foreach (mixed *r in ranks)
+        if (p >= r[0])
+            return r;
+    return sizeof(ranks) ? ranks[<1] : ({ 0, "faction_neutral", 100, 0 });
 }
+string level_name(int p) { return "/daemon/message_d"->text(rank(p)[1], ({ })); }
 
 // the faction whose standing sets the shop prices (shop_faction in /etc/rules.txt; "none" for no such link)
 string shop_faction() { return "/obj/rules"->tune_text("shop_faction", "none"); }
@@ -89,23 +94,17 @@ int shop_refuses(string who) {
     return points(who, shop_faction()) <= "/obj/rules"->tune("shop_refuse_points", -600);
 }
 
-// what the shops charge: friends pay up to 15% less, those the faction dislikes up to 25% more
+// what the shops charge someone, in percent: the third column of ranks.txt
 int shop_percent(string who) {
-    int p;
     if (!"/daemon/config_d"->feature("factions") || shop_faction() == "none")
         return 100;
-    p = points(who, shop_faction());
-    if (p >= 1500) return 85;
-    if (p >= 600) return 92;
-    if (p >= 150) return 97;
-    if (p > -150) return 100;
-    if (p > -600) return 110;
-    return 125;
+    return rank(points(who, shop_faction()))[2];
 }
 
 void on_death(object victim, object killer, mixed fighters) {
     object *who = pointerp(fighters) ? fighters : ({ killer });
     mixed *effect;
+    int most = "/obj/rules"->tune("faction_most", 2000);
     if (!trusted() || !objectp(victim) || victim->is_player())
         return;
     effect = kinds[victim->query_kind()];
@@ -122,10 +121,10 @@ void on_death(object victim, object killer, mixed fighters) {
         for (i = 0; i < sizeof(effect); i += 2) {
             int before = points(name, effect[i]);
             standing[name][effect[i]] = before + effect[i + 1];
-            if (standing[name][effect[i]] > 2000)
-                standing[name][effect[i]] = 2000;
-            if (standing[name][effect[i]] < -2000)
-                standing[name][effect[i]] = -2000;
+            if (standing[name][effect[i]] > most)
+                standing[name][effect[i]] = most;
+            if (standing[name][effect[i]] < -most)
+                standing[name][effect[i]] = -most;
             if (level_name(before) != level_name(standing[name][effect[i]]))
                 "/daemon/message_d"->send(p, "faction_see_you", ({ names[effect[i]], level_name(standing[name][effect[i]]) }));
         }

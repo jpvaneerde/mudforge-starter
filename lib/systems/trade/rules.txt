@@ -1,0 +1,1 @@
+trade_wait|300    # seconds before a request or a deal nobody touches lapses

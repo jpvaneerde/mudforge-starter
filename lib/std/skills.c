@@ -61,7 +61,7 @@ string race_name() {
 private void practise(string skill) {
     if (!this_object()->is_player() || "/daemon/config_d"->get("skill_ranks") != "on" || ranks[skill] >= 100)
         return;
-    if (random(3) == 0 && random(100) >= ranks[skill]) {
+    if ("/obj/rules"->one_in("skill_practice_one_in", 3) && random(100) >= ranks[skill]) {
         ranks[skill] = ranks[skill] + 1;
         "/daemon/message_d"->send(this_object(), "skill_rank_up", ({ skill, ranks[skill] }));
     }
@@ -317,7 +317,7 @@ private int path_bonus(string skill, int amount) {
 
 // ----- finding targets -----
 
-private int same_side(object ob) {
+int same_side(object ob) {
     return living(ob) && ob->query_side() == query_side();
 }
 
@@ -352,8 +352,9 @@ private void hit(object target, int damage, string how) {
     if (!is_foe(target))
         return;
     if (!this_object()->is_player())
-        damage = damage * 6 / 10;
+        damage = damage * "/obj/rules"->tune("npc_skill_damage_percent", 60) / 100;
     damage = "/daemon/effect_d"->percent(this_object(), "dealt", damage);
+    damage = max("/daemon/effect_d"->own_damage(this_object(), "dealt", damage, target), 0);
     damage = path_bonus(how, damage);
     me("/daemon/message_d"->text("skill_hit", ({ how, target->short(), damage })) + "\n");
     target->take_hit(damage, this_object(), damage_kind(how));
@@ -391,7 +392,7 @@ private int was_hidden;      // were you unseen when this skill began? (it ends 
 private int last_got;        // the health the last heal gave, for %a in a text
 private void calm_down(object target);
 private void flee_away();
-private int perform(string skill, object target);
+private int perform(string skill, mixed target);
 
 // the numbers a formula in /etc/skill_effects.txt may use, for this skill on this subject
 private int figure(string text, object subject) {
@@ -449,8 +450,17 @@ private mixed pick(string kind, string arg, string skill) {
         return target && target->query_fell() == file_name(environment()) ? ({ target, 0 }) : ({ 0, "skill_nobody_by_that_name", ({ }) });
     case "self":
         return ({ this_object(), 0 });
+    case "party":
+        return ({ 0, 0 });
     }
-    return ({ 0, 0 });   // party
+    // one of the game's own: a word of /etc/skill_words.txt
+    mixed f = "/daemon/class_d"->query_skill_word("target", kind);
+    mixed found = f ? call_other(f[0], f[1], this_object(), arg, skill) : 0;
+    if (pointerp(found) && sizeof(found) && stringp(found[0]))
+        return ({ 0, found[0], sizeof(found) > 1 ? found[1] : ({ }) });
+    if (pointerp(found))
+        found = filter(found, (: objectp($1) && living($1) :));
+    return found && (!pointerp(found) || sizeof(found)) ? ({ found, 0 }) : ({ 0, "skill_nobody_to_use_it_on", ({ skill }) });
 }
 
 // the conditions in the "needs" column; the message key of the first one not met, or 0
@@ -504,7 +514,7 @@ private int use_skill(string arg) {
     mixed fx = "/daemon/class_d"->query_effect_steps(skill);
     mixed found;
     string problem;
-    object target;
+    mixed target;       // an object, or several of them for a target word of the game's own
     if (hp <= 0)
         return notify_fail("/daemon/message_d"->text("skill_you_can_t_do", ({  })) + "\n");
     if (has_classes() && !profession)
@@ -535,10 +545,10 @@ private int use_skill(string arg) {
     if (found[1])
         return notify_fail("/daemon/message_d"->text(found[1], found[2]) + "\n");
     target = found[0];
-    problem = "/daemon/event_d"->may("skill", this_object(), skill, target);
+    problem = "/daemon/event_d"->may("skill", this_object(), skill, objectp(target) ? target : 0);
     if (problem)
         return notify_fail(problem);
-    problem = unmet(fx[2], target);
+    problem = unmet(fx[2], objectp(target) ? target : 0);
     if (problem)
         return notify_fail("/daemon/message_d"->text(problem, ({ })) + "\n");
     if (!perform(skill, target))
@@ -655,7 +665,7 @@ private void run_steps(mixed steps, object who) {
     }
 }
 
-private int perform(string skill, object target) {
+private int perform(string skill, mixed target) {
     mixed info = skill_table()[skill];
     mixed fx = "/daemon/class_d"->query_effect_steps(skill);
     object *others;
@@ -684,6 +694,10 @@ private int perform(string skill, object target) {
             others = others[0..fx[4] - 1];
         foreach (object other in others)
             run_steps(fx[1], other);
+    } else if (pointerp(target)) {
+        foreach (object other in target)
+            if (objectp(other))
+                run_steps(fx[1], other);
     } else {
         if (fx[0] == "foe")
             attack(target);
@@ -749,12 +763,13 @@ private int npc_wants(string *conditions, object foe) {
 int npc_turn() {
     mapping all = skill_table();
     string *choices = ({ });
+    int most = "/obj/rules"->tune("npc_skill_level_most", 10);
     object target = attacker;
     mixed fx;
-    if (this_object()->is_player() || !profession || !is_foe(target) || random(2))
+    if (this_object()->is_player() || !profession || !is_foe(target) || random(100) >= "/obj/rules"->tune("npc_skill_percent", 50))
         return 0;
     foreach (string id in keys(all)) {
-        if (member(all[id][0], profession) < 0 || level < all[id][1] || all[id][1] > 10 || ready[id] > time() || query_pool(all[id][5]) < all[id][2])
+        if (member(all[id][0], profession) < 0 || level < all[id][1] || most && all[id][1] > most || ready[id] > time() || query_pool(all[id][5]) < all[id][2])
             continue;
         if (is_magic(id) && (has_effect_kind("no_magic") || !magic_allowed()))
             continue;
@@ -769,6 +784,10 @@ int npc_turn() {
         return 0;
     string choice = choices[random(sizeof(choices))];
     fx = "/daemon/class_d"->query_effect_steps(choice);
+    if ("/daemon/class_d"->query_skill_word("target", fx[0])) {
+        mixed found = pick(fx[0], 0, choice);
+        return found[1] ? 0 : perform(choice, found[0]);
+    }
     target = member(({ "ally", "self", "party" }), fx[0]) >= 0 ? this_object() : attacker;
     return perform(choice, target);
 }

@@ -21,7 +21,7 @@ string short() {
 int query_value() { return value * durability / 100; }
 
 void wear_out() {
-    if (durability > 0 && random(6) == 0) {
+    if (durability > 0 && "/obj/rules"->one_in("armour_wear_one_in", 6)) {
         durability--;
         if (durability == 0 && environment())
             "/daemon/message_d"->send(environment(), "armour_falls_apart", ({ short_desc }));

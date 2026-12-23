@@ -271,6 +271,12 @@ private void get_acct_password(string s) {
     check_password(s, ACCT->hash_of(acct), "acct_checked");
 }
 
+// the client can show more than text: tell it how this game wants to look
+void gmcp_ready() {
+    if (called_by_driver())
+        gmcp("Client.Setup", "/daemon/web_d"->setup());
+}
+
 void acct_checked(int ok) {
     if (!called_by_driver())
         return;

@@ -7,6 +7,8 @@
 //   {%1|coin|coins}  the first text when part 1 is the number 1, else the second.   {%1||s}: nothing, or an s.
 //   {%1?yes|no}      the first text when part 1 is anything but 0 or empty, else the second.
 //   {cmd:look}       the word players type for that command (commands.txt may have given it another)
+//   {place:bank}     where a service is, in this game's words: the line place_bank of /etc/game.txt ("north of the square")
+//   {rule:rent_days} a number of rules.txt, so that a text and the rule it tells of stay the same
 //   {danger}...{/}   a colour by meaning, from /etc/colours.txt (the style itself, {bold red}, works too). Players who turned colour
 //                    off get the plain text. Tags do not nest; a tag left open ends with the message.
 // What the code passes is never read as a tag, so chat lines and names are safe.
@@ -101,6 +103,10 @@ private mixed *parse(string key, string text) {
                     seen = ({ 6, inside == "Coin" });
                 else if (inside[0..3] == "cmd:")
                     seen = ({ 7, inside[4..] });
+                else if (inside[0..5] == "place:")
+                    seen = ({ 8, inside[6..] });
+                else if (inside[0..4] == "rule:")
+                    seen = ({ 9, inside[5..] });
                 else if (style_of(inside))
                     seen = ({ 3, style_of(inside), inside });
                 if (seen) {
@@ -124,6 +130,7 @@ private mixed *parse(string key, string text) {
 
 private string render(mixed *parts, mixed *args);
 private string command_word(string name);
+private string place_word(string name);
 
 private string pad(string s, int width, int right) {
     while (strlen(s) < width)
@@ -281,6 +288,12 @@ private string render(mixed *parts, mixed *args) {
             case 7:
                 add = command_word(p[1]);
                 break;
+            case 8:
+                add = place_word(p[1]);
+                break;
+            case 9:
+                add = "/obj/rules"->tune_text(p[1], "?");
+                break;
             default:
                 if (open)
                     out += in_colour(seg, open);
@@ -305,17 +318,28 @@ private string command_word(string name) {
     return word == "-" ? name : word;
 }
 
-// {cmd:look} in any other text: a help page, the description of a room, what someone says
+// where this game has put a service, for the texts that send people there
+private string place_word(string name) {
+    string where = "/daemon/config_d"->get("place_" + name);
+    return where && where != "" ? where : text("place_unknown", ({ }));
+}
+
+// {cmd:look}, {place:bank} and {rule:rent_days} in any other text: a help page, the description of a room, what someone says
 string command_words(string text) {
-    string *parts;
-    if (!text || strsrch(text, "{cmd:") < 0)
-        return text;
-    parts = explode(text, "{cmd:");
-    for (int i = 1; i < sizeof(parts); i += 1) {
-        int end = strsrch(parts[i], "}");
-        parts[i] = end < 0 ? "{cmd:" + parts[i] : command_word(parts[i][0..end - 1]) + parts[i][end + 1..];
+    foreach (string tag in ({ "cmd", "place", "rule" })) {
+        string *parts, open = "{" + tag + ":";
+        if (!text || strsrch(text, open) < 0)
+            continue;
+        parts = explode(text, open);
+        for (int i = 1; i < sizeof(parts); i += 1) {
+            int end = strsrch(parts[i], "}");
+            string name = end < 0 ? "" : parts[i][0..end - 1];
+            parts[i] = end < 0 ? open + parts[i]
+                : (tag == "cmd" ? command_word(name) : tag == "place" ? place_word(name) : "/obj/rules"->tune_text(name, "?")) + parts[i][end + 1..];
+        }
+        text = implode(parts, "");
     }
-    return implode(parts, "");
+    return text;
 }
 
 // text in a colour of the table (or a style), for lines that are built in code. Unknown names give the text as it is.

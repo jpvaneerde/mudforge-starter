@@ -9,3 +9,10 @@ quest_that_is_not_a_quest|That is not a quest file.
 quest_the_quest_does_not_load|The quest does not load.
 quest_another_quest_already_has_that|Another quest already has that id.
 quest_finished|  %1 (finished)
+quest_offered|Offered: %1 - %2 (%3 xp, {$4})
+quest_accepted|Accepted: %1.
+quest_your_quests|Your quests:\n%1
+quest_no_quests|No quests. Ask people about work, or look for a notice board.
+quest_none_such_here|There is no such quest to accept here.
+quest_abandon_which|Abandon which quest? '{cmd:abandon} <id>', as it was on the board.
+quest_abandoned|Abandoned.

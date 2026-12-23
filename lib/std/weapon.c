@@ -23,7 +23,7 @@ int query_value() { return value * durability / 100; }
 
 // the owner swung: now and then it wears
 void wear_out() {
-    if (durability > 0 && random(4) == 0) {
+    if (durability > 0 && "/obj/rules"->one_in("weapon_wear_one_in", 4)) {
         durability--;
         if (durability == 0 && environment())
             "/daemon/message_d"->send(environment(), "weapon_breaks", ({ short_desc }));

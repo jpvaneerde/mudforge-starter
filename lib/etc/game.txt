@@ -18,6 +18,14 @@ staff_room|/area/wizhall/room/hall
 tutorial_room|/area/tutorial/room/waking
 start_room|/area/demo/room/village_square
 
+# where the services are, in the words of this game: a text that says {place:bank} shows place_bank ("The bank is north of ...").
+# Leave one out and it says "in town".
+place_bank|north of the Market Hall
+place_auction|in the Market Hall, beside the market stall
+place_housing|at the Estate Office, south of the square
+place_vanity|at the boutique, east of the Estate Office
+place_pets|at the boutique, east of the Estate Office
+
 # world events (what they are: world_events.txt): the first comes 1 to 3 times this many minutes after a start, the next ones 1 to 2 times
 # the second figure after the last. Where the raid's boss turns up, and what it is:
 world_event_first_minutes|60
@@ -25,7 +33,8 @@ world_event_minutes|120
 raid_rooms|/area/demo/room/village_square,/area/demo/room/market_hall
 raid_boss|/area/demo/mob/raid_boss
 
-# where the administrator's built monsters, items and quests are written (wizards build in their own folders), and the room that
+# where the administrator's built monsters, items and quests are written: a folder right under /area, kept with the saves (wizards build
+# in their own folders), and the room that
 # characters wait in while they are between places
 built_dir|/area/built
 limbo_room|/room/limbo
@@ -45,16 +54,13 @@ tinker_wares|/area/demo/item/torch,/area/demo/item/lantern,/area/demo/item/bread
 # the inn's shelf: what every inn sells
 inn_wares|/area/demo/item/healing_potion,/area/demo/item/greater_healing_potion,/area/demo/item/mana_potion,/area/demo/item/greater_mana_potion,/area/demo/item/leather_bag,/area/demo/item/torch,/area/demo/item/lantern,/area/demo/item/bread,/area/demo/item/stew,/area/demo/item/ale
 
-# the pets the boutique sells
-pet_kinds|cat,dog,fox,owl,rabbit
-
 # the Hall of Faces at sign-in: where your characters stand, and what they are doing
 hall_spots|by the door,beside the fountain,under the lamp,near the window,at the foot of the stair
 hall_poses|waits,stands,lingers,watches the room,stretches
 
 # ----- parts of the game you can switch off -----
 # Everything is on unless it says off here. A system that is off has no commands and no effect on play; its data files
-# can stay. Systems: bank housing clans vanity trade mail auction ascend smith factions achievements crafting tinkers quests
+# can stay. Systems: bank housing clans vanity trade mail auction ascend smith factions achievements crafting tinkers quests pets
 feature_bank|on
 feature_housing|on
 feature_clans|on
@@ -69,6 +75,12 @@ feature_achievements|on
 feature_crafting|on
 feature_tinkers|on
 feature_quests|on
+feature_pets|on
+# Parts of the core with a switch of their own: groups of players, the chat channels, lockers at the inn, shops.
+feature_parties|on
+feature_channels|on
+feature_lockers|on
+feature_shops|on
 # ----- the character -----
 # classes, races and levels can each be switched off: feature_classes|off (everyone may use every skill), feature_races|off,
 # feature_levels|off (no experience; skills need no level). max_classes|2 lets a character take a second class.

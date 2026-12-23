@@ -1,0 +1,4 @@
+about|groups of players with a treasury and a talk line
+version|1
+starter|2
+uses|achievements,housing

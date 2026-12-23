@@ -118,7 +118,11 @@ def make(target, name):
     write(f"{area}/README.md", NOTES)
 
     settings = dict(row.split("|", 1) for row in own.pop("/etc/game.txt", []))
-    settings.update({"name": name, "start_room": AREA + "/room/square", "raid_rooms": "", "raid_boss": ""})
+    settings.update({"name": name, "start_room": AREA + "/room/square", "raid_rooms": "", "raid_boss": "",
+                     "place_bank": "north of the square", "place_auction": "in the market hall, east of the shop",
+                     "place_housing": "at the estate office, south of the square",
+                     "place_vanity": "at the boutique, east of the estate office",
+                     "place_pets": "at the boutique, east of the estate office"})
     write(lib + "/game/etc/game.txt", "# This game's own settings; the rest are in /etc/game.txt.\n" + "".join(f"{k}|{v}\n" for k, v in settings.items()))
     write(lib + "/game/etc/world_events.txt", "# This game has no raid boss yet: when it has one, name it in game.txt and take this line out.\n-raid\n")
     for path, rows in own.items():

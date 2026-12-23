@@ -78,6 +78,11 @@ varargs void post(string text, string channel) {
     if (!objectp(who) || strsrch(file_name(who), "/obj/player#") != 0 || !channels[channel])
         return;
     name = who->query_name();
+    string no = "/daemon/event_d"->may("chat", who, channel, text);
+    if (no) {
+        tell_object(who, no);
+        return;
+    }
     all = channel == "chat" ? lines : others[channel] || ({ });
     all += ({ ({ time(), name, text }) });
     if (sizeof(all) > KEEP)
@@ -95,4 +100,5 @@ varargs void post(string text, string channel) {
             tell_object(listener, style(channels[channel][0], channels[channel][1], channel) + " " + label + ": " + text + "\n");
             listener->gmcp_channel(channel == "chat" ? "world" : channel, capitalize(name), text);
         }
+    "/daemon/event_d"->emit("chat", 0, who, channel, text);
 }

@@ -21,19 +21,7 @@ hours_to_max|730    # 2 hours a day for a year
 kills_per_hour|100    # fights against monsters of your own level, rests included
 play_hours_per_day|2
 gold_per_kill_per_level|2    # what a monster pays: this times its level (see std/foe)
-house_days|90    # buying a house
-house_rent_pm|1000    # rent per rent period, in thousandths of a play day
-hall_days|600    # a clan hall, paid from the clan treasury
-hall_rent_pm|4000
-clan_days|6    # founding a clan
-rent_days|7    # length of a rent period, in real days
-grace_days|14    # days overdue before eviction
-claim_days|30    # days an evicted home's things wait in the claim box
-claim_fee_pm|100    # per thing to claim it back, thousandths of a play day
-house_slots|8    # things placed in a house
-hall_slots|20    # things placed in a clan hall
-pet_days|30
-colour_days|4    # plain colours; special ones cost more (see vanity_d)
+# (what a system needs is in its own folder: /systems/<name>/rules.txt, with the prices of houses, clans, titles and so on)
 
 # ----- fighting and dying -----
 death_xp_loss_percent|50    # a death costs this percent of what the current level took to reach
@@ -53,8 +41,6 @@ cleansed_effects|poison,bleed,burn,slow,silence    # what cleanse and lifeweave 
 
 # ----- world rules -----
 fall_gold_percent|10    # the share of the purse a fall leaves where you lie
-shop_faction|village    # the faction whose standing sets shop prices ("none": prices do not depend on a faction)
-shop_refuse_points|-600    # shopkeepers refuse anyone this far down with that faction
 
 # ----- attributes and the body (see /etc/body.txt for the list). Formulas may use the attribute names and "level". -----
 attr_base|10    # what an attribute is before race, class and training
@@ -90,6 +76,7 @@ attr_points_per_level|1
 # ----- what a death costs (with death_xp_loss_percent and fall_gold_percent above) -----
 death_drop|all    # what stays where you fell: all, carried (not what you wear or wield), none
 death_wake|start    # where you wake: start (the game's start room), here, or the path of a room
+fallen_seconds|30    # how long you lie there before you wake
 permadeath|off    # on: unless someone revives you in time, the character starts over (bank and houses stay)
 # skill_rank_percent|rank / 2    # with skill_ranks|on in game.txt: how much stronger a practised skill is
 
@@ -97,7 +84,24 @@ permadeath|off    # on: unless someone revives you in time, the character starts
 combat_mode|rounds    # rounds: everyone fights on by themselves; turns: a command is a turn, then the foes have theirs
 turn_seconds|30    # with turns: a player who waits longer loses the turn
 dual_wield|off    # on: a one-handed weapon in each hand
+escape_fails_one_in|3    # walking out of a fight fails one time in this many (0: never)
+weapon_wear_one_in|4    # a swing wears the weapon one time in this many (0: weapons never wear)
+armour_wear_one_in|6    # the same for armour when it is hit
 second_hand_percent|50    # how strong the other hand's blows are
+
+# ----- monsters and their class skills -----
+npc_skill_percent|50    # the chance each round that a monster with a class uses a skill instead of a blow
+npc_skill_damage_percent|60    # what its skills do, in percent of what a player's would
+npc_skill_level_most|10    # it uses no skill of a higher level than this (0: all it has the level for)
+
+# ----- people and things -----
+party_size|6
+potion_bonus_percent|130    # what a healing potion does for a class with the perk potion_bonus
+gather_seconds|20    # between two searches of the ground
+gather_find_percent|65    # how often a search finds something
+locker_rent_percent|10    # what the inn asks for a thing, in percent of its value
+locker_rent_least|5
+skill_practice_one_in|3    # with skill_ranks|on: how often using a skill is practice
 
 # ----- what players may shape for themselves -----
 alias_most|40    # shortcuts one player may have

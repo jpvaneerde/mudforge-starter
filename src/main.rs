@@ -180,14 +180,47 @@ async fn warn_players(game: &std::sync::mpsc::Sender<driver::Event>) {
 
 const PLAY_PAGE: &str = include_str!("../web/client.html");
 
-/// The page, under the game's name.
+/// The page, under the game's name: the game's own (game/web/client.html in its lib) or the one built in.
 async fn play_page(axum::extract::State(play): axum::extract::State<Arc<WebPlay>>) -> axum::response::Html<String> {
     let name = play.name.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
-    axum::response::Html(PLAY_PAGE.replace("<title>MudForge</title>", &format!("<title>{name}</title>")))
+    let own = std::fs::read_to_string(play.files.join("client.html")).ok();
+    axum::response::Html(own.as_deref().unwrap_or(PLAY_PAGE).replace("<title>MudForge</title>", &format!("<title>{name}</title>")))
+}
+
+/// A file beside the game's own page: pictures, a style sheet, a script, a font.
+async fn play_file(
+    axum::extract::State(play): axum::extract::State<Arc<WebPlay>>,
+    axum::extract::Path(name): axum::extract::Path<String>,
+) -> axum::response::Response {
+    use axum::response::IntoResponse;
+    let kind = match name.rsplit_once('.').map(|(_, end)| end) {
+        Some("png") => "image/png",
+        Some("jpg" | "jpeg") => "image/jpeg",
+        Some("webp") => "image/webp",
+        Some("svg") => "image/svg+xml",
+        Some("ico") => "image/x-icon",
+        Some("css") => "text/css; charset=utf-8",
+        Some("js") => "text/javascript; charset=utf-8",
+        Some("woff2") => "font/woff2",
+        Some("mp3") => "audio/mpeg",
+        Some("ogg") => "audio/ogg",
+        _ => "",
+    };
+    // one plain name in that one folder, never a path
+    let plain = !name.starts_with('.') && name.chars().all(|c| c.is_ascii_alphanumeric() || "._-".contains(c));
+    match (plain && !kind.is_empty()).then(|| play.files.join(&name)) {
+        Some(path) => match std::fs::read(path) {
+            Ok(bytes) => ([(axum::http::header::CONTENT_TYPE, kind)], bytes).into_response(),
+            Err(_) => axum::http::StatusCode::NOT_FOUND.into_response(),
+        },
+        None => axum::http::StatusCode::NOT_FOUND.into_response(),
+    }
 }
 
 struct WebPlay {
     name: String,
+    /// the game's own page and its pictures
+    files: std::path::PathBuf,
     game: std::sync::mpsc::Sender<driver::Event>,
     gate: Arc<Mutex<Gate>>,
     ids: Arc<std::sync::atomic::AtomicU64>,
@@ -333,6 +366,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     let game_name = driver::Driver::setting(&lib, "name").unwrap_or_else(|| "MudForge".into());
+    let web_files = std::path::Path::new(&lib).join("game/web");
 
     // The game runs on its own thread, with a large stack for the recursive interpreter.
     let (tx, rx) = std::sync::mpsc::channel();
@@ -377,11 +411,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let web_bind = env("MUD_WEB_BIND", if web_sign_in.is_some() { "127.0.0.1:8080" } else { "" });
     if !web_bind.is_empty() {
         let web = TcpListener::bind(&web_bind).await?;
-        let play = Arc::new(WebPlay { name: game_name, game: tx.clone(), gate: gate.clone(), ids: ids.clone(), per_ip, per_minute, trust_proxy: env("MUD_WEB_TRUST_PROXY", "") == "1" });
+        let play = Arc::new(WebPlay { name: game_name, files: web_files, game: tx.clone(), gate: gate.clone(), ids: ids.clone(), per_ip, per_minute, trust_proxy: env("MUD_WEB_TRUST_PROXY", "") == "1" });
         let mut app = axum::Router::new()
             .route("/play", axum::routing::get(play_page))
             .route("/play/", axum::routing::get(play_page))
             .route("/play/ws", axum::routing::get(play_ws))
+            .route("/play/files/{name}", axum::routing::get(play_file))
             .with_state(play);
         match &web_sign_in {
             Some(oidc) => {

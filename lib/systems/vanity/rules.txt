@@ -1,0 +1,1 @@
+colour_days|4    # a plain name colour, in play days; special ones have their own price in vanity.txt

@@ -26,15 +26,8 @@ void setup(string who, string what, string called) {
 }
 
 private string emote() {
-    mapping lines = ([
-        "cat": ({ "purrs", "/daemon/message_d"->text("pet_washes_a_paw", ({ })), "/daemon/message_d"->text("pet_stretches_and_yawns", ({ })) }),
-        "dog": ({ "/daemon/message_d"->text("pet_wags_its_tail", ({ })), "/daemon/message_d"->text("pet_pants_happily", ({ })), "/daemon/message_d"->text("pet_sniffs_the_ground", ({ })) }),
-        "fox": ({ "/daemon/message_d"->text("pet_flicks_its_tail", ({ })), "/daemon/message_d"->text("pet_listens_to_something_far", ({ })), "/daemon/message_d"->text("pet_trots_a_small_circle", ({ })) }),
-        "owl": ({ "/daemon/message_d"->text("pet_blinks_slowly", ({ })), "/daemon/message_d"->text("pet_ruffles_its_feathers", ({ })), "/daemon/message_d"->text("pet_turns_its_head_right", ({ })) }),
-        "rabbit": ({ "/daemon/message_d"->text("pet_twitches_its_nose", ({ })), "/daemon/message_d"->text("pet_thumps_a_foot", ({ })), "/daemon/message_d"->text("pet_nibbles_at_nothing", ({ })) }),
-    ]);
-    string *list = lines[kind] || ({ "/daemon/message_d"->text("pet_looks_around", ({ })) });
-    return list[random(sizeof(list))];
+    string *list = "/systems/pets/pet_d"->query_acts(kind);
+    return "/daemon/message_d"->text(list[random(sizeof(list))], ({ }));
 }
 
 void tick() {

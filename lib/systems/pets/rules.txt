@@ -1,0 +1,1 @@
+pet_days|30    # what a pet costs, in play days (kinds.txt can give a kind its own price)

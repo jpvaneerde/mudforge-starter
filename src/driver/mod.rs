@@ -329,6 +329,8 @@ impl Driver {
                 Event::Gmcp { id } => {
                     if let Some(c) = self.conns.get_mut(&id) {
                         c.gmcp = true;
+                        let ob = c.ob.clone();
+                        self.start(&ob, "gmcp_ready", vec![], None);
                     }
                 }
                 Event::Warn { seconds, heard } => {

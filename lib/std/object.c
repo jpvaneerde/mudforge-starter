@@ -38,7 +38,7 @@ nosave string belongs;      // the room this was placed in; it never rots there
 void set_unique() { unique = 1; }
 int query_unique() { return unique; }
 void set_rent(int gold) { rent = gold; }
-int query_rent() { return rent ? rent : value > 50 ? value / 10 : 5; }
+int query_rent() { return rent ? rent : max(value * "/obj/rules"->tune("locker_rent_percent", 10) / 100, "/obj/rules"->tune("locker_rent_least", 5)); }
 void set_belongs(string room) { belongs = room; }
 string query_belongs() { return belongs; }
 

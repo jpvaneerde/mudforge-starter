@@ -1,0 +1,12 @@
+# What homes cost and how long things last. Prices are in play days (see /etc/rules.txt); _pm is thousandths of one.
+house_days|90    # buying a house
+house_rent_pm|1000    # rent for each rent period
+house_slots|8    # things placed in a house
+house_door|south    # which way its door is
+hall_days|600    # a clan hall, paid from the clan treasury
+hall_rent_pm|4000
+hall_slots|20
+rent_days|7    # length of a rent period, in real days
+grace_days|14    # days overdue before eviction
+claim_days|30    # days an evicted home's things wait in the claim box
+claim_fee_pm|100    # for each thing to claim it back

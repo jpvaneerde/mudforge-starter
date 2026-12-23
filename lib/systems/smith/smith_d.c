@@ -1,12 +1,12 @@
-// A smithy mends worn gear and adds enchantments (up to +5). Costs are in play days, so they follow the economy.
+// A smithy mends worn gear and adds enchantments (up to enchant_most of rules.txt). Costs are in play days, so they follow the economy.
 //   repair <thing>|all      enchant <thing>      (in a room marked "smith")
 
 private int repair_cost(object ob, object who) {
-    int cost = "/obj/rules"->days_pm(10) * (100 - ob->query_durability()) / 100;
+    int cost = "/obj/rules"->days_pm("/obj/rules"->tune("smith_mend_pm", 10)) * (100 - ob->query_durability()) / 100;
     object here = environment(who);
     // a tinker's fire is dearer than a smithy
     if (here && here->query_prop("mender") && !here->query_prop("smith"))
-        cost += (cost + 4) / 5;
+        cost = (cost * "/obj/rules"->tune("mender_percent", 120) + 99) / 100;
     return cost;
 }
 private int enchant_cost(int plus) {
@@ -14,7 +14,7 @@ private int enchant_cost(int plus) {
     int i;
     for (i = 0; i < plus; i++)
         days *= 3;
-    return "/obj/rules"->days(days);
+    return "/obj/rules"->days("/obj/rules"->formula("enchant_days", ([ "plus": plus ]), days));
 }
 private int gear(object ob) { return ob->query_durability() > 0 || ob->query_durability() == 0; }
 
@@ -41,7 +41,7 @@ string command(object who, string verb, string arg) {
         if (!sizeof(list))
             return "/daemon/message_d"->text("smith_the_smith_eyes_your_empty", ({  })) + "\n";
         foreach (object ob in list)
-            out += "/daemon/message_d"->text("smith_wear_repair", ({ ob->short(), 100 - ob->query_durability(), "/daemon/money_d"->text(repair_cost(ob, who)), ob->query_plus() < 5 ? "/daemon/message_d"->text("smith_next_enchant", ({ "/daemon/money_d"->text(enchant_cost(ob->query_plus())) })) : "/daemon/message_d"->text("smith_fully_enchanted", ({ })) })) + "\n";
+            out += "/daemon/message_d"->text("smith_wear_repair", ({ ob->short(), 100 - ob->query_durability(), "/daemon/money_d"->text(repair_cost(ob, who)), ob->query_plus() < "/obj/rules"->tune("enchant_most", 5) ? "/daemon/message_d"->text("smith_next_enchant", ({ "/daemon/money_d"->text(enchant_cost(ob->query_plus())) })) : "/daemon/message_d"->text("smith_fully_enchanted", ({ })) })) + "\n";
         return out;
     }
     if (verb == "repair") {
@@ -67,7 +67,7 @@ string command(object who, string verb, string arg) {
         int cost;
         if (!ob->id(arg))
             continue;
-        if (ob->query_plus() >= 5)
+        if (ob->query_plus() >= "/obj/rules"->tune("enchant_most", 5))
             return "/daemon/message_d"->text("smith_that_cannot_be_improved_further", ({  })) + "\n";
         cost = enchant_cost(ob->query_plus());
         if (!who->pay(cost))

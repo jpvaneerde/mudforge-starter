@@ -1,1 +1,2 @@
 /systems/factions/factions.txt|pipe|3|xxs|2
+/systems/factions/ranks.txt|pipe|3|xiis

@@ -1,8 +1,8 @@
-vanity_vanity_is_sold_at_the|Vanity is sold at the boutique.
+vanity_vanity_is_sold_at_the|Vanity is sold {place:vanity}.
 vanity_you_own_that_already|You own that already.
-vanity_the_boutique_has_no_such|The boutique has no such thing.
+vanity_the_boutique_has_no_such|There is no such thing for sale.
 vanity_you_go_plain|You go plain.
-vanity_buy_at_the_boutique_vanity|%1Buy at the boutique: vanity buy <name>.
+vanity_buy_at_the_boutique_vanity|%1Buy {place:vanity}: vanity buy <name>.
 vanity_that_costs_gold|That costs {$1}.
 vanity_you_earn_the_right_to|You earn the right to be called %1. '{cmd:vanity} set %2' to wear it.
 vanity_that_costs_gold2|That costs {$1}.

@@ -1,4 +1,4 @@
-bank_there_is_no_bank_here|There is no bank here. The bank is north of the Market Hall.
+bank_there_is_no_bank_here|There is no bank here. The bank is {place:bank}.
 bank_deposit_how_much_deposit_gold|Deposit how much? deposit <amount> or deposit all
 bank_you_don_t_have_that|You don't have that much.
 bank_withdraw_how_much_withdraw_gold|Withdraw how much? withdraw <amount> or withdraw all

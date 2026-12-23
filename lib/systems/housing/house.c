@@ -1,4 +1,4 @@
-// A private home, made for one owner by /systems/housing/housing_d. One door, south, to the village square.
+// A private home, made for one owner by /systems/housing/housing_d. One door, to where the owner's people begin; which way it faces is house_door in rules.txt.
 inherit "std/room";
 
 string key;
@@ -20,7 +20,7 @@ void setup(string k, string what, string who) {
     set_prop("no_magic", 1);
     // the way out leads to the owner's own people
     who_is = find_player(who);
-    add_exit("south", "/obj/rules"->query_race_start(who_is ? who_is->query_race() : ""));
+    add_exit("/obj/rules"->tune_text("house_door", "south"), "/obj/rules"->query_race_start(who_is ? who_is->query_race() : ""));
     refresh();
 }
 
@@ -36,7 +36,7 @@ string long() {
     foreach (object ob in things)
         if (objectp(ob))
             names += ({ ob->short() });
-    return "/daemon/message_d"->text("house_exits_south", ({ text, (sizeof(names) ? "/daemon/message_d"->text("house_placed_here", ({ implode(names, ", ") })) + "\n" : "/daemon/message_d"->text("house_it_is_bare_place", ({ })) + "\n") })) + "\n";
+    return "/daemon/message_d"->text("house_exits", ({ text, (sizeof(names) ? "/daemon/message_d"->text("house_placed_here", ({ implode(names, ", ") })) + "\n" : "/daemon/message_d"->text("house_it_is_bare_place", ({ })) + "\n"), exit_list() })) + "\n";
 }
 
 // puts out whatever the daemon says is placed; used when the home is made or changed

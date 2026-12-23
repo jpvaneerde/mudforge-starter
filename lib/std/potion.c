@@ -36,7 +36,7 @@ int drink(string arg) {
     if (refresh)
         me->potion_used("mana", "/obj/rules"->query_potion_cooldown());
     if (heal)
-        me->restore_health("/daemon/class_d"->has_tag(me->query_profession(), "potion_bonus") ? heal * 13 / 10 : heal);
+        me->restore_health("/daemon/class_d"->has_tag(me->query_profession(), "potion_bonus") ? heal * "/obj/rules"->tune("potion_bonus_percent", 130) / 100 : heal);
     if (refresh)
         me->restore_mana(refresh);
     foreach (string id in keys(extra))

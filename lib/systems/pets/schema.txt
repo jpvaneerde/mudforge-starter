@@ -1,0 +1,1 @@
+/systems/pets/kinds.txt|pipe|1|xln

@@ -39,8 +39,8 @@ def rows(path):
         out = []
         if path.startswith("/etc/"):
             for d in SYSTEMS:
-                if os.path.isfile(LIB + own(d + path[4:])):
-                    out += _rows(own(d + path[4:]), path)
+                its = _rows(d + path[4:], path) if read(d + path[4:]) is not None else []
+                out += lay(its, "/game" + d + path[4:], path) if read("/game" + d + path[4:]) is not None else its
         if read(path) is not None or read("/game" + path) is None:
             out = lay(out, path, path)
         if read("/game" + path) is not None:
@@ -100,7 +100,7 @@ def _rows(path, as_path):
     return out
 
 schema = {}
-for line in "\n".join([read(own(d + "/schema.txt")) or "" for d in SYSTEMS] + [read(p + "/etc/schema.txt") or "" for p in ("", "/game")]).split("\n"):
+for line in "\n".join([read(p + d + "/schema.txt") or "" for d in SYSTEMS for p in ("", "/game")] + [read(p + "/etc/schema.txt") or "" for p in ("", "/game")]).split("\n"):
     f = line.split("|")
     if line and line[0] != "#" and len(f) >= 4:
         schema[f[0]] = ("\t" if f[1] == "tab" else "|", int(f[2]), f[3], int(f[4]) if len(f) > 4 else 1)
@@ -114,7 +114,7 @@ def exists_c(path):
 
 def settings(path):
     out = {}
-    for line in "\n".join(read(p) or "" for p in [own(d + path[4:]) for d in SYSTEMS] + [path, "/game" + path]).split("\n"):
+    for line in "\n".join(read(p) or "" for p in [p + d + path[4:] for d in SYSTEMS for p in ("", "/game")] + [path, "/game" + path]).split("\n"):
         if line and line[0] != "#" and "|" in line:
             k, v = line.split("|", 1)
             out[k] = re.sub(r"\s{2,}#.*$", "", v).strip() if path.endswith("rules.txt") else v
@@ -125,7 +125,32 @@ for path in schema:
 
 game = settings("/etc/game.txt")
 rules = settings("/etc/rules.txt")
-FEATURES = {"classes", "races", "levels"} | {d[9:] for d in SYSTEMS} | {"bank", "housing", "clans", "vanity", "trade", "mail", "auction", "ascend", "smith", "factions", "achievements", "crafting", "tinkers", "quests"}
+if not re.fullmatch(r"/area/[a-z0-9_]+", game.get("built_dir") or "/area/built"): problem("/etc/game.txt", 0, "built_dir must be a folder right under /area, such as /area/built")
+FEATURES = {"classes", "races", "levels", "parties", "channels", "lockers", "shops"} | {d[9:] for d in SYSTEMS} | {"bank", "housing", "clans", "vanity", "trade", "mail", "auction", "ascend", "smith", "factions", "achievements", "crafting", "tinkers", "quests", "pets"}
+
+# ---- what each system says about itself (system.txt)
+STARTER = int(re.search(r"#define STARTER (\d+)", read("/daemon/system_d.c") or "#define STARTER 0")[1])
+def is_on(name): return game.get("feature_" + name, "on") not in ("off", "0", "no", "false") and ("/systems/" + name in SYSTEMS or name in ("classes", "races", "levels", "parties", "channels", "lockers", "shops"))
+daemons = {os.path.basename(p)[:-2]: d[9:] for d in SYSTEMS for g in ("", "/game") for p in glob.glob(LIB + g + d + "/*_d.c")}
+for d in SYSTEMS:
+    path, its = d + "/system.txt", {}
+    for p in (path, "/game" + path):
+        for n, line in enumerate((read(p) or "").split("\n"), 1):
+            if not line or line[0] == "#": continue
+            k, _, v = line.partition("|")
+            if k not in ("about", "version", "needs", "uses", "starter"): problem(p, n, f"'{k}' is not about, version, needs, uses or starter")
+            its[k] = v.strip()
+    if not its: continue
+    if not is_on(d[9:]): continue
+    if int(its.get("starter") or 0) > STARTER: problem(path, 0, f"needs starter {its['starter']}; this one is {STARTER}")
+    needs, uses = ([x.strip() for x in its.get(k, "").split(",") if x.strip()] for k in ("needs", "uses"))
+    for x in needs:
+        if not is_on(x): problem(path, 0, f"needs '{x}', which this game has not (or has switched off): {d[9:]} will stay off")
+    for g in ("", "/game"):
+        for p in glob.glob(LIB + g + d + "/*.c"):
+            for name in re.findall(r'system_d"->(?:ask|daemon)\("(\w+)"', open(p, encoding="utf-8").read()):
+                other = daemons.get(name)
+                if other and other != d[9:] and other not in needs + uses: problem(path, 0, f"{os.path.basename(p)} calls {name}: name {other} under needs or uses")
 
 # ---- formulas (the same grammar as /daemon/formula_d)
 FUNCS = {"min": 2, "max": 2, "abs": 1, "floor": 1, "sqrt": 1, "random": 1, "clamp": 3, "if": 3}
@@ -262,6 +287,27 @@ for path in glob.glob(LIB + "/**/*.c", recursive=True):
 # ---- effects
 HOOKS = {"avoid", "counter", "consume", "taken", "absorb", "share", "survive", "dealt", "strike_pct", "strike_add", "no_weapon", "armour", "resist",
          "skip", "slow", "no_magic", "hidden", "light", "immune", "tick_hurt", "tick_heal", "none"}
+def has_function(table, n, path, fn):
+    if path.startswith("/game/"): problem(table, n, f"write {path[5:]}: files under /game go by their name without it"); return
+    code = read(own(path + ".c"))
+    if code is None: problem(table, n, f"{path} is not a file")
+    elif not re.search(r"\b%s\(" % re.escape(fn), code): problem(table, n, f"{path} has no function {fn}")
+for n, f in rows("/etc/effect_words.txt"):
+    if f[1] not in ("taken", "dealt", "round", "attack", "start", "end", "mark"): problem("/etc/effect_words.txt", n, f"when '{f[1]}' is unknown")
+    if f[0] in HOOKS: problem("/etc/effect_words.txt", n, f"'{f[0]}' is built in")
+    HOOKS.add(f[0])
+    if f[1] != "mark": has_function("/etc/effect_words.txt", n, f[2], f[3])
+for n, f in rows("/etc/web.txt"):
+    if f[0] not in ("colour", "ansi", "bar", "button", "key", "section", "text"): problem("/etc/web.txt", n, f"kind '{f[0]}' is unknown")
+    if f[0] == "bar" and f[1] not in {g[0] for _, g in rows("/etc/pools.txt")} | {"health", "mana"}: problem("/etc/web.txt", n, f"'{f[1]}' is not a pool of pools.txt")
+    if f[0] == "button" and len(f) < 4: problem("/etc/web.txt", n, f"button {f[1]} needs a command")
+    if f[0] == "section" and f[1] not in ("character", "room", "quick", "chat", "settings"): problem("/etc/web.txt", n, f"section '{f[1]}' is unknown")
+kinds = {f[0] for _, f in rows("/etc/item_kinds.txt")}
+for n, f in rows("/etc/item_kinds.txt"):
+    if not exists_c("/" + f[1].lstrip("/")): problem("/etc/item_kinds.txt", n, f"{f[1]} is not a file")
+for n, f in rows("/etc/item_fields.txt"):
+    if f[0] not in kinds: problem("/etc/item_fields.txt", n, f"'{f[0]}' is not a kind of item_kinds.txt")
+    if f[2] not in ("number", "text", "slot", "damage_type", "resists"): problem("/etc/item_fields.txt", n, f"type '{f[2]}' is unknown")
 effects = {}
 MSGKEYS = set()       # (key, file, line): message keys named in data files, checked once the messages are read
 for n, f in rows("/etc/effects.txt"):
@@ -314,17 +360,11 @@ STEPS = {"pool": "f1", "hit": 3, "dmg": "f0", "hits": "f1", "splash": "f1", "aff
 TARGETS = {"foe", "area", "ally", "other", "self", "party", "fallen"}
 NEEDS = {"shield", "weapon", "exits", "hurt", "fresh", "unseen", "hidden"}
 NPC = {"never", "hurt", "no", "foe_no", "shield", "weapon", "foe_weapon", "foe_hurt", "foe_caster"}
-WORDS = {"step": set(), "need": set(), "npc": set()}     # the words a table adds
+WORDS = {"target": set(), "step": set(), "need": set(), "npc": set()}     # the words a table adds
 for n, f in rows("/etc/skill_words.txt"):
-    if f[0] not in WORDS: problem("/etc/skill_words.txt", n, f"kind '{f[0]}' is not step, need or npc"); continue
+    if f[0] not in WORDS: problem("/etc/skill_words.txt", n, f"kind '{f[0]}' is not target, step, need or npc"); continue
     WORDS[f[0]].add(f[1])
-    code = read(own(f[2] + ".c"))
-    if code is None: problem("/etc/skill_words.txt", n, f"{f[2]} is not a file")
-    elif not re.search(r"\b%s\(" % re.escape(f[3]), code): problem("/etc/skill_words.txt", n, f"{f[2]} has no function {f[3]}")
-def has_function(table, n, path, fn):
-    code = read(own(path + ".c"))
-    if code is None: problem(table, n, f"{path} is not a file")
-    elif not re.search(r"\b%s\(" % re.escape(fn), code): problem(table, n, f"{path} has no function {fn}")
+    has_function("/etc/skill_words.txt", n, f[2], f[3])
 for n, f in rows("/etc/behaviours.txt"):
     if f[0] not in ("state", "condition"): problem("/etc/behaviours.txt", n, f"kind '{f[0]}' is not state or condition")
     has_function("/etc/behaviours.txt", n, f[2], f[3])
@@ -332,7 +372,7 @@ for n, f in rows("/etc/blow.txt"):
     f = f + ["", ""]
     if f[1]: has_function("/etc/blow.txt", n, f[1], f[2])
     elif f[0] not in ("avoid", "slip", "guard", "asleep", "armour", "resist", "taken", "adjust", "least", "absorb"): problem("/etc/blow.txt", n, f"step '{f[0]}' is unknown and names no object")
-NEEDS |= WORDS["need"]; NPC |= WORDS["npc"]
+TARGETS |= WORDS["target"]; NEEDS |= WORDS["need"]; NPC |= WORDS["npc"]
 effect_names = set(effects)
 formula_names = SKILL_NAMES | set(attributes) | {f"me_{e}" for e in effect_names} | {f"t_{e}" for e in effect_names}
 effect_rows = rows("/etc/skill_effects.txt")
@@ -462,8 +502,10 @@ for where, n, f in [("/etc/messages.txt", n, f) for n, f in rows("/etc/messages.
         if inside == "/":
             depth -= 1
             if depth < 0: problem(where, n, f"{key}: {{/}} closes nothing"); depth = 0
-        elif inside.startswith("cmd:"):
+        elif inside.startswith("cmd:") or re.fullmatch(r"place:[a-z_]+", inside):
             pass
+        elif inside.startswith("rule:"):
+            if inside[5:] not in rules: problem(where, n, f"{key}: there is no rule '{inside[5:]}' in rules.txt")
         elif inside in ("coin", "Coin") or re.fullmatch(r"\$\d+", inside):
             pass
         elif inside.startswith("%"):
@@ -505,7 +547,10 @@ for n, f in rows("/etc/score.txt") + [(n, ["prompt", f[1]]) for n, f in rows("/e
         if len(t) == 1 and t not in TOKENS: problem("/etc/score.txt", n, f"{f[0]}: '%{t}' means nothing (see the head of the file)")
 for n, f in rows("/etc/help_commands.txt"): names_command("/etc/help_commands.txt", n, f[3])
 for path in glob.glob(LIB + "/help/*.txt") + glob.glob(LIB + "/systems/*/help/*.txt") + glob.glob(LIB + "/game/**/help/*.txt", recursive=True):
-    for i, line in enumerate(open(path, errors="replace"), 1): names_command(path[len(LIB):], i, line)
+    for i, line in enumerate(open(path, errors="replace"), 1):
+        names_command(path[len(LIB):], i, line)
+        for m in re.finditer(r"\{rule:([^}]*)\}", line):
+            if m.group(1) not in rules: problem(path[len(LIB):], i, f"there is no rule '{m.group(1)}' in rules.txt")
 
 def split_args(text):
     """the top-level pieces of an argument list, ignoring commas inside brackets and strings"""

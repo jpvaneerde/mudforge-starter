@@ -1,0 +1,4 @@
+auction_fee_percent|5    # to list a thing, not given back
+auction_cut_percent|10    # of what it sells for
+auction_days|7    # how long it stays up
+auction_listings|5    # at a time, for one player

@@ -1,0 +1,4 @@
+about|titles and name colours
+version|1
+starter|2
+uses|clans

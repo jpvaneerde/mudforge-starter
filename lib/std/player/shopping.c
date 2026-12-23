@@ -1,8 +1,18 @@
-// Shops and quests, as the player uses them. Inherited by the player.
+// Shops, as the player uses them. Inherited by the player.
 
 string name;
-mapping quests = ([ ]);
+
+// quests taken from a notice board by an older version, kept in the save until the quest system has taken them over
+mapping quests = ([ ]);      // id : ([ "kind", "need", "have", "xp", "gold" ])
 string *done = ({ });
+mixed *take_old_quests() {
+    mixed *old = ({ quests, done });
+    if (!"/daemon/system_d"->is_system(previous_object()))
+        return ({ ([ ]), ({ }) });
+    quests = ([ ]);
+    done = ({ });
+    return old;
+}
 
 // ---------- shops ----------
 
@@ -96,55 +106,3 @@ private int sell_cmd(string arg) {
     save_me();
     return 1;
 }
-
-// ---------- quests ----------
-
-private object board() {
-    foreach (object ob in all_inventory(environment()))
-        if (ob->is_board())
-            return ob;
-    return 0;
-}
-
-private int quests_cmd(string arg) {
-    object notices = board();
-    string story;
-    foreach (string id in keys(quests))
-        "/daemon/message_d"->send(this_object(), "player_quest_active", ({ id, quests[id]["have"], quests[id]["need"] }));
-    if (notices) {
-        mapping offers = notices->offers();
-        foreach (string id in keys(offers))
-            if (!quests[id] && member(done, id) < 0)
-                "/daemon/message_d"->send(this_object(), "player_quest_offered", ({ id, offers[id]["title"], offers[id]["xp"], offers[id]["gold"] }));
-    }
-    story = "/daemon/system_d"->text("quest_lines", ({ this_object() }));
-    if (story != "")
-        write("/daemon/message_d"->text("shopping_stories", ({ story })));
-    if (sizeof(done))
-        write("/daemon/message_d"->text("shopping_finished", ({ implode(done, ", ") })) + "\n");
-    else if (!notices && !sizeof(keys(quests)) && story == "")
-        write("/daemon/message_d"->text("player_no_quests_look_for", ({  })) + "\n");
-    return 1;
-}
-
-private int accept_cmd(string id) {
-    object notices = board();
-    mapping offer;
-    if (notices && id)
-        offer = notices->offers()[id];
-    if (!offer || quests[id] || member(done, id) >= 0)
-        return notify_fail("/daemon/message_d"->text("player_there_is_no_such", ({  })) + "\n");
-    offer["have"] = 0;
-    quests[id] = offer;
-    write("/daemon/message_d"->text("shopping_accepted", ({ offer["title"] })) + "\n");
-    return 1;
-}
-
-private int abandon_cmd(string id) {
-    if (!id || !quests[id])
-        return notify_fail("/daemon/message_d"->text("player_abandon_which_quest", ({  })) + "\n");
-    m_delete(quests, id);
-    write("/daemon/message_d"->text("player_abandoned", ({  })) + "\n");
-    return 1;
-}
-

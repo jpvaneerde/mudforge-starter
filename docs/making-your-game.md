@@ -41,7 +41,7 @@ Put what you change in `lib/game/` and leave the starter's files alone; a newer 
 | `game/help/x.txt`, `game/map/x.txt` | your page or map file instead of the starter's |
 | `game/systems/<name>/` | a system of your own |
 
-A row's name is its first field (the first two in `body.txt`, `login.txt`, `help_topics.txt`, `vanity.txt`, `factions.txt`, `skill_words.txt` and `behaviours.txt`).
+A row's name is its first field (the first two in `body.txt`, `login.txt`, `help_topics.txt`, `vanity.txt`, `factions.txt`, `skill_words.txt`, `behaviours.txt`, `item_fields.txt` and `web.txt`).
 The files are read when the game starts. The tests leave `lib/game` out: they test what lies under it.
 
 ## Drawing the map
@@ -73,8 +73,8 @@ These are plain text files in `lib/etc/` (a system's own files are in its folder
 
 | File | What it sets |
 |---|---|
-| `game.txt` | game name, start and tutorial rooms, raid rooms, the length of an hour, a day and a round of fighting, how often world events come, tinker and inn wares, the pets for sale, the sign-in hall's flavour |
-| `rules.txt` | pacing and price numbers: death XP loss, the most a quest pays, turns or rounds (`combat_mode`), two weapons (`dual_wield`), sell price, discipline level, and every default in `rules.c` by name |
+| `game.txt` | game name, start and tutorial rooms, raid rooms, the length of an hour, a day and a round of fighting, how often world events come, tinker and inn wares, where the bank, the inn and the other services are (`place_...`, shown in texts as `{place:bank}`), the folder for what is built in the game (`built_dir`), the sign-in hall's flavour |
+| `rules.txt` | pacing and price numbers: death XP loss, the most a quest pays, turns or rounds (`combat_mode`), two weapons (`dual_wield`), sell price, discipline level, and every default in `rules.c` by name. Each system's own numbers are in its folder's `rules.txt`; yours in `game/etc/rules.txt` win. `{rule:rent_days}` puts a number in a text |
 | `classes.txt`, `races.txt`, `skills.txt` | classes, peoples, skills, with perks and tags |
 | `skill_effects.txt` | what every skill does, as steps (`dmg`, `hits`, `heal`, `give`, `self`, `afflict`, `buff`, `taunt`, `disarm`, `revive`, `flee`...) with formulas, who it targets (foe, area:N, ally, other, fallen, self, party), what it needs and when monsters use it |
 | `effects.txt` | what each status effect does: rows of hooks such as `taken -50`, `avoid 30`, `skip`, `tick_hurt s`, `immune stun` (code asks for a kind, never a name) |
@@ -86,10 +86,15 @@ These are plain text files in `lib/etc/` (a system's own files are in its folder
 | `phases.txt`, `seasons.txt`, `weather.txt` | the parts of the day, the seasons, and each kind of weather: how likely (by season), what it does to steps, sight and damage, what is said |
 | `world_events.txt` | what happens to everyone now and then: a boss, a number that changes for a while, or a call to your own code |
 | `blow.txt` | the steps between a blow and its victim, in order; move, remove or add them |
-| `skill_words.txt` | new words for `skill_effects.txt`, each a function of yours (`summon`, `teleport` and `swap` are there) |
+| `skill_words.txt` | new targets, steps, needs and monster conditions for `skill_effects.txt`, each a function of yours (`weakest`, `everyone`, `summon`, `teleport`, `swap`...) |
+| `effect_words.txt` | new words for `effects.txt`, each a function called when a blow lands or is dealt, every round, on an attack, or at the start and end (`thorns` and `drain` are there) |
+| `item_kinds.txt`, `item_fields.txt` | what `oedit` can make: the file a kind inherits, its fields with their limits, and the line each writes |
+| `web.txt` | the browser client: colours, a bar for each pool, buttons, keys, the parts of the side panel and its words |
 | `behaviours.txt` | states and conditions for monsters, each a function (`follow`, `hunt`, `beg`...) |
 | `map/ground.txt`, `map/place_kinds.txt` | the kinds of ground and of place |
 | `systems/quests/steps.txt` | the types of quest step |
+| `systems/pets/kinds.txt` | the pets on sale, what they do now and then, and a price of their own |
+| `systems/factions/ranks.txt`, `systems/crafting/professions.txt` | the ranks of standing with their prices, and the professions |
 | `tinkers.txt`, `factions.txt`, `recipes.txt` | wandering traders, factions, crafting |
 | `vanity.txt`, `achievements.txt` | boutique titles and colours, achievements |
 
@@ -128,9 +133,11 @@ recovery and what a blow brings. A skill names its pool in the cost column of `s
 
 ## Optional systems are folders
 
-Each optional system is one folder in `lib/systems/`: achievements, ascend, auction, bank, clans, crafting, factions, housing, mail,
+Each optional system is one folder in `lib/systems/`: achievements, ascend, auction, bank, clans, crafting, factions, housing, mail, pets,
 quests, smith, tinkers, trade and vanity. `etc/game.txt` has a switch for each (`feature_bank|on`); `off` removes its commands and
 hooks. You can also **delete the folder**: nothing else needs editing, and the rest of the game carries on without it.
+Four parts of the core have a switch as well: `feature_parties`, `feature_channels`, `feature_lockers` and `feature_shops`. A game without
+inns has no inn rooms.
 
 A folder holds only what it needs:
 
@@ -138,12 +145,27 @@ A folder holds only what it needs:
 |---|---|
 | `*_d.c` | its code; every daemon here is loaded when the game starts |
 | `commands.txt`, `messages.txt`, `skills.txt`, `effects.txt`, `rules.txt`... | its rows for any table of `etc/`, in the same format |
+| `system.txt` | what it is and what it needs (below) |
 | `help/` | its help pages |
 | its own data files and `schema.txt` | for example `factions.txt`, with its row layout |
 
 **Add your own** by making a new folder, e.g. `systems/weather/` with `barometer_d.c` and a `commands.txt` row
 `barometer|barometer,baro|/systems/weather/barometer_d|command|wa||`. A row in `etc/` with the same command name or message key
 replaces the system's row, so you can change its words without editing its folder.
+
+**Say what it needs** in its `system.txt`:
+
+```
+about|a toll at every bridge
+version|1
+needs|bank
+uses|mail,achievements
+starter|2
+```
+
+`needs`: the systems (or switches, such as `parties`) it cannot do without. If one is missing or off, this system stays off and `boot.log` says why.
+`uses`: those it calls when they are there. `starter`: the lowest starter version it works with. Every line may be left out. `systems` shows
+the staff the list in the game, and `tools/check_data.py` finds a missing need, and a call to a system that is not named here, before you start.
 
 A system's quest and house base files live in its folder too, so a quest file starts with `inherit "systems/quests/quest";`.
 
@@ -158,8 +180,32 @@ such system, so write the call so that 0 makes sense (`ask(...) || 100`). A func
 - `adjust_<what>(number, who, ...)` changes a number: `adjust_damage`, `adjust_price`, `adjust_xp`, `adjust_max_health`...
 - `score_lines`, `finger_lines`, `stat_lines`, `economy_lines`, `quest_lines`, `name_shown`, `horizon`, `square_made`, `sync` add to a screen or a moment.
 
+Halls belong to any kind of group: a guild or a crew of your own can have one by answering `group_of`, `group_title`, `group_leader`,
+`group_treasury`, `group_charge` and `group_notify` (see the top of `systems/housing/housing_d.c`; clans do the same).
+
 The lists are at the top of `lib/daemon/event_d.c` and `lib/daemon/system_d.c`. Rooms, monsters and items may have the `on_`, `may_` and
 `adjust_` functions as well: a room that lets nobody in with a sword, a ring that makes a shop cheaper.
+
+## The browser page
+
+`etc/web.txt` sets the look of `/play`; your rows go in `game/etc/web.txt`:
+
+```
+colour|bg|#1c1410
+bar|rage|Fury|#ff7722
+button|rest|Take a rest|rest
+-section|chat
+```
+
+A pool of `pools.txt` gets a bar by itself. A system may bring a `web.txt` with a button of its own. After a change: `update /daemon/web_d`, and reload the page.
+For a page of your own, copy `web/client.html` to `lib/game/web/client.html` and change what you like; nothing has to be built. Pictures, styles,
+scripts, fonts and sounds beside it are served as `files/<name>`.
+
+## Quests on a notice board
+
+A board is any thing with `int is_board() { return 1; }` and `string *offers() { return ({ "rats", "wolf" }); }`: the ids of quests, which are files in a
+`quest` folder or made with `qedit`. `quests` lists them, `accept` and `abandon` do the rest. What players had taken from the older boards is carried over
+when they log in, and a board that still gives a mapping goes on working.
 
 ## More than one map
 

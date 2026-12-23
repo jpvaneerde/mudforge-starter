@@ -1,0 +1,4 @@
+mail_box|30    # letters a box holds
+mail_per_hour|10    # letters a player may send in an hour
+mail_same_per_day|3    # and in a day to one and the same player
+mail_length|400    # characters

@@ -1,0 +1,31 @@
+pet_sold_at|Pets are sold {place:pets}.
+pet_already|You already have a pet.
+pet_none|You have no pet.
+pet_wanders_off|Your pet wanders off for now. '{cmd:pet} call' brings it back.
+pet_let_go|You let your pet go. You may buy another.
+pet_usage|Pet commands: pet, pet buy <kind> <name>, pet call, pet dismiss, pet release.
+pet_usage_buy|Usage: pet buy <%1> <name of 2 to 12 letters>
+pet_taken_home|You take home %1 the %2.
+pet_whistle|You whistle.
+pet_yours|Your pet is %1 the %2. '{cmd:pet} call' brings it, '{cmd:pet} dismiss' sends it off.
+pet_none_yet|You have no pet. They are sold {place:pets}: pet buy <%1> <name> (%2).
+pet_costs|A pet costs %1.
+pet_an|an 
+pet_is_who_has_decided|%1 is %2%3 who has decided to stay with %4.
+pet_washes_a_paw|washes a paw
+pet_stretches_and_yawns|stretches and yawns
+pet_wags_its_tail|wags its tail
+pet_pants_happily|pants happily
+pet_sniffs_the_ground|sniffs the ground
+pet_flicks_its_tail|flicks its tail
+pet_listens_to_something_far|listens to something far away
+pet_trots_a_small_circle|trots a small circle
+pet_blinks_slowly|blinks slowly
+pet_ruffles_its_feathers|ruffles its feathers
+pet_turns_its_head_right|turns its head right around
+pet_twitches_its_nose|twitches its nose
+pet_thumps_a_foot|thumps a foot
+pet_nibbles_at_nothing|nibbles at nothing
+pet_looks_around|looks around
+pet_trots_after|%1 trots after %2.
+pet_trots_in|%1 trots in.

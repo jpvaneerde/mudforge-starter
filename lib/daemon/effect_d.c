@@ -2,8 +2,11 @@
 // every round. Only the effects the creature has right now count, in the order of that file.
 mapping defs = ([ ]);        // name : ({ ({ hook, text, text2, text3 }) ... })
 string *order = ({ });       // the names, in file order
+mapping own = ([ ]);         // a word of the game's own : ({ when, object, function }), from /etc/effect_words.txt
 
 void create() {
+    foreach (string *f in "/daemon/data_d"->table("/etc/effect_words.txt"))
+        own[f[0]] = ({ f[1], f[2], f[3] });
     foreach (string *f in "/daemon/data_d"->table("/etc/effects.txt")) {
         mixed *clauses = ({ });
         foreach (string part in explode(f[1], ";")) {
@@ -144,6 +147,8 @@ int immune(object who, string name) {
     return 0;
 }
 
+void own_moment(object who, string when);
+
 // the damage and healing that come with each round
 void ticks(object who, int fighting_allowed) {
     foreach (mixed *e in active(who))
@@ -155,6 +160,8 @@ void ticks(object who, int fighting_allowed) {
             else if (c[0] == "tick_heal" && who->query_hp() < who->query_max_hp())
                 who->restore_health(figure(c[1], who, e[1], 0));
         }
+    if (who && who->query_hp() > 0)
+        own_moment(who, "round");
 }
 
 // effects that end when the bearer attacks (hiding)
@@ -163,4 +170,40 @@ void broken_by_attack(object who) {
         foreach (mixed *c in e[3])
             if (c[0] == "hidden")
                 who->remove_effect(e[0]);
+    own_moment(who, "attack");
+}
+
+// ---------- the game's own words (see /etc/effect_words.txt) ----------
+
+private mixed *own_now(object who, string when) {
+    mixed *found = ({ });
+    if (!sizeof(own))
+        return found;
+    foreach (mixed *e in active(who))
+        foreach (mixed *c in e[3])
+            if (own[c[0]] && own[c[0]][0] == when)
+                found += ({ ({ own[c[0]], e, sizeof(c) > 1 ? implode(c[1..], " => ") : "" }) });
+    return found;
+}
+
+// a blow on its way in ("taken") or out ("dealt"): the damage after everyone's say; below nought when it does not land
+int own_damage(object who, string when, int damage, object other) {
+    foreach (mixed *o in own_now(who, when))
+        if (damage >= 0 && who)
+            damage = call_other(o[0][1], o[0][2], damage, who, other, o[1][1], o[2]);
+    return damage;
+}
+
+// every round, or when the bearer attacks
+void own_moment(object who, string when) {
+    foreach (mixed *o in own_now(who, when))
+        if (who && who->query_hp() > 0)
+            call_other(o[0][1], o[0][2], who, o[1][1], o[1][2], o[2]);
+}
+
+// an effect has just begun, or is about to end
+void own_change(object who, string name, string when, int strength, object source) {
+    foreach (mixed *c in defs[name] || ({ }))
+        if (own[c[0]] && own[c[0]][0] == when)
+            call_other(own[c[0]][1], own[c[0]][2], who, strength, source, sizeof(c) > 1 ? implode(c[1..], " => ") : "");
 }

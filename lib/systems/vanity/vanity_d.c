@@ -70,7 +70,7 @@ string display(object who) {
 private int price(string kind, string what) {
     if (kind == "title")
         return "/obj/rules"->days(titles[what]);
-    return colour_days[what] ? "/obj/rules"->days(colour_days[what]) : "/obj/rules"->query_colour_price();
+    return colour_days[what] ? "/obj/rules"->days(colour_days[what]) : "/obj/rules"->price("colour_days", 4);
 }
 
 // a title earned by an achievement: free, and kept with the others

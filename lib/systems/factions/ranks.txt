@@ -1,0 +1,8 @@
+# What a standing is called, from high to low: name|from|shops charge (percent)|its own monsters leave you alone (yes or empty)
+# The name may be the key of a message, so that it can be translated. The last row is for everyone below the others.
+faction_revered|1500|85|yes
+faction_honoured|600|92|yes
+faction_friendly|150|97|yes
+faction_neutral|-149|100|
+faction_unfriendly|-599|110|
+faction_hated|-2000|125|

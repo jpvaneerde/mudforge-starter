@@ -9,11 +9,13 @@
 //   on_attack(attacker, victim)     a player starts a fight
 //   on_skill(who, skill, target)    a player used a skill (target may be 0)
 //   on_level(who, level)            a player reached a new level
-//   on_quest_done(who, quest_id)
+//   on_quest_done(who, quest_id)       on_start_over(who)  (permadeath: the character begins again)
 //   on_get(who, item)   on_drop(who, item)   on_wear(who, item)   on_wield(who, item)
 //   on_buy(who, item, price)        on_sell(who, item, price)
 //   on_gather(who, material)        on_craft(who, item)
-//   on_login(who)       on_quit(who)
+//   on_login(who)       on_quit(who)        on_link_lost(who)   on_link_back(who)    the connection dropped, and came back
+//   on_party_join(who, leader)      on_party_leave(who, leader)     (a name, for the leader)
+//   on_chat(who, channel, text)     on_mail(name, from, text)       (names)
 //   on_world_event(name, begins)    one of /etc/world_events.txt began (1) or ended (0)
 //
 // The daemons of the systems hear every event, without signing up.
@@ -25,6 +27,7 @@
 //     may_move(who, direction, path)   may_get(who, item)     may_drop(who, item)       may_give(who, item, to)
 //     may_wear(who, item)              may_wield(who, item)   may_attack(who, target)   may_skill(who, skill, target)
 //     may_trade(who, room)             may_buy(who, item)     may_sell(who, item)       may_gather(who, material)
+//     may_craft(who, recipe, path)     may_party(who, leader)  may_chat(who, channel, text)
 //   adjust_<what>(number, who, a, b)   the new number:
 //     adjust_damage(n, victim, attacker, type)   adjust_strike(n, who)         what a blow of theirs is worth
 //     adjust_heal(n, who)                        adjust_max_health(n, who)     adjust_max_mana(n, who)

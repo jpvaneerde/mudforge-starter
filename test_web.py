@@ -1,6 +1,6 @@
 """The web client: the page, the WebSocket bridge, GMCP, window size and screen reader messages, the
 per-address limit, and the player's address through a proxy."""
-import os,re,shutil,socket,subprocess,tempfile,time,urllib.request,warnings
+import json,os,re,urllib.error,shutil,socket,subprocess,tempfile,time,urllib.request,warnings
 import testworld
 warnings.filterwarnings("ignore", category=DeprecationWarning)
 from websockets.sync.client import connect
@@ -11,6 +11,11 @@ testworld.install(tmp+"/lib")
 _rp=tmp+"/lib" + "/obj/rules.c"; _t=open(_rp).read(); open(_rp, "w").write(_t.replace('string query_tutorial_room() { return "/daemon/config_d"->get("tutorial_room"); }', 'string query_tutorial_room() { return 0; }'))
 env=dict(os.environ,MUD_BIND="127.0.0.1:5380",MUD_WEB_BIND="127.0.0.1:5381",MUD_LIB=tmp+"/lib",MUD_LEGACY_LOGIN="1",MUD_ADMIN="boss",
          MUD_IP_CONNECTIONS="3",MUD_WEB_TRUST_PROXY="1")
+# a plugin's button, a colour of the game's own, and a picture beside its page
+os.makedirs(tmp+"/lib/game/etc",exist_ok=True); os.makedirs(tmp+"/lib/game/web",exist_ok=True)
+open(tmp+"/lib/game/etc/web.txt","w").write("colour|bg|#102030\nbutton|rest|Take a rest|rest\nbutton|bankbook|bank|balance|bank\n-section|chat\n-button|map\nbar|rage|Fury|#ff0000\n")
+open(tmp+"/lib/game/etc/pools.txt","w").write("rage|rage|rp|empty|100|0|||\n")
+open(tmp+"/lib/game/web/logo.svg","w").write("<svg/>"); open(tmp+"/lib/game/web/secret.txt","w").write("x")
 log=open(tmp+"/server.log","w")
 p=subprocess.Popen([os.environ.get("MUD_BIN","target/release/mudforge")],env=env,stdout=log,stderr=subprocess.STDOUT); time.sleep(1.5)
 failed=[]
@@ -42,6 +47,19 @@ try:
     b=W("bob", forwarded="203.0.113.7, 10.0.0.1")
     check("a browser plays", "Square" in b.send("look"))
     check("GMCP comes with it", b"Room.Info" in b.raw and b"Char.Vitals" in b.raw)
+    setup=re.search(rb"Client\.Setup (\{.*?\})\xff\xf0",b.raw,re.S); setup=json.loads(setup[1]) if setup else {}
+    check("the page is told how the game wants to look", setup.get("colours",{}).get("bg")=="#102030" and ["health","Health","#d9534f"] in setup["bars"])
+    check("a pool of the game's own has a bar", ["rage","Fury","#ff0000"] in setup.get("bars",[]))
+    check("buttons are added and taken away", ["Take a rest","rest"] in setup.get("buttons",[]) and ["bank","balance"] in setup["buttons"] and "map" not in [x[0] for x in setup["buttons"]])
+    check("and so are parts of the panel", "chat" not in [x[0] for x in setup.get("sections",["chat"])])
+    get=lambda path: urllib.request.urlopen("http://127.0.0.1:5381/play/"+path)
+    check("a picture beside the page is served", get("files/logo.svg").headers["content-type"]=="image/svg+xml")
+    for bad in ("files/secret.txt","files/..%2fgame.txt","files/..%2f..%2fetc%2fweb.svg"):
+        try: get(bad); check("nothing else is: "+bad, False)
+        except urllib.error.HTTPError as e: check("nothing else is: "+bad, e.code==404)
+    open(tmp+"/lib/game/web/client.html","w").write("<title>MudForge</title>mine")
+    check("a game may have a page of its own", get("").read().decode()=="<title>MudForge Starter</title>mine")
+    os.remove(tmp+"/lib/game/web/client.html")
     b.ws.send("\x01size 100 30"); time.sleep(0.2)
     out=b.send("client"); check("the window size arrives", "width          100" in out and "MUDFORGE-WEB" in out)
     b.ws.send("\x01reader 1"); time.sleep(2.5)

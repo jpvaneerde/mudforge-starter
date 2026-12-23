@@ -8,10 +8,10 @@ mapping listings = ([ ]);   // id : ([ "seller", "entry", "price", "until" ])
 mapping proceeds = ([ ]);   // seller : gold
 mapping returned = ([ ]);   // seller : ({ entries that came back unsold })
 int next_id = 1;
-int FEE_PERCENT = 5;
-int CUT_PERCENT = 10;
-int DAYS = 7;
-int MAX_LISTINGS = 5;
+#define FEE_PERCENT "/obj/rules"->tune("auction_fee_percent", 5)
+#define CUT_PERCENT "/obj/rules"->tune("auction_cut_percent", 10)
+#define DAYS "/obj/rules"->tune("auction_days", 7)
+#define MAX_LISTINGS "/obj/rules"->tune("auction_listings", 5)
 
 private void save() {
     store_sync("auction.listings", listings);

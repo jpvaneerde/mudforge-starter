@@ -9,10 +9,20 @@
 //   string quest_lines(object who)       lines in 'quests'                    string name_shown(object who)      how 'who' writes a name
 //   void player_saved(object who)        a player's file was just written     void sync()                        'saveall': write now
 //   void square_made(object square)      a square of the map was just made    string horizon(int x, int y, object map)   what is seen from there
+//   string group_of(string player) ...  groups of players that can have a hall: see /systems/housing/housing_d
 //   string record_of(string name)        ... and every on_, may_ and adjust_ function of /daemon/event_d.
 //   collect("sync", ({ }))    call it in every system that has it: the answers that are not 0
 //   first(...)                the first of those, or 0                        text(...)   all of them as one text
+//
+// What a system says about itself is in its system.txt: about, version, needs, uses, starter (docs/making-your-game.md). One
+// that needs something this game has not (or has switched off), or a newer starter, stays off: see boot.log, or type 'systems'.
+
+#define STARTER 2           // goes up when a system written for the new starter would not work with the old one
+
 mapping paths = ([ ]);      // daemon name : its path
+nosave mapping about = ([ ]);       // system : ([ "about", "version", "needs", "uses", "starter" ])
+nosave mapping lacks = ([ ]);       // system : what it is waiting for, as text ("" when nothing)
+nosave string *asking = ({ });      // the systems being looked at now
 
 string *dirs = ({ });       // the systems' folders, "/systems/<name>/"
 
@@ -38,10 +48,67 @@ void create() {
 // the folders of the systems this game has
 string *folders() { return dirs + ({ }); }
 
-int has(string name) { return member(dirs, "/systems/" + name + "/") >= 0; }
+private mapping info(string name) {
+    if (!about[name]) {
+        about[name] = ([ ]);
+        foreach (string file in ({ "/systems/" + name + "/system.txt", "/game/systems/" + name + "/system.txt" }))
+            foreach (string line in file_lines(file) || ({ })) {
+                int at = strsrch(line, "|");
+                if (at > 0 && line[0] != '#')
+                    about[name][line[0..at - 1]] = trim(line[at + 1..]);
+            }
+    }
+    return about[name];
+}
+
+// what this system needs and the game has not, or ""
+string query_lacks(string name) {
+    string *short_of = ({ });
+    mapping its = info(name);
+    if (lacks[name])
+        return lacks[name];
+    // two systems that need each other: whoever asked first is waited for by the other
+    if (member(asking, name) >= 0)
+        return "";
+    asking += ({ name });
+    if (to_int(its["starter"] || "0") > STARTER)
+        short_of += ({ "starter " + its["starter"] });
+    foreach (string need in explode(its["needs"] || "", ",") - ({ "" }))
+        if (!"/daemon/config_d"->feature(trim(need)))
+            short_of += ({ trim(need) });
+    asking -= ({ name });
+    lacks[name] = implode(short_of, ", ");
+    return lacks[name];
+}
+
+int has(string name) { return member(dirs, "/systems/" + name + "/") >= 0 && query_lacks(name) == ""; }
+
+// for the staff: 'systems'
+string overview(object who) {
+    string out = "";
+    if (!"/daemon/mod_d"->is_staff(who->query_name()))
+        return 0;
+    foreach (string dir in sort_array(dirs, 1)) {
+        string name = dir[9..<2];
+        mapping its = info(name);
+        out += "/daemon/message_d"->text("systems_line", ({ sprintf("%-14s %-6s", name, its["version"] || "-"),
+            "/daemon/message_d"->text(query_lacks(name) != "" ? "systems_waits" : "/daemon/config_d"->feature(name) ? "systems_on" : "systems_off", ({ query_lacks(name) })),
+            its["about"] || "" })) + "\n";
+    }
+    return "/daemon/message_d"->text("systems_title", ({ STARTER })) + "\n" + out;
+}
 
 // start every system's daemons
 void boot() {
+    foreach (string dir in dirs) {
+        string name = dir[9..<2];
+        if (query_lacks(name) == "")
+            continue;
+        log_file("boot.log", "system " + name + " stays off: it needs " + query_lacks(name));
+        foreach (string id in keys(paths))
+            if (strsrch(paths[id], dir) == 0)
+                m_delete(paths, id);
+    }
     foreach (string name in sort_array(keys(paths), 1)) {
         string err = catch(load_object(paths[name]));
         if (err)

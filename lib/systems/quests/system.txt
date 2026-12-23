@@ -1,0 +1,4 @@
+about|quests in steps, notice boards, and qedit
+version|1
+starter|2
+uses|achievements,factions

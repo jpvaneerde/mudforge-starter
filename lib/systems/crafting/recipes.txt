@@ -1,4 +1,4 @@
-# name|level|materials (item=count,...)|fee (thousandths of a play day)|station|the item it makes
+# name|level|materials (item=count,...)|fee (thousandths of a play day)|station|the item it makes|profession (see professions.txt; may be left out)
 healing potion|1|herb=2|1|alchemy|/area/demo/item/healing_potion
 greater healing potion|3|herb=4|3|alchemy|/area/demo/item/greater_healing_potion
 mana potion|1|moss=2|2|alchemy|/area/demo/item/mana_potion

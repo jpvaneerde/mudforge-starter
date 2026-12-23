@@ -143,11 +143,19 @@ void weaken_effect(string what, int amount) {
 void add_effect(string what, int duration, int strength, object source) {
     if ("/daemon/effect_d"->immune(this_object(), what))
         return;
+    int fresh = !effects[what];
     effects[what] = ({ duration, strength, source });
     set_heart_beat(1);
+    if (fresh)
+        "/daemon/effect_d"->own_change(this_object(), what, "start", strength, source);
 }
 
-void remove_effect(string what) { m_delete(effects, what); }
+void remove_effect(string what) {
+    mixed *was = effects[what];
+    m_delete(effects, what);
+    if (was)
+        "/daemon/effect_d"->own_change(this_object(), what, "end", was[1], was[2]);
+}
 
 // someone who helped in this fight shares the experience
 void credit(object who) {
@@ -343,6 +351,7 @@ int strike_damage() {
     damage += "/daemon/effect_d"->total(this_object(), "strike_add");
     damage = "/daemon/effect_d"->percent(this_object(), "strike_pct", damage);
     damage = "/daemon/effect_d"->percent(this_object(), "dealt", damage);
+    damage = max("/daemon/effect_d"->own_damage(this_object(), "dealt", damage, attacker), 0);
     // what Might and the others do to a blow is in rules.txt (attr_strike_percent)
     damage = damage * "/daemon/body_d"->figure(this_object(), "attr_strike_percent", "100") / 100;
     return "/daemon/event_d"->adjust("strike", damage, this_object());
@@ -422,6 +431,9 @@ varargs void take_hit(int damage, object from, string type) {
             break;
         case "taken":
             damage = "/daemon/effect_d"->percent(this_object(), "taken", damage);
+            damage = "/daemon/effect_d"->own_damage(this_object(), "taken", damage, from);
+            if (damage < 0 || !this_object())
+                return;
             break;
         case "adjust":
             damage = "/daemon/event_d"->adjust("damage", damage, this_object(), from, type);

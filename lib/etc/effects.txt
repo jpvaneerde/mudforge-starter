@@ -21,6 +21,7 @@
 #     light           gives light                        immune NAME   the effect NAME cannot be put on the bearer
 #   Every round
 #     tick_hurt N     tick_heal N
+#   Words of your own, with code behind them: effect_words.txt (thorns PERCENT and drain PERCENT are there)
 foresee|avoid 100 => living_foresee; consume|a warning of the next blow
 dodge|avoid 50 => living_dodge|a chance to step aside
 parry|counter 25 + 15 * s => strike * s => living_parry|a chance to turn a blow and strike back

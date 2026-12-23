@@ -584,7 +584,7 @@ void gmcp_report() {
     if (!called_by_driver() || !room)
         return;
     gmcp("Char.Vitals", ([ "hp": hp < 0 ? 0 : hp, "maxhp": max_hp, "mana": mana, "maxmana": max_mana,
-        "level": level, "xp": xp, "gold": gold, "pools": pool_report() ]));
+        "level": level, "xp": xp, "gold": gold, "purse": "/daemon/money_d"->text(gold), "pools": pool_report() ]));
     gmcp("Char.Status", ([ "state": fell_at ? "down" : attacker ? "fighting" : "ready", "pvp": query_prop("pvp") ? 1 : 0,
         "target": attacker && environment(attacker) == room ? attacker->short() : "",
         "target_pct": attacker && environment(attacker) == room && attacker->query_max_hp() > 0 ? attacker->query_hp() * 100 / attacker->query_max_hp() : 0,
@@ -621,6 +621,7 @@ void net_dead() {
     save_me();
     "/daemon/message_d"->say("player_has_lost_their_connection", ({ capitalize(name) }));
     call_out("link_expired", 60 * minutes);
+    "/daemon/event_d"->emit("link_lost", environment(), this_object());
 }
 
 void link_expired() {
@@ -636,6 +637,7 @@ void reconnect() {
     use_colours();
     "/daemon/message_d"->say("player_is_back", ({ capitalize(name) }));
     write("/daemon/message_d"->text("player_you_pick_up_where", ({  })) + "\n");
+    "/daemon/event_d"->emit("link_back", environment(), this_object());
     look(0);
 }
 
@@ -691,24 +693,6 @@ void reward(int experience, int money, string kind) {
         "/daemon/message_d"->send(this_object(), "player_gain_both", ({ experience, money }));
     else if (money)
         "/daemon/message_d"->send(this_object(), "player_gain_gold", ({ money }));
-    foreach (string id in keys(quests)) {
-        mapping q = quests[id];
-        if (q["kind"] != kind)
-            continue;
-        q["have"] = q["have"] + 1;
-        if (q["have"] < q["need"]) {
-            "/daemon/message_d"->send(this_object(), "player_quest_progress", ({ id, q["have"], q["need"] }));
-            continue;
-        }
-        xp += q["xp"];
-        if (xp > xp_cap())
-            xp = xp_cap();
-        gold += q["gold"];
-        done += ({ id });
-        m_delete(quests, id);
-        "/daemon/message_d"->send(this_object(), "player_quest_complete", ({ id, q["xp"], q["gold"] }));
-        "/daemon/event_d"->emit("quest_done", environment(), this_object(), id);
-    }
     level_up();
     set_heart_beat(1);
 }
