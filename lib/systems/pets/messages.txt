@@ -10,8 +10,7 @@ pet_whistle|You whistle.
 pet_yours|Your pet is %1 the %2. '{cmd:pet} call' brings it, '{cmd:pet} dismiss' sends it off.
 pet_none_yet|You have no pet. They are sold {place:pets}: pet buy <%1> <name> (%2).
 pet_costs|A pet costs %1.
-pet_an|an 
-pet_is_who_has_decided|%1 is %2%3 who has decided to stay with %4.
+pet_is_who_has_decided|%1 is %2 who has decided to stay with %3.
 pet_washes_a_paw|washes a paw
 pet_stretches_and_yawns|stretches and yawns
 pet_wags_its_tail|wags its tail

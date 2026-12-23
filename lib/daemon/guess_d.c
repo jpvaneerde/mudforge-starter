@@ -10,7 +10,8 @@ nosave mapping known = ([ ]);       // account : ({ addresses that signed in }),
 
 private int from_login() {
     object who = previous_object();
-    return objectp(who) && strsrch(file_name(who), "/obj/login#") == 0;
+    // (a player only asks for itself: whoever changes an address in a session left open has to know the password)
+    return objectp(who) && (strsrch(file_name(who), "/obj/login#") == 0 || strsrch(file_name(who), "/obj/player#") == 0 && trusted());
 }
 
 private string key_of(string who, string ip) {

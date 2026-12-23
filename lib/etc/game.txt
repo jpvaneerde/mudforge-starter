@@ -20,6 +20,7 @@ start_room|/area/demo/room/village_square
 
 # where the services are, in the words of this game: a text that says {place:bank} shows place_bank ("The bank is north of ...").
 # Leave one out and it says "in town".
+place_inn|up the stairs from the square
 place_bank|north of the Market Hall
 place_smith|at the smithy, east of the Market Hall
 place_auction|in the Market Hall, beside the market stall

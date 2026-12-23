@@ -111,7 +111,7 @@ void mark(string who, string flag) {
 
 void on_death(object victim, object killer, mixed fighters) {
     object *who = pointerp(fighters) ? fighters : ({ killer });
-    if (!trusted() || !objectp(victim))
+    if (!trusted() || !objectp(victim) || "/daemon/event_d"->is_wizards(victim))
         return;
     if (victim->is_player()) {
         count(victim->query_name(), "deaths", 1);

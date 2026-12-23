@@ -400,3 +400,8 @@ void say(string key, mixed *args) {
         if (living(ob))
             send(ob, key, args);
 }
+
+// "a cat", "an owl": the article of the game's language (article, article_vowel and article_vowels in messages.txt)
+string with_article(string thing) {
+    return text(thing != "" && strsrch(text("article_vowels", ({ })), lower_case(thing[0..0])) >= 0 ? "article_vowel" : "article", ({ thing }));
+}

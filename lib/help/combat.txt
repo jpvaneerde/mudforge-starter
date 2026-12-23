@@ -5,7 +5,7 @@ Fighting
   {cmd:wimpy} <0-50>    flee on your own when your health falls below that percent
   {cmd:rest}, {cmd:sleep}     recover twice or three times as fast (four times asleep at the inn or at home)
   {cmd:stand}, {cmd:wake}     get up. Being hit gets you up at once; a sleeper is caught off guard and hurt more.
-  {cmd:release}         after falling, wake in the square
+  {cmd:release}         after falling, wake up somewhere safe
 Damage types: physical (armour stops it), fire, cold, lightning, poison, shadow and holy (only resistance
 stops these). Monsters and armour can resist some types and be weak to others: '{cmd:consider}' tells you.
 When you fall you lose some experience, your gear stays where you fell, and {rule:fall_gold_percent}% of your purse spills

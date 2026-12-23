@@ -29,9 +29,6 @@ const LOGIN_RESERVE: usize = 500;
 /// objects one command may make, and one wizard may own at a time
 const MAX_PER_EVENT: usize = 1_000;
 const MAX_PER_WIZARD: usize = 2_000;
-/// wrong passwords allowed from one address before it must wait
-const MAX_FAILURES: u32 = 5;
-const LOCKOUT_MS: u64 = 10 * 60 * 1000;
 
 pub enum Event {
     Connect { id: u64, out: tokio::sync::mpsc::Sender<Vec<u8>>, ip: IpAddr },
@@ -116,7 +113,6 @@ pub struct Driver {
     pub mail: Option<Arc<crate::mail::Mailer>>,
     content: Option<content::Content>,
     /// wrong or pending password checks per address, and when the count started
-    failures: HashMap<IpAddr, (u32, u64)>,
     hashers: Arc<tokio::sync::Semaphore>,
     memory_limit: usize,
     leaks_freed: usize,
@@ -273,7 +269,7 @@ impl Driver {
             callouts: vec![], hearts: BTreeMap::new(), sockets: HashMap::new(), databases: HashMap::new(), kv: kv::Kv::from_env(), store: None,
             started: Instant::now(), next_id: 0, style_names: vec![], next_heart: HEART_MS, heart_ms: HEART_MS, next_cleanup: 0, stop: false,
             now: 0, cost: 0, began: Instant::now(), clock_ticks: 0, timed_out: false, time_limit: crate::number("MUD_LPC_MS", 1000) as u128, slow_limit: crate::number("MUD_SLOW_MS", 100) as u128, recent_errors: Default::default(), boot_unix: std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs()), inherited: Default::default(), thrown: None, auth: None, mail: None,
-            content: None, failures: HashMap::new(), hashers: Arc::new(tokio::sync::Semaphore::new(2)), memory_limit,
+            content: None, hashers: Arc::new(tokio::sync::Semaphore::new(2)), memory_limit,
             leaks_freed: 0, collect_later: false, exempt: false, autosave_every,
             next_autosave: autosave_every, gc_every, next_gc: gc_every, login_idle: crate::number("MUD_LOGIN_IDLE", 120) * 1000, stack: vec![], save_later: vec![], made: vec![], player: None, verb: String::new(), notify_fail: None,
         };
@@ -347,7 +343,7 @@ impl Driver {
                     }
                 }
                 Event::Warn { seconds, heard } => {
-                    let text = format!("\n*** The game restarts for an update in {seconds} seconds. ***\n");
+                    let text = format!("\n{}\n", crate::words::say("engine_restarts", &[&seconds.to_string()]));
                     for c in self.conns.values_mut() {
                         c.buffer.push_str(&text);
                     }
@@ -469,7 +465,7 @@ impl Driver {
         if let Some(p) = player {
             // Only the admin sees the details.
             let admin = self.living_names.get(&self.admin).is_some_and(|a| a.id == p.id);
-            let msg = if admin { format!("Error: {error}\n") } else { "Something went wrong.\n".into() };
+            let msg = if admin { format!("Error: {error}\n") } else { format!("{}\n", crate::words::say("engine_went_wrong", &[])) };
             self.tell(&p, &msg).ok();
         }
     }
@@ -957,7 +953,7 @@ impl Driver {
 
     fn connect(&mut self, id: u64, out: tokio::sync::mpsc::Sender<Vec<u8>>, ip: IpAddr) {
         if crate::memory::used() > self.memory_limit {
-            out.try_send(b"The server is full. Try again later.\r\n".to_vec()).ok();
+            out.try_send(format!("{}\r\n", crate::words::say("engine_full", &[])).into_bytes()).ok();
             return;
         }
         let Some(master) = self.master.clone() else { return };
@@ -1158,28 +1154,10 @@ impl Driver {
     pub fn password_job(&mut self, ob: &Ob, password: String, hash: Option<String>, func: &str) -> Result<(), String> {
         let player = self.player.clone().ok_or("passwords need a player")?;
         let id = player.conn.get().ok_or("passwords need a connected player")?;
+        // (how often someone may guess is for the game to say: /daemon/guess_d)
         let conn = self.conns.get_mut(&id).ok_or("not connected")?;
         if conn.busy {
             return Err("a password is already being processed".into());
-        }
-        let ip = conn.ip;
-        if hash.is_some() {
-            if self.failures.len() > 10_000 {
-                let now = self.now;
-                self.failures.retain(|_, f| now.saturating_sub(f.1) < LOCKOUT_MS);
-            }
-            let f = self.failures.entry(ip).or_insert((0, self.now));
-            if self.now.saturating_sub(f.1) >= LOCKOUT_MS {
-                *f = (0, self.now);
-            }
-            if f.0 >= MAX_FAILURES {
-                conn.buffer.push_str("Too many wrong passwords from your address. Try again later.\n");
-                let ob = player.clone();
-                self.destruct(&ob);
-                return Ok(());
-            }
-            // counted now, so parallel guesses cannot get past the limit
-            f.0 += 1;
         }
         if let Some(conn) = self.conns.get_mut(&id) {
             conn.busy = true;
@@ -1203,12 +1181,7 @@ impl Driver {
     fn password_done(&mut self, id: u64, ob: u64, func: &str, result: Result<String, bool>) {
         let Some(c) = self.conns.get_mut(&id) else { return };
         c.busy = false;
-        let (player, ip) = (c.ob.clone(), c.ip);
-        if result == Err(true) {
-            if let Some(f) = self.failures.get_mut(&ip) {
-                f.0 = f.0.saturating_sub(1);
-            }
-        }
+        let player = c.ob.clone();
         if let Some(target) = self.objects.get(&ob).cloned() {
             let value = match result {
                 Ok(hash) => Value::str(hash),

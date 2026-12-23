@@ -49,7 +49,8 @@ Object references inside saved variables come back as 0. Things left on the floo
 
 ## Login protection
 
-Five wrong passwords from one address lock it out for ten minutes. Password hashing runs off
+After five wrong passwords each further one makes the wait before the next twice as long (`password_*` in
+`rules.txt`, `/daemon/guess_d`); the engine itself has no lock of its own. Password hashing runs off
 the game thread. A login must finish within two minutes.
 
 ## Memory
@@ -554,6 +555,9 @@ The administrator is the character named in `MUD_ADMIN`. Everything below is in 
 - It may not copy the game's services (daemons, `/obj/...`); it may copy world things under `/area/` and `/room/`.
 - `input_to` from wizard code works only on that wizard, so no false password prompts.
 - `query_ip` and `recent_errors` are for the game's own code.
+- That holds for the wizard's own character too. In a wizard's rooms its code may give effects, heal and arm players as it likes. Outside them (`meddled()` and `is_toy()` in `/std/living.c`) such effects end, a weapon or armour a wizard made counts as bare hands or bare skin, and its food and potions can't be used.
+- On a player, a wizard's code can only keep props that begin with its own name, such as `mallory_found_key`. Where someone is in a quest, their settings and their bans are the game's. A plugin's daemon may write there for a wizard's code, so it has to look at `trusted()` itself: the quest daemon only starts and moves on wizards' own quests then.
+- What a wizard made (a monster killed, a thing found, someone spoken to) counts for that wizard's own quests only, and not for achievements or standing (`/daemon/event_d->is_wizards(ob)`).
 - Anything a wizard's code made is marked (`query_maker`), and the mark survives saves. The shop won't buy it, it can't be traded or auctioned, and killing a monster a wizard made pays nothing. The shop also never pays more than 30 play days for one thing.
 - Daemon timers (`tick`, `hourly`, `sweep`), event listeners, world events and `die()` can't be triggered from outside.
 
@@ -578,7 +582,7 @@ Tests: `test_sandbox.py`, `test_security.py`, and the store checks in `test_redi
 
 **MUD clients** (`src/telnet.rs`): the game asks for the window size (NAWS) and terminal type (TTYPE, read three times for the MTTS flags: colour depth, UTF-8, screen reader), and offers GMCP, compressed output (MCCP2), end-of-prompt marks (EOR) and server status for MUD lists (MSSP: set `MUD_NAME`, `MUD_HOSTNAME`, `MUD_PORT`, `MUD_TLS_PORT`, `MUD_WEBSITE`, `MUD_CONTACT`, `MUD_WEB_CLIENT`). The mudlib reads what a client said with `query_client(player)`; `client` shows it to the player. A client that reports a screen reader turns on screen reader mode (no colour or drawings, the map in words).
 
-**Web client** (`web/client.html`, served by the engine): `/play` on `MUD_WEB_BIND`, talking to `/play/ws`. It renders ANSI (16, 256 and true colour), keeps command history, hides passwords, walks with the arrow keys (up, down, right, left = north, south, east, west; PageUp/PageDown = up/down; only with an empty input box, and Ctrl+Up/Down for history; switchable), shows health, mana, the target and status from GMCP, the exits as buttons and the channels beside the game, works on a phone, and has a screen reader setting and text size. Browsers count against the same per-address limits as telnet; behind the ingress, `MUD_WEB_TRUST_PROXY=1` takes the player's address from `X-Forwarded-For`. 
+**Web client** (`web/client.html`, served by the engine): `/play` on `MUD_WEB_BIND`, talking to `/play/ws`. It renders ANSI (16, 256 and true colour), keeps command history, hides passwords, walks with the arrow keys (up, down, right, left = north, south, east, west; PageUp/PageDown = up/down; only with an empty input box, and Ctrl+Up/Down for history; switchable), shows health, mana, the target and status from GMCP, the exits as buttons and the channels beside the game, works on a phone, and has a screen reader setting and text size. Browsers count against the same per-address limits as telnet; behind the ingress, `MUD_WEB_TRUST_PROXY=1` takes the player's address from `X-Forwarded-For`. Only the page of the game's own site may connect (a browser says where a page came from; compared with `Host`, and with `X-Forwarded-Host` behind a trusted proxy) or show the page in a frame. Name other sites in `MUD_WEB_ALLOW`, such as `https://my-mud.example https://www.my-mud.example`. Programs that are no browser are not affected. 
 
 **Fighting:** damage types (physical, fire, cold, lightning, poison, shadow, holy) with resistances and weaknesses on monsters and armour; `consider` shows them. `rest` and `sleep` (two, three or, at the inn or home, four times the recovery; a sleeper is caught off guard), `stand`/`wake`, `wimpy <percent>`, and the Healer's `smite`. A fall spills a tenth of the purse, at most a play day, where anyone can pick it up.
 

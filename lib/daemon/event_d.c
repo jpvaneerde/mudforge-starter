@@ -78,6 +78,9 @@ private object *asked(string fn, string event, object who) {
     return out;
 }
 
+// did a wizard's code make this? (what comes of it is for that wizard's rooms, and does not count for the game's quests or standing)
+int is_wizards(object ob) { return objectp(ob) && (query_maker(ob) != "root" || strsrch(file_name(ob), "/wizards/") == 0); }
+
 // may this happen? 0: yes. Otherwise the text to show (which may be empty).
 varargs string may(string event, object who, mixed a, mixed b) {
     string fn = "may_" + event;

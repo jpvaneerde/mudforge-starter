@@ -105,7 +105,7 @@ void on_death(object victim, object killer, mixed fighters) {
     object *who = pointerp(fighters) ? fighters : ({ killer });
     mixed *effect;
     int most = "/obj/rules"->tune("faction_most", 2000);
-    if (!trusted() || !objectp(victim) || victim->is_player())
+    if (!trusted() || !objectp(victim) || "/daemon/event_d"->is_wizards(victim) || victim->is_player())
         return;
     effect = kinds[victim->query_kind()];
     if (!effect)

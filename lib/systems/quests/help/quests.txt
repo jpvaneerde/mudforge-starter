@@ -2,4 +2,4 @@ Quests and talking
   {cmd:ask} X about Y       ask someone here about a thing; '{cmd:ask} X' lists what they might know
   {cmd:quests}              what you have taken on
   {cmd:accept}, {cmd:abandon}     take a quest from a notice board, or give one up
-Some people offer work when you talk to them: try '{cmd:ask} monk about favour'.
+Some people offer work when you talk to them: try '{cmd:ask} <name> about work'.

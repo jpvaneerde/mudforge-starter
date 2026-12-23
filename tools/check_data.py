@@ -293,7 +293,7 @@ for n, f in rows("/etc/body.txt"):
         if not f[1].isdigit() or int(f[1]) < 1: problem("/etc/body.txt", n, "hands needs a number from 1")
     else: problem("/etc/body.txt", n, f"'{f[0]}' is not attribute, slot or hands")
 if not slots: problem("/etc/body.txt", 0, "no slots")
-for key in ("attr_strike_percent", "attr_slip_percent", "attr_regen_percent", "attr_hp_percent", "attr_mana_percent"):
+for key in ("attr_strike_percent", "attr_slip_percent", "attr_regen_percent", "attr_hp_percent", "attr_mana_percent") if attributes else ():
     if key in rules:
         err = formula_error(rules[key], set(attributes) | {"level"})
         if err: problem("/etc/rules.txt", 0, f"{key}: {err}")

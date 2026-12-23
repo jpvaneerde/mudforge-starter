@@ -307,7 +307,7 @@ out (`{bold green}`) works too. Colour tags do not nest. What the code passes is
 
 In code: `"/daemon/message_d"->send(who, "key", ({ parts }))` shows a message with its line break, `->text("key", ({ parts }))` gives the
 text, `->paint("a {fire}burst{/}")` gives a text with tags written in an area file, and `->tint(text, "danger")` colours text that is
-built in code. The system folders have their own `messages.txt`. `python3 tools/check_data.py` checks that every key used in code exists, that no message needs a part the call does not
+built in code. The system folders have their own `messages.txt`. The lines that begin with `engine_` and `signin_` are said by the engine (server full, restart, sign-in pages): it reads them when it starts, so a change needs a restart, and `{tags}` do not work there. `article`, `article_vowel` and `article_vowels` are "a" and "an" for things named by the game; `word_*` are single words such as "you" and "none". `python3 tools/check_data.py` checks that every key used in code exists, that no message needs a part the call does not
 give, that every tag is a known colour and closed, and that choices have both halves.
 
 Area content (rooms, items, monsters) keeps its own text in its own files and uses the same tags through `paint`. The crackling staff

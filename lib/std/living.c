@@ -33,14 +33,14 @@ string *query_damage_types() { return "/daemon/class_d"->query_damage_types(); }
 string damage_kind(string how) { return "/daemon/class_d"->query_damage_kind(how); }   // /etc/damage_types.txt
 
 int armoured(string type) { return "/daemon/class_d"->is_armoured(type); }
-void set_damage_type(string type) { natural_type = type; }
+void set_damage_type(string type) { if (trusted() || !this_object()->is_player()) natural_type = type; }
 // what this creature's ordinary blow does
 string strike_type() {
-    string type = weapon && environment(weapon) == this_object() && !has_effect_kind("no_weapon") ? weapon->query_damage_type() : natural_type;
+    string type = weapon && environment(weapon) == this_object() && !has_effect_kind("no_weapon") && !this_object()->is_toy(weapon) ? weapon->query_damage_type() : natural_type;
     return type || "/obj/rules"->tune_text("normal_damage", "physical");
 }
 
-void set_resist(string type, int percent) { resists[type] = percent; }
+void set_resist(string type, int percent) { if (trusted() || !this_object()->is_player()) resists[type] = percent; }
 
 // what you are born with (players: their people, see std/skills)
 int born_resist(string type) { return 0; }
@@ -55,7 +55,7 @@ int query_resist(string type) {
     if (!armoured(type))
         r += "/daemon/effect_d"->total(this_object(), "resist");
     foreach (string slot in keys(worn))
-        if (objectp(worn[slot]) && environment(worn[slot]) == this_object())
+        if (objectp(worn[slot]) && environment(worn[slot]) == this_object() && !this_object()->is_toy(worn[slot]))
             r += worn[slot]->query_resist(type);
     return capped(r);
 }
@@ -126,6 +126,17 @@ void set_weapon(object ob) {
         second = 0;
 }
 
+// ----- what wizards' code may do to a player -----
+// In a wizard's own rooms: strengthen, heal and arm them as it likes. Outside, none of it counts: no effect, no healing, and what a
+// wizard made is no better than bare hands. So nobody carries a wizard's gifts into the game that everyone plays.
+private int in_workshop() { return environment() && strsrch(file_name(environment()), "/wizards/") == 0; }
+private int meddled() { return !trusted() && this_object()->is_player() && !in_workshop(); }
+// a thing that a wizard made, in a place where it is only a toy
+int is_toy(object ob) {
+    return this_object()->is_player() && objectp(ob) && !in_workshop() && (query_maker(ob) != "root" || strsrch(file_name(ob), "/wizards/") == 0);
+}
+nosave mapping lent = ([ ]);    // the effects that a wizard's code gave: they stay behind in the wizard's rooms
+
 int query_effect(string what) { return effects[what] ? effects[what][1] : 0; }
 mapping query_effect_list() { return effects + ([ ]); }
 // is something on this creature that does this (hidden, skip, slow, no_magic...)? See /etc/effects.txt
@@ -141,8 +152,12 @@ void weaken_effect(string what, int amount) {
 }
 
 void add_effect(string what, int duration, int strength, object source) {
-    if ("/daemon/effect_d"->immune(this_object(), what))
+    if (meddled() || "/daemon/effect_d"->immune(this_object(), what))
         return;
+    if (!trusted() && this_object()->is_player())
+        lent[what] = 1;
+    else
+        m_delete(lent, what);
     int fresh = !effects[what];
     effects[what] = ({ duration, strength, source });
     set_heart_beat(1);
@@ -152,7 +167,10 @@ void add_effect(string what, int duration, int strength, object source) {
 
 void remove_effect(string what) {
     mixed *was = effects[what];
+    if (meddled())
+        return;
     m_delete(effects, what);
+    m_delete(lent, what);
     if (was)
         "/daemon/effect_d"->own_change(this_object(), what, "end", was[1], was[2]);
 }
@@ -169,7 +187,7 @@ void credit(object who) {
 int query_armour() {
     int total = "/daemon/effect_d"->total(this_object(), "armour");
     foreach (string slot in keys(worn))
-        if (objectp(worn[slot]) && environment(worn[slot]) == this_object())
+        if (objectp(worn[slot]) && environment(worn[slot]) == this_object() && !this_object()->is_toy(worn[slot]))
             total += worn[slot]->query_armour_points();
     return total;
 }
@@ -202,7 +220,7 @@ int potion_wait(string kind) {
     return left > 0 ? left : 0;
 }
 
-void potion_used(string kind, int seconds) { potion_until[kind] = time() + seconds; }
+void potion_used(string kind, int seconds) { if (!meddled()) potion_until[kind] = time() + seconds; }
 
 // ---------- resource pools ----------
 int query_max_pool(string id) {
@@ -221,6 +239,8 @@ int query_pool(string id) {
 }
 void change_pool(string id, int amount) {
     int max = query_max_pool(id), now = query_pool(id) + amount;
+    if (meddled())
+        return;
     now = now > max ? max : now < 0 ? 0 : now;
     if (id == "mana")
         mana = now;
@@ -233,6 +253,8 @@ void change_pool(string id, int amount) {
 }
 // every pool back to how a character starts out
 void fill_pools() {
+    if (meddled())
+        return;
     pool = ([ ]);
 }
 // a blow landed: struck = 0 for the one who dealt it, 1 for the one who took it
@@ -264,6 +286,8 @@ private int recover_pools(int fighting) {
 }
 
 void restore_mana(int amount) {
+    if (meddled())
+        return;
     mana += amount;
     if (mana > max_mana)
         mana = max_mana;
@@ -278,6 +302,8 @@ void set_health_percent(int n) {
     hp = hp < 1 ? 1 : hp;
 }
 void restore_health(int amount) {
+    if (meddled())
+        return;
     hp += amount;
     if (hp > max_hp)
         hp = max_hp;
@@ -342,7 +368,7 @@ private int base_damage(int held) {
 
 int strike_damage() {
     int damage;
-    if (weapon && environment(weapon) == this_object() && !has_effect_kind("no_weapon")) {
+    if (weapon && environment(weapon) == this_object() && !has_effect_kind("no_weapon") && !is_toy(weapon)) {
         damage = base_damage(weapon->query_damage());
         if (this_object()->is_player())
             weapon->wear_out();
@@ -569,7 +595,7 @@ void swing() {
     attacker->take_hit(damage, this_object(), strike_type());
     // some weapons do something extra; then the other hand
     if (objectp(target) && target->query_hp() > 0 && environment(target) == environment()
-        && weapon && environment(weapon) == this_object() && !has_effect_kind("no_weapon"))
+        && weapon && environment(weapon) == this_object() && !has_effect_kind("no_weapon") && !is_toy(weapon))
         weapon->on_hit(this_object(), target);
     second_swing();
 }
@@ -586,6 +612,9 @@ private void wear_off() {
 
 void heart_beat() {
     int fighting, busy;
+    if (sizeof(lent) && !in_workshop())
+        foreach (string gift in keys(lent))
+            remove_effect(gift);
     if (!acting && in_fight() && turns_on())
         return;
     if (hp <= 0) {

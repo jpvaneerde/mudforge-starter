@@ -54,10 +54,7 @@ private string clean(string text, int most) { return "/daemon/text_d"->safe(text
 private int good_id(string id) { return stringp(id) && sizeof(regexp(({ id }), "^[a-z][a-z0-9_]{0,30}$")); }
 private int good_path(string p) { return stringp(p) && sizeof(regexp(({ p }), "^/(area|wizards)/[a-z0-9_/]{1,80}$")) && strsrch(p, "//") < 0; }
 private string q(string s) { return "\"" + s + "\""; }
-private string a_or_an(string id) {
-    string words = replace_string(id, "_", " ");
-    return (member(({ 'a', 'e', 'i', 'o', 'u' }), words[0]) >= 0 ? "/daemon/message_d"->text("olc_an", ({ })) : "a ") + words;
-}
+private string a_or_an(string id) { return "/daemon/message_d"->with_article(replace_string(id, "_", " ")); }
 
 // ---------- writing the files ----------
 
@@ -151,7 +148,7 @@ private string rewrite(string path) {
 
 private string show(string path) {
     mapping s = specs[path];
-    string out = path + "  (" + (s["kind"] == "mob" ? "monster" : s["type"]) + ")\n";
+    string out = path + "  (" + (s["kind"] == "mob" ? "/daemon/message_d"->text("word_monster", ({ })) : s["type"]) + ")\n";
     foreach (string k in sort_array(keys(s), 1)) {
         mixed v = s[k];
         if (k == "kind")

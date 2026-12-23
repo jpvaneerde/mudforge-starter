@@ -38,7 +38,8 @@ int combat(object who, string key, mapping vars, int built_in) {
 
 // a rules.txt formula for this creature: its attributes and level are the numbers
 int figure(object who, string key, string fallback) {
-    string text = "/obj/rules"->tune_text(key, fallback);
+    // a game without attributes: what they would do is left out
+    string text = sizeof(attrs) ? "/obj/rules"->tune_text(key, fallback) : fallback;
     mapping vars = ([ "level": who->query_level() ]);
     foreach (string a in attrs)
         if (strsrch(text, a) >= 0)

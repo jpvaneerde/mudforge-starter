@@ -6,6 +6,7 @@ mod metrics;
 mod memory;
 mod oidc;
 mod telnet;
+mod words;
 
 use std::collections::{HashMap, VecDeque};
 use std::net::{IpAddr, Ipv6Addr, SocketAddr};
@@ -181,10 +182,20 @@ async fn warn_players(game: &std::sync::mpsc::Sender<driver::Event>) {
 const PLAY_PAGE: &str = include_str!("../web/client.html");
 
 /// The page, under the game's name: the game's own (game/web/client.html in its lib) or the one built in.
-async fn play_page(axum::extract::State(play): axum::extract::State<Arc<WebPlay>>) -> axum::response::Html<String> {
+async fn play_page(axum::extract::State(play): axum::extract::State<Arc<WebPlay>>) -> axum::response::Response {
+    use axum::response::IntoResponse;
     let name = play.name.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
     let own = std::fs::read_to_string(play.files.join("client.html")).ok();
-    axum::response::Html(own.as_deref().unwrap_or(PLAY_PAGE).replace("<title>MudForge</title>", &format!("<title>{name}</title>")))
+    let page = own.as_deref().unwrap_or(PLAY_PAGE).replace("<title>MudForge</title>", &format!("<title>{name}</title>"));
+    // no other site may show the page inside its own, unless MUD_WEB_ALLOW names it
+    let frames = format!("frame-ancestors 'self' {}", play.allow.join(" "));
+    let mut answer = axum::response::Html(page).into_response();
+    for (header, value) in [("content-security-policy", frames.trim_end()), ("x-content-type-options", "nosniff"), ("referrer-policy", "same-origin")] {
+        if let Ok(value) = axum::http::HeaderValue::from_str(value) {
+            answer.headers_mut().insert(header, value);
+        }
+    }
+    answer
 }
 
 /// A file beside the game's own page: pictures, a style sheet, a script, a font.
@@ -228,6 +239,26 @@ struct WebPlay {
     per_minute: usize,
     /// behind a proxy (the ingress): the player's address is the last one it added to X-Forwarded-For
     trust_proxy: bool,
+    /// other sites that may show the page or connect from theirs, such as https://my-mud.example
+    allow: Vec<String>,
+}
+
+/// A browser says which site a page came from. Only our own page may connect, and those of the sites in MUD_WEB_ALLOW; a program
+/// that is no browser says nothing.
+fn own_page(play: &WebPlay, headers: &axum::http::HeaderMap) -> bool {
+    let text = |name: &str| headers.get(name).and_then(|v| v.to_str().ok()).map(|v| v.trim().to_ascii_lowercase());
+    let Some(origin) = text("origin") else { return true };
+    if play.allow.contains(&origin) {
+        return true;
+    }
+    let site = origin.split_once("://").map_or("", |(_, host)| host);
+    // the port that goes without saying may be left out on either side
+    let bare = |h: &str| h.trim_end_matches(":443").trim_end_matches(":80").to_string();
+    let mut hosts = vec![text("host")];
+    if play.trust_proxy {
+        hosts.push(text("x-forwarded-host"));
+    }
+    !site.is_empty() && hosts.into_iter().flatten().any(|h| bare(&h) == bare(site))
 }
 
 fn web_ip(play: &WebPlay, peer: SocketAddr, headers: &axum::http::HeaderMap) -> IpAddr {
@@ -247,9 +278,12 @@ async fn play_ws(
     headers: axum::http::HeaderMap,
 ) -> axum::response::Response {
     use axum::response::IntoResponse;
+    if !own_page(&play, &headers) {
+        return axum::http::StatusCode::FORBIDDEN.into_response();
+    }
     let ip = web_ip(&play, peer, &headers);
     let Some(pass) = admit(&play.gate, ip, play.per_ip, play.per_minute) else {
-        return (axum::http::StatusCode::TOO_MANY_REQUESTS, "Too many connections from your address.").into_response();
+        return (axum::http::StatusCode::TOO_MANY_REQUESTS, words::say("engine_too_many", &[])).into_response();
     };
     let id = play.ids.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
     let game = play.game.clone();
@@ -329,6 +363,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         (c, k) => Some(tls_acceptor(&c, &k)?),
     };
     let lib = PathBuf::from(env("MUD_LIB", "lib"));
+    words::load(&lib);
     let admin = env("MUD_ADMIN", "").to_lowercase();
     let per_ip = number("MUD_IP_CONNECTIONS", 5) as usize;
     let per_minute = number("MUD_IP_PER_MINUTE", 20) as usize;
@@ -411,7 +446,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let web_bind = env("MUD_WEB_BIND", if web_sign_in.is_some() { "127.0.0.1:8080" } else { "" });
     if !web_bind.is_empty() {
         let web = TcpListener::bind(&web_bind).await?;
-        let play = Arc::new(WebPlay { name: game_name, files: web_files, game: tx.clone(), gate: gate.clone(), ids: ids.clone(), per_ip, per_minute, trust_proxy: env("MUD_WEB_TRUST_PROXY", "") == "1" });
+        let play = Arc::new(WebPlay { name: game_name, files: web_files, game: tx.clone(), gate: gate.clone(), ids: ids.clone(), per_ip, per_minute, trust_proxy: env("MUD_WEB_TRUST_PROXY", "") == "1",
+            allow: env("MUD_WEB_ALLOW", "").split([',', ' ']).map(|a| a.trim().trim_end_matches('/').to_ascii_lowercase()).filter(|a| a.starts_with("http") && !a.contains(';')).collect() });
         let mut app = axum::Router::new()
             .route("/play", axum::routing::get(play_page))
             .route("/play/", axum::routing::get(play_page))

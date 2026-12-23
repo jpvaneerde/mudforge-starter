@@ -366,7 +366,7 @@ private mapping glance(string who) {
     mapping info = 0;
     if (temp->load(who))
         info = ([ "level": temp->query_level(), "race": temp->race_name(),
-                  "class": temp->query_profession() ? temp->class_name(temp->query_profession()) : temp->has_classes() ? "newcomer" : "adventurer" ]);
+                  "class": temp->query_profession() ? temp->class_name(temp->query_profession()) : temp->has_classes() ? "/daemon/message_d"->text("word_newcomer", ({ })) : "/daemon/message_d"->text("word_adventurer", ({ })) ]);
     destruct(temp);
     return info;
 }
@@ -420,7 +420,7 @@ private void hall_account(string verb, string rest) {
     if (verb == "account") {
         address = ACCOUNTS->email_of(acct);
         linked = ACCOUNTS->providers_of(acct);
-        write("/daemon/message_d"->text("login_account_email_linked", ({ capitalize(acct), (address ? address + (ACCOUNTS->is_verified(acct) ? "/daemon/message_d"->text("login_verified", ({ })) : "/daemon/message_d"->text("login_not_verified", ({ }))) : "none"), (sizeof(linked) ? implode(linked, ", ") : "nothing") })) + "\n");
+        write("/daemon/message_d"->text("login_account_email_linked", ({ capitalize(acct), (address ? address + (ACCOUNTS->is_verified(acct) ? "/daemon/message_d"->text("login_verified", ({ })) : "/daemon/message_d"->text("login_not_verified", ({ }))) : "/daemon/message_d"->text("word_none", ({ }))), (sizeof(linked) ? implode(linked, ", ") : "/daemon/message_d"->text("word_nothing", ({ }))) })) + "\n");
         write("/daemon/message_d"->text("login_email_address_verify_link", ({  })) + "\n");
         return;
     }

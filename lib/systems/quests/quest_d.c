@@ -92,10 +92,13 @@ private void say_step(object who, object q, int n) {
     "/daemon/message_d"->send(who, "quest_step", ({ q->query_title(), q->query_steps()[n]["text"] }));
 }
 
+// a wizard's code may hand out and move on wizards' quests, not the game's own
+private int is_free(string id) { return trusted() || quests[id] && strsrch(file_name(quests[id]), "/wizards/") == 0; }
+
 int start(object who, string id) {
     mapping all;
     object q = quests[id];
-    if (!q || !objectp(who) || !who->is_player() || query_state(who, id) != "none" || !allowed(q, who))
+    if (!q || !is_free(id) || !objectp(who) || !who->is_player() || query_state(who, id) != "none" || !allowed(q, who))
         return 0;
     if (q->query_requires_faction() && "/daemon/system_d"->ask("faction_d", "points", ({ who->query_name(), q->query_requires_faction() })) < q->query_requires_points()) {
         "/daemon/message_d"->send(who, "quest_they_look_you_over", ({ }));
@@ -129,7 +132,7 @@ void advance(object who, string id) {
     mapping st = all[id];
     object q = quests[id];
     int pays;
-    if (!q || !st || st["done"] || !allowed(q, who))
+    if (!q || !is_free(id) || !st || st["done"] || !allowed(q, who))
         return;
     st["step"] = st["step"] + 1;
     st["count"] = 0;
@@ -291,14 +294,16 @@ private int fits(string target, mixed thing) {
 
 // Someone did something that a step of this type may be waiting for. A system with steps of its own calls this too:
 //   "/daemon/system_d"->ask("quest_d", "progress", ({ player, "fish", item }))      for a step of type "fish"
-void progress(object who, string type, mixed thing) {
+varargs void progress(object who, string type, mixed thing, int wizards) {
+    // what a wizard made counts for that wizard's quests alone
+    wizards = wizards || objectp(thing) && "/daemon/event_d"->is_wizards(thing);
     if (!objectp(who) || !who->is_player())
         return;
     foreach (string id in active(who, type)) {
         mapping all = story(who);
         mapping step = quests[id]->query_steps()[all[id]["step"]];
         int need = step["need"] ? step["need"] : 1;
-        if (!allowed(quests[id], who) || !fits(step["target"], thing))
+        if (!allowed(quests[id], who) || !fits(step["target"], thing) || !is_free(id) || wizards && strsrch(file_name(quests[id]), "/wizards/") != 0)
             continue;
         all[id]["count"] = all[id]["count"] + 1;
         who->set_prop("story", all);
@@ -314,7 +319,7 @@ void on_death(object victim, object killer, mixed fighters) {
     if (!objectp(victim) || victim->is_player())
         return;
     foreach (object p in pointerp(fighters) ? fighters : ({ killer }))
-        progress(p, "kill", victim->query_kind());
+        progress(p, "kill", victim->query_kind(), "/daemon/event_d"->is_wizards(victim));
 }
 void on_enter(object who, object from) { if (objectp(who) && environment(who)) progress(who, "visit", file_name(environment(who))); }
 void on_get(object who, object item) { progress(who, "get", item); }
@@ -335,7 +340,7 @@ void on_give(object who, object to, object item) {
         string person, thing;
         string target = quests[id]->query_steps()[story(who)[id]["step"]]["target"];
         if (sscanf(target, "%s:%s", person, thing) == 2 && fits(person, to) && fits(thing, item)) {
-            progress(who, "deliver", target);
+            progress(who, "deliver", target, "/daemon/event_d"->is_wizards(to) || "/daemon/event_d"->is_wizards(item));
             return;
         }
     }

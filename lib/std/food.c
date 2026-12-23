@@ -19,6 +19,8 @@ int eat(string arg) {
     object me = this_player();
     if (!arg || !id(arg))
         return notify_fail("/daemon/message_d"->text("food_what", ({ capitalize(query_verb()) })) + "\n");
+    if (me->is_toy(this_object()))
+        return notify_fail("/daemon/message_d"->text("toy_only", ({ })) + "\n");
     if (query_verb() == "drink" && !query_prop("drink"))
         return notify_fail("/daemon/message_d"->text("food_you_can_t_drink", ({  })) + "\n");
     if (query_verb() == "eat" && query_prop("drink"))
@@ -30,7 +32,7 @@ int eat(string arg) {
     me->add_effect("fed", lasts, 1, 0);
     me->add_effect("regen", lasts, regen, 0);
     write("/daemon/message_d"->text("food_you_you_feel_better", ({ query_verb(), short_desc })) + "\n");
-    say(capitalize(me->query_name()) + " " + query_verb() + "s " + short_desc + ".\n");
+    "/daemon/message_d"->say(query_verb() == "drink" ? "food_drinks" : "food_eats", ({ capitalize(me->query_name()), short_desc }));
     destruct(this_object());
     return 1;
 }

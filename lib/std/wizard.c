@@ -221,7 +221,7 @@ private int mkdir_cmd(string arg) {
     if (builder && name != query_admin())
         return notify_fail("/daemon/message_d"->text("wizard_builders_use_the_online", ({  })) + "\n");
     path = path_of(arg);
-    if (path && arg)
+    if (path && arg && path != "/")
         write(mkdir(path) ? "/daemon/message_d"->text("wizard_created", ({ })) + "\n" : "/daemon/message_d"->text("wizard_could_not_create_it", ({ })) + "\n");
     return 1;
 }
@@ -233,7 +233,7 @@ private int rm_cmd(string arg) {
     if (builder && name != query_admin())
         return notify_fail("/daemon/message_d"->text("wizard_builders_use_the_online", ({  })) + "\n");
     path = path_of(arg);
-    if (path && arg)
+    if (path && arg && path != "/")
         write(rm(path) ? "/daemon/message_d"->text("wizard_removed", ({ })) + "\n" : "/daemon/message_d"->text("wizard_could_not_remove_it", ({ })) + "\n");
     return 1;
 }
