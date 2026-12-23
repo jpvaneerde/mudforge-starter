@@ -139,7 +139,8 @@ for path, (_, _, _, count) in schema.items():
     core, seen = mine(path), {}
     for d in SYSTEMS:
         for key in mine(d + path[4:]) | mine("/game" + d + path[4:]):
-            if key in core: problem(d + path[4:], 0, f"'{key}' is in {path} too, and that one counts: to replace it, write yours in /game{path}")
+            # (a row of /etc over one of the starter's systems is a change made on purpose; over a plugin's it is not)
+            if key in core and key in mine("/game" + d + path[4:]): problem(d + path[4:], 0, f"'{key}' is in {path} too, and that one counts: to replace it, write yours in /game{path}")
             if key in seen: problem(d + path[4:], 0, f"'{key}' is in {seen[key] + path[4:]} too: only the last of the two counts")
             seen[key] = d
 

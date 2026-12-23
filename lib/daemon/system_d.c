@@ -98,11 +98,15 @@ private void note_clashes() {
         mapping mine = ([ ]);
         if (dir != "/etc/" && query_lacks(dir[9..<2]) != "")
             continue;
-        foreach (string line in (file_lines(dir + "commands.txt") || ({ })) + (dir == "/etc/" ? ({ }) : file_lines("/game" + dir + "commands.txt") || ({ })))
+        // 2: a row of the game's own, which the core's would silence; 1: the starter's, where that is a change made on purpose
+        foreach (string line in file_lines(dir + "commands.txt") || ({ }))
             if (strsrch(line, "|") > 0 && line[0] != '#' && line[0] != '-')
                 mine[explode(line, "|")[0]] = 1;
+        foreach (string line in dir == "/etc/" ? ({ }) : file_lines("/game" + dir + "commands.txt") || ({ }))
+            if (strsrch(line, "|") > 0 && line[0] != '#' && line[0] != '-')
+                mine[explode(line, "|")[0]] = 2;
         foreach (string verb in keys(mine)) {
-            if (owner[verb])
+            if (owner[verb] && (owner[verb] != "/etc/" || mine[verb] == 2))
                 log_file("boot.log", "command " + verb + " is in " + dir + " and in " + owner[verb]
                     + (owner[verb] == "/etc/" ? ": the core's counts (write yours in /game/etc/commands.txt to replace it)" : ": the last one counts"));
             owner[verb] = dir;
