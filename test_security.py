@@ -205,8 +205,12 @@ with Game(5571) as g:
     boss.send("goto /wizards/mallory/rooms/lab"); boss.send("summon vera"); mallory.send("goto /wizards/mallory/rooms/lab"); mallory.send("clone mob/ogre")
     out = vera.send("kill ogre", 14) + vera.send("release", 1.5); g.check("who falls to a wizard's monster can get up again", "You fall" in out and "Village Square" in out, out)
     out = vera.send("score"); g.check("and has lost nothing", "gold 500" in out, out)
-    mallory.send("tloops"); time.sleep(8)
-    g.check("a wizard's endless loops are made to wait", "code of mallory takes more than its share" in open(g.tmp + "/out").read())
+    mallory.send("tloops"); time.sleep(4); slow = 0
+    for _ in range(5):
+        t = time.time(); vera.s.sendall(b"time\r\n"); got = ""
+        while ">" not in got and time.time() - t < 10: got += vera.read(0.03)
+        slow = max(slow, time.time() - t)
+    g.check("a wizard's endless loops do not hold up the others", slow < 2, str(slow))
     if g.failed: code = 1
 # ---- a toy stays a toy, whatever the game's systems do with it
 MAKE = {"statue": "furn_statue", "herb": "herb", "dagger": "sharp_dagger"}
