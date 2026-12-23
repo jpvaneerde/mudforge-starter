@@ -49,20 +49,7 @@ private string folder(string name, string kind) {
 }
 
 // text safe to put between quotes in LPC: printable, no quotes or backslashes, at most `most` long
-private string clean(string text, int most) {
-    string out = "";
-    int i;
-    if (!text)
-        return "";
-    for (i = 0; i < strlen(text) && strlen(out) < most; i++) {
-        int c = text[i];
-        if (c == 34)        // a double quote
-            out += "'";
-        else if (c >= 32 && c != 92 && c < 127)     // printable, not a backslash
-            out += text[i..i];
-    }
-    return out;
-}
+private string clean(string text, int most) { return "/daemon/text_d"->safe(text, most); }
 
 private int good_id(string id) { return stringp(id) && sizeof(regexp(({ id }), "^[a-z][a-z0-9_]{0,30}$")); }
 private int good_path(string p) { return stringp(p) && sizeof(regexp(({ p }), "^/(area|wizards)/[a-z0-9_/]{1,80}$")) && strsrch(p, "//") < 0; }

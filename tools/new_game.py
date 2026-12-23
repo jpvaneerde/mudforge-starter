@@ -48,6 +48,35 @@ to add them. The settings that point into this area are in `lib/game/etc/game.tx
 """
 
 
+README = """# {name}
+
+A text game (MUD) made from MudForge Starter.
+
+## Run it
+
+```sh
+cargo build --release
+MUD_BIND=127.0.0.1:4000 MUD_WEB_BIND=127.0.0.1:8080 MUD_ADMIN=yourname MUD_LIB=lib MUD_LEGACY_LOGIN=1 ./target/release/mudforge
+```
+
+Open <http://localhost:8080/play>. The character with the name in `MUD_ADMIN` is the administrator.
+
+## What is yours
+
+| | |
+|---|---|
+| `lib/game/` | your settings, lists, messages, help pages, map and plugins; they stand in front of the starter's |
+| `lib/area/` | your rooms, monsters, things and quests; `lib/area/start` is where everyone begins |
+
+Everything else came with the starter. Leave it as it is, so that a newer starter can be merged in.
+`docs/making-your-game.md` shows how to change each part, `docs/reference.md` lists every setting.
+
+## Check it
+
+`python3 tools/check_data.py` looks for mistakes in the lists, `python3 tools/check_rooms.py` walks through every door, and
+`python3 tools/run_tests.py -j 2` runs the play tests, in a small world of their own.
+"""
+
 LAYER = """# What this game changes
 
 Files here stand in front of the starter's, so the starter's own files stay untouched and a newer version can be merged in.
@@ -129,6 +158,7 @@ def make(target, name):
     for path, rows in own.items():
         write(lib + "/game" + path, "\n".join(rows) + "\n")
     write(lib + "/game/README.md", LAYER)
+    write(target + "/README.md", README.replace("{name}", name))
 
     # the map keeps its land; the demo's named places go
     write(lib + "/game/map/places.csv", "Home|8|11|start|A\n")

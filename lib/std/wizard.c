@@ -99,8 +99,10 @@ private string path_of(string arg) {
         arg = "";
     if (strsrch(arg, "/") != 0)
         arg = OWN + arg;
-    if (strsrch(arg, "..") != -1)
+    if (arg != "/" && !sizeof(regexp(({ arg }), "^(/[A-Za-z0-9_-][A-Za-z0-9_.-]*)+/?$"))) {
+        write("/daemon/message_d"->text("wizard_bad_path", ({ })) + "\n");
         return 0;
+    }
     if (name != query_admin() && strsrch(arg, OWN) != 0) {
         write("/daemon/message_d"->text("wizard_you_can_only_use", ({ OWN })) + "\n");
         return 0;
@@ -205,7 +207,7 @@ private int cat_cmd(string arg) {
     if (!is_wizard())
         return 0;
     path = path_of(arg);
-    if (!path || !arg)
+    if (!path || !arg || path == "/")
         return 1;
     text = read_file(path);
     write(text ? text : "/daemon/message_d"->text("wizard_no_such_file", ({ })) + "\n");

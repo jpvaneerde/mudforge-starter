@@ -177,7 +177,7 @@ string top(string what) {
         string *ids;
         foreach (string who in names)
             if (clan_name(who))
-                size[clan_name(who)] += board[who]["level"] + board[who]["legacy"] * 25;
+                size[clan_name(who)] += board[who]["level"] + board[who]["legacy"] * "/obj/rules"->query_max_level();
         sortkey = size;
         ids = sort_array(keys(size), (: sortkey[$2] - sortkey[$1] :));
         out = "/daemon/message_d"->text("achievement_clans_by_combined_level", ({ })) + "\n";

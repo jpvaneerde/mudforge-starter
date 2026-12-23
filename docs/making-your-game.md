@@ -141,7 +141,8 @@ recovery and what a blow brings. A skill names its pool in the cost column of `s
 Each optional system is one folder in `lib/systems/`: achievements, ascend, auction, bank, clans, crafting, factions, housing, mail, pets,
 quests, smith, caravans, trade and vanity. `etc/game.txt` has a switch for each (`feature_bank|on`); `off` removes its commands and
 hooks. You can also **delete the folder**: nothing else needs editing, and the rest of the game carries on without it.
-Four parts of the core have a switch as well: `feature_parties`, `feature_channels`, `feature_lockers` and `feature_shops`. A game without
+Five parts of the core have a switch as well: `feature_parties`, `feature_channels`, `feature_lockers`, `feature_shops` and `feature_map` (a game of
+rooms alone; it may leave the folder `map` out). A game without
 inns has no inn rooms.
 
 A folder holds only what it needs:
@@ -157,6 +158,10 @@ A folder holds only what it needs:
 **Add your own** by making a new folder, e.g. `systems/weather/` with `barometer_d.c` and a `commands.txt` row
 `barometer|barometer,baro|/systems/weather/barometer_d|command|wa||`. A row in `etc/` with the same command name or message key
 replaces the system's row, so you can change its words without editing its folder.
+
+**One row, one owner.** A row for something the core has already (a command `look`, say) does not count in a system's folder: to replace it, write it in
+`game/etc/`. When two systems bring the same row, only the last one counts. `tools/check_data.py` names both, and for commands `boot.log` does too.
+`systems` in the game shows a system whose code does not load as broken.
 
 **Say what it needs** in its `system.txt`:
 

@@ -74,7 +74,7 @@ string command(object who, string arg) {
             return "/daemon/message_d"->text("pet_sold_at", ({  })) + "\n";
         if (pet_of[name])
             return "/daemon/message_d"->text("pet_already", ({  })) + "\n";
-        if (!rest || sscanf(rest, "%s %s", kind, called) != 2 || !kinds[kind] || !sizeof(regexp(({ called }), "^[A-Za-z]{2,12}$")))
+        if (!rest || sscanf(rest, "%s %s", kind, called) != 2 || !kinds[kind] || strsrch(called, " ") >= 0 || !"/daemon/text_d"->is_name(called, 2, 12))
             return "/daemon/message_d"->text("pet_usage_buy", ({ pet_list() })) + "\n";
         if (!who->pay(price(kind)))
             return "/daemon/message_d"->text("pet_costs", ({ "/daemon/money_d"->text(price(kind)) })) + "\n";

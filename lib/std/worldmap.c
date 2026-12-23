@@ -51,6 +51,9 @@ string squares() { return "/world/"; }
 string path_of(int x, int y) { return squares() + x + "_" + y; }
 
 void create() {
+    // a game without an overland map: nothing is on it (feature_map|off, or no terrain.txt)
+    if (!"/daemon/config_d"->feature("map") || !file_exists(dir() + "terrain.txt"))
+        return;
     foreach (string *f in table("ground.txt")) {
         kinds_of_ground[f[0]] = ({ f[1] == "yes", to_int(f[2]), f[3], to_int(f[4]), explode(f[5], ","), f[6], f[7] });
         if (f[7] != "" && member(legend_order, f[3] + " " + f[7]) < 0)

@@ -170,7 +170,7 @@ string command(object who, string arg) {
             return "/daemon/message_d"->text("clan_you_are_already_in_a", ({  })) + "\n";
         if (!environment(who)->query_prop("estate"))
             return "/daemon/message_d"->text("clan_clans_are_founded_at_the", ({  })) + "\n";
-        if (!rest || !sizeof(regexp(({ rest }), "^[A-Za-z][A-Za-z ]{2,19}$")))
+        if (!"/daemon/text_d"->is_name(rest, 3, 20))
             return "/daemon/message_d"->text("clan_give_a_name_of_to", ({  })) + "\n";
         if (clans[lower_case(rest)])
             return "/daemon/message_d"->text("clan_that_name_is_taken", ({  })) + "\n";

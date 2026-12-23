@@ -82,6 +82,8 @@ feature_parties|on
 feature_channels|on
 feature_lockers|on
 feature_shops|on
+# The overland map. A game of rooms alone switches it off, and may then leave the folder /map out; the caravans need it.
+feature_map|on
 # ----- the character -----
 # classes, races and levels can each be switched off: feature_classes|off (everyone may use every skill), feature_races|off,
 # feature_levels|off (no experience; skills need no level). max_classes|2 lets a character take a second class.

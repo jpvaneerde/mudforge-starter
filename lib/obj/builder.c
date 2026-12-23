@@ -47,7 +47,7 @@ string dig(string dir, string title) {
     dir = "/daemon/direction_d"->full(dir || "");
     if (!back[dir])
         return "/daemon/message_d"->text("builder_dig_which_way", ({ implode("/daemon/direction_d"->query_names(), ", ") })) + "\n";
-    if (!title || !sizeof(regexp(({ title }), "^[A-Za-z][A-Za-z '-]{0,39}$")))
+    if (!"/daemon/text_d"->is_name(title, 1, 40))
         return "/daemon/message_d"->text("builder_give_the_room_a_name", ({  })) + "\n";
     if (environment(who)->query_exit(dir))
         return "/daemon/message_d"->text("builder_there_is_already_an_exit", ({  })) + "\n";
@@ -58,7 +58,7 @@ string dig(string dir, string title) {
         path += "/" + part;
         catch(mkdir(path));
     }
-    path = folder + "/" + lower_case(replace_string(replace_string(title, " ", "_"), "'", ""));
+    path = folder + "/" + "/daemon/text_d"->file_name_for(title);
     if (read_file(path + ".c"))
         return "/daemon/message_d"->text("builder_a_room_with_that_name", ({  })) + "\n";
     write_file(path + ".c", sprintf("inherit \"std/room\";\n\nvoid create() {\n    set_short(\"%s\");\n    set_long(\"A newly dug room.\");\n}\n", title), 1);
@@ -148,7 +148,7 @@ string set_title(string text) {
     object who = previous_object();
     if (!builder_of(who))
         return "/daemon/message_d"->text("builder_you_can_t_build_here", ({  })) + "\n";
-    if (!text || !sizeof(regexp(({ text }), "^[A-Za-z][A-Za-z '-]{0,39}$")))
+    if (!"/daemon/text_d"->is_name(text, 1, 40))
         return "/daemon/message_d"->text("builder_give_a_name_of_letters", ({  })) + "\n";
     titles[file_name(environment(who))] = text;
     save_object("/data/built");
@@ -216,14 +216,7 @@ string shop(string arg) {
 // ---------- room behaviours ----------
 // redit dark on|off | nocombat on|off | nomagic on|off | detail <word> = <text> | detail remove <word> |
 // door <dir> open|closed|locked [key id] | door <dir> remove | ambient <seconds> <text> | ambient clear | info
-private string clean_text(string text, int most) {
-    string out = "";
-    int i;
-    for (i = 0; i < strlen(text) && strlen(out) < most; i++)
-        if (text[i] >= 32 && text[i] < 127 && text[i] != 92)
-            out += text[i..i];
-    return out;
-}
+private string clean_text(string text, int most) { return "/daemon/text_d"->safe(text, most); }
 
 string behaviour(string arg) {
     object who = previous_object();

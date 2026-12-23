@@ -27,20 +27,7 @@ private string editor() {
 private string folder(string name) { return name == query_admin() ? ("/daemon/config_d"->get("built_dir") || "/area/built") + "/quest" : "/wizards/" + name + "/quest"; }
 private string qid(string name, string id) { return name == query_admin() ? id : name + "_" + id; }
 
-private string clean(string text, int most) {
-    string out = "";
-    int i;
-    if (!text)
-        return "";
-    for (i = 0; i < strlen(text) && strlen(out) < most; i++) {
-        int c = text[i];
-        if (c == 34)
-            out += "'";
-        else if (c >= 32 && c != 92 && c < 127)
-            out += text[i..i];
-    }
-    return out;
-}
+private string clean(string text, int most) { return "/daemon/text_d"->safe(text, most); }
 private int good_id(string id) { return stringp(id) && sizeof(regexp(({ id }), "^[a-z][a-z0-9_]{0,30}$")); }
 private string q(string s) { return "\"" + s + "\""; }
 

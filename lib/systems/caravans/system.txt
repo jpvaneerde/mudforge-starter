@@ -1,3 +1,4 @@
 about|traders who walk the overland map
 version|1
+needs|map
 starter|2

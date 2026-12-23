@@ -564,7 +564,13 @@ The administrator is the character named in `MUD_ADMIN`. Everything below is in 
 Places the game's code sends people to (the start room, raid rooms, the raid boss) are set in `/obj/rules`.
 
 Arrays and mappings that pass between the game's code and a wizard's (as arguments or as an answer) are copies, so asking for a table never gives a
-hold on it. Text that a wizard's code sends to a player who is somewhere else starts with `[wizard <name>]`.
+hold on it. Text that a wizard's code sends to a player who is
+somewhere else starts with `[wizard <name>]`, also when it goes through one of the game's services. A wizard's code can read the files of other wizards
+only in `/wizards/<name>/public/`.
+
+**Wrong passwords** (`guess_d`): after five for one account each further try has to wait: 5 seconds, 10, 20 and so on, up to an hour. An address that signed in
+to the account before has a count of its own, so a stranger cannot keep the owner out. Twenty wrong ones from one address slow that address down
+for every account. The numbers are `password_...` in `rules.txt`.
 
 Tests: `test_sandbox.py`, `test_security.py`, and the store checks in `test_redis.py`.
 
