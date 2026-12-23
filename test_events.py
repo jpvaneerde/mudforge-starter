@@ -141,8 +141,8 @@ try:
     check("cancel works", "cancel 1" in b.send("s4"))
     b.send("s3")
     check("wizard data is private to the wizard", "ok mine" in b.send("s6"))
-    until(lambda: "ring bob" in log("job.log"), 30)
-    check("a job runs at its time", "ring bob" in log("job.log"))
+    until(lambda: "ring bob" in log("wizard-bob.log"), 30)
+    check("a job runs at its time", "ring bob" in log("wizard-bob.log"))
     server.kill(); server.wait(); time.sleep(0.5)
     # a job that is due while the server is down runs when it comes back
     server=start(); b=C("bob"); b.send("goto /wizards/bob/sched")
@@ -151,8 +151,8 @@ try:
         time.sleep(0.5)
     time.sleep(0.5)
     server.kill(); server.wait(); time.sleep(7)
-    server=start(); until(lambda: "ring again" in log("job.log"), 30)
-    check("a job survives a restart", "ring again" in log("job.log"))
+    server=start(); until(lambda: "ring again" in log("wizard-bob.log"), 30)
+    check("a job survives a restart", "ring again" in log("wizard-bob.log"))
     a=C("boss")
     # ---- language
     open(L+"/room/lang.c","w").write(r'''inherit "std/room";

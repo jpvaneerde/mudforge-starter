@@ -17,7 +17,7 @@ telnet localhost 4000
 ```
 
 Or `docker build -t mudforge-starter . && docker run -p 4000:4443 -e MUD_ADMIN=yourname mudforge-starter`. The first character
-you create with the name in `MUD_ADMIN` is the administrator. The web client is at `/play` on `MUD_WEB_BIND`.
+you create with the name in `MUD_ADMIN` is the administrator; from another machine that takes the code in the server's log. The web client is at `/play` on `MUD_WEB_BIND`.
 `docs/reference.md` lists every setting (`MUD_*`).
 
 ## Where things are

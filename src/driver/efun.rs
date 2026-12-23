@@ -387,7 +387,7 @@ impl Driver {
             }
             "tell_object" => {
                 let ob = object(a, 0)?;
-                self.tell(&ob, &arg(a, 1).text())?;
+                self.tell_from(&this, &ob, &arg(a, 1).text())?;
                 Value::Int(1)
             }
             "tell_room" | "say" => {
@@ -416,7 +416,7 @@ impl Driver {
                     }
                     for item in inv {
                         if item.living.get() && !skip.iter().any(|s| s.id == item.id) {
-                            self.tell(&item, &text)?;
+                            self.tell_from(&f.this, &item, &text)?;
                         }
                     }
                 }
@@ -781,6 +781,18 @@ impl Driver {
                 Value::str(report)
             }
             "query_admin" => Value::str(self.admin.as_str()),
+            // is this the code that lets someone make the administrator's character from another machine? Without one, or with a
+            // wrong one, the right code is written to the server's log
+            "admin_code" => {
+                if !self.authority().is_empty() {
+                    return Err("permission denied: admin_code".into());
+                }
+                let right = !self.admin_code.is_empty() && matches!(arg(a, 0), Value::Str(s) if s.eq_ignore_ascii_case(&self.admin_code));
+                if !right {
+                    println!("Someone asked for the administrator's name, {}. The code to make that character with is {}", self.admin, self.admin_code);
+                }
+                return flag(right);
+            }
             // old-style characters (a login that is its own character) are off unless a test switches them on
             "legacy_login" => return flag(std::env::var("MUD_LEGACY_LOGIN").as_deref() == Ok("1")),
             "mail_enabled" => Value::Int(self.mail.is_some() as i64),
@@ -1240,12 +1252,17 @@ impl Driver {
                 self.new_array(names)?
             }
             "log_file" => {
-                let file = string(a, 0)?;
-                if !good_name(&file, 40) {
+                let asked = string(a, 0)?;
+                if !good_name(&asked, 40) {
                     return Err("log file names are lower case letters, digits and _.-".into());
                 }
-                let mut line = string(a, 1)?.to_string();
-                line.truncate(2000);
+                // what a wizard's code writes goes to that wizard's own log, whatever name it asks for
+                let file = if this.uid == "root" { asked.to_string() } else { format!("wizard-{}.log", this.uid) };
+                // one entry is one line: nobody writes a second one that looks like someone else's
+                let mut line: String = string(a, 1)?.trim_end().chars().map(|c| if c.is_control() { ' ' } else { c }).collect();
+                while line.len() > 2000 {
+                    line.pop();
+                }
                 let path = self.resolve(&format!("/data/log/{file}"))?;
                 // past 1 MB the log moves to <name>.old (replacing the one before) and a new one starts
                 if std::fs::metadata(&path).is_ok_and(|m| m.len() > 1024 * 1024) {

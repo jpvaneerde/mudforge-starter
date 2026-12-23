@@ -1105,3 +1105,4 @@ systems_line|  %1 %2  %3
 systems_on|on
 systems_off|off
 systems_waits|off, needs %1
+login_kept_name|%1 is kept for whoever runs this game. From another computer, type the name with the code from the server's log: %2 <code>. Choose a name:

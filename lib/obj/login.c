@@ -114,6 +114,8 @@ private void get_name(string s) {
     open_player(s);
     if (player->load(s))
         ask_password();
+    else if (kept_name(s))
+        ask_name();
     else {
         write("/daemon/message_d"->text("login_new_character_choose_a", ({ })));
         input_to("new_password", 1);
@@ -199,6 +201,26 @@ private int name_ok(string s) {
     return regexp(s, "^[a-z]{3,16}$") && member(({ "google", "microsoft", "newaccount" }), s) < 0;
 }
 
+// The administrator's name is kept for whoever runs the game: it can be taken on the machine itself, or from elsewhere with
+// the code that the server writes in its log ("name code"). These two take the code off the name, and judge it.
+nosave string claim;
+private string plain_name(string s) {
+    string who, code;
+    s = lower_case(s);
+    claim = 0;
+    if (query_admin() == "" || sscanf(s, "%s %s", who, code) != 2 || who != query_admin())
+        return s;
+    claim = code;
+    return who;
+}
+private int kept_name(string s) {
+    string from = query_ip(this_object());
+    if (query_admin() == "" || s != query_admin() || from && (strsrch(from, "127.") == 0 || from == "::1") || admin_code(claim))
+        return 0;
+    write("/daemon/message_d"->text("login_kept_name", ({ capitalize(s), s })) + "\n");
+    return 1;
+}
+
 // is there a character file under this name?
 private int character_exists(string s) {
     int found;
@@ -210,7 +232,7 @@ private int character_exists(string s) {
 }
 
 private void new_acct_name(string s) {
-    s = lower_case(s);
+    s = plain_name(s);
     if (!name_ok(s)) {
         write("/daemon/message_d"->text("login_use_letters_account_name", ({ })));
         input_to("new_acct_name");
@@ -218,6 +240,10 @@ private void new_acct_name(string s) {
     }
     if (ACCT->exists(s) || !ACCT->name_free(s, "") || character_exists(s)) {
         write("/daemon/message_d"->text("login_that_name_is_taken", ({ })));
+        input_to("new_acct_name");
+        return;
+    }
+    if (kept_name(s)) {
         input_to("new_acct_name");
         return;
     }
@@ -539,7 +565,7 @@ private void play(string who) {
 }
 
 private void acct_new_name(string s) {
-    s = lower_case(s);
+    s = plain_name(s);
     if (!name_ok(s)) {
         write("/daemon/message_d"->text("login_use_letters_character_name", ({ })));
         input_to("acct_new_name");
@@ -547,6 +573,10 @@ private void acct_new_name(string s) {
     }
     if (ACCT->exists(s) || find_player(s) || character_exists(s)) {
         write("/daemon/message_d"->text("login_that_name_is_taken2", ({ })));
+        input_to("acct_new_name");
+        return;
+    }
+    if (kept_name(s)) {
         input_to("acct_new_name");
         return;
     }
@@ -913,9 +943,13 @@ private void choose_name() {
 }
 
 private void new_name(string s) {
-    s = lower_case(s);
+    s = plain_name(s);
     if (!regexp(s, "^[a-z]{3,16}$") || s == "google" || s == "microsoft" || s == "newaccount" || ACCT->exists(s)) {
         write("/daemon/message_d"->text("login_use_letters_character_name", ({ })));
+        input_to("new_name");
+        return;
+    }
+    if (kept_name(s)) {
         input_to("new_name");
         return;
     }

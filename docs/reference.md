@@ -32,6 +32,7 @@ Restart the server after renewing the certificate.
 | MUD_TLS_CERT, _KEY | (none)         | PEM files; setting them turns TLS on     |
 | MUD_TLS_BIND       | 0.0.0.0:4443   | TLS address                              |
 | MUD_ADMIN          | (none)         | The administrator's character            |
+| MUD_ADMIN_CODE     | (made up)      | Lets that character be made from another machine: type `<name> <code>` as its name. Without this setting the server makes a code up and writes it in its log when someone asks for the name. On the machine itself no code is needed |
 | MUD_LIB            | lib            | Mudlib directory (saves in lib/data)     |
 | MUD_AUTOSAVE       | 60             | Seconds between player saves             |
 | MUD_MEMORY_MB      | 512            | Memory cap for the server                |
@@ -321,7 +322,7 @@ admin sees anyone's with `lockerof <player>`, online or not.
 - Text: `wrap_text(text, width[, indent])`, `columns(list[, width])`, `format_table(rows[, headers])`,
   `ansi_strip(text)`; `sprintf` knows `%|10s` (centre) and `%05d` (zero pad).
 - Debugging: `dump_value(x)`, `trace()` (the objects on the call stack),
-  `log_file("name.log", "text")` which appends a stamped line to `data/log/name.log` (1 MB per file).
+  `log_file("name.log", "text")` which appends a stamped line to `data/log/name.log` (1 MB per file). A wizard's code always writes to `wizard-<name>.log`.
 - `save_data(key, value)`, `load_data(key)`, `delete_data(key)`, `data_keys()` keep values for the
   object's own uid: a wizard's code reaches that wizard's data only, root code reaches the mudlib's.
   Up to 100 keys of 64 KB each, under `data/store/<uid>/`, and mirrored in Redis when it is on (the newer copy wins).
@@ -562,7 +563,10 @@ The administrator is the character named in `MUD_ADMIN`. Everything below is in 
 
 Places the game's code sends people to (the start room, raid rooms, the raid boss) are set in `/obj/rules`.
 
-Tests: `test_sandbox.py`, and the store checks in `test_redis.py`.
+Arrays and mappings that pass between the game's code and a wizard's (as arguments or as an answer) are copies, so asking for a table never gives a
+hold on it. Text that a wizard's code sends to a player who is somewhere else starts with `[wizard <name>]`.
+
+Tests: `test_sandbox.py`, `test_security.py`, and the store checks in `test_redis.py`.
 
 ## Clients, the web client, and everyday play
 

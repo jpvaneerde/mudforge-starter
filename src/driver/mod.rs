@@ -94,6 +94,8 @@ impl CallOut {
 }
 
 pub struct Driver {
+    /// what lets someone make the administrator's character from another machine (MUD_ADMIN_CODE, or made up at the start)
+    admin_code: String,
     lib: PathBuf,
     admin: String,
     objects: BTreeMap<u64, Ob>,
@@ -245,6 +247,17 @@ fn uid_of(path: &str) -> String {
     }
 }
 
+fn admin_code() -> String {
+    std::env::var("MUD_ADMIN_CODE").ok().filter(|c| c.len() >= 6).unwrap_or_else(|| {
+        let mut bytes = [0u8; 10];
+        // without randomness there is no code, and then nobody gets in with one
+        if getrandom::fill(&mut bytes).is_err() {
+            return String::new();
+        }
+        bytes.iter().map(|b| b"abcdefghjkmnpqrstuvwxyz23456789"[*b as usize % 31] as char).collect()
+    })
+}
+
 impl Driver {
     pub fn new(lib: PathBuf, admin: String, events: Sender<Event>, runtime: tokio::runtime::Handle) -> Result<Driver, String> {
         let lib = lib.canonicalize().map_err(|e| format!("mudlib {}: {e}", lib.display()))?;
@@ -254,7 +267,7 @@ impl Driver {
         let gc_every = crate::number("MUD_GC", 60).max(1) * 1000;
         let memory_limit = crate::number("MUD_MEMORY_MB", 512).clamp(16, 1 << 20) as usize * 1024 * 1024;
         let mut d = Driver {
-            lib, admin, events, runtime, cleanup_after,
+            admin_code: admin_code(), lib, admin, events, runtime, cleanup_after,
             objects: BTreeMap::new(), names: HashMap::new(), living_names: HashMap::new(),
             programs: HashMap::new(), loading: HashSet::new(), master: None, conns: BTreeMap::new(),
             callouts: vec![], hearts: BTreeMap::new(), sockets: HashMap::new(), databases: HashMap::new(), kv: kv::Kv::from_env(), store: None,
@@ -909,6 +922,21 @@ impl Driver {
             }
             None => self.call(ob, "catch_tell", vec![Value::str(text)]).map(|_| ()),
         }
+    }
+
+    /// Text from a piece of code to someone. When a wizard's code writes to a player who is elsewhere, each line says whose it is,
+    /// so that it cannot pass for the game's own.
+    fn tell_from(&mut self, from: &Ob, ob: &Ob, text: &str) -> Result<(), String> {
+        let far = from.uid != "root"
+            && ob.conn.get().is_some()
+            && self.living_names.get(&from.uid).is_none_or(|me| me.id != ob.id)
+            && Self::outermost(ob).id != Self::outermost(from).id
+            && !Self::outermost(ob).name.starts_with(&format!("/wizards/{}/", from.uid));
+        if !far {
+            return self.tell(ob, text);
+        }
+        let marked: Vec<String> = text.split('\n').map(|l| if l.trim().is_empty() { l.to_string() } else { format!("[wizard {}] {l}", from.uid) }).collect();
+        self.tell(ob, &marked.join("\n"))
     }
 
     fn flush(&mut self) {
