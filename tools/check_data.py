@@ -127,7 +127,7 @@ game = settings("/etc/game.txt")
 rules = settings("/etc/rules.txt")
 if not re.fullmatch(r"/area/[a-z0-9_]+", game.get("built_dir") or "/area/built"): problem("/etc/game.txt", 0, "built_dir must be a folder right under /area, such as /area/built")
 # the switches of the core: the list in config_d.c
-CORE_SWITCHES = set(re.findall(r'"(\w+)"', re.search(r"member\(\(\{(.*?)\}\), name\)", read("/daemon/config_d.c"))[1]))
+CORE_SWITCHES = set(re.findall(r'"(\w+)"', re.search(r"member\(\(\{(.*?)\}\), name\)", read("/daemon/config_d.c") or "member(({}), name)")[1]))
 FEATURES = CORE_SWITCHES | {d[9:] for d in SYSTEMS} | {"bank", "housing", "clans", "vanity", "trade", "mail", "auction", "ascend", "smith", "factions", "achievements", "crafting", "caravans", "quests", "pets"}
 
 # ---- what each system says about itself (system.txt)

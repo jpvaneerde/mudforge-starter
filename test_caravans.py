@@ -97,7 +97,7 @@ try:
     a.send("setgold boss 100"); out=a.send("buy torch"); check("the shop sells", "You buy" in out)
     check("the camp is safe ground", "not allowed" in a.send("kill trader"))
     a.send(f"goto /world/{x2}_{y2}"); out=a.send("look")
-    check("the fire square shows the mender", "mending fire" in out and "mender" in out)
+    check("the fire square shows the mender", "repair fire" in out and "mender" in out)
     out=a.send("repair"); check("the fire mends", "no smithy" not in out)
     check("but does not enchant", "knows nothing of enchanting" in a.send("enchant sword"))
     check("the mender talks", "Show me your gear" in a.send("ask mender about mending"))
