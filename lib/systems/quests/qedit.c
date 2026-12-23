@@ -184,7 +184,7 @@ string qedit(string arg) {
             return "/daemon/message_d"->text("qedit_a_wizard_s_quests_pay", ({  })) + "\n";
         s["items"] = value == "none" ? ({ }) : explode(value, " ") - ({ "" });
         foreach (string item in s["items"])
-            if (!sizeof(regexp(({ item }), "^/area/[a-z0-9_/]{1,80}$")) || catch(load_object(item)))
+            if (!"/daemon/config_d"->is_content(item) || !sizeof(regexp(({ item }), "^/[a-z0-9_/]{1,80}$")) || catch(load_object(item)))
                 return "/daemon/message_d"->text("qedit_no_such_item", ({ item })) + "\n";
         break;
     case "after":

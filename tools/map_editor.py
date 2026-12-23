@@ -108,14 +108,23 @@ class Maps:
                     if n.endswith((".c", ".txt")):
                         yield os.path.relpath(os.path.join(folder, n), self.lib).replace(os.sep, "/")
 
+    def content(self):
+        """the folders of the world: content_dirs in game.txt, and room"""
+        dirs = ["area"]
+        for name in ("/etc/game.txt", "/game/etc/game.txt"):
+            for line in (self.text(name)[0] or "").splitlines():
+                if line.startswith("content_dirs|"):
+                    dirs = [d.strip("/ ") for d in line.split("|")[1].split(",") if d.strip("/ ")]
+        return dirs + ["room"]
+
     def rooms(self):
-        found = {"/" + p[:-2].removeprefix("game/") for p in self.sources(["area", "room", "game/area", "game/room"]) if p.endswith(".c")}
+        found = {"/" + p[:-2].removeprefix("game/") for p in self.sources([g + d for g in ("", "game/") for d in self.content()]) if p.endswith(".c")}
         return sorted(p for p in found if "/room/" in p)
 
     def mentions(self, name):
         """square: the files that name it ("/world/8_11")"""
         out = {}
-        for path in self.sources(["area", "room", "game"] + ([] if self.layered() else ["etc", "systems"])):
+        for path in self.sources(self.content() + ["game"] + ([] if self.layered() else ["etc", "systems"])):
             if path.startswith(("map/", "game/map/")):
                 continue
             for where, x, y in SQUARE.findall(self.text("/" + path)[0] or ""):

@@ -146,7 +146,11 @@ for path, (_, _, _, count) in schema.items():
 
 game = settings("/etc/game.txt")
 rules = settings("/etc/rules.txt")
-if not re.fullmatch(r"/area/[a-z0-9_]+", game.get("built_dir") or "/area/built"): problem("/etc/game.txt", 0, "built_dir must be a folder right under /area, such as /area/built")
+content = (game.get("content_dirs") or "/area").split(",")
+for d in content:
+    if not re.fullmatch(r"(/[a-z0-9_]+)+", d) or d.split("/")[1] in ("wizards", "data", "std", "obj", "daemon", "systems", "etc", "help", "map", "lang"):
+        problem("/etc/game.txt", 0, f"content_dirs: '{d}' must be a folder of its own, such as /area or /world1 (no spaces)")
+if not any(re.fullmatch(re.escape(d) + r"/[a-z0-9_]+", game.get("built_dir") or "/area/built") for d in content): problem("/etc/game.txt", 0, "built_dir must be a folder right under one of content_dirs, such as /area/built")
 # the switches of the core: the list in config_d.c
 CORE_SWITCHES = set(re.findall(r'"(\w+)"', re.search(r"member\(\(\{(.*?)\}\), name\)", read("/daemon/config_d.c") or "member(({}), name)")[1]))
 FEATURES = CORE_SWITCHES | {d[9:] for d in SYSTEMS} | {"bank", "housing", "clans", "vanity", "trade", "mail", "auction", "ascend", "smith", "factions", "achievements", "crafting", "caravans", "quests", "pets"}

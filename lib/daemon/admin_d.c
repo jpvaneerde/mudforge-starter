@@ -174,13 +174,13 @@ private string giveitem(object who, string arg) {
     object p, item;
     mixed err;
     if (!arg || sscanf(arg, "%s %s", t, path) != 2 || !valid_name(t))
-        return "/daemon/message_d"->text("admin_giveitem_online_player_item_path", ({  })) + "\n";
+        return "/daemon/message_d"->text("admin_giveitem_online_player_item_path", ({ implode("/daemon/config_d"->content_dirs(), ", ") })) + "\n";
     t = valid_name(t);
     p = find_player(t);
     if (!p)
         return "/daemon/message_d"->text("admin_that_player_must_be_online", ({  })) + "\n";
-    if (strsrch(path, "/area/") != 0 || strsrch(path, "..") >= 0 || strsrch(path, "#") >= 0)
-        return "/daemon/message_d"->text("admin_item_paths_are_under_area", ({  })) + "\n";
+    if (!"/daemon/config_d"->is_content(path) || strsrch(path, "#") >= 0)
+        return "/daemon/message_d"->text("admin_item_paths_are_under_area", ({ implode("/daemon/config_d"->content_dirs(), ", ") })) + "\n";
     err = catch(item = clone_object(path));
     if (err || !objectp(item))
         return "/daemon/message_d"->text("admin_can_t_make_that", ({ (stringp(err) ? err : "/daemon/message_d"->text("admin_no_such_item", ({ }))) })) + "\n";

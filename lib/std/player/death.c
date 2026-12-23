@@ -60,11 +60,32 @@ private void drop_gold() {
     "/daemon/message_d"->send(this_object(), "player_gold_spills_from_your_purse", ({ n }));
 }
 
+void die(object killer);
+
+// A fall by the hand of a wizard's code (a monster in its rooms) is finished by the player's own next heartbeat: that is the game's
+// code, which may bring someone to limbo and save them.
+nosave object felled_by;
+int finish_fall() {
+    if (fell_at || hp > 0 || !trusted())
+        return 0;
+    die(felled_by);
+    return 1;
+}
+
 void die(object killer) {
+    int counts;
     if (fell_at || hp > 0)
         return;
+    if (!trusted()) {
+        felled_by = killer;
+        set_heart_beat(1);
+        return;
+    }
+    felled_by = 0;
+    // in a wizard's rooms nothing is won, and nothing lost
+    counts = !"/daemon/event_d"->is_wizards(environment());
     "/daemon/message_d"->send(this_object(), "player_you_fall", ({ "/daemon/message_d"->later("player_release_hint", ({ })) }));
-    if ("/obj/rules"->tune_text("death_drop", "all") == "all")
+    if ("/obj/rules"->tune_text("death_drop", "all") == "all" && counts)
         hint("fall", "/daemon/message_d"->text("death_your_gear_stays_where", ({ })));
     "/daemon/message_d"->send_room(environment(), "death_falls", ({ capitalize(name) }), this_object());
     attacker = 0;
@@ -73,9 +94,11 @@ void die(object killer) {
     hp = 0;
     fell_at = file_name(environment());
     "/daemon/event_d"->emit("death", environment(), this_object(), killer, 0);
-    leave_gear();
-    drop_gold();
-    lose_experience();
+    if (counts) {
+        leave_gear();
+        drop_gold();
+        lose_experience();
+    }
     hp = 0;
     move_object("/daemon/config_d"->get("limbo_room") || "/room/limbo");
     call_out("wake", "/obj/rules"->tune("fallen_seconds", 30));

@@ -91,6 +91,8 @@ private int practises(string kind, string material) { return member(kinds[kind][
 
 // every find is practice, and a practised hand finds more
 void on_gather(object who, string material) {
+    if ("/daemon/event_d"->is_wizards(environment(who)))
+        return;
     foreach (string kind in order)
         if (practises(kind, material))
             add(who->query_name(), kind, 1);

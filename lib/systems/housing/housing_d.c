@@ -180,7 +180,7 @@ private string key_here(object who) {
 
 private string blueprint(object ob) {
     string path = explode(file_name(ob), "#")[0];
-    return strsrch(path, "/area/") == 0 ? path : 0;
+    return "/daemon/config_d"->is_content(path) ? path : 0;
 }
 
 private int due_text_days(string key) { return (homes[key]["due"] - time()) / DAY; }

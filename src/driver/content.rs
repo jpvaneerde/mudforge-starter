@@ -17,12 +17,12 @@ pub struct Content {
 }
 
 /// What may be replaced in a running game. The rest of the mudlib needs a restart.
-fn live(path: &str, built: &str) -> bool {
+fn live(path: &str, built: &str, dirs: &[String]) -> bool {
     // what was made in the game (medit, oedit, qedit) is kept with the saves: no archive brings it, and none takes it away
     if path.strip_prefix(built).is_some_and(|p| p.starts_with('/')) {
         return false;
     }
-    path.starts_with("area/")
+    dirs.iter().any(|d| path.strip_prefix(&d[1..]).is_some_and(|p| p.starts_with('/')))
         || path == "obj/rules.c"
         || path.strip_prefix("room/").is_some_and(|p| !p.contains('/') && p.ends_with(".c"))
 }
@@ -32,25 +32,25 @@ fn built_dir(lib: &Path) -> String {
     Driver::setting(lib, "built_dir").unwrap_or_else(|| "/area/built".into()).trim_matches('/').to_string()
 }
 
-fn walk(root: &Path, dir: &Path, built: &str, out: &mut BTreeSet<String>) {
+fn walk(root: &Path, dir: &Path, built: &str, dirs: &[String], out: &mut BTreeSet<String>) {
     for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
         let path = entry.path();
         // links are not followed: nothing in the content needs them
         let Ok(kind) = entry.file_type() else { continue };
         if kind.is_dir() {
-            walk(root, &path, built, out);
+            walk(root, &path, built, dirs, out);
         } else if kind.is_file()
             && let Some(name) = path.strip_prefix(root).ok().and_then(|p| p.to_str())
-            && live(name, built)
+            && live(name, built, dirs)
         {
             out.insert(name.to_string());
         }
     }
 }
 
-fn files_in(root: &Path, built: &str) -> BTreeSet<String> {
+fn files_in(root: &Path, built: &str, dirs: &[String]) -> BTreeSet<String> {
     let mut out = BTreeSet::new();
-    walk(root, root, built, &mut out);
+    walk(root, root, built, dirs, &mut out);
     out
 }
 
@@ -58,7 +58,7 @@ impl Content {
     pub fn from_env(lib: &Path) -> Option<Content> {
         let archive = std::env::var_os("MUD_CONTENT").filter(|v| !v.is_empty())?;
         let every = crate::number("MUD_CONTENT_EVERY", 10).max(1) * 1000;
-        Some(Content { archive: archive.into(), every, next: every, last: 0, files: files_in(lib, &built_dir(lib)) })
+        Some(Content { archive: archive.into(), every, next: every, last: 0, files: files_in(lib, &built_dir(lib), &Driver::content_dirs(lib)) })
     }
 
     /// Brings the mudlib up to date and returns the paths that changed.
@@ -73,7 +73,7 @@ impl Content {
         std::fs::remove_dir_all(&staging).ok();
         std::fs::create_dir_all(&staging).map_err(|e| e.to_string())?;
         let status = std::process::Command::new("tar").arg("-xzf").arg(&self.archive).arg("-C").arg(&staging).status().map_err(|e| e.to_string())?;
-        let new = files_in(&staging, &built_dir(lib));
+        let new = files_in(&staging, &built_dir(lib), &Driver::content_dirs(lib));
         if !status.success() || new.is_empty() {
             return Err("the content archive cannot be unpacked".into());
         }

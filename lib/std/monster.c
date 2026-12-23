@@ -347,11 +347,13 @@ private string talk_page(object who, string node) {
     return out;
 }
 
-string talk(object who) { return trusted() && talk_text["start"] ? talk_page(who, "start") : 0; }
+// a wizard's monster talks too; what its lines would do (give, pay, quests) is not done (behaviour_d)
+private int may_talk() { return trusted() || "/daemon/event_d"->is_wizards(this_object()); }
+string talk(object who) { return may_talk() && talk_text["start"] ? talk_page(who, "start") : 0; }
 
 // the player picks a line of the page before; 0 when they are not talking
 string talk_choose(object who, int n) {
-    string node = trusted() ? talking[who->query_name()] : 0;
+    string node = may_talk() ? talking[who->query_name()] : 0;
     mixed *open;
     if (!node)
         return 0;
@@ -642,6 +644,15 @@ void die(object killer) {
     object *fighters = ({ });
     int count;
     "/daemon/message_d"->send_room(room, "monster_dies", ({ capitalize(short()) }));
+    // a wizard's monster outside its maker's rooms leaves nothing and pays nothing
+    if ("/daemon/event_d"->is_wizards(this_object()) && !"/daemon/event_d"->is_wizards(room)) {
+        if (home)
+            home->respawn_later();
+        foreach (object item in all_inventory(this_object()))
+            destruct(item);
+        destruct(this_object());
+        return;
+    }
     foreach (object who in hurt_by)
         if (objectp(who) && who->is_player() && environment(who) == room)
             fighters += ({ who });

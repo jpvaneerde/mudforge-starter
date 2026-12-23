@@ -35,7 +35,9 @@ world_event_minutes|120
 raid_rooms|/area/demo/room/village_square,/area/demo/room/market_hall
 raid_boss|/area/demo/mob/raid_boss
 
-# where the administrator's built monsters, items and quests are written: a folder right under /area, kept with the saves (wizards build
+# the folders the world is written in, with a comma between: rooms, things, monsters and quests are looked for in <folder>/<area>/
+content_dirs|/area
+# where the administrator's built monsters, items and quests are written: a folder right under one of content_dirs, kept with the saves (wizards build
 # in their own folders), and the room that
 # characters wait in while they are between places
 built_dir|/area/built

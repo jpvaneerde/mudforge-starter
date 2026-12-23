@@ -486,7 +486,7 @@ varargs void take_hit(int damage, object from, string type) {
         credit(from);
         noticed(from, damage);
         if (from != this_object())
-            from->pool_gain(damage, 0);
+            catch(from->pool_gain(damage, 0));     // refused when a wizard's monster is hit outside its rooms
     }
     pool_gain(damage, 1);
     if (damage)
@@ -612,6 +612,8 @@ private void wear_off() {
 
 void heart_beat() {
     int fighting, busy;
+    if (hp <= 0 && this_object()->finish_fall())
+        return;
     if (sizeof(lent) && !in_workshop())
         foreach (string gift in keys(lent))
             remove_effect(gift);
