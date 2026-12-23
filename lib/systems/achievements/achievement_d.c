@@ -6,19 +6,24 @@
 mapping stats = ([ ]);      // player : ([ "kills", "deaths", "rooms", "crafted", "quests", "trades", ... ])
 mapping seen = ([ ]);       // player : ([ room path : 1 ])  rooms entered, up to 300
 mapping flags = ([ ]);      // player : ([ flag : 1 ])
-mapping board = ([ ]);      // player : ([ "level", "xp", "gold", "legacy", "at" ])
+mapping board = ([ ]);      // player : ([ "level", "xp", "gold", "legacy", "at", "score", "kills" ])
 
 // id : ({ title shown, stat or flag, needed, the free title it grants (or "") })
-nosave mapping sortkey = ([ ]);   // what a ranking sorts by, while it sorts
 mapping defs = ([ ]);   // from /systems/achievements/achievements.txt
 mapping done = ([ ]);       // player : ({ ids })
 
+nosave mapping touched = ([ ]);   // player : 1, whose records changed since the last save
+
 private void save() {
-    store_sync("achievements.stats", stats);
-    store_sync("achievements.seen", seen);
-    store_sync("achievements.flags", flags);
-    store_sync("achievements.board", board);
-    store_sync("achievements.done", done);
+    string *who = keys(touched);
+    if (!sizeof(who))
+        return;
+    store_sync("achievements.stats", stats, who);
+    store_sync("achievements.seen", seen, who);
+    store_sync("achievements.flags", flags, who);
+    store_sync("achievements.board", board, who);
+    store_sync("achievements.done", done, who);
+    touched = ([ ]);
 }
 
 // Each record is its own row in the record store. The first start after the move takes what
@@ -46,6 +51,9 @@ private void load_all() {
     flags = mapp(old["flags"]) ? old["flags"] : ([ ]);
     board = mapp(old["board"]) ? old["board"] : ([ ]);
     done = mapp(old["done"]) ? old["done"] : ([ ]);
+    foreach (mapping all in ({ stats, seen, flags, board, done }))
+        foreach (string who in keys(all))
+            touched[who] = 1;
     save();
 }
 
@@ -53,6 +61,10 @@ void create() {
     foreach (string *f in "/daemon/data_d"->table("/systems/achievements/achievements.txt"))
         defs[f[0]] = ({ f[1], f[2], to_int(f[3]), f[4] });
     load_all();
+    // what the rankings go by is kept with the rest; records of an older version have not got it yet
+    foreach (string who in keys(board))
+        if (!member(board[who], "score"))
+            rate(who);
     "/daemon/event_d"->listen("death", this_object());
     "/daemon/event_d"->listen("enter", this_object());
 }
@@ -71,7 +83,15 @@ private int value(string who, string what) {
     return stats[who] ? stats[who][what] : 0;
 }
 
+private void rate(string who) {
+    mapping b = board[who];
+    b["score"] = b["legacy"] * 1000000000000 + b["level"] * 1000000000 + b["xp"];
+    b["kills"] = value(who, "kills");
+    touched[who] = 1;
+}
+
 private void check(string who) {
+    touched[who] = 1;
     foreach (string id in keys(defs)) {
         mixed *d = defs[id];
         object p;
@@ -96,6 +116,8 @@ void count(string who, string what, int n) {
     if (!stats[who])
         stats[who] = ([ ]);
     stats[who][what] += n;
+    if (what == "kills" && board[who])
+        board[who]["kills"] = stats[who][what];
     check(who);
 }
 
@@ -144,6 +166,7 @@ void note(object who) {
         return;
     name = who->query_name();
     board[name] = ([ "level": who->query_level(), "xp": who->query_xp(), "gold": who->query_gold(), "legacy": "/daemon/system_d"->ask("legacy_d", "rank_of", ({ name })), "at": time(), "class": who->query_profession() || "" ]);
+    rate(name);
 }
 
 string command(object who, string arg) {
@@ -160,25 +183,16 @@ string command(object who, string arg) {
     return out;
 }
 
-private int rank_score(string who) {
-    mapping b = board[who];
-    return b["legacy"] * 1000000000000 + b["level"] * 1000000000 + b["xp"];
-}
-
-private string clan_name(string who) { return "/daemon/system_d"->ask("clan_d", "clan_of", ({ who })); }
-
 string top(string what) {
     string out;
-    string *names = keys(board);
     int n;
     if (what == "clans") {
         mapping size = ([ ]);
-        string *ids;
-        foreach (string who in names)
-            if (clan_name(who))
-                size[clan_name(who)] += board[who]["level"] + board[who]["legacy"] * "/obj/rules"->query_max_level();
-        sortkey = size;
-        ids = sort_array(keys(size), (: sortkey[$2] - sortkey[$1] :));
+        foreach (string id in "/daemon/system_d"->ask("clan_d", "clan_ids", ({ })) || ({ }))
+            foreach (string who in "/daemon/system_d"->ask("clan_d", "members_of", ({ id })))
+                if (board[who])
+                    size[id] += board[who]["level"] + board[who]["legacy"] * "/obj/rules"->query_max_level();
+        string *ids = sort_array(keys(size), (: size[$2] - size[$1] :));
         out = "/daemon/message_d"->text("achievement_clans_by_combined_level", ({ })) + "\n";
         foreach (string id in ids) {
             if (n++ >= 10)
@@ -187,14 +201,9 @@ string top(string what) {
         }
         return n ? out : "/daemon/message_d"->text("achievement_no_clans_yet", ({ })) + "\n";
     }
-    sortkey = ([ ]);
-    foreach (string who in names)
-        sortkey[who] = what == "kills" ? value(who, "kills") : what == "rich" ? board[who]["gold"] : rank_score(who);
-    names = sort_array(names, (: sortkey[$2] - sortkey[$1] :));
     out = "/daemon/message_d"->text("achievement_top_players", ({ (what == "kills" ? "/daemon/message_d"->text("achievement_by_kills", ({ })) : what == "rich" ? "/daemon/message_d"->text("achievement_by", ({ "/daemon/money_d"->word() })) : "") })) + "\n";
-    foreach (string who in names) {
-        if (n++ >= 10)
-            break;
+    foreach (string who in top_by(board, what == "kills" ? "kills" : what == "rich" ? "gold" : "score", 10)) {
+        n++;
         out += "/daemon/message_d"->text("achievement_level_kills", ({ n, capitalize(who), board[who]["level"], board[who]["legacy"] ? "/daemon/message_d"->text("achievement_ascended", ({ board[who]["legacy"] })) : "", value(who, "kills") })) + "\n";
     }
     return n ? out : "/daemon/message_d"->text("achievement_nobody_is_ranked_yet", ({ })) + "\n";

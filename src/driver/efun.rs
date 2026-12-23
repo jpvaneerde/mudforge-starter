@@ -257,6 +257,24 @@ impl Driver {
                 }
                 Value::mapping(m)
             }
+            // For lists of everyone, however many they are: board is a mapping of mappings, name : ([ field : number ]).
+            // top_by(board, field, n): the n names with the highest number. sum_by(board, field): all of them together.
+            "top_by" | "sum_by" => {
+                let Value::Map(board) = arg(a, 0) else { return Err("expected a mapping of mappings".into()) };
+                let field = arg(a, 1).key()?;
+                let of = |v: &Value| match v {
+                    Value::Map(m) => m.borrow().get(&field).map_or(0, |(_, v)| if let Value::Int(n) = v { *n } else { 0 }),
+                    _ => 0,
+                };
+                self.charge(board.borrow().len() / 10)?;
+                if name == "sum_by" {
+                    return Ok(Value::Int(board.borrow().values().fold(0i64, |sum, (_, v)| sum.saturating_add(of(v)))));
+                }
+                let mut all: Vec<(i64, Value)> = board.borrow().values().map(|(k, v)| (of(v), k.clone())).collect();
+                all.sort_by_key(|(n, _)| std::cmp::Reverse(*n));
+                all.truncate(number(a, 2)?.clamp(0, MAX_LEN as i64) as usize);
+                self.new_array(all.into_iter().map(|(_, k)| k).collect())?
+            }
             // which wizard made an object ("root" for the game itself)
             "query_maker" => Value::str(object(a, 0)?.maker.borrow().as_str()),
             // the game's own code puts back the maker of an item it rebuilds from a save
@@ -739,9 +757,9 @@ impl Driver {
                         let dir = e.path().is_dir();
                         format!("{}{}", e.file_name().to_string_lossy(), if dir { "/" } else { "" })
                     })
-                    .take(1000)
                     .collect();
                 names.sort();
+                names.truncate(MAX_LEN);
                 self.new_array(names.into_iter().map(Value::str).collect())?
             }
             "mkdir" => {
@@ -1337,12 +1355,13 @@ impl Driver {
                     _ => None,
                 };
                 let mut records = vec![];
+                let wanted: Option<std::collections::HashSet<&String>> = only.as_ref().map(|o| o.iter().collect());
                 {
                     let map = map.borrow();
                     self.charge(map.len() * 4)?;
                     for (k, v) in map.values() {
                         let kj = k.to_json(0)?.to_string();
-                        if only.as_ref().is_some_and(|o| !o.contains(&kj)) {
+                        if wanted.as_ref().is_some_and(|o| !o.contains(&kj)) {
                             continue;
                         }
                         records.push((kj, v.to_json(0)?.to_string()));

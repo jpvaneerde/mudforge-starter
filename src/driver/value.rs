@@ -6,6 +6,8 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::rc::Rc;
 
 pub const MAX_LEN: usize = 10_000;
+/// The game's own code may keep more: a record of every character there ever was.
+pub const MAX_LEN_GAME: usize = 200_000;
 pub const MAX_STR: usize = 64 * 1024;
 
 pub type Ob = Rc<Object>;

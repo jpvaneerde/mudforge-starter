@@ -31,14 +31,14 @@ impl Driver {
 
     pub fn charge(&mut self, n: usize) -> Result<(), String> {
         self.cost += n as u64;
-        if self.cost > MAX_COST {
+        if self.cost > self.most(MAX_COST) {
             return Err("evaluation cost exceeded".into());
         }
         // The clock is read now and then: cost does not count slow efuns, such as big sorts or file reads.
         self.clock_ticks += 1;
         if self.clock_ticks >= 256 {
             self.clock_ticks = 0;
-            if self.began.elapsed().as_millis() > self.time_limit {
+            if self.began.elapsed().as_millis() > self.most(self.time_limit as u64) as u128 {
                 self.timed_out = true;
                 return Err("time limit exceeded".into());
             }
@@ -394,7 +394,7 @@ impl Driver {
                     Value::Map(m) => {
                         let k = key.key()?;
                         let mut m = m.borrow_mut();
-                        if m.len() >= MAX_LEN && !m.contains_key(&k) {
+                        if m.len() >= MAX_LEN && !m.contains_key(&k) && self.too_long(m.len() + 1) {
                             return Err("mapping too large".into());
                         }
                         self.check_memory()?;
@@ -435,7 +435,7 @@ impl Driver {
         self.stack.truncate(stack);
         match result {
             Ok(()) => Ok(Value::Int(0)),
-            Err(e) if self.cost > MAX_COST || self.timed_out => Err(e),
+            Err(e) if self.cost > self.most(MAX_COST) || self.timed_out => Err(e),
             Err(e) if e.starts_with("memory limit") => Err(e),
             Err(e) => Ok(self.thrown.take().unwrap_or_else(|| Value::str(format!("*{e}")))),
         }
@@ -663,10 +663,20 @@ impl Driver {
         })
     }
 
+    /// A limit of one run. Starting up and saving go over every record there is: they may take twenty times as much.
+    fn most(&self, usual: u64) -> u64 {
+        if self.exempt { usual * 20 } else { usual }
+    }
+
+    /// Is this too many for one array or mapping? A wizard's code gets by with less than the game's own.
+    fn too_long(&self, len: usize) -> bool {
+        len > MAX_LEN && (len > super::value::MAX_LEN_GAME || !self.authority().is_empty())
+    }
+
     pub fn new_array(&mut self, v: Vec<Value>) -> R {
         self.charge(v.len())?;
         self.check_memory()?;
-        if v.len() > MAX_LEN { Err("array too large".into()) } else { Ok(Value::array(v)) }
+        if self.too_long(v.len()) { Err("array too large".into()) } else { Ok(Value::array(v)) }
     }
 
     pub fn new_string(&mut self, s: String) -> R {
@@ -713,7 +723,7 @@ impl Driver {
                 } else {
                     out.retain(|k, _| !b.contains_key(k));
                 }
-                if out.len() > MAX_LEN {
+                if self.too_long(out.len()) {
                     return Err("mapping too large".into());
                 }
                 Value::mapping(out)

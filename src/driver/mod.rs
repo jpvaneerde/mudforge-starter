@@ -126,6 +126,7 @@ pub struct Driver {
     leaks_freed: usize,
     collect_later: bool,
     /// set while saving, so a full server can still write players to disk
+    /// starting up or saving: more memory, cost and time are allowed
     exempt: bool,
     autosave_every: u64,
     next_autosave: u64,
@@ -299,7 +300,9 @@ impl Driver {
         d.master = Some(d.load_object("/master")?);
         // the master starts the daemons that run on their own
         if let Some(master) = d.master.clone() {
+            d.exempt = true;
             d.start(&master, "boot", vec![], None);
+            d.exempt = false;
         }
         Ok(d)
     }

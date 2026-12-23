@@ -579,7 +579,7 @@ private int mute_cmd(string arg) {
     if (!arg || sscanf(arg, "%s %d", who, hours) != 2 || hours < 1 || hours > 8760)
         return notify_fail("/daemon/message_d"->text("wizard_usage_mute_player_hours", ({  })) + "\n");
     who = lower_case(who);
-    if (who == name || who == query_admin() || !sizeof(regexp(({ who }), "^[a-z]+$")) || !find_player(who) && !read_file("/data/players/" + who + ".o"))
+    if (who == name || who == query_admin() || !sizeof(regexp(({ who }), "^[a-z]+$")) || !find_player(who) && !file_exists("/data/players/" + who + ".o"))
         return notify_fail("/daemon/message_d"->text("wizard_there_is_no_such", ({  })) + "\n");
     "/obj/chat"->set_mute(who, hours);
     write("/daemon/message_d"->text("wizard_is_muted_for_h", ({ capitalize(who), hours })) + "\n");
@@ -597,7 +597,7 @@ private int resetpw_cmd(string who) {
     if (!who)
         return notify_fail("/daemon/message_d"->text("wizard_usage_resetpw_player", ({  })) + "\n");
     who = lower_case(who);
-    if (who == name || !sizeof(regexp(({ who }), "^[a-z]+$")) || !find_player(who) && !read_file("/data/players/" + who + ".o") && !"/daemon/acct_d"->admin_chars_of(who))
+    if (who == name || !sizeof(regexp(({ who }), "^[a-z]+$")) || !find_player(who) && !file_exists("/data/players/" + who + ".o") && !"/daemon/acct_d"->admin_chars_of(who))
         return notify_fail("/daemon/message_d"->text("wizard_there_is_no_such2", ({  })) + "\n");
     reset_who = who;
     write("/daemon/message_d"->text("wizard_temporary_password_for_or", ({ (!"/daemon/acct_d"->admin_chars_of(who) ? "" : "/daemon/message_d"->text("wizard_account", ({ }))), capitalize(who) })));

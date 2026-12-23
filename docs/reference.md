@@ -397,6 +397,8 @@ A connection that types nothing at the login screen for 2 minutes (`MUD_LOGIN_ID
 Beyond the basics the interpreter has `*= /= %= &= |= ^= <<= >>=`, `<< >> ~`, `do while`,
 `foreach (i in 1..10)`, commas in `for`, `'a'` and `0x1f` constants, and `min`, `max`, `abs`,
 `trim`, `repeat_string`, `range`, `sort_array(list, 1)`, `room_id` and `gmcp`.
+For lists of everyone: `top_by(board, "gold", 10)` gives the ten names with the highest number in a mapping of mappings, `sum_by(board, "gold")` adds them up. One array or
+mapping holds 200,000 things in the game's own code and 10,000 in a wizard's.
 
 ## Colour and emphasis
 Rooms, monsters, combat and chat are coloured; players can type `colour off`. In world files use
