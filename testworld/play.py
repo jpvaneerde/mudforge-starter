@@ -40,12 +40,14 @@ class Game:
         env = dict(os.environ, MUD_BIND=f"127.0.0.1:{self.port}", MUD_LIB=self.lib, **{"MUD_LEGACY_LOGIN": "1", "MUD_ADMIN": "boss", **env})
         self.process = subprocess.Popen([os.environ.get("MUD_BIN", "target/release/mudforge")], env=env,
                                         stdout=open(self.tmp + "/out", "w"), stderr=subprocess.STDOUT, text=True)
-        for _ in range(100):
-            try:
-                socket.create_connection(("127.0.0.1", self.port)).close()
-                return
-            except OSError:
-                time.sleep(0.1)
+        # the web port opens a moment after the other one
+        for port in [self.port] + [int(b.rsplit(":", 1)[1]) for b in [env.get("MUD_WEB_BIND")] if b]:
+            for _ in range(100):
+                try:
+                    socket.create_connection(("127.0.0.1", port)).close()
+                    break
+                except OSError:
+                    time.sleep(0.1)
 
     def errors(self):
         """what went wrong while it ran"""
