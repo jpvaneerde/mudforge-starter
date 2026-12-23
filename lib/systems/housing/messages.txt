@@ -66,3 +66,8 @@ housing_you_have_no_house|You have no house. Buy one {place:housing}: house buy 
 housing_your_house_holds_of|Your house holds %1 of %2 things. Rent %3 per %4 days, next due in %5 days.\n%6
 housing_you_gave_the_house|you gave the house up
 admin_homes|Homes let: %1
+admin_no_such_house_or_hall|No such house or hall. See: houses
+admin_evicted_the_placed_things_wait|Evicted %1; the placed things wait at the Estate Office.
+admin_home|Home: %1
+admin_evicthouse_player_clan_name|{cmd:evicthouse} <player | clan name>
+admin_an_administrator_closed_it|an administrator closed it

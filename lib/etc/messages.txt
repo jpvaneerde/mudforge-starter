@@ -59,7 +59,7 @@ login_wrong_password|Wrong password.
 login_that_name_was_just|That name was just taken.
 login_a_code_has_been|A code has been sent to %1. Confirm it with: verify <code>
 login_account_created_it_can|Account %1 created. It can hold up to %2 characters.
-login_the_hall_of_faces|\nThe Hall of Faces
+login_the_waiting_hall|\nThe Waiting Hall
 login_a_round_hall_of|A round hall of pale stone, hung with lamps that never gutter. A stair climbs into the light; the doors stand open on the world.
 login_the_hall_is_empty|The hall is empty. Nobody here is yours yet.
 login_account_of_places|Account %1: %2 of %3 places.
@@ -121,7 +121,6 @@ player_you_have_only_just|You have only just looked. Give it a moment.
 player_you_have_no_room2|You have no room to carry more. A bag helps.
 player_you_search_for_a|You search for a while and find nothing worth taking.
 player_a_keen_eye_finds|A keen eye finds another: %1.
-player_craft_what_type_recipes|Craft what? Type '{cmd:recipes}'.
 player_there_is_no_here|There is no %1 here.
 player_you_can_t_take|You can't take that.
 player_your_purse_can_t|Your purse can't take that much.
@@ -179,7 +178,6 @@ player_you_give_to|You give %1 to %2.
 player_gives_you|%1 gives you %2.
 player_you_are_not_wielding|You are not wielding that.
 player_there_is_no_shop|There is no shop here.
-player_the_shopkeeper_turns_their|The shopkeeper turns away and will not trade with you until you have made amends.
 player_you_can_t_afford|You can't afford that.
 player_that_isn_t_for|That isn't for sale.
 player_sell_what|Sell what?
@@ -271,7 +269,6 @@ wizard_you_are_the_administrator|You are the administrator.
 wizard_you_can_only_use|You can only use files under %1
 wizard_builders_use_the_online|Builders use the online editors: dig, describe, addmob, additem, medit, oedit.
 wizard_cloned|Cloned %1
-wizard_only_the_administrator_can|Only the administrator can move the bands.
 wizard_go_to_which_room|Go to which room?
 wizard_there_is_no_player|There is no player %1 in the game.
 wizard_there_is_no_room|There is no room %1.
@@ -405,8 +402,6 @@ admin_giveitem_online_player_item_path|{cmd:giveitem} <online player> <item path
 admin_item_paths_are_under_area|Item paths are under /area/.
 admin_that_is_not_an_item|That is not an item.
 admin_takeitem_online_player_thing|{cmd:takeitem} <online player> <thing>
-admin_no_such_house_or_hall|No such house or hall. See: houses
-admin_clanadmin_treasury_clan_gold|{cmd:clanadmin} treasury <clan> <amount>
 mod_nobody_by_that_name_is|Nobody by that name is banned.
 mod_say_what_you_are_reporting|Say what you are reporting: report <text>
 mod_you_have_made_five_reports|You have made five reports today. The wizards have them; please wait for an answer.
@@ -435,7 +430,7 @@ builder_give_the_room_a_name|Give the room a name of letters and spaces, at most
 builder_there_is_already_an_exit|There is already an exit that way.
 builder_a_room_with_that_name|A room with that name already exists.
 builder_it_is_already_there|It is already there.
-builder_a_room_holds_at_most|A room holds at most 10 of these.
+builder_a_room_holds_at_most|A room holds at most {rule:build_room_stock} of these.
 builder_added_it_is_put_out|Added. It is put out whenever the room loads.
 builder_that_isn_t_stocked_here|That isn't stocked here.
 builder_removed_it_goes_away_the|Removed. It goes away the next time the room loads.
@@ -449,13 +444,13 @@ builder_the_shop_is_closed|The shop is closed.
 builder_open_the_shop_first_shedit|Open the shop first: shedit open
 builder_that_doesn_t_load_or|That doesn't load, or it has no value so it can't be sold.
 builder_it_is_already_for_sale|It is already for sale.
-builder_a_shop_holds_at_most|A shop holds at most 20 kinds of goods.
+builder_a_shop_holds_at_most|A shop holds at most {rule:build_shop_goods} kinds of goods.
 builder_that_isn_t_for_sale|That isn't for sale here.
 builder_detail_word_what_you_see|detail <word> = <what you see>
-builder_at_most_details_in_a|At most 12 details in a room.
+builder_at_most_details_in_a|At most {rule:build_room_details} details in a room.
 builder_that_needs_an_exit_that|That needs an exit that way and a state of open, closed or locked.
 builder_ambient_seconds_what_happens_it|ambient <seconds 30-3600> <what happens>   (it happens now and then, about that often)
-builder_at_most_ambient_lines_in|At most 6 ambient lines in a room.
+builder_at_most_ambient_lines_in|At most {rule:build_room_ambient} ambient lines in a room.
 builder_done_anything_you_switched_off|Done. Anything you switched off shows once the room reloads ('{cmd:update}' it).
 olc_an_id_is_lower_case|An id is lower case letters, digits and _, such as cave_bat.
 olc_give_one_or_more_words|Give one or more words, separated by commas.
@@ -464,7 +459,7 @@ olc_that_number_is_out_of|That number is out of range.
 olc_this_room_can_t_be|This room can't be added.
 olc_loot_item_path_percent_or|loot <item path> <percent 1-100>, or loot remove <path>
 olc_that_item_path_isn_t|That item path isn't yours.
-olc_at_most_kinds_of_loot|At most 8 kinds of loot.
+olc_at_most_kinds_of_loot|At most {rule:build_mob_loot} kinds of loot.
 olc_that_number_is_out_of2|That number is out of range (level -50 to 50, the rest 0 to 1000 percent).
 olc_topic_words_what_it_says|topic <words> = <what it says>
 olc_no_such_field_medit_lists|No such field. '{cmd:medit}' lists them.
@@ -483,13 +478,6 @@ party_they_are_not_in_your|They are not in your party.
 player_you_are_too_busy_fighting|You are too busy fighting to follow.
 player_your_gear_lies_where_you|Your gear lies where you fell.
 player_you_wake_up_at_home|You wake up at home.
-qedit_an_id_is_lower_case|An id is lower case letters, digits and _, such as wolf_trouble.
-qedit_another_quest_already_has_that|Another quest already has that id.
-qedit_give_it_a_title|Give it a title.
-qedit_there_is_no_such_step|There is no such step.
-qedit_a_wizard_s_quests_pay|A wizard's quests pay nothing; the administrator sets rewards.
-qedit_add_at_least_one_step|Add at least one step first.
-qedit_no_such_field_qedit_lists|No such field. '{cmd:qedit}' lists them.
 living_you_swing_wildly_in_the|You swing wildly in the dark and miss.
 account_wrong_password|Wrong password.
 account_that_address_can_t_be|That address can't be used.
@@ -503,8 +491,6 @@ admin_now_has_gold|%1 now has {$2}.
 admin_can_t_make_that|Can't make that: %1
 admin_removed_from|Removed %1 from %2.
 admin_carries_nothing_like_that_items|%1 carries nothing like that (items inside bags are not searched; take the bag).
-admin_evicted_the_placed_things_wait|Evicted %1; the placed things wait at the Estate Office.
-admin_cleared_the_mailbox_of|Cleared the mailbox of %1.
 admin_saved_players_and_the_daemons|Saved %1 players and the daemons that keep their own data.
 mod_this_character_is_banned|This character is banned%1: %2
 mod_is_banned|%1 is banned%2.
@@ -553,11 +539,6 @@ player_revives_you|%1 revives you.
 player_hints_are_use_hints_on|Hints are %1. Use '{cmd:hints} on' or '{cmd:hints} off'.
 player_you_have_attribute_point_s|You have %1 attribute point(s) to spend: '{cmd:attributes}', '{cmd:train} <name>'.
 player_you_are_now|You are now %1.
-qedit_there_is_no_quest|There is no quest %1.
-qedit_forgotten_the_file_c_stays|Forgotten. The file %1.c stays until you remove it ('{cmd:rm}').
-qedit_that_already_exists_qedit|That already exists: qedit %1
-qedit_there_is_no_quest_qedit|There is no quest %1. '{cmd:qedit}' lists yours.
-qedit_published_have_a_monster_give|Published %1. Have a monster give it: medit <monster> quest %2
 account_character|Character: %1%2
 account_that_account_is_already_used|That %1 account is already used by another character.
 account_your_sign_in_is_now|Your %1 sign-in is now linked.
@@ -578,13 +559,13 @@ admin_announce_text|{cmd:announce} <text>
 admin_no_reports|No reports.
 admin_summon_player|{cmd:summon} <player>
 admin_between_and_gold|Between {$1} and {$2}.
-admin_mailpurge_player|{cmd:mailpurge} <player>
 help_choose_with_class|%1Choose with '{cmd:class} %2'.
 help_choose_with_race_name_once|%1Choose with '{cmd:race} <name>', once. '{cmd:classes}' shows which paths your people follow.
 help_see_also_help_topics_in|%1See also: '{cmd:help} %2' topics in '{cmd:help}'.
 help_no_help_on_try_help|No help on '%1'. Try '{cmd:help} search %2', or '{cmd:help}' for the index.
 help_plus_your_class_s_skills|%1Plus your class's skills ('{cmd:skills}') and the socials ('{cmd:socials}'). '{cmd:help} <command>' explains one.
-builder_dig_north_south_east_west|Dig north, south, east, west, up or down.
+builder_dig_which_way|Dig which way? %1.
+direction_between|%1%2
 builder_that_isn_t_a_monster|That isn't a monster.
 login_your_sign_in_is_linked|Your %1 sign-in is linked.
 login_wrong_password2|Wrong password.%1
@@ -593,9 +574,7 @@ login_link_what|Link what? %1
 login_that_sign_in_is_already|That %1 sign-in is already used by another account.
 login_is_a_level|%1 is a level %2 %3 %4.
 login_linked_to_your_which_has|Linked to your %1%2, which has the same email address.
-olc_at_most_topics|At most 20 topics.
-qedit_at_most_steps|At most 8 steps.
-qedit_reward_xp_gold_each_to|reward <xp> <amount>, each 0 to 100000
+olc_at_most_topics|At most {rule:build_mob_topics} topics.
 login_c_to_cancel|c to cancel
 login_b_to_go_back|b to go back
 login_number|Number (or %1): 
@@ -613,12 +592,6 @@ admin_wizard| - wizard
 admin_level_health_xp_in|Level %1 %2, health %3, %4 %5, xp %6\nIn: %7
 admin_level_as_last_saved|Level %1, %2 %3 (as last saved %4 ago)
 admin_nothing_is_recorded_about|Nothing is recorded about this character beyond its save file.
-admin_ascension_rank|Ascension rank %1.
-admin_leader| (leader)
-admin_clan|Clan: %1%2
-admin_home|Home: %1
-admin_standing_with|Standing with %1: %2 (%3)
-admin_mail_waiting_unread|Mail waiting: %1 unread
 admin_banned|BANNED: %1
 admin_muted_for|Muted for %1.
 admin_address|Address: %1
@@ -626,15 +599,6 @@ admin_no|No.
 admin_ago|%1 ago  %2
 admin_no_such_item|no such item
 admin_gave_to|Gave %1 to %2.
-admin_evicthouse_player_clan_name|{cmd:evicthouse} <player | clan name>
-admin_an_administrator_closed_it|an administrator closed it
-admin_clanadmin_list_disband_clan|{cmd:clanadmin} list | disband <clan> | treasury <clan> <gold>
-admin_no_such_clan|No such clan.
-admin_no_such_clan_or|No such clan, or a bad amount.
-admin_auctionadmin_list_cancel_id|{cmd:auctionadmin} list | cancel <id>
-admin_no_such_listing|No such listing.
-admin_in_the_bank|%1 in the bank: %2
-admin_players_ranked_online_in|Players ranked: %1, online: %2\n%3 in purses: %4\n%5 in clan treasuries: %6\n%7 waiting at the auction house: %8 (%9 listings)\nHouses and halls: %10
 admin_richest|Richest:
 admin_no_problems_noted_since|No problems noted since the server started.
 formula_too_long|too long
@@ -820,21 +784,6 @@ player_next_level_at|next level at %1
 player_highest_level|highest level
 player_level_experience|Level %1%2, %3 experience (%4)
 player_it_is|It is %1.
-qedit_the_file_was_written|The file was written but does not load: %1
-qedit_published|  (published)
-qedit_draft|  (draft)
-qedit_quest|Quest %1: %2%3
-qedit_intro|  intro: %1
-qedit_step|  step %1: %2 [%3%4]
-qedit_xp_gold|%1 xp, %2 gold
-qedit_none_a_wizard_s|none (a wizard's quest pays nothing)
-qedit_reward|  reward: %1
-qedit_needs_standing_with|  needs standing %1 with %2
-qedit_no_quests_made_yet|No quests made yet.
-qedit_qedit_new_id_qedit|%1{cmd:qedit} new <id> | {cmd:qedit} <id> | {cmd:qedit} <id> title|intro <text> | {cmd:qedit} <id> step <type> ... ('{cmd:qedit} <id> step' lists them) |\n{cmd:qedit} <id> step remove <number> | {cmd:qedit} <id> reward <xp> <gold> (administrator) | {cmd:qedit} <id> items <path> ... (administrator) |\n{cmd:qedit} <id> after <quest id> | {cmd:qedit} <id> repeat <hours> | {cmd:qedit} <id> requires <faction> <points> | {cmd:qedit} <id> publish | {cmd:qedit} delete <id>
-qedit_made_add_steps_then|Made %1. Add steps, then '{cmd:qedit} %2 publish'.
-qedit_requires_faction_points_requires|requires <faction> <points> | requires none
-qedit_done|Done.\n%1
 limbo_you_lie_senseless_someone|You lie senseless. Someone may revive you, or type '{cmd:release}' to wake in the square.
 armour_broken| (broken)
 armour_worn| (worn)
@@ -870,10 +819,6 @@ monster_ignores_the_taunt|%1 ignores the taunt.
 monster_dies|%1 dies.
 monster_drops|%1 drops %2.
 object_crumbles_to_dust|%1 crumbles to dust.
-overland_the_tinkers_have_drawn|The %1 tinkers have drawn their painted wagon off the road, and everything a traveller might need hangs from its sides. Their mending fire smokes a step to the %2. 
-overland_a_tinker_s_mending|A tinker's mending fire burns here beside a small anvil, and the ring of a hammer carries a long way. Their wagon of wares stands a step to the %1. 
-overland_painted_wagons_roll_in|Painted wagons roll in and a tinker band makes camp.
-overland_the_tinkers_pack_up|The tinkers pack up their camp and roll away down the road.
 overland_a_storm_lashes_the|A storm lashes the land and every step is a struggle. 
 overland_rain_soaks_the_ground|Rain soaks the ground and slows your feet. 
 overland_fog_hides_everything_past|Fog hides everything past a few paces. 
@@ -959,8 +904,6 @@ social_has_lost_their_connection| has lost their connection.
 social_was_last_seen| was last seen %1.
 social_has_not_been_seen| has not been seen for a long time.
 social_level|Level %1 %2.
-social_ascended_times|Ascended %1 times.
-social_member_of|Member of %1.
 social_the_administrator|The administrator.
 social_a_helper_on_the|A helper on the staff.
 social_usage_screenreader_on_off|Usage: screenreader on|off (now %1)
@@ -989,17 +932,6 @@ skills_level|level %1,
 skills_rank|, rank %1
 skills_you_sense_nothing|You sense nothing.
 skills_flees|%1 flees %2.
-tinker_a_tinker_peddler|a tinker peddler
-tinker_a_broad_man_in|A broad man in a coat of a hundred pockets, with a cloth spread out and every kind of useful thing on it. A painted sign says %1.
-tinker_everything_on_the_cloth|Everything on the cloth is for sale. '{cmd:list}' shows what and for how much, '{cmd:buy}' takes it, '{cmd:sell}' lets me look at what you have.
-tinker_my_sister_at_the|My sister at the fire mends worn gear. She is a step away, mind the sparks.
-tinker_a_tinker_mender|a tinker mender
-tinker_a_lean_woman_with|A lean woman with a small anvil on a stump, a hammer in her belt and a pot of glowing coals. A painted sign says %1.
-tinker_show_me_your_gear|Show me your gear. '{cmd:repair}' lists what is worn and what I charge, '{cmd:repair} all' sets it right. I do not enchant; that is smith's work.
-tinker_my_brother_sells_from|My brother sells from the wagon. He charges fair, for a tinker.
-tinker_we_walk_where_the|We walk where the road goes, %1 folk, and we are never in one place for long.
-tinker_tomorrow_ask_the_wind|Tomorrow? Ask the wind. We follow the road a day's walk and see what is there.
-tinker_they_rattle_a_pot|They rattle a pot and smile. "Ask about wares or mending, friend."
 torch_lit| (lit)
 torch_a_sputters_and_goes|A %1 sputters and goes out for good.
 torch_lights_a|%1 lights a %2.
@@ -1046,10 +978,6 @@ world_event_started|%1 started.
 world_event_not_now|%1 cannot start now: it is going on already, or it has no room or monster to use.
 world_event_stopped|Stopped.
 world_event_usage|worldevent %1|stop
-qedit_no_such_item|%1 is not an item of the game.
-qedit_repeat_usage|repeat <hours>, 0 for a quest done once
-qedit_more|  items: %1   after: %2   repeat after hours: %3
-quest_not_yet|There is something else you must do first.
 living_second_hand|You hit %1 for %2 with %3.
 living_your_turn|{notice}Your turn.{/}
 living_too_slow|You wait too long.

@@ -4,7 +4,7 @@
 private int repair_cost(object ob, object who) {
     int cost = "/obj/rules"->days_pm("/obj/rules"->tune("smith_mend_pm", 10)) * (100 - ob->query_durability()) / 100;
     object here = environment(who);
-    // a tinker's fire is dearer than a smithy
+    // a travelling mender's fire is dearer than a smithy
     if (here && here->query_prop("mender") && !here->query_prop("smith"))
         cost = (cost * "/obj/rules"->tune("mender_percent", 120) + 99) / 100;
     return cost;
@@ -31,11 +31,11 @@ string command(object who, string verb, string arg) {
     string out = "";
     if (!trusted())
         return 0;
-    // a smithy mends and enchants; a tinker's fire only mends, and charges a fifth more
+    // a smithy mends and enchants; a travelling mender's fire only mends, and charges a fifth more
     if (!environment(who) || !environment(who)->query_prop("smith") && !environment(who)->query_prop("mender"))
         return "/daemon/message_d"->text("smith_there_is_no_smithy_here", ({  })) + "\n";
     if (verb == "enchant" && !environment(who)->query_prop("smith"))
-        return "/daemon/message_d"->text("smith_a_tinker_mends_what_is", ({  })) + "\n";
+        return "/daemon/message_d"->text("smith_a_mender_only_mends", ({  })) + "\n";
     list = wearable(who);
     if (!arg || arg == "" || arg == "list") {
         if (!sizeof(list))

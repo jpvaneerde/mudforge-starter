@@ -1,6 +1,7 @@
 target/
 saves/
 lib/data/
+lib/area/built/
 lib/room/built/
 lib/wizards/*/
 __pycache__/

@@ -1,2 +1,0 @@
-tinker_smoke_of_a_tinker| Smoke of a tinker camp curls up to the %1.
-tinker_wares_at_mending_at|%1:14 wares at %2_%3, mending at %4_%5 (moved on day %6)

@@ -2,5 +2,5 @@
 human|Human|0|0||guardian,duelist,rogue,mage,healer,seer,ranger,bard|might=1,spirit=1||xp=5|adaptable; gains experience 5% faster
 nomad|Nomad|5|0|fire=15|guardian,rogue,seer,mage|might=1,agility=2||power:sneak=10|hardened by the desert: resists fire, and stays hidden longer when sneaking
 stonekin|Stonekin|15|-20|physical=10|guardian,seer,bard|might=3,vigor=2,agility=-2||cooldown:flee=100|huge and tough: resists physical blows, but is slow to flee
-seafolk|Sea Folk|0|10|cold=15|healer,mage,rogue,bard|agility=2,spirit=1||cost:water=-20|at home on the water: resists cold, and water magic costs less mana
-tinker|Tinker|-15|15||bard,seer,healer|spirit=2,intellect=1||cooldown:flee=-20,power:calm=1|gentle wanderers: leave a fight faster, and their calming lasts longer
+islander|Islander|0|10|cold=15|healer,mage,rogue,bard|agility=2,spirit=1||cost:water=-20|used to wind and water: resists cold, and water magic costs less mana
+marshfolk|Marshfolk|-15|15||bard,seer,healer|spirit=2,intellect=1||cooldown:flee=-20,power:calm=1|light on their feet: leave a fight faster, and their calming lasts longer

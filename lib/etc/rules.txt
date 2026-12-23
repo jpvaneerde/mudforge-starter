@@ -108,3 +108,13 @@ alias_most|40    # shortcuts one player may have
 alias_commands|5    # commands one shortcut may hold (10 at most)
 prompt_length|120
 description_length|400
+
+# ---- what the builders' tools allow
+build_mob_level_over|5    # medit: how far above the game's top level a monster may be
+build_mob_loot|8          # kinds of loot a monster may carry
+build_mob_topics|20       # things it can be asked about
+build_mob_rooms|20        # rooms it may walk through
+build_room_stock|10       # things and monsters put in one room
+build_room_details|12
+build_room_ambient|6
+build_shop_goods|20

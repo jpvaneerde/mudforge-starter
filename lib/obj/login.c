@@ -335,7 +335,7 @@ void acct_checked(int ok) {
     show_menu();
 }
 
-// the Hall of Faces: the account's characters stand about the room and you choose one
+// the Waiting Hall: the account's characters stand about the room and you choose one
 private string *spots = ({ "by the door" });   // from hall_spots and hall_poses in /etc/game.txt
 private string *poses = ({ "waits" });
 
@@ -361,7 +361,7 @@ private void show_menu() {
     mapping info;
     remove_call_out("expire");
     call_out("expire", 900);
-    write("/daemon/message_d"->text("login_the_hall_of_faces", ({  })) + "\n");
+    write("/daemon/message_d"->text("login_the_waiting_hall", ({  })) + "\n");
     write("/daemon/message_d"->text("login_a_round_hall_of", ({  })) + "\n");
     if (!sizeof(list))
         write("/daemon/message_d"->text("login_the_hall_is_empty", ({  })) + "\n");

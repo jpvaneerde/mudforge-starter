@@ -5,5 +5,5 @@ tutorial_room|/area/tutorial/room/waking
 start_room|/area/testworld/room/village_square
 raid_rooms|/area/testworld/room/village_square,/area/testworld/room/market_hall
 raid_boss|/area/testworld/mob/raid_boss
-tinker_wares|/area/testworld/item/torch,/area/testworld/item/lantern,/area/testworld/item/bread,/area/testworld/item/stew,/area/testworld/item/ale,/area/testworld/item/healing_potion,/area/testworld/item/leather_bag,/area/testworld/item/leather_cap
+caravan_wares|/area/testworld/item/torch,/area/testworld/item/lantern,/area/testworld/item/bread,/area/testworld/item/stew,/area/testworld/item/ale,/area/testworld/item/healing_potion,/area/testworld/item/leather_bag,/area/testworld/item/leather_cap
 inn_wares|/area/testworld/item/healing_potion,/area/testworld/item/greater_healing_potion,/area/testworld/item/mana_potion,/area/testworld/item/greater_mana_potion,/area/testworld/item/leather_bag,/area/testworld/item/torch,/area/testworld/item/lantern,/area/testworld/item/bread,/area/testworld/item/stew,/area/testworld/item/ale

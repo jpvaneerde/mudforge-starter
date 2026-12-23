@@ -4,5 +4,4 @@ Being social
   {cmd:socials}                 about 50 ready-made ones: 'smile', 'wave bob', 'bow', 'hug', 'cheer'...
   {cmd:who}, {cmd:finger} <player>    who is on, and when someone was last seen (also: last, seen)
   {cmd:ignore} [player]         stop hearing someone (tells, channels, socials, mail); again to undo. Staff can't be ignored.
-  {cmd:mail}                    letters that wait for someone (help post)
-See also: help channels, help clans, help parties.
+See also: help channels, help parties.

@@ -28,7 +28,7 @@ def read(secs=1.0):
 def send(x,secs=1.0): s.sendall(x.encode()+b"\r\n"); return read(secs)
 try:
     read(); send("newaccount"); send("kate"); t=send("correcthorse",3)
-    check("the account has its hall", "Hall of Faces" in t)
+    check("the account has its hall", "Waiting Hall" in t)
     send("new"); t=send("vera")
     check("the first step is the agreement", "Be kind" in t and "cancel" in t)
     check("anything but yes repeats it", "Type yes" in send("no"))

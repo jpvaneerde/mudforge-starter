@@ -25,7 +25,7 @@ w("/etc/directions.txt","fore|aft|f||\naft|fore|a||\nport|starboard|p||\nstarboa
 shutil.rmtree(T+"/systems")     # no optional system at all: the folders are simply not there
 for f in("zones.txt","places.csv","entries.txt","fauna.txt","terrain.txt","zonemap.txt","terrain_text.txt","givers.txt","ships.txt"): w("/map/"+f,"")
 g=open(T+"/etc/game.txt").read(); g=re.sub(r"(feature_(?!classes|races|levels|shops)\w+)\|on",r"\1|off",g)
-g=re.sub(r"(?m)^(staff_room|tutorial_room|start_room|raid_rooms|raid_boss|tinker_wares|inn_wares|name|weather)\|.*\n","",g)
+g=re.sub(r"(?m)^(staff_room|tutorial_room|start_room|raid_rooms|raid_boss|caravan_wares|inn_wares|name|weather)\|.*\n","",g)
 w("/etc/game.txt",g+"\nname|Station Nine\nstart_room|/area/nine/room/bridge\nweather|clear,ion_storm\n")
 A="/area/nine/"
 w(A+"room/bridge.c",'inherit "std/room";\nvoid create(){ set_short("The Bridge"); set_long("Screens glow."); add_exit("aft","/area/nine/room/corridor"); add_item("/area/nine/item/visor"); add_item("/area/nine/item/blaster");}\nvoid init(){ add_action("probe","probe"); }\nint probe(){ write("LASER=" + this_player()->query_resist("laser") + "\\n"); return 1; }\n')
@@ -102,7 +102,7 @@ try:
     c=C("tester")
     out=say(c,"probe"); check("resistances are still there after logging in again (gear is left behind on quitting)", "LASER=30" in out, out)
     check("nothing went wrong on the way", "went wrong" not in seen, seen)
-    for word in ("Might","Agility","Intellect","guardian","channeler","village"):
+    for word in ("Might","Agility","Intellect","guardian","village"):
         check("nothing of the demo game shows (%s)"%word, word not in seen, seen)
 finally:
     p.terminate(); p.wait()

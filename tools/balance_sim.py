@@ -9,7 +9,7 @@ CLASSES = {  # base hp, per level, base mana, per level
     "guardian": (65,14,20,3), "duelist": (55,12,25,4), "rogue": (50,11,25,4), "mage": (37,8,40,8),
     "healer": (45,10,35,7), "seer": (45,10,35,7), "ranger": (55,12,25,4), "bard": (46,11,35,6),
 }
-RACES = {"human": (0,0,{}), "nomad": (5,0,{"fire":15}), "stonekin": (20,-15,{"physical":10}), "seafolk": (0,10,{"cold":15}), "tinker": (-10,10,{})}
+RACES = {"human": (0,0,{}), "nomad": (5,0,{"fire":15}), "stonekin": (20,-15,{"physical":10}), "islander": (0,10,{"cold":15}), "marshfolk": (-10,10,{})}
 
 def beats(seconds): return (seconds + 1) // 2
 
@@ -62,7 +62,7 @@ class Player:
     def can(s, sk, cost, cd):
         return s.ready.get(sk, 0) <= s.t and s.mana >= s.cost(sk, cost)
     def cost(s, sk, c):
-        if s.race == "seafolk" and sk in ("frost","shatter","gale","storm","mend","heal"): return c*8//10
+        if s.race == "islander" and sk in ("frost","shatter","gale","storm","mend","heal"): return c*8//10
         return c
     def use(s, sk, cost, cd):
         s.mana -= s.cost(sk, cost); s.ready[sk] = s.t + beats(cd)
@@ -137,7 +137,7 @@ def act(p, f, L, state):
         if "foresee" not in p.fx and ok("foresee",5,16): p.fx["foresee"] = [20,1]; return go("foresee",5,16)
         if L >= 3 and "hex" not in f.fx and ok("hex",6,15): afflict(f,"hex",15,25); return go("hex",6,15)
         if L >= 5 and fraction < 60 and ok("calm",6,20):
-            afflict(f,"stun",3 if p.race == "tinker" else 2,1); state["calm"] = 3 if p.race == "tinker" else 2; return go("calm",6,20)
+            afflict(f,"stun",3 if p.race == "marshfolk" else 2,1); state["calm"] = 3 if p.race == "marshfolk" else 2; return go("calm",6,20)
         if L >= 4 and "regen" not in p.fx and fraction < 85 and ok("mend",6,15): p.fx["regen"] = [8,2+L//2]; return go("mend",6,15)
         if L >= 25 and ok("storm",35,90): hit(p,f,12+L*4,"lightning"); return go("storm",35,90)
         if L >= 12 and ok("gale",10,12): afflict(f,"stun",1,1); hit(p,f,6+L*2+random.randrange(4)); return go("gale",10,12)

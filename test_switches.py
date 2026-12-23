@@ -8,7 +8,7 @@ _rp=tmp+"/lib/obj/rules.c"; _t=open(_rp).read(); open(_rp,"w").write(_t.replace(
 L=tmp+"/lib"
 # switch things off, add a command with one row, and break one row of the recipes
 g=open(L+"/etc/game.txt").read()
-for f in ("housing","tinkers","vanity"): g=g.replace("feature_%s|on"%f,"feature_%s|off"%f)
+for f in ("housing","caravans","vanity"): g=g.replace("feature_%s|on"%f,"feature_%s|off"%f)
 open(L+"/etc/game.txt","w").write(g)
 open(L+"/etc/commands.txt","a").write("post||/systems/mail/mail_d|command|wa|mail|\n")
 open(L+"/systems/crafting/recipes.txt","a").write("broken recipe|one|herb=2|1|alchemy|/area/testworld/item/healing_potion\n")
@@ -41,7 +41,7 @@ try:
     check("a system that is on still works (mail)", "mail" in a.send("mail").lower() or "no mail" in a.send("mail").lower() or "inbox" in a.send("mail").lower())
     check("a row in commands.txt makes a new command (post = mail)", a.send("post") == a.send("mail") or "mail" in a.send("post").lower())
     check("the who list works with vanity off", "boss" in a.send("who").lower())
-    check("the world still plays with tinkers off", "Village" in a.send("look") or "Square" in a.send("look"))
+    check("the world still plays with caravans off", "Village" in a.send("look") or "Square" in a.send("look"))
 finally:
     p.terminate()
 log=open(L+"/data/log/data.log").read() if os.path.exists(L+"/data/log/data.log") else ""

@@ -1,1 +1,0 @@
-tinkers	Staff	tinkers [move]	where the two wandering tinker bands are camped; 'move' (administrator) sends them on now	staff

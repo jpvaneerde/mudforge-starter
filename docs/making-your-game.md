@@ -44,6 +44,11 @@ Put what you change in `lib/game/` and leave the starter's files alone; a newer 
 A row's name is its first field (the first two in `body.txt`, `login.txt`, `help_topics.txt`, `vanity.txt`, `factions.txt`, `skill_words.txt`, `behaviours.txt`, `item_fields.txt` and `web.txt`).
 The files are read when the game starts. The tests leave `lib/game` out: they test what lies under it.
 
+**Updating a game made with an older starter.** `tools/check_data.py` names the settings that moved. The caravans were called tinkers:
+`tinker_wares` is `caravan_wares`, `feature_tinkers` is `feature_caravans`, and their list is `systems/caravans/caravans.txt`. Two of the
+starter's peoples have other ids, `islander` (was `seafolk`) and `marshfolk` (was `tinker`): a game that already has characters of them keeps
+rows with the old ids in its own `game/etc/races.txt`. Rooms the administrator digs go to `<built_dir>/room`; older ones stay where they are.
+
 ## Drawing the map
 
 `python3 tools/map_editor.py` (`python tools\map_editor.py` on Windows) needs only Python and works on your own computer. It saves to the
@@ -73,7 +78,7 @@ These are plain text files in `lib/etc/` (a system's own files are in its folder
 
 | File | What it sets |
 |---|---|
-| `game.txt` | game name, start and tutorial rooms, raid rooms, the length of an hour, a day and a round of fighting, how often world events come, tinker and inn wares, where the bank, the inn and the other services are (`place_...`, shown in texts as `{place:bank}`), the folder for what is built in the game (`built_dir`), the sign-in hall's flavour |
+| `game.txt` | game name, start and tutorial rooms, raid rooms, the length of an hour, a day and a round of fighting, how often world events come, caravan and inn wares, where the bank, the inn and the other services are (`place_...`, shown in texts as `{place:bank}`), the folder for what is built in the game (`built_dir`), the sign-in hall's flavour |
 | `rules.txt` | pacing and price numbers: death XP loss, the most a quest pays, turns or rounds (`combat_mode`), two weapons (`dual_wield`), sell price, discipline level, and every default in `rules.c` by name. Each system's own numbers are in its folder's `rules.txt`; yours in `game/etc/rules.txt` win. `{rule:rent_days}` puts a number in a text |
 | `classes.txt`, `races.txt`, `skills.txt` | classes, peoples, skills, with perks and tags |
 | `skill_effects.txt` | what every skill does, as steps (`dmg`, `hits`, `heal`, `give`, `self`, `afflict`, `buff`, `taunt`, `disarm`, `revive`, `flee`...) with formulas, who it targets (foe, area:N, ally, other, fallen, self, party), what it needs and when monsters use it |
@@ -95,7 +100,7 @@ These are plain text files in `lib/etc/` (a system's own files are in its folder
 | `systems/quests/steps.txt` | the types of quest step |
 | `systems/pets/kinds.txt` | the pets on sale, what they do now and then, and a price of their own |
 | `systems/factions/ranks.txt`, `systems/crafting/professions.txt` | the ranks of standing with their prices, and the professions |
-| `tinkers.txt`, `factions.txt`, `recipes.txt` | wandering traders, factions, crafting |
+| `caravans.txt`, `factions.txt`, `recipes.txt` | wandering traders, factions, crafting |
 | `vanity.txt`, `achievements.txt` | boutique titles and colours, achievements |
 
 ### Adding a skill with no code
@@ -134,7 +139,7 @@ recovery and what a blow brings. A skill names its pool in the cost column of `s
 ## Optional systems are folders
 
 Each optional system is one folder in `lib/systems/`: achievements, ascend, auction, bank, clans, crafting, factions, housing, mail, pets,
-quests, smith, tinkers, trade and vanity. `etc/game.txt` has a switch for each (`feature_bank|on`); `off` removes its commands and
+quests, smith, caravans, trade and vanity. `etc/game.txt` has a switch for each (`feature_bank|on`); `off` removes its commands and
 hooks. You can also **delete the folder**: nothing else needs editing, and the rest of the game carries on without it.
 Four parts of the core have a switch as well: `feature_parties`, `feature_channels`, `feature_lockers` and `feature_shops`. A game without
 inns has no inn rooms.

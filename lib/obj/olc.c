@@ -255,7 +255,7 @@ string medit(string arg) {
     case "level": case "flee": case "wander": case "xp": case "gold":
         if (sscanf(value, "%d", n) != 1)
             return "/daemon/message_d"->text("olc_that_needs_a_number", ({  })) + "\n";
-        if (field == "level" && (n < 1 || n > 30) || field == "flee" && (n < 0 || n > 90)
+        if (field == "level" && (n < 1 || n > "/obj/rules"->query_max_level() + "/obj/rules"->tune("build_mob_level_over", 5)) || field == "flee" && (n < 0 || n > 90)
             || field == "wander" && n != 0 && (n < 10 || n > 3600) || (field == "xp" || field == "gold") && (n < 0 || n > 100000))
             return "/daemon/message_d"->text("olc_that_number_is_out_of", ({  })) + "\n";
         s[field] = n;
@@ -283,7 +283,7 @@ string medit(string arg) {
             s["roam"] = ({ });
         else if (value == "here") {
             string here = file_name(environment(previous_object()));
-            if (strsrch(here, "#") >= 0 || member(s["roam"], here) >= 0 || sizeof(s["roam"]) >= 20)
+            if (strsrch(here, "#") >= 0 || member(s["roam"], here) >= 0 || sizeof(s["roam"]) >= "/obj/rules"->tune("build_mob_rooms", 20))
                 return "/daemon/message_d"->text("olc_this_room_can_t_be", ({  })) + "\n";
             s["roam"] += ({ here });
         } else
@@ -299,7 +299,7 @@ string medit(string arg) {
             return "/daemon/message_d"->text("olc_loot_item_path_percent_or", ({  })) + "\n";
         if (name != query_admin() && strsrch(lp, "/wizards/" + name + "/") != 0 && strsrch(lp, "/area/") != 0)
             return "/daemon/message_d"->text("olc_that_item_path_isn_t", ({  })) + "\n";
-        if (sizeof(s["loot"]) >= 8)
+        if (sizeof(s["loot"]) >= "/obj/rules"->tune("build_mob_loot", 8))
             return "/daemon/message_d"->text("olc_at_most_kinds_of_loot", ({  })) + "\n";
         s["loot"][lp] = n;
         break;
@@ -353,7 +353,7 @@ string medit(string arg) {
         }
         if (sscanf(value, "%s = %s", words, reply) != 2 || words == "" || reply == "")
             return "/daemon/message_d"->text("olc_topic_words_what_it_says", ({  })) + "\n";
-        if (sizeof(s["topics"]) >= 20)
+        if (sizeof(s["topics"]) >= "/obj/rules"->tune("build_mob_topics", 20))
             return "/daemon/message_d"->text("olc_at_most_topics", ({  })) + "\n";
         s["topics"][lower_case(clean(words, 40))] = clean(reply, 300);
         break;

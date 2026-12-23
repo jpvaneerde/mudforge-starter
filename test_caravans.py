@@ -1,4 +1,4 @@
-"""Two wandering tinker bands: a shop and a mending fire on two squares, a day's walk every day, saved across restarts."""
+"""Two caravans: a shop and a mending fire on two squares, a day's walk every day, saved across restarts."""
 import os,re,shutil,socket,subprocess,tempfile,time
 import testworld
 tmp=tempfile.mkdtemp(); shutil.copytree("lib",tmp+"/lib",ignore=shutil.ignore_patterns("data"))
@@ -70,7 +70,7 @@ def start():
     global p
     p=subprocess.Popen([os.environ.get("MUD_BIN","target/release/mudforge")],env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True); p.stdout.readline(); return p
 def bands(a):
-    out=a.send("tinkers")
+    out=a.send("caravans")
     return {m.group(1).strip():tuple(int(v) for v in m.groups()[1:5]) for m in re.finditer(r"^(\S[^\n]*?)\s+wares at (\d+)_(\d+), mending at (\d+)_(\d+)",out,re.M)}
 def settled(a, prev=None):
     """the bands move one at a time, a few seconds apart: wait until every band is placed (and, after a move, has moved)"""
@@ -92,10 +92,10 @@ try:
           all(abs(x-x2)+abs(y-y2)==1 and valid(x,y) and valid(x2,y2) for x,y,x2,y2 in b0.values()))
     (name,(x,y,x2,y2))=sorted(b0.items())[0]
     a.send(f"goto /world/{x}_{y}"); out=a.send("look")
-    check("the wagon square shows the camp", "tinkers have drawn their painted wagon" in out and "peddler" in out)
+    check("the wagon square shows the camp", "caravan has drawn up beside the road" in out and "trader" in out)
     check("the shop lists wares", "torch" in a.send("list"))
     a.send("setgold boss 100"); out=a.send("buy torch"); check("the shop sells", "You buy" in out)
-    check("the camp is safe ground", "not allowed" in a.send("kill peddler"))
+    check("the camp is safe ground", "not allowed" in a.send("kill trader"))
     a.send(f"goto /world/{x2}_{y2}"); out=a.send("look")
     check("the fire square shows the mender", "mending fire" in out and "mender" in out)
     out=a.send("repair"); check("the fire mends", "no smithy" not in out)
@@ -105,20 +105,20 @@ try:
     near=[(x+dx,y+dy) for dx,dy in ((2,0),(-2,0),(0,2),(0,-2)) if valid(x+dx,y+dy) and (x+dx,y+dy)!=(x2,y2)]
     if near:
         a.send("goto /world/%d_%d"%near[0]); out=a.send("look")
-        check("smoke shows from two squares away (fog hides it)", "Smoke of a tinker camp" in out or "Fog hides" in out)
+        check("smoke shows from two squares away (fog hides it)", "Smoke from a caravan's camp" in out or "Fog hides" in out)
     # a day's travel
-    a.send("tinkers move"); b1=settled(a,b0)
+    a.send("caravans move"); b1=settled(a,b0)
     for name in b0:
         x,y,x2,y2=b0[name]; nx,ny,nx2,ny2=b1[name]
         d=abs(x-nx)+abs(y-ny)
         check(f"{name} moved a day's travel ({d} squares)", 1<=d<=14)
         check(f"{name} stands somewhere valid", abs(nx-nx2)+abs(ny-ny2)==1 and valid(nx,ny) and valid(nx2,ny2))
     x,y,x2,y2=b0[sorted(b0)[0]]
-    a.send(f"goto /world/{x}_{y}"); check("the old square is empty again", "peddler" not in a.send("look"))
+    a.send(f"goto /world/{x}_{y}"); check("the old square is empty again", "trader" not in a.send("look"))
     # many days: always valid and never the same square twice in a row
     ok=True; last=b1
     for i in range(6):
-        a.send("tinkers move"); cur=settled(a,last)
+        a.send("caravans move"); cur=settled(a,last)
         for name,(x,y,x2,y2) in cur.items():
             if not (valid(x,y) and valid(x2,y2) and abs(x-x2)+abs(y-y2)==1) or (x,y)==last[name][:2]: ok=False;
             if abs(x-last[name][0])+abs(y-last[name][1])>14: ok=False;
@@ -132,7 +132,7 @@ try:
     a=C("boss"); after=bands(a)
     check("a restart does not move them", after==last)
     x,y,x2,y2=sorted(after.values())[0]
-    a.send(f"goto /world/{x}_{y}"); check("and the camp is there to see", "peddler" in a.send("look"))
+    a.send(f"goto /world/{x}_{y}"); check("and the camp is there to see", "trader" in a.send("look"))
 finally:
     p.terminate()
 print("ALL PASSED" if not failed else "FAILED: %s"%failed)

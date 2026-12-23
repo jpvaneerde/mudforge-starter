@@ -173,7 +173,7 @@ string qedit(string arg) {
             s["steps"] = s["steps"][0..n - 2] + s["steps"][n..];
             break;
         }
-        if (sizeof(s["steps"]) >= 8)
+        if (sizeof(s["steps"]) >= "/obj/rules"->tune("quest_steps", 8))
             return "/daemon/message_d"->text("qedit_at_most_steps", ({  })) + "\n";
         sscanf(value, "%s %s", field, rest);
         if (!step_types()[field] || !rest)

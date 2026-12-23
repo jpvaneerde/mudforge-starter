@@ -74,7 +74,7 @@ counts and clones that look forgotten.
 
 Skills are used by name, for example `bash goblin` or `heal ann`. The number is the level needed.
 
-Characters choose a people (`race`, once: human, Nomad, Stonekin, Sea Folk or Tinker) and a class (`class`, once). A people sets
+Characters choose a people (`race`, once: human, Nomad, Stonekin, Islander or Marshfolk) and a class (`class`, once). A people sets
 health and mana, a resistance and a trait, and limits the classes (`races`, `classes` and `help races` show what each follows).
 The old names still work: warrior is Guardian, rogue Rogue, mage Mage, cleric Healer.
 
@@ -240,7 +240,7 @@ The goblin has a club, the goblin shaman is a Mage, and the old monk at the stre
 
 To make your own content, copy `area/demo/mob/grey_wolf.c` (monster), `area/demo/room/wolf_den.c` (room with monsters),
 `std/shop.c` + `area/demo/room/market_stall.c` (shop) or `area/demo/item/notice_board.c` (quests). Dug rooms are remembered in
-`lib/data/built.o`, so include `lib/data` and `lib/room/built` in backups.
+`lib/data/built.o`, so include `lib/data` and `lib/area/built` (the folder `built_dir` names; rooms dug by an older version are in `lib/room/built`) in backups.
 
 ## Death
 Everything you carry drops where you fall (anyone can pick it up, and it lasts an hour), and you lose half the experience
@@ -485,7 +485,7 @@ In `ed`, type `h` for help.
 
 **Roads and directions.** Roads are the squares whose letter has the tag `road` in `lib/map/ground.txt` (`=`, and `#` for a bridge or ford). They are quick to walk and kept clear of wild creatures. A square beside or on a road says where it goes on. `where <place>` (or asking a person) gives a compass bearing and a rough distance.
 
-**Wandering tinkers.** Bands listed in `lib/systems/tinkers/tinkers.txt` camp on the overland map, each on two neighbouring squares: a wagon of wares (a shop) and a mending fire. The camp is no-combat ground. Once a real day a band moves on a day's travel and its place is saved. An empty file means no bands.
+**Caravans.** Bands listed in `lib/systems/caravans/caravans.txt` camp on the overland map, each on two neighbouring squares: a wagon of wares (a shop) and a mending fire. The camp is no-combat ground. Once a real day a band moves on a day's travel and its place is saved. An empty file means no bands.
 
 **Standing.** `/systems/factions/faction_d`: a group's own creatures do not attack someone it holds dear (`friendly`); `add_gate(dir, faction, points, why)` closes an exit to those it doesn't; a quest can ask for standing (`set_requires`); the village's shops refuse the Hated.
 

@@ -33,3 +33,5 @@ auction_nothing_is_waiting_for|Nothing is waiting for you.
 auction_some_things_stay_until|Some things stay until you have room.
 auction_auction_list_word_sell|Auction: list [word], sell <thing> <price>, buy <id>, cancel <id>, mine, collect. Fee %1%, cut %2%.
 admin_auction|{Coin} waiting in the auction house: %1. Listings: %2
+admin_auctionadmin_list_cancel_id|{cmd:auctionadmin} list | cancel <id>
+admin_no_such_listing|No such listing.

@@ -127,12 +127,12 @@ def manual(name, email, password="correcthorse"):
 server = start()
 try:
     c, _ = sign_in("google", google("g1", "Ann@gmail.com"), "Choose an account name")
-    c.cmd("ann", "Choose a password"); c.cmd("short", "At least 8"); c.cmd("annspassword", "Hall of Faces")
+    c.cmd("ann", "Choose a password"); c.cmd("short", "At least 8"); c.cmd("annspassword", "Waiting Hall")
     c.cmd("account", r"(?s)ann@gmail.com \(verified\).*Linked: google"); ok("sign up with Google, password required")
-    c = Client(); c.cmd("ann@gmail.com", "Password"); c.cmd("annspassword", "Hall of Faces"); ok("log in with email and password")
-    c = Client(); c.cmd("ann", "Password"); c.cmd("annspassword", "Hall of Faces"); ok("log in with name and password")
-    sign_in("google", google("g1", "ann@gmail.com"), "Hall of Faces"); ok("log in with Google")
-    c, out = sign_in("microsoft", personal("m1", "ann@gmail.com"), "Hall of Faces")
+    c = Client(); c.cmd("ann@gmail.com", "Password"); c.cmd("annspassword", "Waiting Hall"); ok("log in with email and password")
+    c = Client(); c.cmd("ann", "Password"); c.cmd("annspassword", "Waiting Hall"); ok("log in with name and password")
+    sign_in("google", google("g1", "ann@gmail.com"), "Waiting Hall"); ok("log in with Google")
+    c, out = sign_in("microsoft", personal("m1", "ann@gmail.com"), "Waiting Hall")
     assert "Linked to your account Ann" in out
     c.cmd("account", "Linked: (google, microsoft|microsoft, google)"); ok("both sides verified: linked automatically")
     c = Client(); c.cmd("nobody@gmail.com", "Password"); c.cmd("whatever1", "Wrong password"); ok("unknown address looks like a wrong password")
@@ -140,7 +140,7 @@ try:
     # someone registers another person's address first
     manual("squatter", "vic@gmail.com")
     c, out = sign_in("google", google("g2", "vic@gmail.com"), "Enter its password")
-    c.cmd("", "Choose an account name"); c.cmd("vic", "Choose a password"); c.cmd("vicspassword", "Hall of Faces")
+    c.cmd("", "Choose an account name"); c.cmd("vic", "Choose a password"); c.cmd("vicspassword", "Waiting Hall")
     c.cmd("account", r"vic@gmail.com \(verified\)")
     s = Client(); s.cmd("squatter", "Password"); s.cmd("correcthorse", "Village Square"); s.cmd("account", "(?s)Email: none.*Linked: nothing")
     ok("a claimed address gives no access to its real owner's sign-in")
@@ -152,7 +152,7 @@ try:
 
     c, out = sign_in("microsoft", {"sub": "evil", "email": "ann@gmail.com", "tid": "11111111-2222-3333-4444-555555555555"}, "Choose an account name")
     assert "ann@" not in out.lower() and "Ann" not in out
-    c.cmd("mallory", "Choose a password"); c.cmd("malspassword", "Hall of Faces"); c.cmd("account", "Email: none")
+    c.cmd("mallory", "Choose a password"); c.cmd("malspassword", "Waiting Hall"); c.cmd("account", "Email: none")
     ok("an unverified Microsoft address links nothing")
     sign_in("google", google("g9", "ann@corp.example"), "Choose an account name"); ok("new address, new account")
 
@@ -168,16 +168,16 @@ try:
     ok("changing the address needs the password and resets verification")
 
     # ---- accounts: the same sign-ins, kept on the account ----
-    c = Client(); c.cmd("newaccount", "Account name"); c.cmd("evea", "Choose a password"); c.cmd("evespassword", "Hall of Faces")
+    c = Client(); c.cmd("newaccount", "Account name"); c.cmd("evea", "Choose a password"); c.cmd("evespassword", "Waiting Hall")
     url = link_in(c.cmd("link google", "Then type: link"))
     c.cmd("link " + web_code(url, google("g20", "eve@gmail.com")), "now linked"); c.cmd("account", r"(?s)eve@gmail.com \(verified\).*Linked: google")
-    sign_in("google", google("g20", "eve@gmail.com"), "Hall of Faces"); ok("an account can link Google from its hall and sign in with it")
+    sign_in("google", google("g20", "eve@gmail.com"), "Waiting Hall"); ok("an account can link Google from its hall and sign in with it")
     c.cmd("unlink google", "Unlinked"); c.cmd("account", "Linked: nothing"); ok("and unlink it")
-    c = Client(); c.cmd("eve@gmail.com", "Password"); c.cmd("evespassword", "Hall of Faces"); ok("an account is found by its verified email")
+    c = Client(); c.cmd("eve@gmail.com", "Password"); c.cmd("evespassword", "Waiting Hall"); ok("an account is found by its verified email")
     m2 = manual("fred", ""); url = link_in(m2.cmd("link google", "Then type: link"))
     m2.cmd("link " + web_code(url, google("g21", "fred@gmail.com")), "now linked")
     m2.cmd("account convert fredsacct", "Done"); m2.s.close()
-    c, _ = sign_in("google", google("g21", "fred@gmail.com"), "Hall of Faces")
+    c, _ = sign_in("google", google("g21", "fred@gmail.com"), "Waiting Hall")
     c.cmd("account", r"(?s)fred@gmail.com \(verified\).*Linked: google"); ok("converting a character takes its Google sign-in to the account")
     c.cmd("1", "Type 'help'|Village"); c.cmd("account", r"(?s)account Fredsacct.*fred@gmail.com.*google"); ok("in the game, the character shares the account's sign-ins")
 
@@ -217,7 +217,7 @@ try:
     c = Client(); c.cmd("dan", "Password"); c.cmd("temporary123", "Wrong password"); c.cmd("dansownsecret", "Village Square")
     ok("temporary password must be changed, even after a restart")
 
-    sign_in("google", google("g1", "ann@gmail.com"), "Hall of Faces"); ok("links survive a restart")
+    sign_in("google", google("g1", "ann@gmail.com"), "Waiting Hall"); ok("links survive a restart")
     print("ALL PASSED")
 finally:
     server.kill()

@@ -1,0 +1,2 @@
+Ascending
+  {cmd:ascend}     at the top level, begin again from level 1 for a permanent bonus

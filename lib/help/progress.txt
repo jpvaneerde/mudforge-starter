@@ -1,8 +1,5 @@
-Progress, gear and reputation
-  {cmd:achievements}        what you have done; some earn free titles ('{cmd:vanity}')
-  {cmd:top} [clans|kills|rich]   the rankings
-  {cmd:reputation}          how the groups of the world see you; friends may pay less in shops
-  {cmd:repair} / {cmd:enchant}    at the Smithy (east of the Market Hall). Gear wears with use and breaks at 0.
-  {cmd:ascend}              at the top level, start again from level 1 for a permanent bonus (up to rank 10)
-  World events come now and then; everyone online hears of them.
-  {cmd:professions}         your gathering and crafting levels; higher levels find more and unlock the greater potions and bags
+Progress
+  {cmd:score}          your level, and the experience the next one takes
+  {cmd:skills}         what you can do now, and what comes later
+  {cmd:attributes}     what your strength and the rest do for you
+  Fights and work bring experience. World events come now and then; everyone online hears of them.

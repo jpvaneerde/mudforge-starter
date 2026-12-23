@@ -193,10 +193,12 @@ string exit_list() {
     return implode(out, ", ");
 }
 
-string long() {
+// what there is to see, without the exits (a room of your own may add to it)
+string view() {
     string text = "/obj/builder"->text_for(file_name(this_object()));
-    return "/daemon/message_d"->text("room_exits", ({ (text ? text + "\n" : "/daemon/message_d"->command_words(long_desc)), exit_list() })) + "\n";
+    return text ? text + "\n" : "/daemon/message_d"->command_words(long_desc);
 }
+string long() { return "/daemon/message_d"->text("room_exits", ({ view(), exit_list() })) + "\n"; }
 
 void set_respawn(int seconds) { respawn_after = seconds; }
 
