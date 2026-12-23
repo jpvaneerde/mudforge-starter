@@ -19,8 +19,15 @@ int own(string path, string uid) {
     return strsrch(path, "/wizards/" + uid + "/") == 0;
 }
 
+// a wizard's files are that wizard's own, but for what is in /wizards/<name>/public/
 int valid_read(string path, string uid, string func) {
-    return uid == "root" || strsrch(path, "/data/") != 0;
+    string *bits;
+    if (uid == "root")
+        return 1;
+    if (strsrch(path, "/data/") == 0)
+        return 0;
+    bits = explode(path, "/") - ({ "" });
+    return sizeof(bits) < 2 || bits[0] != "wizards" || bits[1] == uid || sizeof(bits) > 2 && bits[2] == "public";
 }
 
 int valid_write(string path, string uid, string func) {

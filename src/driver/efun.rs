@@ -380,7 +380,7 @@ impl Driver {
             "write" => {
                 let text = arg(a, 0).text();
                 match self.player.clone() {
-                    Some(p) => self.tell(&p, &text)?,
+                    Some(p) => self.tell_from(&this, &p, &text)?,
                     None => print!("{text}"),
                 }
                 Value::Int(1)

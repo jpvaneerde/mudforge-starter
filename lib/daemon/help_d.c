@@ -120,17 +120,21 @@ private string topic_file(string topic) {
 private string class_help(string id) {
     object probe = skills();
     mapping all, info;
-    string out;
-    int lvl;
+    string out, *its = ({ });
     info = probe->query_professions();
     all = probe->query_skill_table();
     if (!info || !info[id])
         return 0;
     out = "/daemon/message_d"->text("help_health_a_level_mana", ({ info[id][5], info[id][4], info[id][0], info[id][1], info[id][2], info[id][3] })) + "\n";
-    for (lvl = 1; lvl <= "/obj/rules"->query_max_level(); lvl++)
-        foreach (string skill in sort_array(keys(all), 1))
-            if (all[skill][1] == lvl && member(all[skill][0], id) >= 0)
-                out += "/daemon/message_d"->text("help_level_s", ({ all[skill][1], skill, all[skill][2], "/daemon/pool_d"->query_name(all[skill][5]), all[skill][3], all[skill][4] })) + "\n";
+    // by level, and by name within one
+    foreach (string skill in keys(all))
+        if (member(all[skill][0], id) >= 0)
+            its += ({ sprintf("%06d %s", all[skill][1], skill) });
+    foreach (string entry in sort_array(its, 1)) {
+        string skill = entry[7..];
+        if (all[skill][1] <= "/obj/rules"->query_max_level())
+            out += "/daemon/message_d"->text("help_level_s", ({ all[skill][1], skill, all[skill][2], "/daemon/pool_d"->query_name(all[skill][5]), all[skill][3], all[skill][4] })) + "\n";
+    }
     return "/daemon/message_d"->text("help_choose_with_class", ({ out, id })) + "\n";
 }
 

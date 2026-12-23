@@ -137,4 +137,59 @@ with Game(5561) as g:
     out = boss.send("medit imp loot /area/testworld/item/torch 50")
     g.check("the builders' limits are the game's", "At most 1 kinds" in out, out)
     if g.finish(): code = 1
+
+# ---- a game without a map or attributes, with a hundred levels, and with plugins that do not work
+import shutil, subprocess
+with Game(5561) as g:
+    shutil.rmtree(g.lib + "/map")
+    g.setting("feature_map", "off")
+    g.put("/game/etc/body.txt", "".join(f"-attribute|{a}\n" for a in ("might", "agility", "vigor", "intellect", "spirit")))
+    g.put("/game/etc/rules.txt", "max_level|100\nattr_slip_percent|0\n" + "".join(f"attr_{k}_percent|100\n" for k in ("strike", "regen", "hp", "mana")))
+    g.data_ok()
+    g.put("/game/systems/one/commands.txt", "greet||/systems/one/one_d|command|w|one|\nlook||/systems/one/one_d|command|w|one|\n")
+    g.put("/game/systems/one/one_d.c", 'string command(object w) { return "one\\n"; }')
+    g.put("/game/systems/two/commands.txt", "greet||/systems/two/two_d|command|w|two|\n")
+    g.put("/game/systems/two/two_d.c", "void create( {\n")
+    r = subprocess.run([sys.executable, "tools/check_data.py", g.lib], capture_output=True, text=True)
+    g.check("check_data.py names a command of two plugins, and one the core has", "'greet' is in /systems/one/commands.txt too" in r.stdout and "'look' is in /etc/commands.txt too" in r.stdout, r.stdout)
+    g.start()
+    boss = g.player("boss")
+    boss.send("goto /area/testworld/room/village_square")
+    out = boss.send("map")
+    g.check("a game can do without the overland map", "[@]" in out, out)
+    g.check("and its caravans stay off by themselves", "off, needs map" in boss.send("systems"))
+    out = boss.send("help classes", 1.5)
+    g.check("a hundred levels are no trouble for the help", "fireball" in out and "went wrong" not in out and "Error" not in out, out)
+    out = boss.send("score")
+    g.check("nor is a game without attributes", "Health" in out, out)
+    out = boss.send("systems")
+    g.check("a plugin that does not load is not called on", "broken, see boot.log" in out, out)
+    log = g.errors()
+    g.check("the log says why, and which commands clash", "two_d" in log and "command greet is in" in log and "command look is in" in log, log)
+    if g.failed: code = 1
+
+# ---- names and texts in any language, and a wizard's own files
+with Game(5561) as g:
+    g.put("/wizards/wanda/plan.c", "secret plan\n")
+    g.put("/wizards/wanda/public/tips.c", "open to all\n")
+    g.put("/wizards/mallory/rooms/lab.c", 'inherit "std/room";\nvoid create() { set_short("Lab"); }\nvoid init() { add_action("peek", "peek"); }\n'
+          'int peek(string a) { write("P " + catch(read_file("/wizards/wanda/plan.c")) + "\\nT " + read_file("/wizards/wanda/public/tips.c") + "O " + sizeof(get_dir("/wizards/mallory")) + "\\n"); return 1; }\n')
+    g.start()
+    boss, mallory = g.player("boss"), g.player("mallory")
+    boss.send("goto /area/testworld/room/village_square")
+    out = boss.send("dig hidden Café Zoë") + boss.send("dig ship Café Zoë") + boss.send("ship") + boss.send("look")
+    g.check("rooms take names with accents", "Café Zoë" in out, out)
+    import os
+    g.check("in a file with a plain name", os.path.exists(g.lib + "/area/built/room/cafe_zoe.c"))
+    boss.send("oedit new cup item"); boss.send("oedit cup short a café crème"); boss.send('oedit cup long "Göteborg" \\ 東京.')
+    boss.send("medit new nils"); boss.send("medit nils long Han är från Malmö.")
+    boss.send("redit detail skylt = Välkommen!"); boss.send("addmob /area/built/mob/nils"); boss.send("additem /area/built/item/cup"); boss.read(1)
+    out = boss.send("look") + boss.send("look nils") + boss.send("look skylt") + boss.send("look cup")
+    g.check("and so do things, monsters and details", all(x in out for x in ("A café crème", "Han är från Malmö.", "Välkommen!", "'Göteborg'", "東京")) and "\\" not in out, out)
+    boss.send("promote mallory"); mallory.send("goto /wizards/mallory/rooms/lab"); out = mallory.send("peek")
+    g.check("a wizard's files are closed to other wizards' code, but for the public folder", "P *permission denied" in out and "open to all" in out and "O 0" not in out, out)
+    out = boss.send("cat a b") + boss.send("mkdir x y")
+    g.check("a path with a space is just refused", out.count("A path has letters") == 2, out)
+    code = (1 if g.failed else 0) or code
+    print(g.errors()[-500:])
 sys.exit(code)

@@ -33,6 +33,8 @@ def rows(path):
             shape = "/lang/" + path.split("/")[-1]
             _cache[path] = [r for p in (path, "/game" + path) if path != shape and read(p) is not None for r in _rows(p, shape)]
             return _cache[path]
+        if path.startswith("/map/") and not HAS_MAP:
+            return []
         if path.startswith("/map/"):       # another map's files (/map/<name>/) are laid out like the main map's
             _cache[path] = _rows(own(path), "/map/" + path.split("/")[-1])
             return _cache[path]
@@ -120,8 +122,27 @@ def settings(path):
             out[k] = re.sub(r"\s{2,}#.*$", "", v).strip() if path.endswith("rules.txt") else v
     return out
 
+# a game may do without the overland map
+HAS_MAP = settings("/etc/game.txt").get("feature_map", "on") not in ("off", "0", "no", "false")
+if HAS_MAP and read(own("/map/terrain.txt")) is None:
+    problem("/map/terrain.txt", 0, "is not there; a game without a map has feature_map|off in game.txt")
+    HAS_MAP = False
+notes = []
+
 for path in schema:
     rows(path)
+
+# ---- the same row from two sides: only one of them counts, so say so
+for path, (_, _, _, count) in schema.items():
+    if not path.startswith("/etc/") or path == "/etc/schema.txt": continue
+    mine = lambda p: {"|".join(f[:count]) for _, f in _rows(p, path)} if read(p) is not None else set()
+    core, seen = mine(path), {}
+    for d in SYSTEMS:
+        for key in mine(d + path[4:]) | mine("/game" + d + path[4:]):
+            # (a row of /etc over one of the starter's systems is a change made on purpose; over a plugin's it is not)
+            if key in core and key in mine("/game" + d + path[4:]): problem(d + path[4:], 0, f"'{key}' is in {path} too, and that one counts: to replace it, write yours in /game{path}")
+            if key in seen: problem(d + path[4:], 0, f"'{key}' is in {seen[key] + path[4:]} too: only the last of the two counts")
+            seen[key] = d
 
 game = settings("/etc/game.txt")
 rules = settings("/etc/rules.txt")
@@ -132,7 +153,7 @@ FEATURES = CORE_SWITCHES | {d[9:] for d in SYSTEMS} | {"bank", "housing", "clans
 
 # ---- what each system says about itself (system.txt)
 STARTER = int(re.search(r"#define STARTER (\d+)", read("/daemon/system_d.c") or "#define STARTER 0")[1])
-def is_on(name): return game.get("feature_" + name, "on") not in ("off", "0", "no", "false") and ("/systems/" + name in SYSTEMS or name in CORE_SWITCHES)
+def is_on(name): return (name != "map" or HAS_MAP) and game.get("feature_" + name, "on") not in ("off", "0", "no", "false") and ("/systems/" + name in SYSTEMS or name in CORE_SWITCHES)
 daemons = {os.path.basename(p)[:-2]: d[9:] for d in SYSTEMS for g in ("", "/game") for p in glob.glob(LIB + g + d + "/*_d.c")}
 for d in SYSTEMS:
     path, its = d + "/system.txt", {}
@@ -147,7 +168,8 @@ for d in SYSTEMS:
     if int(its.get("starter") or 0) > STARTER: problem(path, 0, f"needs starter {its['starter']}; this one is {STARTER}")
     needs, uses = ([x.strip() for x in its.get(k, "").split(",") if x.strip()] for k in ("needs", "uses"))
     for x in needs:
-        if not is_on(x): problem(path, 0, f"needs '{x}', which this game has not (or has switched off): {d[9:]} will stay off")
+        if not is_on(x) and x in FEATURES: notes.append(f"{d[9:]} stays off, because {x} is off")
+        elif not is_on(x): problem(path, 0, f"needs '{x}', which this game has not: {d[9:]} will stay off")
     for g in ("", "/game"):
         for p in glob.glob(LIB + g + d + "/*.c"):
             for name in re.findall(r'system_d"->(?:ask|daemon)\("(\w+)"', open(p, encoding="utf-8").read()):
@@ -270,7 +292,6 @@ for n, f in rows("/etc/body.txt"):
     elif f[0] == "hands":
         if not f[1].isdigit() or int(f[1]) < 1: problem("/etc/body.txt", n, "hands needs a number from 1")
     else: problem("/etc/body.txt", n, f"'{f[0]}' is not attribute, slot or hands")
-if not attributes: problem("/etc/body.txt", 0, "no attributes")
 if not slots: problem("/etc/body.txt", 0, "no slots")
 for key in ("attr_strike_percent", "attr_slip_percent", "attr_regen_percent", "attr_hp_percent", "attr_mana_percent"):
     if key in rules:
@@ -628,7 +649,7 @@ for dp, _, fs in os.walk(LIB):
 
 # ---- the maps: the main one and each folder under /map
 MAPS = ["/map/"] + sorted({"/map/" + os.path.basename(d) + "/" for g in ("", "/game") for d in glob.glob(LIB + g + "/map/*") if os.path.isdir(d)})
-for base in MAPS:
+for base in MAPS if HAS_MAP else []:
     def there(name): return read(own(base + name)) is not None
     def shared(name): return rows((base if there(name) else "/map/") + name)
     terrain = [l for l in (read(own(base + "terrain.txt")) or "").split("\n") if l]
@@ -656,6 +677,14 @@ for base in MAPS:
                 if f[3] not in kinds: problem(path, n, f"kind '{f[3]}' is not in place_kinds.txt")
             elif not exists_c(f[2]) and not f[2].startswith("/world/"): problem(path, n, f"room {f[2]} is not a file")
 
+# ---- a word that two commands answer to
+words = {}
+for n, f in rows("/etc/commands.txt"):
+    for x in (f[1] or f[0]).split(",") if f[1] != "-" else []:
+        if x in words: problem("/etc/commands.txt", n, f"the word '{x}' is typed for {words[x]} and for {f[0]}")
+        words[x] = f[0]
+
+for note in notes: print("note:", note)
 if problems:
     print("\n".join(problems))
     sys.exit(f"{len(problems)} problem(s) in the data files")

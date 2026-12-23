@@ -1,13 +1,11 @@
 Houses and halls
   {cmd:house}               your lease and what you have placed
   {cmd:house} buy           a private house, sold {place:housing}; rent is taken from your {coin} at login
-  {cmd:home} / {cmd:hall}         go to your house, or your clan's hall, from the town rooms
+  {cmd:home} / {cmd:hall}         go to your house, or your group's hall, from the town rooms
   {cmd:house} place X       (in your home) place furniture or a trophy; house unplace X takes it back
   {cmd:house} claim         ({place:housing}) get your things back after an eviction
-  clan create <name>, invite, join, leave, kick, deposit <amount>, hall buy, disband, info; cc <text> to talk
 Rent that stays unpaid for {rule:grace_days} days ends in eviction. Placed things wait in the claim box for {rule:claim_days} days.
 
-Guests: standing in your house (or any member in the clan hall) '{cmd:allow} <player>' invites them for two hours;
-'{cmd:disallow} <player>' withdraws it and shows them out; '{cmd:guests}' lists them. A guest goes '{cmd:visit} <player>'
-(or '{cmd:visit} <clan name>') from the town. Guests can look and talk, not change anything.
-Clan treasury: the leader can '{cmd:clan} withdraw <amount>', at most {rule:clan_withdraw_percent}% of the treasury a day.
+Guests: standing in your house (or any member in their hall) '{cmd:allow} <player>' invites them for two hours;
+'{cmd:disallow} <player>' withdraws it and shows them out; '{cmd:guests}' lists them. A guest goes '{cmd:visit} <player>' from the town,
+or to a hall by the name of its group. Guests can look and talk, not change anything.

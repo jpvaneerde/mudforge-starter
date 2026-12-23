@@ -118,3 +118,9 @@ build_room_stock|10       # things and monsters put in one room
 build_room_details|12
 build_room_ambient|6
 build_shop_goods|20
+
+# ---- wrong passwords: after this many, each further try has to wait, twice as long every time (/daemon/guess_d)
+password_tries|5              # for one account
+password_tries_address|20     # for one address, whatever the account
+password_wait_first|5         # seconds; then 10, 20, 40...
+password_wait_most|3600       # and never longer than this

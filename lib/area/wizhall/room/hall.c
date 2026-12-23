@@ -5,7 +5,7 @@ private int admin_here() { return this_player() && this_player()->query_name() =
 
 void create() {
     set_short("The Hall of Wizards");
-    set_long("A long hall of dark wood and grey stone, lit by lamps that burn without oil. Maps of the Westlands " +
+    set_long("A long hall of dark wood and grey stone, lit by lamps that burn without oil. Maps of the world " +
              "hang between the pillars, each one pinned with small red flags where something needs mending. " +
              "A reading table runs down the middle, scattered with unfinished rooms and half-written quests. " +
              "At the far end a narrow stair climbs into shadow, and a plain door stands open on the road.");

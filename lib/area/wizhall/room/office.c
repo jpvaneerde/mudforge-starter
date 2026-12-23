@@ -5,7 +5,7 @@ private int admin_here(object who) { return who && who->query_name() == query_ad
 void create() {
     set_short("The Administrator's Office");
     set_long("A quiet room under the roof, panelled in walnut. A broad desk faces a round window that looks out " +
-             "over the whole of the Westlands, every road and river small and clear as if drawn in ink. Shelves " +
+             "over the whole of the world, every road and river small and clear as if drawn in ink. Shelves " +
              "hold ledgers of rooms, accounts and quests. A brass lamp throws a warm circle on the desk, and the " +
              "stair down to the Hall of Wizards creaks a little under your feet.");
     add_detail("desk", "Oak, scarred and tidy. A blotter, a pen, and a ledger left open at today's page.");

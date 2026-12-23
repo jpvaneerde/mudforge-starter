@@ -83,6 +83,37 @@ string query_lacks(string name) {
 
 int has(string name) { return member(dirs, "/systems/" + name + "/") >= 0 && query_lacks(name) == ""; }
 
+// does one of its daemons not load? (the reason is in boot.log)
+private int broken(string dir) {
+    foreach (string id in keys(paths))
+        if (strsrch(paths[id], dir) == 0 && catch(load_object(paths[id])))
+            return 1;
+    return 0;
+}
+
+// commands that two systems want, or that the core has already: only one of them can have it
+private void note_clashes() {
+    mapping owner = ([ ]);
+    foreach (string dir in ({ "/etc/" }) + dirs) {
+        mapping mine = ([ ]);
+        if (dir != "/etc/" && query_lacks(dir[9..<2]) != "")
+            continue;
+        // 2: a row of the game's own, which the core's would silence; 1: the starter's, where that is a change made on purpose
+        foreach (string line in file_lines(dir + "commands.txt") || ({ }))
+            if (strsrch(line, "|") > 0 && line[0] != '#' && line[0] != '-')
+                mine[explode(line, "|")[0]] = 1;
+        foreach (string line in dir == "/etc/" ? ({ }) : file_lines("/game" + dir + "commands.txt") || ({ }))
+            if (strsrch(line, "|") > 0 && line[0] != '#' && line[0] != '-')
+                mine[explode(line, "|")[0]] = 2;
+        foreach (string verb in keys(mine)) {
+            if (owner[verb] && (owner[verb] != "/etc/" || mine[verb] == 2))
+                log_file("boot.log", "command " + verb + " is in " + dir + " and in " + owner[verb]
+                    + (owner[verb] == "/etc/" ? ": the core's counts (write yours in /game/etc/commands.txt to replace it)" : ": the last one counts"));
+            owner[verb] = dir;
+        }
+    }
+}
+
 // for the staff: 'systems'
 string overview(object who) {
     string out = "";
@@ -92,7 +123,7 @@ string overview(object who) {
         string name = dir[9..<2];
         mapping its = info(name);
         out += "/daemon/message_d"->text("systems_line", ({ sprintf("%-14s %-6s", name, its["version"] || "-"),
-            "/daemon/message_d"->text(query_lacks(name) != "" ? "systems_waits" : "/daemon/config_d"->feature(name) ? "systems_on" : "systems_off", ({ query_lacks(name) })),
+            "/daemon/message_d"->text(query_lacks(name) != "" ? "systems_waits" : broken(dir) ? "systems_broken" : "/daemon/config_d"->feature(name) ? "systems_on" : "systems_off", ({ query_lacks(name) })),
             its["about"] || "" })) + "\n";
     }
     return "/daemon/message_d"->text("systems_title", ({ STARTER })) + "\n" + out;
@@ -116,6 +147,7 @@ void boot() {
         if (err)
             log_file("boot.log", name + ": " + err);
     }
+    note_clashes();
 }
 
 object daemon(string name) { return paths[name] ? load_object(paths[name]) : 0; }
