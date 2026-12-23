@@ -64,6 +64,7 @@ string craft(object who, string name) {
     mapping r;
     object *used = ({ });
     object item;
+    string maker;
     object room = environment(who);
     if (!trusted() || !objectp(who) || !who->is_player())
         return 0;
@@ -98,9 +99,17 @@ string craft(object who, string name) {
     if (no)
         return no;
     who->pay(fee_of(r));
-    foreach (object ob in used)
+    foreach (object ob in used) {
+        maker = maker || "/daemon/event_d"->maker_of(ob);
         destruct(ob);
+    }
     item = clone_object(r["makes"]);
+    // from what a wizard made comes something of that wizard's, and nobody learns from it
+    if (maker) {
+        set_maker(item, maker);
+        who->receive(item);
+        return "/daemon/message_d"->text("craft_you_make", ({ item->short() })) + "\n" + "/daemon/message_d"->text("toy_only", ({ })) + "\n";
+    }
     who->receive(item);
     "/daemon/system_d"->ask("achievement_d", "count", ({ who->query_name(), "crafted", 1 }));
     if (r["profession"])

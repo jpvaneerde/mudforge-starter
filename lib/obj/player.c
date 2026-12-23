@@ -36,9 +36,20 @@ private int may_keep(string prop) {
     // a plugin's daemon looks for itself at what a wizard's code asks of it (a wizard's quest is kept with the others)
     return trusted() || is_plugin(previous_object());
 }
+// it is all kept in the player's save
+private int is_small(string prop, mixed value) {
+    int n;
+    string mine = explode(prop, "_")[0] + "_";
+    foreach (string name in keys(query_props()))
+        if (name != prop && strsrch(name, mine) == 0)
+            n += 1;
+    return n < 50 && strlen(prop) <= 60 && strlen(to_string(value)) <= 1000;
+}
 void set_prop(string prop, mixed value) {
     if (!may_keep(prop))
         error("a wizard's code may only keep things on a player under a name of its own, such as " + authors()[0] + "_" + prop);
+    if (sizeof(authors()) && !is_plugin(previous_object()) && !is_small(prop, value))
+        error("a wizard's code may keep 50 things on a player, each of at most 1000 letters");
     ::set_prop(prop, value);
 }
 void remove_prop(string prop) {

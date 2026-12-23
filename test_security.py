@@ -205,7 +205,52 @@ with Game(5571) as g:
     boss.send("goto /wizards/mallory/rooms/lab"); boss.send("summon vera"); mallory.send("goto /wizards/mallory/rooms/lab"); mallory.send("clone mob/ogre")
     out = vera.send("kill ogre", 14) + vera.send("release", 1.5); g.check("who falls to a wizard's monster can get up again", "You fall" in out and "Village Square" in out, out)
     out = vera.send("score"); g.check("and has lost nothing", "gold 500" in out, out)
-    mallory.send("tloops"); time.sleep(8)
-    g.check("a wizard's endless loops are made to wait", "heartbeats of mallory wait a minute" in open(g.tmp + "/out").read())
+    mallory.send("tloops"); time.sleep(4); slow = 0
+    for _ in range(5):
+        t = time.time(); vera.s.sendall(b"time\r\n"); got = ""
+        while ">" not in got and time.time() - t < 10: got += vera.read(0.03)
+        slow = max(slow, time.time() - t)
+    g.check("a wizard's endless loops do not hold up the others", slow < 2, str(slow))
+    if g.failed: code = 1
+# ---- a toy stays a toy, whatever the game's systems do with it
+MAKE = {"statue": "furn_statue", "herb": "herb", "dagger": "sharp_dagger"}
+with Game(5571) as g:
+    g.put("/wizards/mallory/item/w.c", 'inherit "std/object";\nvoid go() { for (int i = 0; i < 40; i++) call_out("work", 1); }\nvoid work() { int n; call_out("work", 1); for (int i = 0; i < 60000; i++) n += i; }\n')
+    g.put("/wizards/mallory/rooms/lab.c", 'inherit "std/room";\nvoid create() { set_short("Lab"); set_prop("crafting", ({ "alchemy" })); }\nvoid init() { add_action("make", "make"); add_action("much", "much"); add_action("heavy", "heavy"); }\n'
+          'int make(string a) { move_object(clone_object("/area/testworld/item/" + a), this_player()); write("Made.\\n"); return 1; }\n'
+          'int heavy(string a) { for (int i = 0; i < 30; i++) clone_object("/wizards/mallory/item/w")->go(); write("Started.\\n"); return 1; }\n'
+          'int much(string a) { object p = this_player(); string s = "x"; int kept, files; for (int i = 0; i < 15; i++) s += s;\n'
+          '    for (int i = 0; i < 60; i++) if (!catch(p->set_prop("mallory_" + i, i))) kept++;\n    if (!catch(p->set_prop("mallory_1", s))) kept = 999;\n'
+          '    for (int i = 0; i < 60; i++) if (!catch(write_file("/wizards/mallory/f" + i, s))) files++;\n    write("kept " + kept + " files " + files + "\\n"); return 1; }\n')
+    g.start(MUD_WIZARD_MB="1")
+    boss, mallory, vera = g.player("boss"), g.player("mallory"), g.player("vera")
+    square = "goto /area/testworld/room/village_square"
+    boss.send(square); boss.send("promote mallory"); boss.send("setgold mallory 900000")
+    mallory.send("goto /area/testworld/room/estate_office"); mallory.send("house buy")
+    lab = "goto /wizards/mallory/rooms/lab"
+    mallory.send(lab); mallory.send("make furn_statue"); mallory.send(square); mallory.send("home"); out = mallory.send("house place statue")
+    g.check("a house does not take it", "can't be placed" in out, out)
+    mallory.send("goto /area/testworld/room/boutique"); out = mallory.send("sell statue"); g.check("nor does a shop", "made by a wizard" in out, out)
+    mallory.send("goto /area/testworld/room/market_hall"); out = mallory.send("auction sell statue 100"); mallory.send("i"); g.check("nor the auction", "statue" in mallory.send("i"), out)
+    boss.send("goto /area/testworld/room/market_hall"); boss.send("summon vera"); mallory.send("trade vera"); vera.send("trade mallory"); mallory.send("trade add statue"); mallory.send("trade accept"); vera.send("trade accept", 1)
+    g.check("nor a trade", "statue" not in vera.send("i")); mallory.send("trade cancel")
+    mallory.send("goto /area/testworld/room/inn"); mallory.send("store statue"); mallory.send("retrieve statue"); mallory.send("goto /area/testworld/room/boutique")
+    g.check("a locker gives it back as it was", "made by a wizard" in mallory.send("sell statue")); mallory.send("drop statue")
+    mallory.send(lab); mallory.send("make herb"); mallory.send("make herb"); out = mallory.send("craft healing potion"); mallory.send("goto /area/testworld/room/market_stall"); out += mallory.send("sell potion")
+    g.check("and what is brewed from toys is a toy", "You make" in out and "made by a wizard" in out, out)
+    # a plugin that takes things away has to ask, or its name is put here once someone has looked: these only remove what they made themselves
+    import glob
+    looked = {"house.c", "pet.c", "pet_d.c"}
+    ask = [os.path.basename(p) for p in glob.glob("lib/systems/*/*.c") if "destruct(" in open(p).read() and not re.search(r"maker_of|is_wizards|pack_item", open(p).read())]
+    g.check("every system that takes things asks who made them", set(ask) <= looked, str(ask))
+
+    mallory.send(lab); out = mallory.send("much", 2); got = [int(x) for x in re.findall(r"\d+", out)[:2]]
+    g.check("a wizard's code keeps little on a player, and has room for so many files", got[0] == 50 and 5 < got[1] < 40, out)
+    mallory.send("heavy"); time.sleep(4); slow = 0
+    for _ in range(5):
+        t = time.time(); vera.s.sendall(b"time\r\n"); got = ""
+        while ">" not in got and time.time() - t < 10: got += vera.read(0.03)
+        slow = max(slow, time.time() - t)
+    g.check("twelve hundred busy timers of a wizard do not hold up the others", slow < 2, str(slow))
     if g.failed: code = 1
 sys.exit(code)

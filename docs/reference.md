@@ -34,6 +34,9 @@ Restart the server after renewing the certificate.
 | MUD_ADMIN          | (none)         | The administrator's character            |
 | MUD_ADMIN_CODE     | (made up)      | Lets that character be made from another machine: type `<name> <code>` as its name. Without this setting the server makes a code up and writes it in its log when someone asks for the name. On the machine itself no code is needed |
 | MUD_LIB            | lib            | Mudlib directory (saves in lib/data)     |
+| MUD_STATUS         | Alpha          | What MUD listings show as the state of the game (Alpha, Beta, Live) |
+| MUD_WIZARD_SHARE   | 10             | Percent of the game's time that one wizard's code may take |
+| MUD_WIZARD_MB      | 20             | Megabytes of files that one wizard may keep |
 | MUD_AUTOSAVE       | 60             | Seconds between player saves             |
 | MUD_MEMORY_MB      | 512            | Memory cap for the server                |
 | MUD_GC             | 60             | Seconds between leak checks              |
@@ -555,7 +558,9 @@ The administrator is the character named in `MUD_ADMIN`. Everything below is in 
 - A thing of the game's stays as it is, also in a wizard's own room or in someone's hands: a wizard's code can look at it, not change it. Rooms, map squares and houses are protected wherever their files are.
 - What a player is given in a wizard's room (gathered, bought, dropped by a monster) counts as made by that wizard, so outside it is a toy.
 - Falling in a wizard's room costs no gear, gold or experience. A wizard's monster outside its maker's rooms leaves nothing when it dies.
-- After five timed runs in a minute that were cut off for taking too long, that wizard's timers and heartbeats wait for the rest of the minute.
+- A wizard's code gets a tenth of the game's time (`MUD_WIZARD_SHARE`, percent), all wizards together three tenths. Whoever takes more waits: first its timers and heartbeats, then its commands.
+- A wizard may keep 20 MB of files (`MUD_WIZARD_MB`), and on a player 50 props of 1000 letters each.
+- A system that turns one thing into another asks `/daemon/event_d->maker_of(ob)` of what goes in: a wizard's toy may not come out as a real thing.
 - It may not copy the game's services (daemons, `/obj/...`); it may copy world things in the folders of `content_dirs` and in `/room/`.
 - `input_to` from wizard code works only on that wizard, so no false password prompts.
 - `query_ip` and `recent_errors` are for the game's own code.

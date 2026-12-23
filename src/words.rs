@@ -10,6 +10,7 @@ const BUILT_IN: &[(&str, &str)] = &[
     ("engine_went_wrong", "Something went wrong."),
     ("engine_full", "The server is full. Try again later."),
     ("engine_restarts", "*** The game restarts for an update in %1 seconds. ***"),
+    ("engine_wait", "The magic here is worn out. Try again in a moment."),
     ("engine_too_many", "Too many connections from your address."),
     ("signin_failed", "Sign-in failed"),
     ("signin_again", "Go back to the game and start again."),

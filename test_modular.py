@@ -197,6 +197,8 @@ with Game(5561) as g:
 # ---- a world in folders of its own
 with Game(5561) as g:
     g.put("/game/etc/game.txt", "content_dirs|/area,/realms\nbuilt_dir|/realms/built\n")
+    g.put("/game/etc/item_kinds.txt", "sign|std/object|a board with two sides\n")
+    g.put("/game/etc/item_fields.txt", "sign|front|text||||set_long({front} + {back});\nsign|back|text||||\n")
     g.put("/realms/north/item/cup.c", 'inherit "std/object";\nvoid create() { set_short("a tin cup"); set_ids(({ "cup" })); }\n')
     g.put("/realms/north/room/hall.c", 'inherit "std/room";\nvoid create() { set_short("North Hall"); set_long("A hall."); add_spawn("/realms/north/mob/guide", 1); }\n')
     g.put("/realms/north/quest/errand.c", 'inherit "systems/quests/quest";\nvoid create() { set_id("errand"); set_title("An errand"); set_intro("Would you?"); add_step(([ "text": "Go north.", "type": "visit", "target": "/realms/north/room/hall" ])); }\n')
@@ -208,6 +210,11 @@ with Game(5561) as g:
     g.check("things may be kept in a folder of the game's own", "a tin cup" in out, out)
     out = boss.send("goto /realms/north/room/hall") + boss.send("medit new imp") + boss.send("medit imp loot /realms/north/item/cup 50") + boss.send("medit imp")
     g.check("monsters are built there and carry what is there", "/realms/built/mob/imp" in out and "isn't" not in out and "/realms/north/item/cup" in out, out)
+    out = boss.send("addmob /realms/built/mob/imp"); g.check("and can be put in a room", "Added" in out, out)
+    boss.send("qedit new trip"); out = boss.send("qedit trip step visit /realms/north/room/hall Go and see."); g.check("a quest can lead there", "Go and see" in out + boss.send("qedit trip"), out)
+    boss.send("oedit new board sign"); boss.send("oedit board front hello{back}"); out = boss.send("oedit board back ); shout_all('x'); (")
+    made = g.read("/realms/built/item/board.c")
+    g.check("what is typed in the item editor stays text", "does not load" not in out and '"hello{back}" + "); shout_all(' in made, out + made)
     out = boss.send("ask guide about work") + boss.send("quests")
     g.check("and its quests load", "Go north." in out, out)
     if g.failed: code = 1

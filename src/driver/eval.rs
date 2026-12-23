@@ -199,6 +199,9 @@ impl Driver {
             let list = self.new_array(extra)?;
             frame.locals.push((name.clone(), list));
         }
+        if this.uid != "root" && !self.met.contains(&this.uid) {
+            self.met.push(this.uid.clone());
+        }
         self.stack.push((this.clone(), previous));
         let outer = super::gc::RUNNING.replace(this.id);
         let mut result = Ok(Value::Int(0));

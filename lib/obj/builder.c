@@ -76,9 +76,10 @@ string describe(string text) {
     return "/daemon/message_d"->text("builder_done", ({ })) + "\n";
 }
 
-// what a builder may put in a room: the admin anything under /area or /wizards, others their own directory
+// what a builder may put in a room: the admin anything in the folders of content_dirs or /wizards, others their own directory
 private string stock_path(string name, string path) {
-    if (!path || !sizeof(regexp(({ path }), "^/(area|wizards)/[a-z0-9_/]{1,80}$")) || strsrch(path, "//") >= 0)
+    if (!path || !sizeof(regexp(({ path }), "^/[a-z0-9_/]{1,80}$")) || strsrch(path, "//") >= 0
+        || !"/daemon/config_d"->is_content(path) && strsrch(path, "/wizards/") != 0)
         return 0;
     if (name != query_admin() && strsrch(path, "/wizards/" + name + "/") != 0)
         return 0;

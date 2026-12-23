@@ -426,7 +426,7 @@ string command(object who, string arg) {
         ob = find_thing(who, rest);
         if (!ob || !(ob->is_furniture() || ob->query_trophy()))
             return "/daemon/message_d"->text("housing_place_what_furniture_and_trophies", ({  })) + "\n";
-        path = blueprint(ob);
+        path = "/daemon/event_d"->is_wizards(ob) ? 0 : blueprint(ob);
         if (!path)
             return "/daemon/message_d"->text("housing_that_can_t_be_placed", ({  })) + "\n";
         if (sizeof(homes[key]["items"]) >= slots(key))
