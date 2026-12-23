@@ -160,6 +160,9 @@ pub struct Driver {
     /// when the server started (unix seconds), for MUD lists
     boot_unix: u64,
     stack: Vec<(Ob, Option<Ob>)>,
+    /// While one of the game's own files is being set up: where that began on the stack. Whoever was the first to need the file has
+    /// no part in what it makes of itself.
+    own_since: usize,
     /// milliseconds at the login screen without typing anything
     login_idle: u64,
     /// players to save when the command is over
@@ -277,7 +280,7 @@ impl Driver {
             now: 0, cost: 0, began: Instant::now(), clock_ticks: 0, timed_out: false, time_limit: crate::number("MUD_LPC_MS", 1000) as u128, slow_limit: crate::number("MUD_SLOW_MS", 100) as u128, recent_errors: Default::default(), boot_unix: std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs()), inherited: Default::default(), thrown: None, auth: None, mail: None,
             content: None, hashers: Arc::new(tokio::sync::Semaphore::new(2)), memory_limit,
             leaks_freed: 0, collect_later: false, exempt: false, autosave_every,
-            next_autosave: autosave_every, gc_every, next_gc: gc_every, login_idle: crate::number("MUD_LOGIN_IDLE", 120) * 1000, stack: vec![], save_later: vec![], made: vec![], player: None, verb: String::new(), notify_fail: None,
+            next_autosave: autosave_every, gc_every, next_gc: gc_every, login_idle: crate::number("MUD_LOGIN_IDLE", 120) * 1000, stack: vec![], own_since: 0, save_later: vec![], made: vec![], player: None, verb: String::new(), notify_fail: None,
         };
         d.content = content::Content::from_env(&d.lib);
         d.content_at_start();
@@ -412,6 +415,7 @@ impl Driver {
         self.timed_out = false;
         self.made.clear();
         self.stack.clear();
+        self.own_since = 0;
         self.player = player;
         self.inherited = auth;
         self.thrown = None;
@@ -480,7 +484,7 @@ impl Driver {
     /// Every wizard whose code is responsible for what is running now.
     pub fn authority(&self) -> Auth {
         let mut all: BTreeSet<String> = (*self.inherited).clone();
-        all.extend(self.stack.iter().filter(|(o, _)| o.uid != "root").map(|(o, _)| o.uid.clone()));
+        all.extend(self.stack.iter().skip(self.own_since).filter(|(o, _)| o.uid != "root").map(|(o, _)| o.uid.clone()));
         Rc::new(all)
     }
 
@@ -685,7 +689,12 @@ impl Driver {
         for g in ob.program.globals.clone() {
             ob.vars.borrow_mut().insert(g.name.clone(), Value::Int(0));
         }
+        let before = (self.own_since, self.inherited.clone());
+        if ob.uid == "root" && !name_is_clone(&ob.name) {
+            (self.own_since, self.inherited) = (self.stack.len(), Default::default());
+        }
         let built = self.initialise(&ob);
+        (self.own_since, self.inherited) = before;
         if let Err(e) = built {
             self.destruct(&ob);
             return Err(e);

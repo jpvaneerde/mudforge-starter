@@ -189,6 +189,8 @@ with Game(5571) as g:
     g.start()
     boss, mallory, vera = g.player("boss"), g.player("mallory"), g.player("vera")
     boss.send("goto /area/testworld/room/market_stall"); boss.send("promote mallory")
+    g.put("/wizards/mallory/rooms/den.c", 'inherit "std/room";\nvoid create() { set_short("Den"); add_spawn("/area/testworld/mob/goblin", 1); }\n')
+    out = mallory.send("goto /wizards/mallory/rooms/den"); g.check("a wizard's room may be the first to use an armed monster of the game", "A goblin" in out, out)
     boss.send("setgold mallory 1000"); boss.send("setgold vera 500"); boss.send("summon mallory"); mallory.send("buy dagger")
     vera.send("out"); mallory.send("goto /wizards/mallory/rooms/lab")
     out = mallory.send("tplace"); g.check("a wizard's code cannot change a square of the map", out.count("permission denied") == 2, out)
