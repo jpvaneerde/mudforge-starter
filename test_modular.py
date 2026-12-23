@@ -218,4 +218,34 @@ with Game(5561) as g:
     out = boss.send("ask guide about work") + boss.send("quests")
     g.check("and its quests load", "Go north." in out, out)
     if g.failed: code = 1
+
+# ---- nothing is lost at a restart, and no line ends the visit
+import os, re, signal, time
+from websockets.sync.client import connect
+with Game(5561) as g:
+    g.put("/wizards/mallory/rooms/lab.c", 'inherit "std/room";\nvoid create() { set_short("Lab"); }\n')
+    g.start(MUD_WEB_BIND="127.0.0.1:5562")
+    boss, vera, cid = g.player("boss"), g.player("vera"), g.player("cid")
+    for room in ("bank", "smithy", "market_hall"):
+        boss.send("goto /area/testworld/room/" + room); boss.send("summon vera"); boss.send("summon cid")
+    found = lambda text: re.search(r"rooms found (\d+)", text)[1]
+    before = found(vera.send("achievements"))
+    boss.send("goto /wizards/mallory/rooms/lab"); boss.send("summon vera")
+    g.check("a wizard's room is not one more found", found(vera.send("achievements")) == before)
+    boss.send("goto /area/testworld/room/bank"); boss.send("summon vera"); boss.send("summon cid")
+    out = vera.send("say " + "å" * 1500, 1)
+    g.check("a line that is too long is cut, and the player hears of it", "only the first 1000 letters" in out and "å" * 990 in out and "Gold" in vera.send("i"), out[:200])
+    ws = connect("ws://127.0.0.1:5562/play/ws"); time.sleep(0.5); ws.send("x" * 1500); got, end = b"", time.time() + 1
+    while time.time() < end:
+        try: got += ws.recv(timeout=0.1)
+        except TimeoutError: pass
+    ws.close(); g.check("in the browser too", b"only the first 1000 letters" in got, str(got[-300:]))
+    cid.read(0.3); vera.send("say \u202eevil\u200b."); out = cid.read(0.5)
+    g.check("letters that turn a text about are left out", "says: evil." in out, repr(out))
+    vera.send("trade cid"); cid.send("trade vera"); cid.send("trade accept"); cid.send("quit", 1); out = vera.send("trade accept")
+    g.check("a trade ends when the other one leaves", "Cid calls the trade off" in out and "went wrong" not in out, out)
+    os.kill(g.process.pid, signal.SIGTERM); g.process.wait(timeout=20); g.start(MUD_WEB_BIND="127.0.0.1:5562")
+    g.check("achievements are kept at a restart", found(g.player("vera").send("achievements")) == before)
+    g.check("no errors in all this", g.errors() == "", g.errors())
+    if g.failed: code = 1
 sys.exit(code)

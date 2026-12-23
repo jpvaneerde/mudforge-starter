@@ -11,6 +11,12 @@ void boot() {
     "/daemon/system_d"->boot();
 }
 
+// Called by the engine at every autosave (MUD_AUTOSAVE) and when it stops.
+void save_systems() {
+    if (find_object("/daemon/system_d"))
+        "/daemon/system_d"->collect("sync", ({ }));
+}
+
 object connect() {
     return clone_object("/obj/login");
 }

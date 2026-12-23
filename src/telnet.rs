@@ -133,12 +133,17 @@ impl Telnet {
                     let s = String::from_utf8_lossy(&self.line).replace('\t', "    ");
                     self.line.clear();
                     self.taken = 0;
-                    return Some(Input::Line(s.chars().filter(|c| !c.is_control()).collect::<String>().trim_end().to_string()));
+                    let mut line: String = s.chars().filter(|c| !c.is_control()).collect();
+                    if let Some((end, _)) = line.char_indices().nth(max_line) {
+                        line.truncate(end);
+                        reply(out, format!("{}\r\n", crate::words::say("engine_line_cut", &[&max_line.to_string()])).into_bytes());
+                    }
+                    return Some(Input::Line(line.trim_end().to_string()));
                 }
                 byte => {
-                    self.line.push(byte);
-                    if self.line.len() >= max_line {
-                        return None; // line too long
+                    // a letter is at most four bytes; what is past the limit is not kept, but does not end the connection
+                    if self.line.len() <= max_line * 4 {
+                        self.line.push(byte);
                     }
                 }
             }

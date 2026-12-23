@@ -408,6 +408,10 @@ impl Driver {
         for ob in users {
             self.start(&ob, "save_me", vec![], Some(ob.clone()));
         }
+        // and what the systems keep in memory between two saves (sync() in a daemon)
+        if let Some(master) = self.master.clone() {
+            self.start(&master, "save_systems", vec![], None);
+        }
         self.exempt = false;
     }
 
@@ -1110,6 +1114,11 @@ impl Driver {
     }
 
     fn line(&mut self, id: u64, line: &str) {
+        // letters that nobody sees, or that turn the text around them about, could make a line pass for something else
+        let seen: String = line.chars().filter(|c| !matches!(*c as u32, 0x200b | 0x200e | 0x200f | 0x2028..=0x202e | 0x2060..=0x206f | 0xfeff)).collect();
+        // a password is taken as it is typed
+        let hidden = self.conns.get(&id).is_some_and(|c| c.input.as_ref().is_some_and(|i| i.2));
+        let line = if hidden { line } else { seen.as_str() };
         let Some(c) = self.conns.get_mut(&id) else { return };
         c.heard = self.now;
         if c.busy {

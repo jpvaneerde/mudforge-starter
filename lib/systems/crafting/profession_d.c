@@ -27,9 +27,8 @@ private void read_kinds();
 void create() {
     read_kinds();
     load_all();
-    call_out("flush", 300);
 }
-void flush() { call_out("flush", 300); save(); }
+// at every autosave, and when the game stops
 void sync() { if (trusted()) save(); }
 
 mapping kinds = ([ ]);      // id : ({ name, points for each level after the first, ({ level, percent, ... }) for a second find, what practises it })
