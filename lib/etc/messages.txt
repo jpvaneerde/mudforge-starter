@@ -1129,3 +1129,5 @@ language_set|You now play in %1.
 language_no_such|There is no such language. '{cmd:language}' lists them.
 login_languages|%1 (type: language <code>)\n
 description_muted|You have been silenced, and that goes for this too.
+# what {place:bank} says when game.txt has no place_bank
+place_unknown|in town

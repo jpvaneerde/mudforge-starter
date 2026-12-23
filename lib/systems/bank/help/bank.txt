@@ -1,5 +1,5 @@
 The bank
-  The bank is north of the Market Hall.
+  The bank is {place:bank}.
   {cmd:balance}                      what you have in the bank and in your purse
   {cmd:deposit} <amount|all>           put {coin} in the bank
   {cmd:withdraw} <amount|all>          take it out

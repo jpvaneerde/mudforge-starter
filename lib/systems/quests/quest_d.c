@@ -132,8 +132,8 @@ void advance(object who, string id) {
     st["step"] = st["step"] + 1;
     st["count"] = 0;
     if (st["step"] >= sizeof(q->query_steps())) {
-        // only the game's own quests (under /area) pay; a wizard's are for story and testing
-        pays = strsrch(file_name(q), "/area/") == 0;
+        // the game's own quests pay; a wizard's are for story and testing
+        pays = strsrch(file_name(q), "/wizards/") != 0;
         st["done"] = 1;
         "/daemon/message_d"->send(who, pays ? "quest_done_pays" : "quest_done", ({ q->query_title(), q->query_xp(), q->query_gold() }));
         if (pays) {

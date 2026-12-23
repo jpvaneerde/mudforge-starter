@@ -177,7 +177,7 @@ try:
     check("buying a colour", "may now wear" in k.send("vanity buy red"))
     k.send("vanity set red")
     check("who shows the title", "Kim, Wanderer" in k.send("who"))
-    check("vanity can't be bought elsewhere", "boutique" in (k.send("goto /area/testworld/room/village_square") + k.send("vanity buy blue")))
+    check("vanity can't be bought elsewhere", "Vanity is sold at the boutique" in (k.send("goto /area/testworld/room/village_square") + k.send("vanity buy blue")))
     # -- pets
     k.send("goto /area/testworld/room/boutique")
     check("pet bad kind", "Usage" in k.send("pet buy dragon Smokey"))

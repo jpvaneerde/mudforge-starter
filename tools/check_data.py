@@ -39,8 +39,8 @@ def rows(path):
         out = []
         if path.startswith("/etc/"):
             for d in SYSTEMS:
-                if os.path.isfile(LIB + own(d + path[4:])):
-                    out += _rows(own(d + path[4:]), path)
+                its = _rows(d + path[4:], path) if read(d + path[4:]) is not None else []
+                out += lay(its, "/game" + d + path[4:], path) if read("/game" + d + path[4:]) is not None else its
         if read(path) is not None or read("/game" + path) is None:
             out = lay(out, path, path)
         if read("/game" + path) is not None:
@@ -100,7 +100,7 @@ def _rows(path, as_path):
     return out
 
 schema = {}
-for line in "\n".join([read(own(d + "/schema.txt")) or "" for d in SYSTEMS] + [read(p + "/etc/schema.txt") or "" for p in ("", "/game")]).split("\n"):
+for line in "\n".join([read(p + d + "/schema.txt") or "" for d in SYSTEMS for p in ("", "/game")] + [read(p + "/etc/schema.txt") or "" for p in ("", "/game")]).split("\n"):
     f = line.split("|")
     if line and line[0] != "#" and len(f) >= 4:
         schema[f[0]] = ("\t" if f[1] == "tab" else "|", int(f[2]), f[3], int(f[4]) if len(f) > 4 else 1)
@@ -114,7 +114,7 @@ def exists_c(path):
 
 def settings(path):
     out = {}
-    for line in "\n".join(read(p) or "" for p in [own(d + path[4:]) for d in SYSTEMS] + [path, "/game" + path]).split("\n"):
+    for line in "\n".join(read(p) or "" for p in [p + d + path[4:] for d in SYSTEMS for p in ("", "/game")] + [path, "/game" + path]).split("\n"):
         if line and line[0] != "#" and "|" in line:
             k, v = line.split("|", 1)
             out[k] = re.sub(r"\s{2,}#.*$", "", v).strip() if path.endswith("rules.txt") else v
@@ -125,6 +125,7 @@ for path in schema:
 
 game = settings("/etc/game.txt")
 rules = settings("/etc/rules.txt")
+if not re.fullmatch(r"/area/[a-z0-9_]+", game.get("built_dir") or "/area/built"): problem("/etc/game.txt", 0, "built_dir must be a folder right under /area, such as /area/built")
 FEATURES = {"classes", "races", "levels"} | {d[9:] for d in SYSTEMS} | {"bank", "housing", "clans", "vanity", "trade", "mail", "auction", "ascend", "smith", "factions", "achievements", "crafting", "tinkers", "quests"}
 
 # ---- formulas (the same grammar as /daemon/formula_d)
@@ -462,7 +463,7 @@ for where, n, f in [("/etc/messages.txt", n, f) for n, f in rows("/etc/messages.
         if inside == "/":
             depth -= 1
             if depth < 0: problem(where, n, f"{key}: {{/}} closes nothing"); depth = 0
-        elif inside.startswith("cmd:"):
+        elif inside.startswith("cmd:") or re.fullmatch(r"place:[a-z_]+", inside):
             pass
         elif inside in ("coin", "Coin") or re.fullmatch(r"\$\d+", inside):
             pass

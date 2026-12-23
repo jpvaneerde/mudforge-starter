@@ -22,7 +22,7 @@ private void problem(string file, int line, string what) {
 void create() {
     string text = read_file("/etc/schema.txt") || "";
     foreach (string dir in "/daemon/system_d"->folders())
-        text += "\n" + (read_file(dir + "schema.txt") || read_file("/game" + dir + "schema.txt") || "");
+        text += "\n" + (read_file(dir + "schema.txt") || "") + "\n" + (read_file("/game" + dir + "schema.txt") || "");
     text += "\n" + (read_file("/game/etc/schema.txt") || "");
     foreach (string line in explode(text, "\n")) {
         string *f = explode(line, "|");
@@ -165,10 +165,11 @@ mixed *table(string file) {
     }
     if (strsrch(file, "/etc/") == 0)
         foreach (string dir in "/daemon/system_d"->folders()) {
-            if (file_exists(dir + file[5..]))
-                out += rows(dir + file[5..], file);
-            else if (file_exists("/game" + dir + file[5..]))
-                out += rows("/game" + dir + file[5..], file);
+            // a system's rows, with this game's changes to them (/game/systems/<name>/commands.txt) over the starter's
+            mixed *its = file_exists(dir + file[5..]) ? rows(dir + file[5..], file) : ({ });
+            if (file_exists("/game" + dir + file[5..]))
+                its = file == "/etc/messages.txt" ? its + rows("/game" + dir + file[5..], file) : lay(its, "/game" + dir + file[5..], file);
+            out += its;
         }
     if (file_exists(file)) {
         // messages are thousands of rows and their reader keeps the last of each key anyway
@@ -184,6 +185,6 @@ mixed *table(string file) {
 string *lines(string file) {
     string *out = ({ });
     foreach (string dir in "/daemon/system_d"->folders())
-        out += file_lines(dir + file[5..]) || file_lines("/game" + dir + file[5..]) || ({ });
+        out += (file_lines(dir + file[5..]) || ({ })) + (file_lines("/game" + dir + file[5..]) || ({ }));
     return out + (file_lines(file) || ({ })) + (file_lines("/game" + file) || ({ }));
 }

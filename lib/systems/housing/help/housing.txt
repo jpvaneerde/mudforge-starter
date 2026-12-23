@@ -1,11 +1,11 @@
 Houses, clans, vanity
   {cmd:house}               your lease and what you have placed
-  {cmd:house} buy           (Estate Office, south of the square) a private house; rent is taken from your {coin} at login
+  {cmd:house} buy           a private house, sold {place:housing}; rent is taken from your {coin} at login
   {cmd:home} / {cmd:hall}         go to your house, or your clan's hall, from the town rooms
   {cmd:house} place X       (in your home) place furniture or a trophy; house unplace X takes it back
-  {cmd:house} claim         (Estate Office) get your things back after an eviction
+  {cmd:house} claim         ({place:housing}) get your things back after an eviction
   clan create <name>, invite, join, leave, kick, deposit <amount>, hall buy, disband, info; cc <text> to talk
-  {cmd:vanity} list/buy/set   titles and name colours (Boutique, east of the Estate Office)
+  {cmd:vanity} list/buy/set   titles and name colours ({place:vanity})
   {cmd:pet} buy <kind> <name>   a companion who follows you
 Rent that stays unpaid for two weeks ends in eviction. Placed things wait in the claim box for 30 days.
 
