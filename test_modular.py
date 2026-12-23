@@ -113,6 +113,7 @@ with Game(5561) as g:
 # ---- a game with ways and words of its own can be built in, and its map speaks them
 with Game(5561) as g:
     g.put("/game/etc/directions.txt", "!replace\nfore|aft|f|0|-1\naft|fore|a|0|1\nstarboard|port|s|1|0\nport|starboard|p|-1|0\nhatch|ladder|||\nladder|hatch|||\n")
+    g.put("/game/etc/weather.txt", "!replace\nclear|3||||0|time_the_clouds_part|\n")     # fog would hide the road
     g.put("/game/etc/messages.txt", "room_exits|%1Ways out: %2\ndirection_between|%1-%2\n")
     g.put("/game/etc/game.txt", "built_dir|/area/yard\n")
     g.put("/game/etc/rules.txt", "build_mob_loot|1\n")

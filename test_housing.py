@@ -81,6 +81,7 @@ try:
     rich(b,40); rich(k,90)
     b.send("goto /area/testworld/room/village_square")
     check("town reaches the estate office", "Estate Office" in b.send("south"))
+    a.read(0.3); b.read(0.3)     # what the weather said in the meantime
     check("not buying away from the office", "Estate Office" in a.send("house buy"))
     check("a house costs gold", "You already" not in b.send("house") and "You have no house" in b.send("house"))
     out=b.send("house buy"); check("buying a house", "hands you a key" in out)
