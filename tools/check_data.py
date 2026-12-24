@@ -169,7 +169,8 @@ for d in SYSTEMS:
             its[k] = v.strip()
     if not its: continue
     if not is_on(d[9:]): continue
-    if int(its.get("starter") or 0) > STARTER: problem(path, 0, f"needs starter {its['starter']}; this one is {STARTER}")
+    if not re.fullmatch(r"\d{1,9}", its.get("starter") or "0"): problem(path, 0, f"starter: '{its['starter']}' is not a number")
+    elif int(its.get("starter") or 0) > STARTER: problem(path, 0, f"needs starter {its['starter']}; this one is {STARTER}")
     needs, uses = ([x.strip() for x in its.get(k, "").split(",") if x.strip()] for k in ("needs", "uses"))
     for x in needs:
         if not is_on(x) and x in FEATURES: notes.append(f"{d[9:]} stays off, because {x} is off")
