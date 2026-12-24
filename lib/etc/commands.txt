@@ -155,6 +155,7 @@ giveitem||self|staff_cmd|||
 takeitem||self|staff_cmd|||
 economy||self|staff_cmd|||
 saveall||self|staff_cmd|||
+erase||self|staff_cmd|||
 systems||/daemon/system_d|overview|w||
 errors||self|staff_cmd|||
 helper||self|staff_cmd|||

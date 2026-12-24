@@ -1,5 +1,6 @@
 //! MudForge: an LPC MUD driver. This file is the network front end: plain and TLS listeners,
 //! telnet input, and per-address limits. The game itself is the mudlib in lib/.
+mod backup;
 mod driver;
 mod mail;
 mod metrics;
@@ -369,6 +370,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     };
     let lib = PathBuf::from(env("MUD_LIB", "lib"));
     words::load(&lib);
+    backup::lock(&lib)?;
     let admin = env("MUD_ADMIN", "").to_lowercase();
     let per_ip = number("MUD_IP_CONNECTIONS", 5) as usize;
     let per_minute = number("MUD_IP_PER_MINUTE", 20) as usize;

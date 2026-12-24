@@ -238,3 +238,15 @@ string auctionadmin(object who, string arg) {
 }
 
 string economy_lines() { return "/daemon/message_d"->text("admin_auction", ({ totals()["proceeds"], totals()["listings"] })) + "\n"; }
+
+// everything about someone who is erased (the administrator's 'erase')
+void forget_player(string name) {
+    if (!trusted())
+        return;
+    foreach (int id in keys(listings))
+        if (listings[id]["seller"] == name)
+            m_delete(listings, id);
+    m_delete(proceeds, name);
+    m_delete(returned, name);
+    save();
+}

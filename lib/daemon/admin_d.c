@@ -257,7 +257,8 @@ private string saveall(object who) {
     int n;
     foreach (object p in users())
         if (p->is_player()) {
-            p->save_me();
+            if (catch(p->save_me()))
+                return "/daemon/message_d"->text("save_trouble_admin", ({ p->query_name() })) + "\n";
             n++;
         }
     "/daemon/system_d"->collect("sync", ({ }));
@@ -275,6 +276,69 @@ private string errors() {
             out += "/daemon/message_d"->text("admin_ago", ({ age(secs), rest })) + "\n";
     }
     return out == "" ? "/daemon/message_d"->text("admin_no_problems_noted_since", ({ })) + "\n" : out;
+}
+
+// ----- when something is wrong -----
+// from the master: a save, or only the daily copy, went wrong; 0 when it is over
+void save_trouble(mixed why, int copy) {
+    object admin = find_player(query_admin());
+    if (!trusted())
+        return;
+    if (!copy)
+        foreach (object p in users())
+            if (p->is_player())
+                "/daemon/message_d"->send(p, why ? "save_trouble" : "save_trouble_over", ({ }));
+    if (why && admin)
+        "/daemon/message_d"->send(admin, "save_trouble_admin", ({ why }));
+}
+
+void create() { "/daemon/event_d"->listen("login", this_object()); }
+void on_login(object who) {
+    string start = "/obj/rules"->query_start_room();
+    if (trusted() && is_admin(who) && !"/obj/rules"->room_loads(start))
+        "/daemon/message_d"->send(who, "admin_start_room_broken", ({ start }));
+}
+
+// ----- someone who wants to be forgotten -----
+// Takes away a character, or an account with all of its characters, and everything the game keeps about them. A daemon that keeps
+// something by the name of a player has a function  void forget_player(string name).
+private int has_folder(string name) {
+    mixed files;
+    return !catch(files = get_dir("/wizards/" + name + "/")) && sizeof(files) > 0;
+}
+private string erase(object who, string arg) {
+    string name, sure, *names;
+    if (!arg)
+        return "/daemon/message_d"->text("admin_erase_usage", ({ })) + "\n";
+    if (sscanf(arg, "%s %s", name, sure) != 2)
+        name = arg;
+    name = lower_case(name);
+    names = "/daemon/acct_d"->everyone_of(name);
+    if (!sizeof(names) && valid_name(name) && file_exists("/data/players/" + name + ".o"))
+        names = ({ name });
+    if (!sizeof(names))
+        return "/daemon/message_d"->text("admin_erase_nobody", ({ name })) + "\n";
+    foreach (string each in names) {
+        if (each == query_admin())
+            return "/daemon/message_d"->text("admin_erase_not_you", ({ })) + "\n";
+        if (find_player(each))
+            return "/daemon/message_d"->text("admin_erase_is_here", ({ capitalize(each) })) + "\n";
+    }
+    if (sure != "yes")
+        return "/daemon/message_d"->text("admin_erase_sure", ({ name, implode(map_array(names, (: capitalize($1) :)), ", ") })) + "\n";
+    // the account's own name too, which need not be a character
+    foreach (string each in names - ({ name }) + ({ name })) {
+        foreach (string daemon in ({ "/daemon/acct_d", "/obj/accounts", "/daemon/mod_d", "/daemon/social_d", "/daemon/guess_d", "/obj/chat", "/obj/party" }))
+            daemon->forget_player(each);
+        "/daemon/system_d"->collect("forget_player", ({ each }));
+        rm("/data/players/" + each + ".o");
+        erase_from_logs(each, "(erased)");
+    }
+    "/daemon/system_d"->collect("sync", ({ }));
+    erase_from_logs(name, "(erased)");
+    "/daemon/mod_d"->audit(who->query_name(), "erase", "");
+    return "/daemon/message_d"->text("admin_erased", ({ sizeof(names) })) + "\n"
+        + (has_folder(name) ? "/daemon/message_d"->text("admin_erase_wizard", ({ name })) + "\n" : "");
 }
 
 string command(object who, string verb, string arg) {
@@ -295,6 +359,7 @@ string command(object who, string verb, string arg) {
         case "takeitem": return takeitem(who, arg);
         case "economy": return economy();
         case "saveall": return saveall(who);
+        case "erase": return erase(who, arg);
         case "errors": return errors();
         case "helper": return "/daemon/mod_d"->helper(who, arg);
         case "banip": return "/daemon/mod_d"->ban_ip(who, arg);

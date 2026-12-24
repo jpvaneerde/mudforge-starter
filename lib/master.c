@@ -17,6 +17,9 @@ void save_systems() {
         "/daemon/system_d"->collect("sync", ({ }));
 }
 
+// Called by the engine when saving goes wrong (why), and with 0 when it works again. copy: it was only the daily copy.
+void save_trouble(mixed why, int copy) { "/daemon/admin_d"->save_trouble(why, copy); }
+
 object connect() {
     return clone_object("/obj/login");
 }

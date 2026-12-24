@@ -126,6 +126,11 @@ pub struct Driver {
     leaks_freed: usize,
     collect_later: bool,
     /// set while saving, so a full server can still write players to disk
+    /// what the last save that did not work said, whether the players know, and when they were told
+    save_error: Option<String>,
+    save_trouble: Option<u64>,
+    /// the day of the last copy of the saves
+    copied: String,
     /// starting up or saving: more memory, cost and time are allowed
     exempt: bool,
     autosave_every: u64,
@@ -290,7 +295,7 @@ impl Driver {
             started: Instant::now(), next_id: 0, style_names: vec![], next_heart: HEART_MS, heart_ms: HEART_MS, content_dirs: vec![], free_at: HashMap::new(), met: vec![], wizard_share: crate::number("MUD_WIZARD_SHARE", WIZARD_SHARE).clamp(1, 100), kept: HashMap::new(), next_cleanup: 0, stop: false,
             now: 0, cost: 0, began: Instant::now(), clock_ticks: 0, timed_out: false, time_limit: crate::number("MUD_LPC_MS", 1000) as u128, slow_limit: crate::number("MUD_SLOW_MS", 100) as u128, recent_errors: Default::default(), boot_unix: std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs()), inherited: Default::default(), thrown: None, auth: None, mail: None,
             content: None, hashers: Arc::new(tokio::sync::Semaphore::new(2)), memory_limit,
-            leaks_freed: 0, collect_later: false, exempt: false, autosave_every,
+            leaks_freed: 0, collect_later: false, exempt: false, save_error: None, save_trouble: None, copied: String::new(), autosave_every,
             next_autosave: autosave_every, gc_every, next_gc: gc_every, login_idle: crate::number("MUD_LOGIN_IDLE", 120) * 1000, stack: vec![], own_since: 0, save_later: vec![], made: vec![], player: None, verb: String::new(), notify_fail: None,
         };
         d.content = content::Content::from_env(&d.lib);
@@ -298,6 +303,8 @@ impl Driver {
         d.content_dirs = Self::content_dirs(&d.lib);
         d.heart_ms = Self::setting(&d.lib, "round_ms").and_then(|v| v.trim().parse().ok()).unwrap_or(HEART_MS).clamp(100, 60_000);
         d.master = Some(d.load_object("/master")?);
+        // a copy from before this version of the game touches anything
+        d.copy_saves(true);
         // the master starts the daemons that run on their own
         if let Some(master) = d.master.clone() {
             d.exempt = true;
@@ -305,6 +312,44 @@ impl Driver {
             d.exempt = false;
         }
         Ok(d)
+    }
+
+    /// The daily copy of the saves; while the game runs it is made beside it.
+    fn copy_saves(&mut self, at_once: bool) {
+        let today = efun::stamp(store::now_ms() / 1000)[..10].to_string();
+        if self.copied == today {
+            return;
+        }
+        // a new world has nothing to keep yet: look again after the next autosave
+        if std::fs::read_dir(self.lib.join("data/players")).map_or(0, |d| d.count()) == 0 {
+            return;
+        }
+        self.copied = today.clone();
+        let lib = self.lib.clone();
+        let built = Self::setting(&lib, "built_dir").unwrap_or_else(|| "/area/built".into()).trim_matches('/').to_string();
+        let work = move || crate::backup::daily(&lib, &today, &built);
+        if at_once { work() } else { drop(std::thread::spawn(work)) }
+    }
+
+    /// Players and the administrator hear it when saving fails, again every five minutes, and when it works again.
+    fn tell_of_saving(&mut self, tried: bool) {
+        let copy = crate::backup::TROUBLE.lock().ok().and_then(|mut t| t.take());
+        let Some(master) = self.master.clone() else { return };
+        if let Some(text) = copy {
+            self.note_error(text.clone());
+            self.start(&master, "save_trouble", vec![Value::str(text), Value::Int(1)], None);
+        }
+        match self.save_error.take() {
+            Some(text) if self.save_trouble.is_none_or(|told| self.now >= told + 300_000) => {
+                self.save_trouble = Some(self.now);
+                self.start(&master, "save_trouble", vec![Value::str(text), Value::Int(0)], None);
+            }
+            None if tried && self.save_trouble.is_some() => {
+                self.save_trouble = None;
+                self.start(&master, "save_trouble", vec![Value::Int(0), Value::Int(0)], None);
+            }
+            _ => {}
+        }
     }
 
     pub fn run(mut self, rx: Receiver<Event>) {
@@ -690,7 +735,8 @@ impl Driver {
             None => self.resolve(&self.own(&format!("{path}.c")))?,
         };
         let src = std::fs::read_to_string(file).map_err(|_| format!("cannot load {path}"))?;
-        compile::compile(&src, self).map_err(|e| format!("{path}: {e}"))
+        // some editors begin a file with a mark that nobody sees
+        compile::compile(src.trim_start_matches('\u{feff}'), self).map_err(|e| format!("{path}: {e}"))
     }
 
     fn create(&mut self, name: String, program: Rc<Program>) -> Result<Ob, String> {
@@ -1400,6 +1446,8 @@ impl Driver {
         if self.now >= self.next_autosave {
             self.next_autosave = self.now + self.autosave_every;
             self.save_all();
+            self.copy_saves(false);
+            self.tell_of_saving(true);
         }
         if self.now >= self.next_gc {
             self.next_gc = self.now + self.gc_every;
@@ -1513,7 +1561,11 @@ impl Driver {
                 f.sync_all()
             })
             .and_then(|_| std::fs::rename(&tmp, path))
-            .map_err(|e| format!("save failed: {e}"))
+            .map_err(|e| {
+                let text = format!("save failed: {e} ({})", path.display());
+                self.save_error = Some(text.clone());
+                text
+            })
     }
 
     /// What Redis answered, as a script sees it: numbers, strings, arrays, and 0 for nothing.

@@ -38,7 +38,16 @@ private void logon() {
     ask_name();
 }
 
-private void give_up() {
+// the player object found a save that cannot be read: say so, and touch nothing
+void save_damaged(string who) {
+    if (previous_object() != player)
+        return;
+    write("/daemon/message_d"->text("login_save_damaged", ({ capitalize(who) })) + "\n");
+    log_file("data.log", "the save of " + who + " is damaged: put back /data/players/" + who + ".o from /data/backup");
+    call_out("give_up", 1);
+}
+
+void give_up() {
     if (player)
         destruct(player);
     destruct(this_object());
@@ -215,6 +224,10 @@ private string plain_name(string s) {
 }
 private int kept_name(string s) {
     string from = query_ip(this_object());
+    if (s != query_admin() && "/daemon/text_d"->is_kept_name(s)) {
+        write("/daemon/message_d"->text("login_name_not_allowed", ({ capitalize(s) })) + "\n");
+        return 1;
+    }
     if (query_admin() == "" || s != query_admin() || from && (strsrch(from, "127.") == 0 || from == "::1") || admin_code(claim))
         return 0;
     write("/daemon/message_d"->text("login_kept_name", ({ capitalize(s), s })) + "\n");

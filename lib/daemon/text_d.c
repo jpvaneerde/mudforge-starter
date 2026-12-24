@@ -41,3 +41,13 @@ string file_name_for(string text) {
     }
     return sizeof(regexp(({ out }), "[a-z0-9]")) ? out : "room_" + room_id(text);
 }
+
+// may nobody be called this? (/etc/names.txt, and the ways of directions.txt)
+int is_kept_name(string name) {
+    if (member("/daemon/direction_d"->query_names(), name) >= 0)
+        return 1;
+    foreach (string *f in "/daemon/data_d"->table("/etc/names.txt"))
+        if (f[1] == "part" ? strsrch(name, lower_case(f[0])) >= 0 : name == lower_case(f[0]))
+            return 1;
+    return 0;
+}

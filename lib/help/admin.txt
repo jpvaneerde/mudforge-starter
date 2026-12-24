@@ -20,6 +20,7 @@ Administrator only
   ban, unban, bans, banip, unbanip, ipbans
   setgold, giveitem, takeitem, houses, evicthouse, clanadmin, auctionadmin, mailpurge, lockerof
   economy, saveall, errors, audit, shutdown
+  {cmd:erase} <player or account>              take someone and all that is kept about them away (it asks first)
   {cmd:clone} <path>                          make a thing in this room (clone /area/demo/item/torch); '{cmd:ls} /area/demo/item' lists them
 Accounts
   A login is an account that holds up to five characters. The administrator is the character whose name is set in MUD_ADMIN.

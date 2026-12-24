@@ -119,3 +119,11 @@ string kick(string other) {
     remove_member(other);
     return "";
 }
+
+// everything about someone who is erased (the administrator's 'erase')
+void forget_player(string name) {
+    if (!trusted())
+        return;
+    m_delete(leader_of, name);
+    m_delete(invites, name);
+}

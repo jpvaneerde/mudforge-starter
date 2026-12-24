@@ -75,6 +75,7 @@ lockerof	Staff	lockerof <player>	look into someone's inn locker (administrator)	
 worldevent	Staff	worldevent <name>|stop	start or end a world event (administrator)	staff
 helper	Staff	helper add|remove|list <player>	name staff who can look, mute and disconnect (administrator)	staff
 systems	Staff	systems	the systems of this game, which are on, and what they wait for	staff
+erase	Staff	erase <player or account>	take someone and all that the game keeps about them away, for good (administrator)	staff
 saveall	Staff	saveall | errors | shutdown	save everything, read the error log, stop the game (administrator)	staff
 stat	Staff	stat <player>	everything about a player	staff
 summon	Staff	summon <player>	call a player to you (administrator)	staff

@@ -59,3 +59,4 @@ admin_clanadmin_list_disband_clan|{cmd:clanadmin} list | disband <clan> | treasu
 admin_no_such_clan|No such clan.
 admin_no_such_clan_or|No such clan, or a bad amount.
 social_member_of|Member of %1.
+clan_new_leader|%1 leads the clan now.

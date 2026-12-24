@@ -505,3 +505,20 @@ string stat_lines(string name) {
     return home ? "/daemon/message_d"->text("admin_home", ({ home })) + "\n" : 0;
 }
 string economy_lines() { return "/daemon/message_d"->text("admin_homes", ({ home_count() })) + "\n"; }
+
+// everything about someone who is erased (the administrator's 'erase')
+void forget_player(string name) {
+    if (!trusted())
+        return;
+    if (homes["p:" + name]) {
+        homes["p:" + name]["items"] = ({ });
+        evict("p:" + name, "");
+        // that wrote them a letter
+        "/daemon/system_d"->ask("mail_d", "forget_player", ({ name }));
+    }
+    foreach (string key in keys(invited))
+        m_delete(invited[key], name);
+    m_delete(claims, name);
+    m_delete(notices, name);
+    save();
+}

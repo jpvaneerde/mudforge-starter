@@ -1,7 +1,7 @@
 // Loads every room, item, monster, daemon and base object, so a syntax error anywhere shows, and follows every exit. Run by tools/check_rooms.py.
 #define START "/obj/rules"->query_start_room()
 // rooms that are meant to have no way in
-#define HIDDEN ({ "/room/limbo", "/daemon/config_d"->get("limbo_room") })
+#define HIDDEN ({ "/room/limbo", "/room/waiting", "/daemon/config_d"->get("waiting_room"), "/daemon/config_d"->get("limbo_room") })
 
 object who;
 string *queue = ({ });

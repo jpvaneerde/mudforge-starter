@@ -105,3 +105,11 @@ void on_login(object who) {
     if (trusted() && objectp(who) && pet_of[who->query_name()])
         call_pet(who);
 }
+
+// everything about someone who is erased (the administrator's 'erase')
+void forget_player(string name) {
+    if (!trusted())
+        return;
+    m_delete(pet_of, name);
+    save();
+}

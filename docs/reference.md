@@ -37,6 +37,8 @@ Restart the server after renewing the certificate.
 | MUD_STATUS         | Alpha          | What MUD listings show as the state of the game (Alpha, Beta, Live) |
 | MUD_WIZARD_SHARE   | 10             | Percent of the game's time that one wizard's code may take |
 | MUD_WIZARD_MB      | 20             | Megabytes of files that one wizard may keep |
+| MUD_BACKUPS        | 7              | How many daily copies of the saves to keep (0: none) |
+| MUD_LOCK_WAIT      | 30             | Seconds to wait at the start for another copy of the game to let go of the saves |
 | MUD_AUTOSAVE       | 60             | Seconds between saves                    |
 | MUD_MEMORY_MB      | 512            | Memory cap for the server                |
 | MUD_GC             | 60             | Seconds between leak checks              |
@@ -50,6 +52,25 @@ Players, and the systems that have a `sync()` (achievements, crafting, standing,
 (including SIGTERM); players on quit too. A typed line may be 1000 letters long; of a longer one the first 1000 are taken, and the player is told.
 The save holds what they carry, the contents of containers, and each item's variables.
 Object references inside saved variables come back as 0. Things left on the floor are not saved.
+
+**One game at a time.** The game holds `lib/data/.lock` while it runs, so a second copy cannot write over its saves. A second one waits
+`MUD_LOCK_WAIT` seconds for the first to stop, and then gives up. In Kubernetes use `strategy: { type: Recreate }`: with a rolling update the new
+pod would wait for the old one, and the old one for the new.
+
+**A copy every day** goes to `lib/data/backup/<date>/`: `data` (without the logs), `wizards` and what was built in the game. The first start of a day makes
+it before anything is touched, so an update that goes wrong can be undone. Seven are kept (`MUD_BACKUPS`). To put one back, stop the game and copy the files
+over the ones in `lib`; for one player that is `data/players/<name>.o`. They are on the same disk, so keep a copy elsewhere too.
+
+**When saving fails** (a full disk) everyone hears it, the administrator with the reason, and `quit` warns before anything is lost. A save that cannot be read is
+left as it is; its player and `data.log` say so.
+
+**When the start room does not load** players wait in `waiting_room` (game.txt) and go on by themselves once it is mended. The administrator hears it at login.
+
+## Someone who wants to be forgotten
+
+`erase <player or account>` (administrator; it asks first) takes away the saves, address, linked sign-ins, mail, house, bank, market, clan membership, records and channel lines
+of a character, or of an account and all its characters, and takes the name out of the logs. The daily copies still hold them until those are replaced. What
+others wrote about them, a guest book in the world, and a wizard's own folder are not touched. A daemon that keeps something by the name of a player needs a `void forget_player(string name)`.
 
 ## Login protection
 

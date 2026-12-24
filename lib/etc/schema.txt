@@ -45,3 +45,4 @@
 /lang/messages.txt|pipe|2|xr
 /lang/commands.txt|pipe|2|xl
 /etc/score.txt|pipe|2|xr
+/etc/names.txt|pipe|2|xx

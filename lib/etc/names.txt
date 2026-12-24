@@ -1,0 +1,39 @@
+# Names that nobody may take for a new character or account (existing ones keep theirs).
+#   word|how        how: whole (exactly this name), or part (also inside a longer one: "admin" stops "adminbob")
+# Your own go in /game/etc/names.txt, words you do not want to see as a name too; -word there allows one of these again.
+admin|part
+moderator|part
+sysop|part
+gamemaster|part
+system|whole
+staff|whole
+support|whole
+server|whole
+owner|whole
+root|whole
+god|whole
+wizard|whole
+helper|whole
+builder|whole
+everyone|whole
+everybody|whole
+someone|whole
+somebody|whole
+nobody|whole
+anyone|whole
+all|whole
+you|whole
+yourself|whole
+myself|whole
+self|whole
+here|whole
+there|whole
+nothing|whole
+none|whole
+north|whole
+south|whole
+east|whole
+west|whole
+down|whole
+help|whole
+quit|whole

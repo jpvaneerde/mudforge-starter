@@ -42,6 +42,8 @@ content_dirs|/area
 # characters wait in while they are between places
 built_dir|/area/built
 limbo_room|/room/limbo
+# where players wait when their start room does not load (a mistake in its file); they go on by themselves once it is mended
+waiting_room|/room/waiting
 
 # the length of a game hour in real seconds, and how many hours a day has. How long weather lasts at least, in seconds.
 # (the kinds of weather, the parts of the day and the seasons: weather.txt, phases.txt, seasons.txt)

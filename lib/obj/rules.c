@@ -178,10 +178,10 @@ int room_loads(string path) {
 
 // the room asked for, or if it is missing or broken the next best one, so nobody is left nowhere
 string usable_room(string path) {
-    foreach (string each in ({ path, query_start_room(), "/daemon/config_d"->get("staff_room"), "/daemon/config_d"->get("limbo_room"), "/room/limbo" }))
+    foreach (string each in ({ path, query_start_room(), "/daemon/config_d"->get("waiting_room"), "/room/waiting", "/daemon/config_d"->get("limbo_room"), "/room/limbo" }))
         if (room_loads(each)) {
             if (each != path)
-                write_file("/data/log/data.log", "start room " + path + " does not load; using " + each + " (run tools/check_rooms.py)\n");
+                log_file("data.log", "start room " + path + " does not load; using " + each + " (run tools/check_rooms.py)");
             return each;
         }
     return path;

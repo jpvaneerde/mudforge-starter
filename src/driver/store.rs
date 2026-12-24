@@ -40,6 +40,7 @@ impl Store {
         let conn = Connection::open(path).map_err(|e| e.to_string())?;
         conn.execute_batch(
             "PRAGMA journal_mode = WAL;
+             PRAGMA secure_delete = ON;
              PRAGMA synchronous = FULL;
              CREATE TABLE IF NOT EXISTS records (
                  store TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL, at INTEGER NOT NULL,
@@ -47,6 +48,11 @@ impl Store {
         )
         .map_err(|e| e.to_string())?;
         Ok(Store { conn, written: HashMap::new() })
+    }
+
+    /// What was removed is gone from the disk as well, not only from the tables.
+    pub fn tidy(&self) {
+        self.conn.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(())).ok();
     }
 
     /// How many bytes the stores hold whose names begin like this.

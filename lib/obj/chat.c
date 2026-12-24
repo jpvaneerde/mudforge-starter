@@ -102,3 +102,22 @@ varargs void post(string text, string channel) {
         }
     "/daemon/event_d"->emit("chat", 0, who, channel, text);
 }
+
+private mixed *without(mixed *said, string name) {
+    mixed *out = ({ });
+    foreach (mixed *line in said)
+        if (lower_case(line[1]) != name)
+            out += ({ line });
+    return out;
+}
+
+// everything about someone who is erased (the administrator's 'erase')
+void forget_player(string name) {
+    if (!trusted())
+        return;
+    lines = without(lines, name);
+    foreach (string channel in keys(others))
+        others[channel] = without(others[channel], name);
+    m_delete(muted, name);
+    save_object("/data/chat");
+}
