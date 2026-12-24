@@ -409,7 +409,7 @@ try:
     open(w + "/loop.c", "w").write('void create() { mixed *a; int i; for (i = 0; i < 50; i++) { a = ({ 0 }); a[0] = a; } }\n')
     open(w + "/keep.c", "w").write('mixed *live; void create() { live = ({ 0, "kept" }); live[0] = live; call_out("test", 2); }\n'
                                    'void test() { write("still " + live[1] + "\\n"); }\n')
-    open(w + "/hog.c", "w").write('string *all = ({ });\nvoid create() { grow(); }\n'
+    open(tmp + "/lib/area/testworld/item/hog.c", "w").write('string *all = ({ });\nvoid create() { grow(); }\n'
         'void grow() { string s = "x"; int i; for (i = 0; i < 15; i++) s += s;\n'
         '  for (i = 0; i < 200; i++) all += ({ s + i }); call_out("grow", 0); }\n')
     server = start()
@@ -420,7 +420,7 @@ try:
     open(w + "/probe.c", "w").write('void ask() { write("driver=" + called_by_driver() + " previous=" + previous_object() + "\\n"); }\n')
     open(w + "/ghost.c", "w").write('void create() { object p = clone_object("/wizards/mallory/probe"); destruct(this_object()); p->ask(); }\n')
     a.cmd("clone /wizards/mallory/ghost", "driver=0 previous=0"); ok("a destructed caller cannot pose as the driver")
-    a.cmd("clone /wizards/mallory/hog", "Cloned"); a.read("memory limit reached", 30)
+    a.cmd("clone /area/testworld/item/hog", "Cloned"); a.read("memory limit reached", 30)
     a.cmd("memory", r"Memory: \d\d\.\d MB of 48"); a.cmd("look", "Village Square"); ok("memory cap stops the script, game keeps running")
     a.cmd("shutdown", "Shutting down"); server.wait(10)
     print("ALL PASSED")

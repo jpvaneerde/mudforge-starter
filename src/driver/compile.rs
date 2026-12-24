@@ -85,6 +85,8 @@ pub struct Program {
     pub globals: Vec<Rc<Global>>,
     pub funcs: HashMap<String, Rc<Func>>,
     pub classes: HashMap<String, Rc<Vec<String>>>,
+    /// about how much memory it takes
+    pub bytes: std::cell::Cell<usize>,
 }
 
 const TYPES: [&str; 11] = ["void", "int", "string", "mixed", "mapping", "object", "status", "closure", "float", "function", "class"];

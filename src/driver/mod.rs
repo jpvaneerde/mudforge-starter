@@ -123,8 +123,16 @@ pub struct Driver {
     /// wrong or pending password checks per address, and when the count started
     hashers: Arc<tokio::sync::Semaphore>,
     memory_limit: usize,
+    /// what one wizard's code may hold, what each holds (bytes, and when that was last measured), and all of them together
+    wizard_memory: usize,
+    held: std::cell::RefCell<HashMap<String, (usize, u64)>>,
+    held_by_all: std::cell::Cell<usize>,
+    /// the memory in use when this run began
+    used_before: usize,
     leaks_freed: usize,
     collect_later: bool,
+    /// the same, asked for while measuring
+    collect_soon: std::cell::Cell<bool>,
     /// set while saving, so a full server can still write players to disk
     /// what the last save that did not work said, whether the players know, and when they were told
     save_error: Option<String>,
@@ -295,7 +303,9 @@ impl Driver {
             started: Instant::now(), next_id: 0, style_names: vec![], next_heart: HEART_MS, heart_ms: HEART_MS, content_dirs: vec![], free_at: HashMap::new(), met: vec![], wizard_share: crate::number("MUD_WIZARD_SHARE", WIZARD_SHARE).clamp(1, 100), kept: HashMap::new(), next_cleanup: 0, stop: false,
             now: 0, cost: 0, began: Instant::now(), clock_ticks: 0, timed_out: false, time_limit: crate::number("MUD_LPC_MS", 1000) as u128, slow_limit: crate::number("MUD_SLOW_MS", 100) as u128, recent_errors: Default::default(), boot_unix: std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs()), inherited: Default::default(), thrown: None, auth: None, mail: None,
             content: None, hashers: Arc::new(tokio::sync::Semaphore::new(2)), memory_limit,
-            leaks_freed: 0, collect_later: false, exempt: false, save_error: None, save_trouble: None, copied: String::new(), autosave_every,
+            wizard_memory: crate::number("MUD_WIZARD_MEMORY_MB", (memory_limit as u64 / 8 >> 20).max(4)).max(1) as usize * 1024 * 1024,
+            held: Default::default(), held_by_all: Default::default(), used_before: 0,
+            leaks_freed: 0, collect_later: false, collect_soon: Default::default(), exempt: false, save_error: None, save_trouble: None, copied: String::new(), autosave_every,
             next_autosave: autosave_every, gc_every, next_gc: gc_every, login_idle: crate::number("MUD_LOGIN_IDLE", 120) * 1000, stack: vec![], own_since: 0, save_later: vec![], made: vec![], player: None, verb: String::new(), notify_fail: None,
         };
         d.content = content::Content::from_env(&d.lib);
@@ -427,7 +437,7 @@ impl Driver {
             }
             self.save_requested();
             self.flush();
-            if std::mem::take(&mut self.collect_later) || crate::memory::used() > self.memory_limit && self.now >= self.next_gc.saturating_sub(self.gc_every) + 5000 {
+            if std::mem::take(&mut self.collect_later) | self.collect_soon.take() || crate::memory::used() > self.memory_limit && self.now >= self.next_gc.saturating_sub(self.gc_every) + 5000 {
                 self.collect();
                 self.next_gc = self.now + self.gc_every;
             }
@@ -477,6 +487,7 @@ impl Driver {
         self.timed_out = false;
         self.made.clear();
         self.met.clear();
+        self.used_before = crate::memory::used();
         self.stack.clear();
         self.own_since = 0;
         self.player = player;
@@ -639,6 +650,7 @@ impl Driver {
         if who.is_empty() {
             return;
         }
+        self.book_memory(&who);
         let took = self.began.elapsed().as_micros() as u64;
         who.insert(EVERY_WIZARD.into());
         for name in who {
@@ -736,7 +748,10 @@ impl Driver {
         };
         let src = std::fs::read_to_string(file).map_err(|_| format!("cannot load {path}"))?;
         // some editors begin a file with a mark that nobody sees
-        compile::compile(src.trim_start_matches('\u{feff}'), self).map_err(|e| format!("{path}: {e}"))
+        let before = crate::memory::used();
+        let program = compile::compile(src.trim_start_matches('\u{feff}'), self).map_err(|e| format!("{path}: {e}"))?;
+        program.bytes.set(crate::memory::used().saturating_sub(before));
+        Ok(program)
     }
 
     fn create(&mut self, name: String, program: Rc<Program>) -> Result<Ob, String> {

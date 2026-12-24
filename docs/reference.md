@@ -36,6 +36,7 @@ A renewed certificate is taken up by itself within a minute (`MUD_TLS_CHECK`, se
 | MUD_LIB            | lib            | Mudlib directory (saves in lib/data)     |
 | MUD_STATUS         | Alpha          | What MUD listings show as the state of the game (Alpha, Beta, Live) |
 | MUD_WIZARD_SHARE   | 10             | Percent of the game's time that one wizard's code may take |
+| MUD_WIZARD_MEMORY_MB | an eighth of MUD_MEMORY_MB (64) | Memory that one wizard's code may hold; all together half of MUD_MEMORY_MB |
 | MUD_WIZARD_MB      | 20             | Megabytes of files that one wizard may keep |
 | MUD_BACKUPS        | 7              | How many daily copies of the saves to keep (0: none) |
 | MUD_LOCK_WAIT      | 30             | Seconds to wait at the start for another copy of the game to let go of the saves |
@@ -116,10 +117,11 @@ The old names still work: warrior is Guardian, rogue Rogue, mage Mage, cleric He
 | Ranger | ranged hunter                | shoot 1, snare 2, mark 5, track 7, bond 7, aimedshot 9, howl 15, volley 20, killshot 25                       |
 | Bard     | songs: buffs and control     | jeer 1, courage 2, lullaby 4, soothe 5, discord 6, ballad 8, dazzle 10, march 18, requiem 22, anthem 25      |
 
-Balance: `python3 tools/balance_sim.py [melee|caster] [elite] [race]` simulates solo fights against monsters of your own level and
-prints, for each class at levels 5 to 25, how many fights in a row it wins before it must rest, the health each fight costs and
-the seconds a kill takes. Classes are tuned so that health lost per kill stays within about 6 to 14% (a tank lower, a
-fragile caster higher). It mirrors the formulas in `lib/std/skills.c` and `lib/std/living.c`, so rerun it after changing them.
+Balance: `python3 tools/balance_sim.py [melee|caster] [elite] [race] [discipline]` simulates solo fights against monsters of your own
+level and prints, for each class at five levels, how many fights in a row it wins before it must rest, the health each fight costs
+and the seconds a kill takes. It reads the classes, races, skills, effects and formulas from the tables, your game's changes in
+`/game` included, and uses whichever skill looks best each round. As shipped, a kill costs about 5 to 15% of a fighter's health, and
+less for a caster, who rests for mana. Its last lines name what your tables use and it does not know (steps and words with code of your own).
 
 Everyone with a class can `flee`. The skill table is at the top of `lib/std/skills.c`.
 
@@ -584,6 +586,7 @@ The administrator is the character named in `MUD_ADMIN`. Everything below is in 
 - What a player is given in a wizard's room (gathered, bought, dropped by a monster) counts as made by that wizard, so outside it is a toy.
 - Falling in a wizard's room costs no gear, gold or experience. A wizard's monster outside its maker's rooms leaves nothing when it dies.
 - A wizard's code gets a tenth of the game's time (`MUD_WIZARD_SHARE`, percent), all wizards together three tenths. Whoever takes more waits: first its timers and heartbeats, then its commands.
+- A wizard's code holds at most 64 MB of memory (`MUD_WIZARD_MEMORY_MB`), all wizards together half of what the game may use. Past that only their code fails (its timers first; a command may go a little over, and the admin's commands are free of it); `memory` shows who holds what, and an `update` of the file that holds it, by the admin, lets it go.
 - A wizard may keep 20 MB of files (`MUD_WIZARD_MB`), and on a player 50 props of 1000 letters each.
 - A system that turns one thing into another asks `/daemon/event_d->maker_of(ob)` of what goes in: a wizard's toy may not come out as a real thing.
 - It may not copy the game's services (daemons, `/obj/...`); it may copy world things in the folders of `content_dirs` and in `/room/`.

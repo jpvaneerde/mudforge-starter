@@ -26,11 +26,68 @@ pub enum Key {
 pub enum Value {
     Int(i64),
     Str(Rc<str>),
-    Array(Rc<RefCell<Vec<Value>>>),
-    Map(Rc<RefCell<Mapping>>),
+    Array(Rc<List>),
+    Map(Rc<Map>),
     Object(Ob),
     Float(f64),
     Closure(Rc<Closure>),
+}
+
+/// What an array and a mapping hold. They clean up after themselves one thing at a time: a list in a list in a list, a million deep,
+/// would otherwise need a stack a million deep to let go of.
+#[derive(Debug)]
+pub struct List(RefCell<Vec<Value>>);
+#[derive(Debug)]
+pub struct Map(RefCell<Mapping>);
+
+impl std::ops::Deref for List {
+    type Target = RefCell<Vec<Value>>;
+    fn deref(&self) -> &Self::Target { &self.0 }
+}
+impl std::ops::Deref for Map {
+    type Target = RefCell<Mapping>;
+    fn deref(&self) -> &Self::Target { &self.0 }
+}
+
+thread_local! {
+    /// what still has to be let go of, and whether someone is at it
+    static GRAVE: RefCell<Vec<Value>> = const { RefCell::new(Vec::new()) };
+    static DIGGING: Cell<bool> = const { Cell::new(false) };
+}
+
+fn bury(values: impl Iterator<Item = Value>) {
+    for v in values {
+        if matches!(v, Value::Array(_) | Value::Map(_) | Value::Closure(_)) {
+            // (at the very end of the thread there is no grave any more: then it goes the usual way)
+            let mut left = Some(v);
+            GRAVE.try_with(|g| g.borrow_mut().extend(left.take())).ok();
+        }
+    }
+    if DIGGING.try_with(|d| d.replace(true)).unwrap_or(true) {
+        return;
+    }
+    // what is dropped here puts its own contents in the grave, and does not go deeper
+    while let Some(v) = GRAVE.with(|g| g.borrow_mut().pop()) {
+        drop(v);
+    }
+    // a large one is not kept for the next time
+    GRAVE.with(|g| g.borrow_mut().shrink_to(1024));
+    DIGGING.set(false);
+}
+
+impl Drop for List {
+    fn drop(&mut self) { bury(std::mem::take(self.0.get_mut()).into_iter()); }
+}
+impl Drop for Map {
+    fn drop(&mut self) { bury(std::mem::take(self.0.get_mut()).into_values().flat_map(|(k, v)| [k, v])); }
+}
+impl Drop for Closure {
+    fn drop(&mut self) {
+        match &mut self.callee {
+            Callee::Named(_, bound) => bury(std::mem::take(bound).into_iter()),
+            Callee::Lambda(_, captured, _) => bury(std::mem::take(captured).into_iter().map(|(_, v)| v)),
+        }
+    }
 }
 
 #[derive(Debug)]
@@ -84,12 +141,12 @@ impl Value {
         Value::Str(s.into())
     }
     pub fn array(v: Vec<Value>) -> Value {
-        let a = Rc::new(RefCell::new(v));
+        let a = Rc::new(List(RefCell::new(v)));
         super::gc::track_array(&a);
         Value::Array(a)
     }
     pub fn mapping(m: Mapping) -> Value {
-        let m = Rc::new(RefCell::new(m));
+        let m = Rc::new(Map(RefCell::new(m)));
         super::gc::track_map(&m);
         Value::Map(m)
     }
@@ -206,5 +263,27 @@ impl Value {
             }
             _ => Value::Int(0),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Lists and mappings in each other, far deeper than the stack is: letting go of them must not need it.
+    #[test]
+    fn deep_things_come_apart() {
+        std::thread::Builder::new().stack_size(256 * 1024).spawn(|| {
+            for kind in 0..3 {
+                let mut v = Value::Int(0);
+                for i in 0..100_000 {
+                    v = match if kind == 2 { i % 2 } else { kind } {
+                        0 => Value::array(vec![v, Value::Int(1)]),
+                        _ => Value::mapping(Mapping::from([(Key::Int(1), (Value::Int(1), v))])),
+                    };
+                }
+                drop(v);
+            }
+        }).unwrap().join().unwrap();
     }
 }

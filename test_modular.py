@@ -1,5 +1,5 @@
 """What a game may change or add without touching the starter's files."""
-import sys
+import os, sys
 from testworld.play import Game
 
 with Game(5561) as g:
@@ -100,6 +100,16 @@ with Game(5561) as g:
     g.put("/game/systems/tolls/toll_d.c", 'string command(object who) { return "Pay up.\\n"; }\nstring score_lines(object who) { return "Tolls paid.\\n"; }\n')
     g.put("/game/systems/news/system.txt", "about|written for a later starter\nstarter|99\n")
     r = __import__("subprocess").run([sys.executable, "tools/check_data.py", g.lib], capture_output=True, text=True)
+    g.put("/systems/letters/system.txt", "about|Letters.\nstarter|soon\n"); r2 = __import__("subprocess").run([sys.executable, "tools/check_data.py", g.lib], capture_output=True, text=True)
+    g.check("and what is not a number", "starter: 'soon' is not a number" in r2.stdout and "Traceback" not in r2.stderr, r2.stdout + r2.stderr)
+    import shutil; shutil.rmtree(g.lib + "/systems/letters")
+    # the balance tool plays with the classes, races and skills this game has
+    g.put("/game/etc/classes.txt", "-bard\ntinker|Tinker|60|12|30|4|100|might=1||||makes things\n"); g.put("/game/etc/races.txt", "gnome|Gnome|-5|5||tinker,mage|intellect=2|||small\n")
+    g.put("/game/etc/skills.txt", "whack|tinker|1|3|4|a blow with a wrench|\n"); g.put("/game/etc/skill_effects.txt", "whack|foe|hit 4 3 3; juggle 3\n"); g.put("/game/etc/rules.txt", "max_level|10\n")
+    r3 = __import__("subprocess").run([sys.executable, "tools/balance_sim.py", "gnome"], capture_output=True, text=True, env=dict(os.environ, MUD_LIB=g.lib))
+    g.check("balance_sim.py plays this game's own classes, races and skills", "\ntinker " in r3.stdout and "\nbard" not in r3.stdout and "L10 " in r3.stdout and "L25" not in r3.stdout
+            and "not for a gnome" in r3.stdout and "the step 'juggle'" in r3.stdout and not r3.stderr, r3.stdout + r3.stderr)
+    for f in ("classes", "races", "skills", "skill_effects", "rules"): os.remove(g.lib + "/game/etc/" + f + ".txt")
     g.check("check_data.py says what is missing", "needs 'ferries'" in r.stdout and "needs starter 99" in r.stdout and "'bank'" not in r.stdout, r.stdout)
     g.start()
     boss = g.player("boss")

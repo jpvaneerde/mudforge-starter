@@ -253,4 +253,36 @@ with Game(5571) as g:
         slow = max(slow, time.time() - t)
     g.check("twelve hundred busy timers of a wizard do not hold up the others", slow < 2, str(slow))
     if g.failed: code = 1
+
+# ---- memory: a wizard's code has a share of its own
+with Game(5572) as g:
+    lab = "/wizards/mallory/rooms/lab"
+    g.put(lab + ".c", 'inherit "std/room";\nmixed keep; int n, most;\nvoid create() { set_short("Lab"); }\nvoid init() { add_action("a", "pa"); }\n'
+          'void tick() { for (int i = 0; i < 15000; i++) keep = ({ keep }); n += 15000; if (n < most) call_out("tick", 0); }\n'
+          'void loops() { for (int i = 0; i < 3000; i++) { mixed a = ({ 0 }); a[0] = a; } call_out("loops", 0); }\n'
+          'int a(string x) { if (x == "loops") call_out("loops", 0); else if (x == "drop") keep = 0; else if (sscanf(x, "nest %d", most) == 1) call_out("tick", 0); write(n); return 1; }\n')
+    g.start(MUD_WIZARD_SHARE="100", MUD_WIZARD_MEMORY_MB="500", MUD_MEMORY_MB="1200")
+    boss, mallory = g.player("boss"), g.player("mallory"); boss.send("promote mallory"); mallory.send("goto " + lab)
+    mallory.send("pa nest 1650000"); out, until = "", time.time() + 90
+    while "1650000" not in out and time.time() < until: time.sleep(0.5); out = mallory.send("pa", 0.2)
+    g.check("a list in a list, more than a million deep", "1650000" in out, out + g.errors()[-300:])
+    out = mallory.send("pa drop", 3); g.check("...comes apart", g.process.poll() is None and "Lab" in mallory.send("look", 0.5) and g.errors() == "", out + g.errors()[-300:])
+    g.process.terminate(); g.process.wait(timeout=20)
+    g.start(MUD_WIZARD_SHARE="100", MUD_WIZARD_MEMORY_MB="24", MUD_MEMORY_MB="100")
+    boss, mallory, vera = g.player("boss"), g.player("mallory"), g.player("vera"); mallory.send("goto " + lab)
+    mallory.send("pa nest 900000000"); until = time.time() + 40
+    while "may have (24 MB)" not in g.errors() and time.time() < until: time.sleep(0.5)
+    g.check("a wizard's code stops at its share of the memory", "the code of mallory holds all the memory it may have (24 MB)" in g.errors(), g.errors()[-300:])
+    out = boss.send("memory"); held = re.search(r"([\d.]+) MB  mallory", out)
+    g.check("and 'memory' says who holds it", held and 12 < float(held[1]) < 30, out)
+    out = vera.send("look") + vera.send("say hi") + vera.send("score")
+    g.check("the others notice nothing", "Village Square" in out and "You say: hi" in out and "Level 1" in out and "went wrong" not in out, out)
+    g.check("newcomers get in, and saving works", "Village Square" in g.player("zoe").send("look") and "Saved" in boss.send("saveall", 1))
+    mallory.read(0.5); out = mallory.send("look") + mallory.send("goto /area/testworld/room/village_square"); g.check("the wizard is not stuck there", "Village Square" in out and "went wrong" not in out, out)
+    out = boss.send("goto " + lab) + boss.send("update " + lab, 1); g.check("the admin can put it right", "holds all" not in out and "Lab" in out, out); mallory.send("goto " + lab); seen = g.errors().count("may have")
+    mallory.send("pa nest 30000"); out = mallory.send("pa", 1); g.check("with that gone, the wizard goes on", "30000" in out and g.errors().count("may have") == seen, out + g.errors()[-300:])
+    mallory.send("pa loops"); worst = 0
+    for _ in range(12): time.sleep(0.5); worst = max(worst, float(re.search(r"Memory: ([\d.]+) MB", boss.send("memory", 0.2))[1]))
+    g.check("what holds itself and is thrown away fills nothing either", worst < 75 and "went wrong" not in vera.send("look"), str(worst))
+    if g.failed: code = 1
 sys.exit(code)
