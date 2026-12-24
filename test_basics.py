@@ -50,7 +50,7 @@ try:
     out=n.send("north",1); check("walking out finishes it, with gold", "20 gold" in out and "Village Square" in out)
     check("and the newbie channel hears of it", "has just arrived" in a.read(0.5))
     s=C("skipper"); out=s.send("skip",1); check("skip goes straight to the village", "Village Square" in out)
-    s.send("quit"); time.sleep(0.5); s=C("skipper"); check("a returning player is not sent back", "Village Square" in s.hello)
+    s.send("quit anyway"); time.sleep(0.5); s=C("skipper"); check("a returning player is not sent back", "Village Square" in s.hello)
     # ---- help
     out=n.send("help"); check("help has an index by category", "Starting out" in out and "Fighting" in out)
     check("help on a command", "kill <monster>" in n.send("help kill"))
@@ -83,7 +83,7 @@ try:
     check("the staff can't be ignored", "can't be ignored" in s.send("ignore boss"))
     s.send("ignore nova")
     out=n.send("finger skipper"); check("finger: online, level, class", "online now" in out and "Level 1" in out)
-    s.send("quit"); time.sleep(0.6)
+    s.send("quit anyway"); time.sleep(0.6)
     check("finger: last seen", "last seen" in n.send("finger skipper"))
     # ---- the bank
     a.send("setgold nova 500")

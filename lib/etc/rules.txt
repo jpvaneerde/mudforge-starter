@@ -11,6 +11,8 @@ switch_margin|110    # a rival needs this percent of the target's threat to pull
 taunt_bonus|20    # percent above the leader that a taunt puts you
 taunt_rounds|3    # rounds a taunted monster cannot change target
 litter_minutes|10    # dropped, looted or left behind at log out, and all unique things
+quit_drop|all    # what quitting leaves on the floor: all, carried (not what you wear or wield), none (it is all there when you come back)
+quit_warning|on    # on: 'quit' first says what would be left behind, and wants to be typed again
 death_minutes|60    # gear lying where its owner fell
 potion_cooldown|50    # seconds before the next potion of the same kind: 25 rounds (a round is 2 seconds)
 locker_slots|50    # how many things the inn keeps for one player (one locker, the same at every inn)
@@ -20,6 +22,7 @@ design_max_level|25    # the top level the shipped monsters and items were writt
 hours_to_max|730    # 2 hours a day for a year
 kills_per_hour|100    # fights against monsters of your own level, rests included
 play_hours_per_day|2
+play_day_gold|0    # what a play day earns, which all prices are a share of (0: worked out from the levels and the pace above)
 gold_per_kill_per_level|2    # what a monster pays: this times its level (see std/foe)
 # (what a system needs is in its own folder: /systems/<name>/rules.txt, with the prices of houses, clans, titles and so on)
 
@@ -72,11 +75,16 @@ resist_min|-100
 # monster_health|12 + 9 * level
 # gold_per_kill|2 * level
 attr_points_per_level|1
+# weak_xp_percent|max(10, 100 - 18 * max(0, level - t_level - 3))    # what a monster below your level still teaches; from level, t_level
+kill_xp_most|2    # one monster pays at most this many times what one of your own level is worth (the raid boss is free of it)
+kill_gold_most|50    # and in gold at most this many times what one of its level is worth in experience
 
 # ----- what a death costs (with death_xp_loss_percent and fall_gold_percent above) -----
 death_drop|all    # what stays where you fell: all, carried (not what you wear or wield), none
 death_wake|start    # where you wake: start (the game's start room), here, or the path of a room
 revive_rounds|3    # so many rounds nothing hits someone who was just revived, and walking away never fails
+wake_health_percent|50    # the health you wake with
+revive_health_percent|33    # and that someone who is revived has
 fallen_seconds|30    # how long you lie there before you wake
 permadeath|off    # on: unless someone revives you in time, the character starts over (bank and houses stay)
 # skill_rank_percent|rank / 2    # with skill_ranks|on in game.txt: how much stronger a practised skill is
@@ -91,6 +99,8 @@ armour_wear_one_in|6    # the same for armour when it is hit
 second_hand_percent|50    # how strong the other hand's blows are
 
 # ----- monsters and their class skills -----
+flee_back_percent|60    # a monster that fled comes back with this much of its health
+weather_hides_percent|40    # in weather that hides (fog), how often a monster loses you before it strikes
 npc_skill_percent|50    # the chance each round that a monster with a class uses a skill instead of a blow
 npc_skill_damage_percent|60    # what its skills do, in percent of what a player's would
 npc_skill_level_most|10    # it uses no skill of a higher level than this (0: all it has the level for)

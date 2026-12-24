@@ -146,6 +146,12 @@ private string leave_now(string who, string id) {
     return 0;
 }
 
+private void new_leader(string id, string who) {
+    clans[id]["leader"] = who;
+    save();
+    tell_clan(id, "/daemon/message_d"->text("clan_new_leader", ({ capitalize(who) })));
+}
+
 string command(object who, string arg) {
     string name, verb, rest, id, target;
     object other;
@@ -217,6 +223,15 @@ string command(object who, string arg) {
         tell_clan(id, "/daemon/message_d"->text("clan_has_left", ({ capitalize(name) })));
         leave_now(name, id);
         return "/daemon/message_d"->text("clan_you_leave_the_clan", ({  })) + "\n";
+    case "leader":
+        if (!id || clans[id]["leader"] != name)
+            return "/daemon/message_d"->text("clan_only_a_clan_leader_can2", ({  })) + "\n";
+        target = rest ? lower_case(rest) : "";
+        if (target == name || member_array(target, clans[id]["members"]) < 0)
+            return "/daemon/message_d"->text("clan_leader_whom", ({  })) + "\n";
+        new_leader(id, target);
+        "/daemon/mod_d"->audit(name, "clan_leader", id + " " + target);
+        return 0;
     case "kick":
         if (!id || clans[id]["leader"] != name)
             return "/daemon/message_d"->text("clan_only_a_clan_leader_can2", ({  })) + "\n";
@@ -308,6 +323,17 @@ string clanadmin(object who, string arg) {
             "/daemon/mod_d"->audit(who->query_name(), "clanadmin disband", id);
         return out || "/daemon/message_d"->text("admin_no_such_clan", ({ })) + "\n";
     }
+    // for a clan whose leader stays away; the name of the new one is the last word
+    if (verb == "leader") {
+        string *words = explode(lower_case(id), " ");
+        string to = words[<1];
+        string clan = implode(words[0..<2], " ");
+        if (sizeof(words) < 2 || !clans[clan] || member_array(to, clans[clan]["members"]) < 0)
+            return "/daemon/message_d"->text("admin_clan_leader", ({ })) + "\n";
+        new_leader(clan, to);
+        "/daemon/mod_d"->audit(who->query_name(), "clanadmin leader", clan + " " + to);
+        return "/daemon/message_d"->text("clan_new_leader", ({ capitalize(to) })) + "\n";
+    }
     if (verb == "treasury") {
         string name;
         string out;
@@ -339,9 +365,6 @@ void forget_player(string name) {
         return;
     }
     leave_now(name, id);
-    if (clans[id]["leader"] == name) {
-        clans[id]["leader"] = clans[id]["members"][0];
-        notify(id, "/daemon/message_d"->text("clan_new_leader", ({ capitalize(clans[id]["leader"]) })));
-        save();
-    }
+    if (clans[id]["leader"] == name)
+        new_leader(id, clans[id]["members"][0]);
 }

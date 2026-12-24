@@ -204,5 +204,12 @@ string text(string func, mixed *args) {
     return out;
 }
 
+// 'update' is about to load this one again: what it would write at the next autosave is written first
+void write_now(string path) {
+    object old = find_object(path);
+    if (trusted() && is_system(old) && function_exists("sync", old))
+        catch(old->sync());
+}
+
 // is this one of the systems' own daemons? (for a function that only they may call)
 int is_system(object ob) { return objectp(ob) && member(values(paths), file_name(ob)) >= 0; }

@@ -351,7 +351,11 @@ impl Driver {
                 self.living_names.insert(string(a, 0)?.to_string(), this);
                 Value::Int(1)
             }
-            "find_player" => maybe(self.living_names.get(&*string(a, 0)?).cloned()),
+            // (names are kept in small letters, whatever was typed)
+            "find_player" => {
+                let name = string(a, 0)?;
+                maybe(self.living_names.get(&*name).or_else(|| self.living_names.get(&*name.to_lowercase())).cloned())
+            }
             "users" => {
                 let users = self.conns.values().map(|c| Value::Object(c.ob.clone())).collect();
                 self.new_array(users)?

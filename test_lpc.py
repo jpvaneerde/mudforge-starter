@@ -13,7 +13,7 @@ _r0 = open(tmp + "/lib/obj/rules.c").read()
 open(tmp + "/lib/obj/rules.c", "w").write(_r0.replace('return all[race] || query_start_room();', 'return "/area/testworld/room/village_square";'))
 # the real prices are shares of a play day worth thousands of gold; the test makes a day worth 100
 _r = open(tmp + "/lib/obj/rules.c").read()
-open(tmp + "/lib/obj/rules.c", "w").write(_r.replace("int play_day() { return gold_after(180 * play_hours_per_day) / 180; }", "int play_day() { return 100; }"))
+open(tmp + "/lib/obj/rules.c", "w").write(_r.replace("day_gold = -1;", "day_gold = 100;"))
 env = dict(os.environ, MUD_BIND="127.0.0.1:5230", MUD_LIB=tmp + "/lib", MUD_LEGACY_LOGIN="1",MUD_ADMIN="boss",
            MUD_IP_CONNECTIONS="50", MUD_IP_PER_MINUTE="500")
 
@@ -106,7 +106,7 @@ try:
     assert "junk" not in open(tmp + "/lib/area/testworld/item/gold_coin.c").read()
     ok("permissions follow delayed calls")
 
-    a.cmd("promote ann", "Promoted ann"); b.read("now a wizard")
+    a.cmd("promote ann", "Promoted Ann"); b.read("now a wizard")
     b.cmd("cat /data/players/boss.o", "only use files under")
     b.cmd("rm /area/testworld/item/gold_coin.c", "only use files under")
     b.cmd("ed gem.c", "Type h")
@@ -132,7 +132,7 @@ try:
     d = Client("dora"); d.read("Village Square")
     d.cmd("quests", "Offered: rats"); d.cmd("accept rats", "Accepted"); d.cmd("accept goblins", "Accepted")
     d.cmd("score", "next level at 223"); d.cmd("heal", "Choose a class"); d.cmd("class healer", "now a Healer"); d.cmd("class mage", "already")
-    d.cmd("bless", "need level 3"); d.cmd("fireball", "can't fireball"); a.cmd("advance dora 8", "Done"); d.read("level 8"); d.cmd("score", "Level 8")
+    d.cmd("bless", "need level 3"); d.cmd("fireball", "can't fireball"); a.cmd("advance dora 8", "now level"); d.read("level 8"); d.cmd("score", "Level 8")
     d.cmd("heal", "You heal"); d.cmd("heal", "again yet"); ok("levels, skills, mana and cooldowns")
 
     def unused(c, what, skill):
@@ -181,7 +181,7 @@ try:
     # combat tests use the game's own kind of code; the wizard sandbox is tested in test_sandbox.py
     w2 = tmp + "/lib/room/eve"; os.makedirs(w2)
     open(w2 + "/nest.c", "w").write('inherit "std/room";\nvoid create() { set_short("Nest"); set_respawn(2); add_spawn("/area/testworld/mob/brown_rat", 1); }\n')
-    a.cmd("goto /room/eve/nest", "Nest"); a.cmd("advance boss 20", "Done")
+    a.cmd("goto /room/eve/nest", "Nest"); a.cmd("advance boss 20", "now level")
     a.cmd("setclass boss mage", "now a Mage"); a.cmd("fireball rat", "rat dies", 20); a.cmd("look", "brown rat", 1) if False else None
     time.sleep(3); a.cmd("look", "brown rat"); ok("monsters respawn")
     a.cmd("goto /area/testworld/room/village_square", "Square")
@@ -197,7 +197,7 @@ try:
         'set_ids(({ "brute" })); kind = "brute"; hp = 100000; max_hp = 100000; }\nvoid swing() { attacker->take_hit(5000, this_object()); }\n')
     open(w2 + "/arena.c", "w").write('inherit "std/room";\nvoid create() { set_short("Arena"); add_exit("out", "/area/testworld/room/village_square"); '
         'add_spawn("/room/eve/dummy", 3); }\n')
-    a.cmd("advance boss 25", "Done|level"); a.cmd("goto /room/eve/arena", "Arena")
+    a.cmd("advance boss 25", "level"); a.cmd("goto /room/eve/arena", "Arena")
     a.cmd("clone /area/testworld/item/wooden_shield", "Cloned"); a.cmd("get shield", "You take"); a.cmd("wear shield", "You wear")
     a.cmd("clone /area/testworld/item/sharp_dagger", "Cloned"); a.cmd("get dagger", "You take"); a.cmd("wield dagger", "You wield")
     def use(line, want): a.cmd(line, want)
@@ -260,7 +260,7 @@ try:
     a.cmd("goto /area/testworld/room/quiet_stream", "old monk"); a.cmd("look monk", "wields a quarter staff"); ok("the monk carries a staff")
     a.cmd("setclass boss healer", "now a Healer")
     a.cmd("goto /room/eve/arena", "Arena")
-    f = Client("finn"); f.read("Village Square"); f.cmd("class rogue", "now a Rogue"); a.cmd("advance finn 3", "Done")
+    f = Client("finn"); f.read("Village Square"); f.cmd("class rogue", "now a Rogue"); a.cmd("advance finn 3", "now level")
     a.cmd("goto /area/testworld/room/village_square", "Square"); a.cmd("heal finn", "You heal Finn|You heal finn"); f.read("heals you")
     use("shield finn", "shimmering shield"); use("bless finn", "Strength flows"); use("silence", "on what")
     a.cmd("clone /room/eve/brute", "Cloned"); f.s.sendall(b"kill brute\r\n"); f.read("You fall", 20)
@@ -291,7 +291,7 @@ try:
     g.cmd("leave", "You leave"); h.read("disbanded"); h.cmd("party", "not in a party"); ok("kick, leave and disband")
 
     # ---- threat ----
-    a.cmd("advance gina 20", "Done"); a.cmd("advance hal 2", "Done")
+    a.cmd("advance gina 20", "now level"); a.cmd("advance hal 2", "now level")
     a.cmd("setclass gina mage", "Done|>|."); a.cmd("setclass hal guardian", ".")
     g.cmd("score", "Mage"); h.cmd("score", "Guardian")
     a.cmd("clone /room/eve/dummy", "Cloned")
@@ -317,7 +317,7 @@ try:
 
     # ---- the climb to level 25 ----
     a.cmd("goto /area/testworld/room/dragons_shelf", "red dragon"); a.cmd("advance hal 26", "from 1 to 25"); h.cmd("score", "Level 2 ")
-    a.cmd("advance hal 25", "Done"); h.cmd("score", "highest level"); a.cmd("goto /area/testworld/room/village_square", "Square")
+    a.cmd("advance hal 25", "now level"); h.cmd("score", "highest level"); a.cmd("goto /area/testworld/room/village_square", "Square")
     ok("level cap, curve and the high-level road")
 
     # ---- world chat ----

@@ -142,7 +142,7 @@ void wake() {
     // death_wake in rules.txt: start (the game's start room), here (where you fell) or the path of a room
     string where = "/obj/rules"->tune_text("death_wake", "start");
     "/daemon/message_d"->send(this_object(), where == "start" ? "player_you_wake_up_at_home" : "player_you_wake_up", ({ }));
-    get_up(where == "start" ? "/obj/rules"->query_race_start(query_race()) : "/obj/rules"->usable_room(where == "here" ? fell_at : where), max_hp / 2);
+    get_up(where == "start" ? "/obj/rules"->query_race_start(query_race()) : "/obj/rules"->usable_room(where == "here" ? fell_at : where), max(max_hp * "/obj/rules"->tune("wake_health_percent", 50) / 100, 1));
 }
 
 private int release(string arg) {
@@ -158,7 +158,7 @@ void revive() {
     if (!fell_at || !previous_object() || !interactive(previous_object()))
         return;
     "/daemon/message_d"->send(this_object(), "player_revives_you", ({ capitalize(previous_object()->query_name()) }));
-    get_up(fell_at, max_hp / 3);
+    get_up(fell_at, max(max_hp * "/obj/rules"->tune("revive_health_percent", 33) / 100, 1));
     // a moment to get away from whatever stands there (revive_rounds in rules.txt)
     if ("/obj/rules"->tune("revive_rounds", 3) > 0 && hp > 0)
         add_effect("risen", "/obj/rules"->tune("revive_rounds", 3), 1, this_object());

@@ -12,7 +12,8 @@ clan_they_are_in_a_clan|They are in a clan already.
 clan_a_clan_holds_at_most|A clan holds at most {rule:clan_members} members.
 clan_you_have_no_invitation|You have no invitation.
 clan_you_are_not_in_a|You are not in a clan.
-clan_a_leader_can_t_leave|A leader can't leave: '{cmd:clan} disband' ends the clan.
+clan_a_leader_can_t_leave|A leader can't leave. '{cmd:clan} leader <member>' hands the clan over, '{cmd:clan} disband' ends it.
+clan_leader_whom|Hand the clan to whom? {cmd:clan} leader <member>
 clan_you_leave_the_clan|You leave the clan.
 clan_only_a_clan_leader_can2|Only a clan leader can do that.
 clan_no_such_member|No such member.
@@ -22,7 +23,7 @@ clan_your_purse_can_t_take|Your purse can't take that much.
 clan_only_the_leader_can_rent|Only the leader can rent the hall.
 clan_the_hall_is_rented_at|The hall is rented at the Estate Office.
 clan_only_the_leader_can_disband|Only the leader can disband the clan.
-clan_clan_commands_create_invite_join|Clan commands: create, invite, join, leave, kick, deposit, withdraw (leader), hall, info, disband. '{cmd:cc} <text>' talks to the clan.
+clan_clan_commands_create_invite_join|Clan commands: create, invite, join, leave, kick, leader, deposit, withdraw (leader), hall, info, disband. '{cmd:cc} <text>' talks to the clan.
 clan_disbanded|Disbanded %1.
 clan_the_treasury_of_is_now|The treasury of %1 is now {$2}.
 clan_you_found_the_clan_invite|You found the clan %1. Invite others with '{cmd:clan} invite <name>'.
@@ -55,7 +56,8 @@ clan_there_are_no_halls|There are no halls to be had here.
 admin_clanadmin_treasury_clan_gold|{cmd:clanadmin} treasury <clan> <amount>
 admin_leader| (leader)
 admin_clan|Clan: %1%2
-admin_clanadmin_list_disband_clan|{cmd:clanadmin} list | disband <clan> | treasury <clan> <gold>
+admin_clanadmin_list_disband_clan|{cmd:clanadmin} list | disband <clan> | treasury <clan> <gold> | leader <clan> <member>
+admin_clan_leader|{cmd:clanadmin} leader <clan> <member>: the new leader has to be in the clan.
 admin_no_such_clan|No such clan.
 admin_no_such_clan_or|No such clan, or a bad amount.
 social_member_of|Member of %1.

@@ -299,6 +299,10 @@ wizard_describe_this_room_as|Describe this room as what?
 wizard_usage_advance_player_level|Usage: advance <player> <level>
 wizard_level_between|A level is from 1 to %1 (max_level in rules.txt).
 wizard_done|Done.
+wizard_already_level|%1 is level %2 already. A level only goes up.
+wizard_is_now_level|%1 is now level %2.
+wizard_no_such_class|There is no class %1. There are: %2.
+wizard_class_is_now|%1's class is now %2.
 wizard_usage_setclass_player_class|Usage: setclass <player> <class>
 wizard_show_the_threat_of|Show the threat of which monster?
 wizard_mode|Mode: %1
@@ -1097,6 +1101,11 @@ waiting_long|Something in the world is being mended, and the place where you sho
 waiting_over|The way is open again, and you walk on: %1.
 login_name_not_allowed|%1 cannot be taken as a name here. Choose another: 
 login_save_damaged|What the game keeps of %1 cannot be read just now. Nothing was changed. Please tell the administrator, who can put back an earlier copy.
+player_quit_leaves|You would leave behind: %1. It lies on the floor and is gone after %2 minutes; at an inn, '{cmd:store} all' keeps it safe. Type '{cmd:quit}' again to leave anyway.
+player_quit_and_more|and %1 more
+help_quit_all|Anything you carry when you quit is left behind: lock it away at the inn first (help lockers).
+help_quit_carried|What you wear or wield stays yours when you quit. The rest is left behind: lock it away at the inn first (help lockers).
+help_quit_none|What you carry when you quit is still yours when you come back.
 player_quit_not_saved|The game cannot save just now, so if you leave, what you did last may be lost. Try again in a while, or type '{cmd:quit} anyway'.
 lockers_not_there_any_more|%1 cannot be taken out: the thing itself is not in the game just now. It stays in your locker.
 save_trouble|The game cannot save at the moment. What you do from now on may be lost. The administrator has been told.

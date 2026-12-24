@@ -1,5 +1,6 @@
 # Names that nobody may take for a new character or account (existing ones keep theirs).
-#   word|how        how: whole (exactly this name), or part (also inside a longer one: "admin" stops "adminbob")
+#   word|how        how: whole (exactly this name), part (also inside a longer one: "admin" stops "adminbob"), or free (allowed after all)
+# What players type for a command, the ways to go and the kinds of monster in resistances.txt cannot be names either; "rest|free" allows one.
 # Your own go in /game/etc/names.txt, words you do not want to see as a name too; -word there allows one of these again.
 admin|part
 moderator|part
@@ -37,3 +38,21 @@ west|whole
 down|whole
 help|whole
 quit|whole
+cat|free
+# words of the sign-in menu, and what goes with commands (the commands' own words are kept too, and the kinds of resistances.txt)
+new|whole
+newaccount|whole
+leave|whole
+retire|whole
+exit|whole
+list|whole
+add|whole
+off|whole
+cancel|whole
+yes|whole
+# the demo's creatures (add your own: a player called Goblin gets 'kill goblin' wrong)
+goblin|whole
+ogre|whole
+dragon|whole
+giant|whole
+bandit|whole

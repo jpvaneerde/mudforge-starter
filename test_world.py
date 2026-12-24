@@ -6,7 +6,7 @@ testworld.install(tmp+"/lib")
 # these tests start new characters in the village, not the tutorial
 _rp=tmp+"/lib" + "/obj/rules.c"; _t=open(_rp).read(); open(_rp, "w").write(_t.replace('string query_tutorial_room() { return "/daemon/config_d"->get("tutorial_room"); }', 'string query_tutorial_room() { return 0; }'))
 r=open(tmp+"/lib/obj/rules.c").read()
-r=r.replace("int play_day() { return gold_after(180 * play_hours_per_day) / 180; }","int play_day() { return 100; }")
+assert "day_gold = -1;" in r; r=r.replace("day_gold = -1;","day_gold = 100;")
 open(tmp+"/lib/obj/rules.c","w").write(r)
 open(tmp+"/lib/room/purse.c","w").write('''inherit "std/room";
 void create() { set_short("Purse"); }
@@ -69,7 +69,7 @@ try:
     # -- reputation, achievements, top
     check("reputation shows", "Villagers" in b.send("reputation") and "Neutral" in LAST[0])
     out=b.send("achievements"); check("achievements list", "Achievements (0 of" in out)
-    b.send("quit"); time.sleep(0.5); b=C("bob")
+    b.send("quit anyway"); time.sleep(0.5); b=C("bob")
     check("rankings after saving", "Bob" in b.send("top") and "level" in LAST[0])
     check("professions", "Gathering level 1" in b.send("professions"))
     check("recipes are gated", "crafting level 3" in b.send("craft greater healing potion"))

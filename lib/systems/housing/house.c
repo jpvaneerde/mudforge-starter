@@ -25,7 +25,7 @@ void setup(string k, string what, string who) {
 }
 
 string short() {
-    return kind == "hall" ? "/daemon/message_d"->text("house_clan_hall", ({ capitalize(owner) })) : "/daemon/message_d"->text("house_s_house", ({ capitalize(owner) }));
+    return kind == "hall" ? "/daemon/message_d"->text("house_clan_hall", ({ "/daemon/system_d"->first("group_title", ({ owner })) || capitalize(owner) })) : "/daemon/message_d"->text("house_s_house", ({ capitalize(owner) }));
 }
 
 string long() {

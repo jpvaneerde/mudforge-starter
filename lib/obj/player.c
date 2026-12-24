@@ -266,6 +266,13 @@ private void settle() {
     save_me();
 }
 
+// something has gone from one player to another, or to the floor where another may take it: whoever gave and whoever
+// got it are saved together when the command is over, so a crash can't leave it with both
+void passed_on() {
+    if (trusted())
+        save_soon();
+}
+
 // every command listed in /etc/commands.txt: call the system's daemon with the arguments the row asks for and show what it returns
 private int system_cmd(string arg) {
     string verb = query_verb();
@@ -583,15 +590,28 @@ private int hints(string arg) {
     return 1;
 }
 
-// Logging out leaves everything on the floor. "keep" is for a session being taken over by a new
-// login, which carries on with the same things.
+// the class as its name is shown
+string class_shown() { return class_name(query_profession()); }
+
+// What quitting leaves behind: quit_drop in rules.txt is all, carried (what is worn or wielded stays yours) or none.
+// Unique things always stay in the world.
+private object *left_behind() {
+    string rule = "/obj/rules"->tune_text("quit_drop", "all");
+    object *out = ({ });
+    foreach (object ob in all_inventory(this_object()))
+        if (ob->query_unique() || rule != "none" && (rule != "carried" || !is_equipped(ob)))
+            out += ({ ob });
+    return out;
+}
+
+// "keep" is for a session being taken over by a new login, which carries on with the same things.
 private void log_out(int keep) {
+    object *behind = keep ? filter_array(all_inventory(this_object()), (: $1->query_unique() :)) : left_behind();
     "/obj/party"->leave_party();
     "/daemon/message_d"->say("player_leaves", ({ capitalize(name) }));
     "/daemon/event_d"->emit("quit", environment(), this_object());
-    foreach (object ob in all_inventory(this_object()))
-        if (!keep || ob->query_unique())
-            set_down(ob, "/obj/rules"->query_litter_minutes());
+    foreach (object ob in behind)
+        set_down(ob, "/obj/rules"->query_litter_minutes());
     save_me();
     foreach (object ob in all_inventory(this_object()))
         scrap(ob);
@@ -602,10 +622,24 @@ private void log_out(int keep) {
 void leave() { if (trusted()) log_out(0); }
 void hand_over() { if (trusted()) log_out(1); }
 
+nosave int warned_at;       // when 'quit' last said what would be left behind
+
 private int quit(string arg) {
+    object *behind = left_behind();
+    if (arg)
+        arg = lower_case(arg);
     // a full disk, say: better to stay than to lose it
     if (catch(save_me()) && arg != "anyway") {
         write("/daemon/message_d"->text("player_quit_not_saved", ({ })) + "\n");
+        return 1;
+    }
+    // first say what it costs (quit_warning in rules.txt); the second time they mean it
+    if (sizeof(behind) && arg != "anyway" && time() - warned_at > 60 && "/obj/rules"->tune_text("quit_warning", "on") != "off") {
+        string *names = map(behind, (: $1->short() :));
+        if (sizeof(names) > 5)
+            names = names[0..4] + ({ "/daemon/message_d"->text("player_quit_and_more", ({ sizeof(behind) - 5 })) });
+        warned_at = time();
+        write("/daemon/message_d"->text("player_quit_leaves", ({ implode(names, ", "), "/obj/rules"->query_litter_minutes() })) + "\n");
         return 1;
     }
     write("/daemon/message_d"->text("player_goodbye", ({  })) + "\n");
@@ -715,9 +749,9 @@ void reward(int experience, int money, string kind) {
         return;
     // weak monsters teach little, and nobody is carried up by a stronger friend
     above = level - previous_object()->query_level() - 3;
-    if (above > 0)
-        experience = experience * (above >= 5 ? 10 : 100 - above * 18) / 100;
-    most = 2 * "/obj/rules"->xp_per_kill(level);
+    above = above > 0 ? max(100 - above * 18, 10) : 100;
+    experience = experience * max("/obj/rules"->formula("weak_xp_percent", ([ "level": level, "t_level": previous_object()->query_level() ]), above), 0) / 100;
+    most = "/obj/rules"->tune("kill_xp_most", 2) * "/obj/rules"->xp_per_kill(level);
     // the raid boss is the one thing worth far more than the usual cap
     raid = "/daemon/world_event_d"->is_boss(previous_object());
     if (experience > most && !raid)
@@ -729,8 +763,8 @@ void reward(int experience, int money, string kind) {
     if (experience > xp_cap() - xp)
         experience = xp < xp_cap() ? xp_cap() - xp : 0;
     // no monster is worth more than this, whatever it claims
-    if (!raid && money > 50 * "/obj/rules"->xp_per_kill(previous_object()->query_level()))
-        money = 50 * "/obj/rules"->xp_per_kill(previous_object()->query_level());
+    if (!raid && money > "/obj/rules"->tune("kill_gold_most", 50) * "/obj/rules"->xp_per_kill(previous_object()->query_level()))
+        money = "/obj/rules"->tune("kill_gold_most", 50) * "/obj/rules"->xp_per_kill(previous_object()->query_level());
     money = "/daemon/event_d"->adjust("gold", money, this_object());
     if (money < 0)
         money = 0;
@@ -763,7 +797,9 @@ void set_level(int n) {
         return;
     if (n <= level || n > "/obj/rules"->query_max_level())
         return;
-    xp = "/obj/rules"->xp_for(n);
+    // straight there: one step, not one for each level on the way
+    level = n - 1;
+    xp = max(xp, "/obj/rules"->xp_for(n));
     level_up();
 }
 
@@ -793,18 +829,19 @@ string score_title() {
 string long() { return query_description() ? query_description() + "\n" : long_desc; }
 
 // the administrator can change anyone's class, their own included
-void set_profession(string id) {
+int set_profession(string id) {
     object boss = find_player(query_admin());
     if (previous_object() != boss && !(called_by_driver() && this_object() == boss))
-        return;
+        return 0;
     id = class_id(id);
     if (!query_professions()[id])
-        return;
+        return 0;
     profession = id;
     ready = ([ ]);
     effects = ([ ]);
     set_stats();
     "/daemon/message_d"->send(this_object(), "player_you_are_now", ({ a_class(id) }));
+    return 1;
 }
 
 // ---------- armour ----------

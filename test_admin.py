@@ -7,7 +7,7 @@ testworld.install(tmp+"/lib")
 # these tests start new characters in the village, not the tutorial
 _rp=tmp+"/lib" + "/obj/rules.c"; _t=open(_rp).read(); open(_rp, "w").write(_t.replace('string query_tutorial_room() { return "/daemon/config_d"->get("tutorial_room"); }', 'string query_tutorial_room() { return 0; }'))
 r=open(tmp+"/lib/obj/rules.c").read()
-r=r.replace("int play_day() { return gold_after(180 * play_hours_per_day) / 180; }","int play_day() { return 100; }")
+assert "day_gold = -1;" in r; r=r.replace("day_gold = -1;","day_gold = 100;")
 open(tmp+"/lib/obj/rules.c","w").write(r)
 env=dict(os.environ,MUD_BIND="127.0.0.1:5110",MUD_LIB=tmp+"/lib",MUD_LEGACY_LOGIN="1",MUD_ADMIN="boss")
 log=open(tmp+"/server.log","w")
@@ -124,7 +124,7 @@ try:
     check("the player is told", "disconnected by Cat: testing" in b.read(1))
     b=C("bob"); check("and can come back", "Welcome" in b.hello or "bob" in b.hello.lower() or len(b.hello) > 20)
     check("nobody disconnects the administrator", "No." in c.send("disconnect boss"))
-    b.send("quit"); time.sleep(1)
+    b.send("quit anyway"); time.sleep(1)
     check("stat of an offline player", "Bob (offline)" in a.send("stat bob"))
     # -- demote
     b=C("bob"); a.send("promote bob")
