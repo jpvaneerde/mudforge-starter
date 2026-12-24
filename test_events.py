@@ -176,7 +176,7 @@ int go() {
     check("introspection", "1 0|std/room,std/object|" in out)
     check("sprintf centring and zero padding", "[   mid   ][00042]" in out)
     check("text tools", "the quick brown\n  fox jumps over\n  the lazy dog" in out and "aa  bb  cc  dd  ee" in out and "shield    140" in out)
-    check("ansi_strip and array calls", "red|boss" in out)
+    check("ansi_strip and array calls", "red|Boss" in out)
     # ---- time and weather
     out=a.send("time"); check("the clock", re.search(r"It is \d\d:\d\d, (dawn|day|dusk|night), \w+, \w+\.", out) is not None)
     # ---- monster states
