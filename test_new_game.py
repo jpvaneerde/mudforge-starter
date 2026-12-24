@@ -33,7 +33,7 @@ try:
     for _ in range(50):
         try: s=socket.create_connection(("127.0.0.1",5510)); break
         except OSError: time.sleep(0.1)
-    s.settimeout(0.1); read(s,1); send(s,"boss"); send(s,"correcthorse",2); send(s,"",2)
+    s.settimeout(0.1); read(s,1); send(s,"boss"); send(s,"correcthorse",1); send(s,"correcthorse",2); send(s,"",2)
     send(s,"race human"); send(s,"class guardian"); out=send(s,"skip",1.5)
     check("a new player arrives in the square", "The Square" in out, out)
     for way,room,back in (("north","The Bank","south"),("east","The Shop","west"),("up","The Inn","down"),
