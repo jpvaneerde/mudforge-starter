@@ -43,7 +43,7 @@ private int where_cmd(string arg) {
     if (!arg)
         return notify_fail("/daemon/message_d"->text("player_where_is_what_try", ({  })) + "\n");
     arg = lower_case(arg);
-    sscanf(arg, "is %s", arg);
+    arg = "/daemon/message_d"->after(arg, "word_is") || arg;
     text = "/daemon/qol_d"->directions_from(environment(), arg);
     if (!text)
         return notify_fail("/daemon/message_d"->text("player_you_have_not_heard", ({  })) + "\n");
@@ -67,8 +67,7 @@ private int look(string arg) {
         return 1;
     }
     if (arg) {
-        if (sscanf(arg, "in %s", rest) == 1 || sscanf(arg, "at %s", rest) == 1)
-            arg = rest;
+        arg = "/daemon/message_d"->after(arg, "word_in") || "/daemon/message_d"->after(arg, "word_at") || arg;
         ob = present(arg, this_object());
         if (!ob)
             ob = present(arg, room);
@@ -109,8 +108,10 @@ private int has_key(string id) {
 private int door_cmd(string arg) {
     string verb = query_verb(), dir, state, key, was;
     object room = environment();
-    if (!arg || sscanf(arg, "%s door", dir) < 1)
-        dir = arg;
+    dir = arg;
+    foreach (string word in "/daemon/message_d"->words_for("word_door"))
+        if (arg)
+            sscanf(lower_case(arg), "%s " + word, dir);
     if (!dir)
         return notify_fail("/daemon/message_d"->text("player_which_way_north", ({ capitalize(verb), verb })) + "\n");
     dir = lower_case(dir);
@@ -179,7 +180,8 @@ private int go(string arg) {
         return notify_fail("/daemon/message_d"->text("player_the_door_is", ({ dir, environment()->query_door(dir) })) + "\n");
     if ((no = "/daemon/event_d"->may("move", this_object(), dir, path)))
         return notify_fail(no);
-    if (attacker && environment(attacker) == environment() && "/obj/rules"->one_in("escape_fails_one_in", 3)) {
+    // (someone just revived always gets away)
+    if (attacker && environment(attacker) == environment() && !query_effect("risen") && "/obj/rules"->one_in("escape_fails_one_in", 3)) {
         write("/daemon/message_d"->text("player_you_fail_to_get", ({  })) + "\n");
         take_turn(1);
         return 1;

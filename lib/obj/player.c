@@ -202,7 +202,7 @@ void enter_game() {
     if (!from_login())
         return;
     set_living_name(name);
-    set_short(name);
+    set_short(capitalize(name));
     set_ids(({ name }));
     broken = ({ });
     foreach (mapping entry in carried)
@@ -280,7 +280,7 @@ private int system_cmd(string arg) {
         case 'v': args += ({ verb }); break;
         case 'a': args += ({ arg }); break;
         case 's': args += ({ arg ? low_first(arg) : 0 }); break;
-        case 'l': args += ({ arg ? lower_case(arg) : 0 }); break;
+        case 'l': args += ({ arg ? low_first(lower_case(arg)) : 0 }); break;
         case 'h': args += ({ verb == "hall" ? "hall" : "house" }); break;
         }
     switch (sizeof(args)) {
@@ -350,12 +350,13 @@ private int pass_cmd(string arg) {
 
 // ask <who> about <thing>, or just ask <who> to hear what they might talk about
 private int ask(string arg) {
-    string who, topic;
+    string who, topic, *two;
     object npc;
     if (!arg)
         return notify_fail("/daemon/message_d"->text("player_ask_whom_try_ask", ({  })) + "\n");
-    if (sscanf(arg, "%s about %s", who, topic) != 2)
-        who = arg;
+    two = "/daemon/message_d"->split(arg, "word_about") || ({ arg, 0 });
+    who = two[0];
+    topic = two[1];
     npc = present(who, environment());
     if (!npc || !living(npc) || npc->is_player() || !npc->query_topics())
         return notify_fail("/daemon/message_d"->text("player_there_is_no_one", ({  })) + "\n");
@@ -377,7 +378,7 @@ private int talk_cmd(string arg) {
     object npc;
     if (!arg)
         return notify_fail("/daemon/message_d"->text("player_talk_to_whom", ({ })) + "\n");
-    sscanf(arg, "to %s", arg);
+    arg = "/daemon/message_d"->after(arg, "word_to") || arg;
     if (sscanf(arg, "%d", n) == 1) {
         foreach (object ob in all_inventory(environment()))
             if (!text && living(ob) && !ob->is_player() && ob->query_talking(this_object()))

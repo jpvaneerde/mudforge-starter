@@ -47,3 +47,4 @@
 /etc/score.txt|pipe|2|xr
 /etc/names.txt|pipe|2|xx
 /etc/limits.txt|pipe|3|xiis
+/etc/subcommands.txt|pipe|2|xl

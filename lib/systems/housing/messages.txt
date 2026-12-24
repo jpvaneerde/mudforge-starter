@@ -1,5 +1,6 @@
 housing_you_are_shown_out|You are shown out.
 housing_overdue|{danger}Your rent is overdue and you cannot pay it. You are evicted in %1 {%1|day|days}.{/}
+housing_rent_from_bank|{$1} of rent came out of your account at the bank.
 housing_claimed|You claim %1 {%1|thing|things} ({$2} each).
 housing_claimed_more|You claim %1 {%1|thing|things} ({$2} each). %3 more wait: you need free hands or bag room and gold.
 housing_visit_whom_visit_player_for|Visit whom? visit <player> for their house, visit <clan name> for a clan hall.
@@ -56,7 +57,7 @@ housing_owner_rent_due_in|%1:22 %2:5 owner %3:14 rent due in %4:>3 days, %5 thin
 housing_no_houses_or_halls|No houses or halls.
 housing_house_rent_due_in|house, rent due in %1 days, %2 things placed
 housing_a_house_costs|A house costs %1.
-housing_the_agent_hands_you|The agent hands you a key. Your house is yours: type '{cmd:home}' in town. Rent is %1 every %2 days, taken when you log in.
+housing_the_agent_hands_you|The agent hands you a key. Your house is yours: type '{cmd:home}' in town. Rent is %1 every %2 days, out of your purse or your account at the bank.
 housing_a_clan_hall_costs|A clan hall costs %1 from the treasury (it holds %2).
 housing_the_clan_rents_a|The clan rents a hall. Type '{cmd:hall}' in town to go there. Rent is %1 every %2 days from the treasury.
 housing_the_clan_has_no|The clan has no hall. The leader can rent one {place:housing}: clan hall buy (%1 from the treasury).

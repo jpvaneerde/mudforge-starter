@@ -1,5 +1,5 @@
 # The settings of this game, one per line: key|value. Lists are separated by commas.
-# Balance numbers (levels, prices, timers) are in /obj/rules.c. Classes, peoples and skills are in the
+# Balance numbers (levels, prices, timers) are in rules.txt. Classes, peoples and skills are in the
 # other files in this folder. The map is in /map.
 
 # shown at login and in the server's status

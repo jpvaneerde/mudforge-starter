@@ -316,7 +316,7 @@ try:
     a.cmd("clone /room/eve/calm", "Cloned"); a.cmd("threat ox", "Mode: off"); ok("per-monster override in code")
 
     # ---- the climb to level 25 ----
-    a.cmd("goto /area/testworld/room/dragons_shelf", "red dragon"); a.cmd("advance hal 26", "Done"); h.cmd("score", "Level 2 ")
+    a.cmd("goto /area/testworld/room/dragons_shelf", "red dragon"); a.cmd("advance hal 26", "from 1 to 25"); h.cmd("score", "Level 2 ")
     a.cmd("advance hal 25", "Done"); h.cmd("score", "highest level"); a.cmd("goto /area/testworld/room/village_square", "Square")
     ok("level cap, curve and the high-level road")
 

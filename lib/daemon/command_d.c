@@ -24,7 +24,19 @@ private void load() {
     }
 }
 
-void create() { load(); }
+// a word that goes with a command, as the code knows it: subcommands.txt
+mapping subs = ([ ]);
+string sub(string verb, string word) { return subs[verb + " " + word] || word; }
+
+void create() {
+    load();
+    foreach (string *f in "/daemon/data_d"->table("/etc/subcommands.txt")) {
+        string cmd, own;
+        if (sscanf(f[0], "%s %s", cmd, own) == 2)
+            foreach (string word in explode(f[1], ","))
+                subs[cmd + " " + word] = own;
+    }
+}
 
 string *verbs() { return keys(rows); }
 mixed *row(string name) { return rows[name]; }

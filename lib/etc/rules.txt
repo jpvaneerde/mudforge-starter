@@ -76,6 +76,7 @@ attr_points_per_level|1
 # ----- what a death costs (with death_xp_loss_percent and fall_gold_percent above) -----
 death_drop|all    # what stays where you fell: all, carried (not what you wear or wield), none
 death_wake|start    # where you wake: start (the game's start room), here, or the path of a room
+revive_rounds|3    # so many rounds nothing hits someone who was just revived, and walking away never fails
 fallen_seconds|30    # how long you lie there before you wake
 permadeath|off    # on: unless someone revives you in time, the character starts over (bank and houses stay)
 # skill_rank_percent|rank / 2    # with skill_ranks|on in game.txt: how much stronger a practised skill is

@@ -1091,7 +1091,7 @@ impl Driver {
             }
         }
         if !verb.is_empty() {
-            let msg = self.notify_fail.take().unwrap_or_else(|| "What?\n".into());
+            let msg = self.notify_fail.take().unwrap_or_else(|| format!("{}\n", crate::words::say("engine_what", &[])));
             self.tell(player, &msg)?;
         }
         Ok(())

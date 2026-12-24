@@ -178,9 +178,15 @@ private void learn(string code) {
         spoken[code][f[0]] = implode(explode(f[1], "\\n"), "\n");
     foreach (string *f in "/daemon/data_d"->table("/lang/" + code + "/commands.txt")) {
         string *some = explode(f[1], ",");
+        string cmd, sub;
         shown[code][f[0]] = some[0];
-        foreach (string word in some)
-            typed[code][word] = f[0];
+        // "auction sell|verkoop" is a word that goes with a command
+        if (sscanf(f[0], "%s %s", cmd, sub) == 2)
+            foreach (string word in some)
+                typed[code][cmd + " " + word] = sub;
+        else
+            foreach (string word in some)
+                typed[code][word] = f[0];
     }
 }
 
@@ -217,6 +223,31 @@ string command_in(string code, string word) {
     if (!spoken[code])
         learn(code);
     return typed[code][word];
+}
+
+// The small words between what a player types, such as "from" in "get bread from chest", are messages too: word_from, word_to ... with commas
+// between more of them. Whoever plays in another language may use its words and the game's own.
+string *words_for(string key) {
+    string code = lang();
+    return (code && spoken[code][key] ? explode(spoken[code][key], ",") : ({ })) + explode(texts[key] || "", ",") - ({ "" });
+}
+int is_word(string typed, string key) { return stringp(typed) && member(words_for(key), simplify(typed)) >= 0; }
+// "bread from chest" with word_from: ({ "bread", "chest" }), or 0 when the word is not in it
+string *split(string typed, string key) {
+    string low = lower_case(typed);
+    foreach (string word in words_for(key)) {
+        int at = strsrch(low, " " + word + " ");
+        if (at > 0)
+            return ({ typed[0..at - 1], trim(typed[at + strlen(word) + 2..]) });
+    }
+    return 0;
+}
+// "in chest" with word_in: "chest"; 0 when it does not begin with the word
+string after(string typed, string key) {
+    foreach (string word in words_for(key))
+        if (strsrch(lower_case(typed), word + " ") == 0)
+            return trim(typed[strlen(word) + 1..]);
+    return 0;
 }
 
 // a help page in the reader's language, or 0

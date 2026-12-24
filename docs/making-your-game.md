@@ -13,7 +13,7 @@ The starter is a working game. The quickest way to your own is to change it a pi
    `power:sneak=10` adds 10 to the strength a skill passes to `boost()` in `perform`, and `xp=5` gives 5% more experience.
    Tags: `caster` (counts for "silence" buffs), `discipline` (the class picks a discipline at level 10), `potion_bonus`.
    A new skill needs a line in `skills.txt` and a row in `skill_effects.txt` saying what it does.
-3. **Set the pace.** `lib/obj/rules.c`: the level cap, hours to the top level, prices and rent. Skill levels and monsters written
+3. **Set the pace.** `rules.txt` (yours in `lib/game/etc/rules.txt`): the level cap, hours to the top level, prices and rent. Skill levels and monsters written
    for level 25 are scaled to a different cap.
 4. **Draw your map.** `python3 tools/map_editor.py` opens a map editor in your browser: see [Drawing the map](#drawing-the-map).
 5. **Write rooms.** They live in `lib/area/<area>/room/`; `content_dirs` in `game.txt` names other or more folders (`/area,/realms`). Copy a file from `lib/area/demo/room/`. `lib/area/demo/README.md` says which room shows what. In game, a wizard
@@ -244,7 +244,9 @@ The code is `std/player/personal.c`.
 
 `python3 tools/translate.py nl --name Nederlands` makes a file with every message of the game, each behind a `#`. Translate a line and take the `#` away; what you
 leave is shown in the first language. Run it again after an update for the new messages. Next to it, `commands.txt` (`look|kijk,k`) gives commands,
-directions and skills words in that language, and `help/<page>.txt` translates a help page. Players choose with `language nl`, also at the sign-in.
+directions and skills words in that language (and `auction sell|verkoop` for a word that goes with a command), and `help/<page>.txt` translates a help page. Players choose with `language nl`, also at the sign-in.
+The small words in between, such as `from` in `get bread from chest`, are the messages `word_from`, `word_in` and so on. A game with one language of its own
+translates `game/etc/messages.txt` and `commands.txt` themselves, and the words that go with a command in `game/etc/subcommands.txt`.
 Everyone reads what happens in a room in their own language. What is written in rooms, items, monsters and skills is not translated.
 
 In code, let a message know its reader: `send(who, key, args)`, `send_room(room, key, args, except)` or `say(key, args)` of `/daemon/message_d`, and

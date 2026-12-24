@@ -48,7 +48,7 @@ string command(object who, string verb, string arg) {
         int total;
         foreach (object ob in list) {
             int cost;
-            if (arg != "all" && !ob->id(arg))
+            if (!"/daemon/message_d"->is_word(arg, "word_all") && !ob->id(arg))
                 continue;
             if (ob->query_durability() >= 100)
                 continue;

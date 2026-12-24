@@ -1,0 +1,4 @@
+# The least and the most a number of this system may be (see /etc/limits.txt).
+clan_days|0|100000
+clan_members|1|10000
+clan_withdraw_percent|0|100

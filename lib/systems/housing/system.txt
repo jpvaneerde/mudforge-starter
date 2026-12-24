@@ -1,4 +1,4 @@
 about|houses and halls with things placed in them
 version|1
 starter|2
-uses|clans,achievements,mail
+uses|clans,achievements,mail,bank

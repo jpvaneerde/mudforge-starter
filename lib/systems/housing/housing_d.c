@@ -1,7 +1,7 @@
 // Houses and halls. A home is a private room made for its owner: reached with 'home' from town,
-// left by the south door. Rent is a gold sink: taken from the owner's gold when they log in (and at the
-// hourly check while they are online), or from the clan treasury for a hall. Rent that stays unpaid for
-// the grace period ends in eviction: the placed things wait in a claim box for a while.
+// left by the south door. Rent is a gold sink, looked at every hour and at login: it comes out of the owner's purse while they are here,
+// and else, or when the purse is too light, out of their account at the bank; for a hall, out of the clan treasury. Only when there is
+// no gold for it anywhere does the grace period run, and end in eviction: the placed things wait in a claim box for a while.
 //
 //   house | house buy | house place <thing> | house unplace <thing> | house claim | house give up
 //   home            go to your house          hall      go to your clan's hall
@@ -191,35 +191,69 @@ private int rent_for(string key) {
     return homes[key]["kind"] == "hall" ? "/obj/rules"->price_pm("hall_rent_pm", 4000) : "/obj/rules"->price_pm("house_rent_pm", 1000);
 }
 
+// one period's rent. What the bank paid is told to the owner at the next login.
 private int pay_rent(string key) {
     string owner = homes[key]["owner"];
     object who;
     if (homes[key]["kind"] == "hall")
         return "/daemon/system_d"->first("group_charge", ({ owner, rent_for(key) }));
     who = find_player(owner);
-    return who && who->pay(rent_for(key));
+    if (who && who->pay(rent_for(key)))
+        return 1;
+    if (!"/daemon/system_d"->ask("bank_d", "charge", ({ owner, rent_for(key), "rent" })))
+        return 0;
+    homes[key]["banked"] += rent_for(key);
+    return 1;
 }
 
-// takes what is due, and evicts when it has been unpaid too long
+// what there is to pay rent with: ({ now, also what they have in their purse when they come back })
+private int *funds(string key) {
+    string owner = homes[key]["owner"];
+    object who = find_player(owner);
+    mapping known;
+    int bank;
+    if (homes[key]["kind"] == "hall") {
+        bank = "/daemon/system_d"->first("group_treasury", ({ owner }));
+        return ({ bank, bank });
+    }
+    bank = "/daemon/system_d"->ask("bank_d", "balance", ({ owner }));
+    if (who)
+        return ({ bank + who->query_gold(), bank + who->query_gold() });
+    known = "/daemon/system_d"->first("record_of", ({ owner }));
+    // (nothing known of them: they get the benefit of the doubt until they are back)
+    return ({ bank, bank + (known ? known["gold"] : 1000000000) });
+}
+
+// takes what is due, and evicts when it has been unpaid too long and there is nothing to pay it with
 void process(string key) {
-    int n;
+    int n, period, grace, late, need;
+    int *have;
     if (!trusted() || !homes[key])
         return;
-    // an old debt ends the lease before anything is taken: nobody pays for a home already lost
-    if (homes[key]["due"] <= time() && time() - homes[key]["due"] > "/obj/rules"->tune("grace_days", 14) * DAY) {
+    late = time() - homes[key]["due"];
+    if (late < 0)
+        return;
+    period = "/obj/rules"->tune("rent_days", 7) * DAY;
+    grace = "/obj/rules"->tune("grace_days", 14) * DAY;
+    // so many periods have to be paid to keep the home
+    need = late > grace ? (late - grace - 1) / period + 1 : 0;
+    have = funds(key);
+    if (have[1] < need * rent_for(key)) {
+        // the lease ends before anything is taken: nobody pays for a home that is lost anyway
         evict(key, "/daemon/message_d"->text("housing_the_rent_was_not", ({ })));
         return;
     }
-    while (homes[key]["due"] <= time() && n < 4) {
+    // the gold is in the purse of someone who is away: it waits until they are back
+    if (have[0] < need * rent_for(key))
+        return;
+    while (homes[key] && homes[key]["due"] <= time() && n < 1000) {
         if (!pay_rent(key))
             break;
-        homes[key]["due"] += "/obj/rules"->tune("rent_days", 7) * DAY;
+        homes[key]["due"] += period;
         n++;
     }
     if (n)
         save();
-    if (homes[key]["due"] <= time() && time() - homes[key]["due"] > "/obj/rules"->tune("grace_days", 14) * DAY)
-        evict(key, "/daemon/message_d"->text("housing_the_rent_was_not", ({ })));
 }
 
 void hourly() {
@@ -304,6 +338,11 @@ void on_login(object who) {
     name = who->query_name();
     if (homes["p:" + name])
         process("p:" + name);
+    if (homes["p:" + name] && homes["p:" + name]["banked"]) {
+        "/daemon/message_d"->send(who, "housing_rent_from_bank", ({ homes["p:" + name]["banked"] }));
+        m_delete(homes["p:" + name], "banked");
+        save();
+    }
     foreach (string text in notices[name] || ({ }))
         tell_object(who, "/daemon/message_d"->tint(text, "reward") + "\n");
     if (notices[name]) {

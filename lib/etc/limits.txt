@@ -1,5 +1,5 @@
 # The least and the most a number in game.txt or rules.txt may be: setting|least|most|why. A number outside them is brought back to the
-# nearest when the game starts; data.log and tools/check_data.py say so. A system's own numbers can have a limits.txt in its folder.
+# nearest when the game starts; data.log and tools/check_data.py say so. A system's own numbers are in the limits.txt of its folder.
 # ----- game.txt -----
 seconds_per_hour|1|86400
 hours_per_day|1|1000
@@ -43,6 +43,7 @@ taunt_rounds|0|1000
 death_xp_loss_percent|0|100
 fall_gold_percent|0|100
 fallen_seconds|0|3600
+revive_rounds|0|100
 litter_minutes|0|100000
 death_minutes|0|100000
 link_dead_minutes|0|1440
@@ -53,6 +54,12 @@ locker_slots|0|1000
 gather_seconds|0|86400
 gather_find_percent|0|100
 party_size|1|100
+quest_xp_most|0|1000000000
+quest_gold_most|0|1000000000
+locker_rent_percent|0|100
+locker_rent_least|0|1000000
+skill_practice_one_in|1|1000000
+discipline_level|1|1000
 # ----- players' own texts, and passwords -----
 alias_most|0|200
 alias_commands|1|10

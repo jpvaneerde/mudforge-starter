@@ -95,16 +95,16 @@ counts and clones that look forgotten.
 | Levels   | `score`; experience is split between those who fought and are still present   |
 | Classes  | `classes`, `class <name>` (permanent), `skills`; see below                     |
 | Gear     | `wield`, `wear`, `remove`; head, body and shield slots                        |
-| Shops    | `list`, `buy`, `sell` (half price); the stall is east of the square           |
+| Shops    | `list`, `buy`, `sell` (half price, `sell_percent`); the stall is east of the square |
 | Quests   | `quests`, `accept`, `abandon`; rewards are paid automatically                 |
 | Monsters | aggressive, wandering, fleeing, pack assist, loot drops, respawn              |
 | Building | `dig <direction> <name>`, `describe <text>`; wizards only in their own rooms  |
 
 Skills are used by name, for example `bash goblin` or `heal ann`. The number is the level needed.
 
-Characters choose a people (`race`, once: human, Nomad, Stonekin, Islander or Marshfolk) and a class (`class`, once). A people sets
+Characters choose a people (`race`, once: Human, Nomad, Stonekin, Islander or Marshfolk) and a class (`class`, once). A people sets
 health and mana, a resistance and a trait, and limits the classes (`races`, `classes` and `help races` show what each follows).
-The old names still work: warrior is Guardian, rogue Rogue, mage Mage, cleric Healer.
+A class may have other names too (the aliases in `classes.txt`): warrior is Guardian, cleric Healer.
 
 | Class       | Role                         | Skills (level)                                                                                              |
 |-------------|------------------------------|-------------------------------------------------------------------------------------------------------------|
@@ -112,7 +112,7 @@ The old names still work: warrior is Guardian, rogue Rogue, mage Mage, cleric He
 | Duelist | melee damage                 | riposte 1, lunge 2, feint 3, disarm 4, parry 5, execute 6, cleave 8, focus 10, bladedance 15, perfectcut 25 |
 | Rogue | stealth and burst            | backstab 1, dodge 1, sneak 2, trip 3, poison 4, flurry 5, parry 5, bleed 6, track 7, cheapshot 9, vanish 12, assassinate 25 |
 | Mage    | fighting spellcaster           | fireball 1, frost 2, silence 3, aegis 3, burn 4, lightning 5, stun 7, inferno 10, shatter 15, rend 20, sunburst 25 |
-| Healer   | healer and support           | heal 1, shield 2, smite 2, bless 3, silence 3, revive 5, cleanse 7, wall 10, renew 14, radiance 20, lifeweave 25; an discipline (`discipline`) from level 10 |
+| Healer   | healer and support           | heal 1, shield 2, smite 2, bless 3, silence 3, revive 5, cleanse 7, wall 10, renew 14, radiance 20, lifeweave 25; a discipline (`discipline`) from level 10 |
 | Seer    | foresight and control        | foresee 1, thorn 1, hex 3, silence 3, calm 5, mend 4, herblore 9, warding 10, gale 12, dreamwalk 20, storm 25 |
 | Ranger | ranged hunter                | shoot 1, snare 2, mark 5, track 7, bond 7, aimedshot 9, howl 15, volley 20, killshot 25                       |
 | Bard     | songs: buffs and control     | jeer 1, courage 2, lullaby 4, soothe 5, discord 6, ballad 8, dazzle 10, march 18, requiem 22, anthem 25      |
@@ -123,10 +123,10 @@ and the seconds a kill takes. It reads the classes, races, skills, effects and f
 `/game` included, and uses whichever skill looks best each round. As shipped, a kill costs about 5 to 15% of a fighter's health, and
 less for a caster, who rests for mana. Its last lines name what your tables use and it does not know (steps and words with code of your own).
 
-Everyone with a class can `flee`. The skill table is at the top of `lib/std/skills.c`.
+Everyone with a class can `flee`. The skills are in `lib/etc/skills.txt`, and what they do in `skill_effects.txt`.
 
-A player at 0 health falls senseless for 30 seconds. An Healer standing where they fell can
-`revive` them; otherwise they wake in the square, or sooner with `release`.
+A player at 0 health falls senseless for 30 seconds. A Healer standing where they fell can
+`revive` them, and then nothing hits them for three rounds and they can always walk away (`revive_rounds`); otherwise they wake in the square, or sooner with `release`.
 
 ## Levels
 
@@ -141,7 +141,8 @@ The highest level is 25, set to take about a year at 2 hours a day (730 hours).
 | 25    | 730          | 1 year           |
 
 These are estimates: they assume 100 fights an hour against monsters of your own level.
-`max_level`, `hours_to_max` and `kills_per_hour` are in `lib/obj/rules.c`; edit and `update /obj/rules`.
+`max_level`, `hours_to_max` and `kills_per_hour` are in `lib/etc/rules.txt`: put yours in `lib/game/etc/rules.txt` and `update /obj/rules`. (`lib/obj/rules.c`
+only holds what counts when the file says nothing.)
 With another `max_level` the monsters and skills are spread over the new range: level 1 stays level 1 and the top stays the top. A weapon or
 armour counts as written for someone of level 1, and grows with the range towards the top. A level always takes one fight at least.
 Monsters more than 3 levels below you give less experience, and one kill can never give more than
@@ -210,7 +211,7 @@ afterwards. Any other SMTP service works the same way.
 |-------------------------|-----------------------------------------------|
 | `chat <message>`        | Speak to everyone online (one every 2 s)      |
 | `chat off`, `chat on`   | Mute or unmute the channel; remembered        |
-| `history [n]`           | The last n messages (15 by default, up to 100)|
+| `history [channel] [n]` | The last n messages (15 by default, up to 100)|
 
 History is kept in `lib/data/chat.o`, so it survives restarts.
 
@@ -243,7 +244,7 @@ Monsters keep a threat table. Damage builds threat, as does healing, shielding o
 someone they are fighting. Guardians build double; Rogues, Seers and Rangers 80%. A rival must reach 110% of the
 current target's threat to pull the monster away, and `taunt` puts you on top for 3 rounds.
 
-All of these numbers are in `lib/obj/rules.c`. Edit it and type `update /obj/rules`; no restart needed.
+All of these numbers are in `lib/etc/rules.txt` (yours in `lib/game/etc/rules.txt`). After a change type `update /obj/rules`; no restart needed.
 `aggro` there picks the behaviour: `"threat"`, `"first"`, `"weakest"` or `"random"`.
 One monster can differ by setting these in its `create()`:
 
@@ -274,27 +275,27 @@ To make your own content, copy `area/demo/mob/grey_wolf.c` (monster), `area/demo
 `lib/data/built.o`, so include `lib/data` and `lib/area/built` (the folder `built_dir` names; rooms dug by an older version are in `lib/room/built`) in backups.
 
 ## Death
-Everything you carry drops where you fall (anyone can pick it up, and it lasts an hour), and you lose half the experience
-your current level took to reach, which usually drops you a level. Level 1 loses nothing, and gold is
-kept. Experience stops at the level 25 mark. Dropped gear does not survive a server restart.
+Everything you carry drops where you fall (anyone can pick it up, and it lasts an hour), a tenth of your gold spills there, and you lose half the
+experience your current level took to reach, which usually drops you a level. Level 1 loses no experience, and gold in the bank is safe.
+Experience stops at the top level. Dropped gear does not survive a server restart. What a death costs is in `rules.txt`: `death_drop`, `death_minutes`,
+`death_xp_loss_percent`, `fall_gold_percent`, `death_wake`, `fallen_seconds` and `permadeath`.
 
 ## Keeping your things
-If your connection drops, your character stays in the world for 10 minutes, where it can still be
+If your connection drops, your character stays in the world for 10 minutes (`link_dead_minutes`), where it can still be
 attacked; log in again to carry on where you were. What you carry when you quit, or when those 10
-minutes run out, is left on the floor and crumbles after 10 minutes. To keep something, take it to the inn (up from the village square) and `store` it: you pay
-rent once, and it stays in your locker for good (`locker` lists it, `retrieve` takes it out).
-Anything dropped or looted and left lying also crumbles after 10 minutes, and gear where you died
+minutes run out, is left on the floor and crumbles after 10 minutes. To keep something, take it to the inn (up from the village square) and `store` it:
+that is free, and it stays in your locker for good (`locker` lists it, `retrieve` takes it out). `store all` puts everything away.
+Anything dropped or looted and left lying also crumbles after 10 minutes (`litter_minutes`), and gear where you died
 after an hour, except in the room that put it there. A server restart or a second login to the same
-character does not count as leaving. The wait is `link_dead_minutes` in `obj/rules.c`.
+character does not count as leaving.
 
 Unique things (`set_unique()`, such as the crackling staff) exist once in the world. They cannot be
-stored or shut in a container, are not saved, and return to their home room once lost. Times are in
-`obj/rules.c`; rent is `set_rent()`, or a tenth of the shop value (at least 5 gold).
+stored or shut in a container, are not saved, and return to their home room once lost.
 
 ## Changing the world without a restart
-Set `MUD_CONTENT` to a `.tgz` made by `tools/pack_content.sh <mudlib> <archive>` (areas, rooms and `obj/rules.c`). The running game
+Set `MUD_CONTENT` to a `.tgz` made by `tools/pack_content.sh <mudlib> <archive>` (areas, rooms, `obj/rules.c` and every `rules.txt`). The running game
 checks it every `MUD_CONTENT_EVERY` seconds (10 by default) and, when it changes, loads the changed rooms afresh (players stay in
-them); new monsters and items use the new code, ones already in the world keep the old code until they are replaced. A change to a
+them); new monsters and items use the new code, ones already in the world keep the old code until they are replaced. New numbers count at once. A change to a
 file that only other files inherit shows in a room once that room is next loaded. In-game edits to area files are lost when the
 archive changes the same file, or on restart.
 
@@ -324,7 +325,7 @@ and level, and says roughly how likely you are to die. Skills and party help are
 
 The innkeeper (the inn is also a shop: `list`, `buy`) sells healing and mana potions, greater
 ones, and a leather bag. `drink <potion>` restores health or mana. A potion is not used up if it
-would do nothing, and after one you wait `potion_cooldown` seconds in `/obj/rules.c` (default 50,
+would do nothing, and after one you wait `potion_cooldown` seconds (`rules.txt`; 50,
 which is 25 rounds) before the next of the same kind; health and mana have separate timers.
 Potions are built on `std/potion.c`: `set_potion(health, mana)` in `create()`.
 
@@ -338,7 +339,7 @@ can carry one, and it holds ten things but no other container. `inventory` lists
 and `look in bag` does too. `unwield` stops wielding: a two-hander then takes one hand instead of both. Things in the bag can be dropped, sold and stored without taking them
 out; to drink a potion or wield something, take it out first (`get <thing> from bag`).
 
-Each player's locker holds ten things (`locker_slots` in `/obj/rules.c`); a bag with things in it
+Each player's locker holds fifty things (`locker_slots` in `rules.txt`); a bag with things in it
 counts as one. `locker` shows it from anywhere, storing and taking out is done at the inn. The
 admin sees anyone's with `lockerof <player>`, online or not.
 
@@ -409,8 +410,8 @@ the game carries on (it stops trying for 5 seconds after a failure) and saves st
 
 Trusted code (not wizards) can use it from scripts: `redis_enabled()` and `redis_cmd(({ "INCR", "kills" }))`.
 Only a list of simple commands is allowed (strings, counters, hashes, lists, sets, sorted sets), and the
-key always gets `mud:app:` in front, so scripts cannot touch the saves. `deploy/redis.yaml` runs Redis
-with its own volume, writes to disk every second, and lets only the game connect to it.
+key always gets `mud:app:` in front, so scripts cannot touch the saves. Run Redis with
+a volume of its own and writing to disk (`appendonly yes`), and let only the game connect to it.
 
 ## Limits that keep one bug from hurting everyone
 One command may make 1,000 objects, a wizard may own 2,000, and 500 places are kept back so people can
@@ -439,13 +440,15 @@ Players cannot inject codes: control characters are removed from everything they
     lib/area/<area>/mob/    monsters        lib/std/    base classes
     lib/area/<area>/item/   things          lib/room/   limbo, and rooms dug in game
 
-See `lib/area/demo/README.md`. To add an area, copy that folder and link one of its rooms to the village.
+See `lib/area/demo/README.md`. To add an area, copy that folder and link one of its rooms to the village. The folders of the world are named in
+`content_dirs` (`game.txt`); `lib/etc/` has the tables, `lib/systems/` the optional systems and `lib/game/` what a game changes.
 
 ## Test
 
-    cargo build --release && python3 test_lpc.py
+    cargo build --release && python3 tools/run_tests.py -j 2
 
-The test needs `openssl`.
+Some tests need `openssl`, `redis-server` or the Python packages `websockets`, `cryptography` and `playwright`. `python3 tools/check_data.py` and
+`python3 tools/check_rooms.py` check the files without playing.
 
 ## The driver
 
@@ -495,13 +498,13 @@ In `ed`, type `h` for help.
 
 - **Restart countdown:** the admin types `shutdown 120 an update` (1 to 3600 seconds). Players are told at 5 and 2 minutes, 1 minute, 30 and 10 seconds, and in the last five seconds, and are saved when the server stops. `shutdown cancel` calls it off; plain `shutdown` is at once. A SIGTERM from Kubernetes still gives `MUD_SHUTDOWN_WARNING` seconds of warning.
 - **Time limit:** one run of LPC (a command, call-out or heart beat) may take 1 second (`MUD_LPC_MS`). Beyond that it is stopped with "time limit exceeded" and cannot be caught. Runs slower than `MUD_SLOW_MS` (100) are logged as "slow LPC run".
-- **Metrics:** set `MUD_METRICS_BIND` (the cluster sets `0.0.0.0:9100`) for a Prometheus page at `/metrics`: players, connections, objects, memory, commands, errors, timeouts, slow runs, tick time and uptime. The Service `mudforge-metrics` is cluster-only.
+- **Metrics:** set `MUD_METRICS_BIND` (such as `0.0.0.0:9100`) for a Prometheus page at `/metrics`: players, connections, objects, memory, commands, errors, timeouts, slow runs, tick time and uptime. Keep that port away from the internet.
 
 ## Players
 
 - **PvP** is off by default. `pvp on` from both players allows fighting outside safe rooms; it can't be switched off for a minute after a blow, and winning gives nothing.
 - **Talking:** `ask monk` lists topics, `ask monk about well` answers. Monsters set them with `add_topic("a|b", "text")`, `"@func"` for an answer that calls a function, and `set_topic_default`.
-- **Gathering and crafting:** a room with prop `gather` ([ "herb": ({ path }) ]) lets `gather` find materials. A room with prop `crafting` ({ "alchemy" }) is a station: `recipes` lists them, `craft <recipe>` makes the thing for materials and a gold fee. Recipes are in `lib/systems/crafting/craft_d.c`.
+- **Gathering and crafting:** a room with prop `gather` ([ "herb": ({ path }) ]) lets `gather` find materials. A room with prop `crafting` ({ "alchemy" }) is a station: `recipes` lists them, `craft <recipe>` makes the thing for materials and a gold fee. Recipes are in `lib/systems/crafting/recipes.txt`.
 - **Help and hints:** `help <topic>` reads `lib/help/<topic>.txt`. Characters below level 7 get a one-time hint at the first fight, pickup, purchase, fall and level; `hints off` silences them.
 
 ## The world's mechanics: doors, light, food, attributes, weather, standing
@@ -532,7 +535,7 @@ Wizards (the admin anywhere, others in rooms of their own directory, starting fr
 
 ## Gold sinks: houses, clans, vanity
 
-Prices are counted in **play days**: the gold an average day of play earns over the first six months at the designed pace (100 fights an hour against monsters of your own level, 2 gold per level each, 2 hours a day). `play_day` in `lib/obj/rules.c` works it out from the levelling settings, so prices follow them; today a play day is about 5,800 gold. A player who saves half of what they earn buys a house in about six months; the dearest vanity takes years. Change a number, then `update /obj/rules`.
+Prices are counted in **play days**: the gold an average day of play earns over the first six months at the designed pace (100 fights an hour against monsters of your own level, 2 gold per level each, 2 hours a day). `play_day` in `lib/obj/rules.c` works it out from the levelling settings, so prices follow them (the prices themselves are in the `rules.txt` of each system); today a play day is about 5,800 gold. A player who saves half of what they earn buys a house in about six months; the dearest vanity takes years. Change a number, then `update /obj/rules`.
 
 | | play days | gold now |
 |---|---|---|
@@ -544,13 +547,12 @@ Prices are counted in **play days**: the gold an average day of play earns over 
 | Titles: Wanderer, Hearthkeeper, Lorekeeper, The Bold, Slayer, Dragonbane, Wyrmlord | 8, 10, 14, 30, 90, 240, 600 | 46,500 up to 3,484,000 |
 | Furniture: chair, lantern, table, rug, bed, banner, bookshelf, fireplace, chandelier, statue | 0.5 up to 30 | 2,900 up to 174,000 |
 
-- **Houses.** At the Estate Office (south of the square) `house buy`. Rent is taken from your gold when you log in (and at the hourly check while you are online). `home` goes there from the town rooms; the south door leads back. Up to 8 things can be placed (`house place X`, `house unplace X`): furniture from the Boutique (east of the Estate Office) and trophies such as a wolf pelt. Selling furniture back to the shop pays half.
-- **Eviction.** Rent more than 14 days overdue ends the lease. The placed things wait for 30 days in a claim box at the Estate Office; `house claim` hands them back for a small fee each, as far as your hands and bag allow. `house give up` ends a lease yourself.
-- **Clans.** `clan create <name>`, `invite`, `join`, `leave`, `kick`, `info`, `disband confirm`; `cc <text>` is the clan channel. Gold put in with `clan deposit <n>` goes to the treasury and cannot be taken out. The leader rents a hall with `clan hall buy` (20 things); rent also comes from the treasury. Members enter with `hall`; only the leader decorates. A hall overdue past the grace period is closed and its things go to the leader's claim box.
+- **Houses.** At the Estate Office (south of the square) `house buy`. Rent comes out of your purse while you are here, and else, or when the purse is too light, out of your account at the bank, also when you are away. `home` goes there from the town rooms; the south door leads back. Up to 8 things can be placed (`house place X`, `house unplace X`): furniture from the Boutique (east of the Estate Office) and trophies such as a wolf pelt. Selling furniture back to the shop pays half.
+- **Eviction.** Only when there is no gold for the rent, in the purse or the bank, and it is more than 14 days overdue (`grace_days`) does the lease end; whoever is away with the gold in their purse pays when they are back. The placed things wait for 30 days in a claim box at the Estate Office; `house claim` hands them back for a small fee each, as far as your hands and bag allow. `house give up` ends a lease yourself.
+- **Clans.** `clan create <name>`, `invite`, `join`, `leave`, `kick`, `info`, `disband confirm`; `cc <text>` is the clan channel. Gold put in with `clan deposit <n>` goes to the treasury; the leader can take out a quarter of it a day (`clan withdraw`). The leader rents a hall with `clan hall buy` (20 things); rent also comes from the treasury. Members enter with `hall`; only the leader decorates. A hall overdue past the grace period is closed and its things go to the leader's claim box.
 - **Vanity.** `vanity list/buy/set/off` at the Boutique, shown in `who` with the clan tag. Pets are a system of their own (`systems/pets`): `pet buy <cat|dog|fox|owl|rabbit> <name>` gives a companion that follows you and does small things.
 - **Where it is kept.** Ownership of homes, clans, titles and pets is held by the daemons (`housing_d`, `clan_d`, `vanity_d`, `pet_d`) with `save_data`, never in player properties, so wizard code cannot hand them out. Only the game's own code can take gold from a player (`pay`).
 - Furniture, trophies: any item inheriting `std/furniture` (price with `set_price_pm`, in thousandths of a play day), or with `query_trophy()` returning 1, can be placed.
-- The prices of potions, bags, crafting fees and quest rewards are still the old small numbers; they are cheap against this scale.
 
 ## Trading, mail, gear, progress and moderation
 
@@ -559,7 +561,7 @@ Prices are counted in **play days**: the gold an average day of play earns over 
 - **Achievements, rankings, reputation** (`achievement_d`, `faction_d`): counters, free titles, `top`; standing with the villagers changes shop prices.
 - **Ascension** (`legacy_d`): `ascend` at the top level restarts at level 1 for +4% health/mana and +2% damage per rank (max 10).
 - **World events** (`world_event_d`, `etc/world_events.txt`): a raid boss and a festival (+50% experience) to start with; the administrator can start one with `worldevent <name>` and end them with `worldevent stop`.
-- **Comfort** (`qol_d`, player.c): `map`, `scan`, `recall`, `brief`, `prompt`, `afk`, `report`. Aliases are left to the client (Mudlet does them better).
+- **Comfort** (`qol_d`, player.c): `map`, `scan`, `recall`, `brief`, `prompt`, `alias`, `afk`, `report`.
 - **Moderation** (`mod_d`): `ban <name> [days] [why]`, `unban`, `bans`, `audit` (the administrators' action log), `report`.
 - Tests: `test_market.py`, `test_world.py`.
 - **Professions** (`profession_d`): gathering and crafting levels (1-5) from use. Gathering 3+ sometimes finds a second item; recipes need a crafting level. Potions, bags, gear, crafting fees and the quest reward are now priced in thousandths of a play day like everything else.
@@ -574,8 +576,8 @@ The administrator is the character named in `MUD_ADMIN`. Everything below is in 
 - **Fixing:** `setgold <player> <gold>`, `giveitem <player> <path under /area/>`, `takeitem <player> <thing>`, `evicthouse <player|clan>`, `clanadmin disband <clan>` / `treasury <clan> <gold>`, `auctionadmin cancel <id>`, `mailpurge <player>`, `reports clear`, `saveall`.
 - **People:** `disconnect <player> [why]`, `announce <text>`, `mute`/`unmute`/`mutes`, `ban`/`unban`/`bans`, `banip <online player> [days] [why]` / `unbanip <address>`, `promote` and `demote`, `helper add|remove|list`.
 - **Helpers** (named with `helper add`) get only `stat`, `disconnect`, `announce`, `reports`, `mute`, `unmute` and `mutes`, and can never act on the administrator. They need not be wizards; builders and wizards have these tools as well.
-- Address bans catch everyone behind the same address, so they are the last resort; the cluster keeps real addresses (`externalTrafficPolicy: Local`). The administrator is never locked out by one.
-- `setgold`, `giveitem` and `takeitem` need the player online. `rename` and deleting a character are not offered: ownership of homes, clans, mail and auctions is keyed by name.
+- Address bans catch everyone behind the same address, so they are the last resort; in Kubernetes the game sees real addresses with `externalTrafficPolicy: Local`. The administrator is never locked out by one.
+- `setgold`, `giveitem` and `takeitem` need the player online. `erase` takes a character or an account away for good. There is no `rename`: homes, clans, mail and auctions are kept by name.
 - Tests: `test_admin.py` (it uses a second loopback address to play another player's computer).
 
 ## The wizard sandbox, and how daemons keep their data
@@ -604,7 +606,7 @@ The administrator is the character named in `MUD_ADMIN`. Everything below is in 
 
 **Limits on players:** mail is 10 letters an hour and 3 a day to one player, muted players can't mail, and a player's letter never pushes another out of a full box (the game's own letters, such as eviction warnings, always arrive). Reports are 5 a day and one a minute per player. Logs move to `<name>.old` at 1 MB instead of stopping. Gold that can't arrive (over a billion at once) stays where it was instead of vanishing.
 
-Places the game's code sends people to (the start room, raid rooms, the raid boss) are set in `/obj/rules`.
+Places the game's code sends people to (the start room, raid rooms, the raid boss) are set in `game.txt`.
 
 Arrays and mappings that pass between the game's code and a wizard's (as arguments or as an answer) are copies, so asking for a table never gives a
 hold on it. Text that a wizard's code sends to a player who is
@@ -621,7 +623,7 @@ Tests: `test_sandbox.py`, `test_security.py`, and the store checks in `test_redi
 
 **What players type.** Capitals do not count, nor does a "the" or "a" before a name (`engine_articles` in `messages.txt`; a game in another language
 writes its own). `goblin 2` or `2.goblin` is the second goblin. `all`, `all bread` (`word_all`) works with get, get from, put, drop, give, wear, remove,
-store, retrieve and sell; it leaves what is worn and wielded alone. A sign among a command's words in `commands.txt` needs no space after it: `'hello`.
+store, retrieve and sell; it leaves what is worn and wielded alone. The small words between (`from`, `in`, `to`, `at`, `about`) are messages too, `word_from` and so on. A sign among a command's words in `commands.txt` needs no space after it: `'hello`.
 A word that is nothing gets "Did you mean 'look'?" when it is one slip away from a command, direction, skill or social the player knows.
 In code, `id()` and `present()` do all this by themselves: `present("goblin 2", room)`; the second argument may also be a list of things. `simplify(text)`
 gives a name as it is compared, and `is_meant(arg)` asks a thing whether it is the one, for a command of its own.
@@ -640,7 +642,7 @@ gives a name as it is compared, and `is_meant(arg)` asks a thing whether it is t
 
 **Help** (`help_d`): an index by category, `help <command>`, `help <class>` and `help <skill>` built from the skill table, `help search <word>`, and `commands`.
 
-**New players** start in a six-room tutorial (`/area/tutorial`): looking, gear, a class and a training dummy, resting and potions, talking, and a gate to the village with 20 gold and a welcome on the newbie channel. `skip` leaves at once. Characters from before it are not sent there; `query_tutorial_room()` in `/obj/rules` returning 0 turns it off.
+**New players** start in a six-room tutorial (`/area/tutorial`): looking, gear, a class and a training dummy, resting and potions, talking, and a gate to the village with 20 gold and a welcome on the newbie channel. `skip` leaves at once. Characters from before it are not sent there; without a `tutorial_room` in `game.txt` there is none.
 
 Tests: `test_protocols.py`, `test_web.py`, `test_basics.py`, `test_combat.py`, `test_olc.py`.
 

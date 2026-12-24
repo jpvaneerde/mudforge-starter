@@ -296,6 +296,7 @@ wizard_unknown_h_for_help|Unknown. h for help.
 wizard_usage_dig_direction_room|Usage: dig <direction> <room name>
 wizard_describe_this_room_as|Describe this room as what?
 wizard_usage_advance_player_level|Usage: advance <player> <level>
+wizard_level_between|A level is from 1 to %1 (max_level in rules.txt).
 wizard_done|Done.
 wizard_usage_setclass_player_class|Usage: setclass <player> <class>
 wizard_show_the_threat_of|Show the threat of which monster?
@@ -388,6 +389,7 @@ staff_burst_shadow_room|{shadow}Shadows lash out from the staff!{/}
 # Effects at work
 living_foresee|You foresee the blow and step aside.
 living_dodge|You dodge the attack.
+living_risen|You are only just up again: the blow goes wide. Get away!
 living_parry|You parry and counter!
 living_slip|You slip aside from the blow.
 living_guard_takes|%1 takes half of the blow.
@@ -1050,6 +1052,7 @@ engine_line_cut|That line was too long: only the first %1 letters were taken.
 engine_wait|The magic here is worn out. Try again in a moment.
 engine_too_many|Too many connections from your address.
 engine_articles|the,a,an
+engine_what|What?
 signin_failed|Sign-in failed
 signin_again|Go back to the game and start again.
 signin_expired|This link has expired.
@@ -1071,6 +1074,13 @@ article_vowels|aeiou
 word_you|you
 word_yourself|yourself
 word_all|all,everything
+word_from|from
+word_in|in,into
+word_to|to
+word_at|at
+word_about|about
+word_is|is
+word_door|door
 word_none|none
 word_nothing|nothing
 word_newcomer|newcomer

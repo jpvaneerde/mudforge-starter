@@ -13,6 +13,7 @@ const BUILT_IN: &[(&str, &str)] = &[
     ("engine_line_cut", "That line was too long: only the first %1 letters were taken."),
     ("engine_wait", "The magic here is worn out. Try again in a moment."),
     ("engine_too_many", "Too many connections from your address."),
+    ("engine_what", "What?"),
     ("engine_articles", "the,a,an"),
     ("signin_failed", "Sign-in failed"),
     ("signin_again", "Go back to the game and start again."),
