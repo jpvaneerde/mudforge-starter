@@ -5,6 +5,7 @@ from testworld.play import Game
 with Game(5574) as g:
     g.put("/area/testworld/item/scroll.c", 'inherit "std/object";\nvoid create() { set_short("an old scroll"); set_ids(({ "scroll" })); set_long("Tiny letters."); }\n'
           'void init() { add_action("read_it", "read"); }\nint read_it(string arg) { if (!is_meant(arg)) return 0; write("It says: " + query_verb() + ".\\n"); return 1; }\n')
+    g.put("/game/etc/rules.txt", "escape_fails_one_in|1\nrevive_rounds|8\n")      # walking out of a fight always fails, but for someone just revived
     g.start()
     boss, vera, wim = g.player("boss"), g.player("vera"), g.player("wim")
     def at(who, room): boss.send("goto /area/testworld/room/" + room); boss.send("summon " + who); boss.send("goto /area/wizhall/room/hall")
@@ -53,8 +54,8 @@ with Game(5574) as g:
     hana = g.player("hana", cls="healer"); boss.send("advance hana 10"); at("vera", "sunny_meadow"); at("hana", "sunny_meadow"); boss.send("goto /area/testworld/room/sunny_meadow"); boss.send("clone /area/testworld/mob/brute"); vera.read(0.3)
     out = vera.send("kill brute", 5); g.check("health is never shown below nought", re.search(r"hits you for \d+\. \(0/\d+\)", out) and "You fall" in out, out)
     out = hana.send("revive Vera", 0.5); g.check("names keep their capital", "You revive Vera." in out, out)
-    out = vera.send("kill brute", 3); g.check("someone just revived has a moment to get away", "You are only just up again" in out and "You fall" not in out, out)
-    out = vera.send("north") + vera.send("east", 1); g.check("...and does", "fall" not in vera.send("look"), out)
+    out = vera.send("kill brute", 2.5); g.check("someone just revived has a moment to get away", "You are only just up again" in out and "You fall" not in out, out)
+    out = vera.send("south", 1); g.check("...and does, without fail", "Quiet Stream" in out, out)
     code = g.finish()
 
 # ---- numbers that would break the game

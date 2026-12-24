@@ -180,7 +180,8 @@ private int go(string arg) {
         return notify_fail("/daemon/message_d"->text("player_the_door_is", ({ dir, environment()->query_door(dir) })) + "\n");
     if ((no = "/daemon/event_d"->may("move", this_object(), dir, path)))
         return notify_fail(no);
-    if (attacker && environment(attacker) == environment() && "/obj/rules"->one_in("escape_fails_one_in", 3)) {
+    // (someone just revived always gets away)
+    if (attacker && environment(attacker) == environment() && !query_effect("risen") && "/obj/rules"->one_in("escape_fails_one_in", 3)) {
         write("/daemon/message_d"->text("player_you_fail_to_get", ({  })) + "\n");
         take_turn(1);
         return 1;

@@ -126,7 +126,7 @@ less for a caster, who rests for mana. Its last lines name what your tables use 
 Everyone with a class can `flee`. The skills are in `lib/etc/skills.txt`, and what they do in `skill_effects.txt`.
 
 A player at 0 health falls senseless for 30 seconds. A Healer standing where they fell can
-`revive` them, and then nothing hits them for three rounds (`revive_rounds`); otherwise they wake in the square, or sooner with `release`.
+`revive` them, and then nothing hits them for three rounds and they can always walk away (`revive_rounds`); otherwise they wake in the square, or sooner with `release`.
 
 ## Levels
 
