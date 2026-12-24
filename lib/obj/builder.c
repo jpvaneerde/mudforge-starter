@@ -44,7 +44,7 @@ string dig(string dir, string title) {
     string here, folder, path;
     if (!name)
         return "/daemon/message_d"->text("builder_you_can_t_build_here", ({  })) + "\n";
-    dir = "/daemon/direction_d"->full(dir || "");
+    dir = "/daemon/direction_d"->full(lower_case(dir || ""));
     if (!back[dir])
         return "/daemon/message_d"->text("builder_dig_which_way", ({ implode("/daemon/direction_d"->query_names(), ", ") })) + "\n";
     if (!"/daemon/text_d"->is_name(title, 1, 40))
@@ -77,7 +77,12 @@ string describe(string text) {
 }
 
 // what a builder may put in a room: the admin anything in the folders of content_dirs or /wizards, others their own directory
-private string stock_path(string name, string path) {
+// (and a name alone is what they made with medit or oedit)
+private string stock_path(string name, string path, string kind) {
+    if (path)
+        path = lower_case(path);
+    if (path && sizeof(regexp(({ path }), "^[a-z][a-z0-9_]{0,30}$")))
+        path = (name == query_admin() ? "/daemon/config_d"->get("built_dir") || "/area/built" : "/wizards/" + name) + "/" + kind + "/" + path;
     if (!path || !sizeof(regexp(({ path }), "^/[a-z0-9_/]{1,80}$")) || strsrch(path, "//") >= 0
         || !"/daemon/config_d"->is_content(path) && strsrch(path, "/wizards/") != 0)
         return 0;
@@ -93,7 +98,7 @@ string add_stock(string kind, string path) {
     object sample;
     if (!name)
         return "/daemon/message_d"->text("builder_you_can_t_build_here", ({  })) + "\n";
-    path = stock_path(name, path);
+    path = stock_path(name, path, kind);
     if (!path)
         return "/daemon/message_d"->text("builder_give_a_path_of_your", ({ name })) + "\n";
     if (catch(sample = load_object(path)) || !sample)
@@ -122,7 +127,7 @@ string remove_stock(string path) {
         return "/daemon/message_d"->text("builder_you_can_t_build_here", ({  })) + "\n";
     here = file_name(environment(who));
     foreach (mixed entry in stock[here] || ({ }))
-        if (entry[1] != path)
+        if (entry[1] != stock_path(name, path, entry[0]))
             left += ({ entry });
     if (sizeof(left) == sizeof(stock[here] || ({ })))
         return "/daemon/message_d"->text("builder_that_isn_t_stocked_here", ({  })) + "\n";
@@ -138,6 +143,7 @@ string unlink_exit(string dir) {
     if (!name)
         return "/daemon/message_d"->text("builder_you_can_t_build_here", ({  })) + "\n";
     here = file_name(environment(who));
+    dir = dir ? "/daemon/direction_d"->full(lower_case(dir)) : "";
     if (!links[here] || !links[here][dir])
         return "/daemon/message_d"->text("builder_that_is_not_a_dug", ({  })) + "\n";
     map_delete(links[here], dir);
@@ -166,6 +172,7 @@ string shop(string arg) {
     if (!name)
         return "/daemon/message_d"->text("builder_you_can_t_build_here", ({  })) + "\n";
     here = file_name(environment(who));
+    arg = arg ? lower_case(arg) : 0;
     if (!arg || arg == "list") {
         if (!member(shops, here))
             return "/daemon/message_d"->text("builder_this_room_is_not_a", ({  })) + "\n";
@@ -191,7 +198,7 @@ string shop(string arg) {
     if (sscanf(arg, "add %s", path) == 1) {
         if (!member(shops, here))
             return "/daemon/message_d"->text("builder_open_the_shop_first_shedit", ({  })) + "\n";
-        path = stock_path(name, path);
+        path = stock_path(name, path, "item");
         if (!path)
             return "/daemon/message_d"->text("builder_give_the_path_of_an", ({ name })) + "\n";
         if (catch(sample = load_object(path)) || !sample || !sample->query_value())
@@ -205,6 +212,7 @@ string shop(string arg) {
         return "/daemon/message_d"->text("builder_for_sale_at_gold_the", ({ (sample->query_value()) })) + "\n";
     }
     if (sscanf(arg, "remove %s", path) == 1) {
+        path = stock_path(name, path, "item");
         if (!member(shops, here) || member(shops[here], path) < 0)
             return "/daemon/message_d"->text("builder_that_isn_t_for_sale", ({  })) + "\n";
         shops[here] -= ({ path });
@@ -231,7 +239,7 @@ string behaviour(string arg) {
     if (!behaviours[here])
         behaviours[here] = ([ "details": ([ ]), "doors": ([ ]), "ambient": ({ }) ]);
     b = behaviours[here];
-    if (!arg || arg == "info") {
+    if (!arg || lower_case(arg) == "info") {
         string out = "/daemon/message_d"->text("builder_behaviour_of", ({ here })) + "\n";
         foreach (string flag in ({ "dark", "no_combat", "no_magic" }))
             out += "  " + flag + ": " + (b[flag] ? "on" : "off") + "\n";
@@ -245,6 +253,9 @@ string behaviour(string arg) {
     }
     if (sscanf(arg, "%s %s", what, text) != 2)
         what = arg;
+    what = lower_case(what);
+    if (text && member(({ "dark", "nocombat", "nomagic", "door" }), what) >= 0)
+        text = lower_case(text);
     switch (what) {
     case "dark": case "nocombat": case "nomagic":
         if (text != "on" && text != "off")
@@ -252,7 +263,7 @@ string behaviour(string arg) {
         b[what == "nocombat" ? "no_combat" : what == "nomagic" ? "no_magic" : "dark"] = text == "on";
         break;
     case "detail":
-        if (sscanf(text, "remove %s", word) == 1) {
+        if (text && sscanf(lower_case(text), "remove %s", word) == 1) {
             map_delete(b["details"], lower_case(word));
             break;
         }
@@ -279,7 +290,7 @@ string behaviour(string arg) {
         b["doors"][dir] = ({ state, key ? clean_text(key, 24) : 0 });
         break;
     case "ambient":
-        if (text == "clear") {
+        if (text && lower_case(text) == "clear") {
             b["ambient"] = ({ });
             break;
         }

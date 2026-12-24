@@ -15,7 +15,11 @@ string *problems = ({ });
 mapping limits;              // a setting of game.txt or rules.txt : ({ least, most }), from /etc/limits.txt
 
 private void problem(string file, int line, string what) {
-    string text = file + (line ? ":" + line : "") + ": " + what;
+    string text;
+    // what a wizard's code asks for is not the game's trouble, and neither are more than a few hundred lines
+    if (!trusted() || sizeof(problems) >= 500)
+        return;
+    text = (file + (line ? ":" + line : "") + ": " + what)[0..299];
     problems += ({ text });
     log_file("data.log", text + "\n");
 }

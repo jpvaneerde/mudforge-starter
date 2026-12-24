@@ -380,7 +380,7 @@ string *query_topics() {
 // what the monster says to someone who asks about a thing
 string answer(object who, string topic) {
     string reply;
-    topic = topic ? lower_case(topic) : "";
+    topic = topic ? simplify(topic) : "";
     reply = topics[topic];
     if (!reply)
         foreach (string word in keys(topics))

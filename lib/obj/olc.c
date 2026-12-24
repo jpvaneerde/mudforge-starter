@@ -198,6 +198,18 @@ private string list(string name, string kind) {
 
 // ---------- the editors ----------
 
+// "Medit New Miller", "medit Miller Short A Dusty Man", "medit miller Aggressive On": only what is written about a thing keeps its capitals
+private string words_of(string arg) {
+    string *w;
+    if (!arg)
+        return 0;
+    w = explode(lower_case(arg), " ") - ({ "" });
+    if (sizeof(w) && member(({ "new", "delete", "list" }), w[0]) >= 0
+        || sizeof(w) > 2 && member(({ "ids", "aggressive", "roam", "quest", "loot", "class", "slot", "damage_type" }), w[1]) >= 0)
+        return lower_case(arg);
+    return "/daemon/text_d"->low_words(arg, 2);
+}
+
 string medit(string arg) {
     string name = editor();
     string id, field, value, path, err;
@@ -205,6 +217,7 @@ string medit(string arg) {
     int n;
     if (!name)
         return 0;
+    arg = words_of(arg);
     if (!arg || arg == "" || arg == "list")
         return "/daemon/message_d"->text("olc_medit_new_id_medit", ({ list(name, "mob") })) + "\n";
     if (sscanf(arg, "new %s", id) == 1 || sscanf(arg, "delete %s", id) == 1) {
@@ -288,10 +301,13 @@ string medit(string arg) {
     case "loot": {
         string lp;
         if (sscanf(value, "remove %s", lp) == 1) {
-            m_delete(s["loot"], lp);
+            m_delete(s["loot"], good_id(lp) ? folder(name, "item") + "/" + lp : lp);
             break;
         }
-        if (sscanf(value, "%s %d", lp, n) != 2 || !good_path(lp) || n < 1 || n > 100)
+        // a name alone is an item of their own
+        if (sscanf(value, "%s %d", lp, n) == 2 && good_id(lp))
+            lp = folder(name, "item") + "/" + lp;
+        if (n < 1 || !good_path(lp) || n < 1 || n > 100)
             return "/daemon/message_d"->text("olc_loot_item_path_percent_or", ({  })) + "\n";
         if (name != query_admin() && strsrch(lp, "/wizards/" + name + "/") != 0 && !"/daemon/config_d"->is_content(lp))
             return "/daemon/message_d"->text("olc_that_item_path_isn_t", ({  })) + "\n";
@@ -369,6 +385,7 @@ string oedit(string arg) {
     int n;
     if (!name)
         return 0;
+    arg = words_of(arg);
     if (!arg || arg == "" || arg == "list")
         return list(name, "item") + "/daemon/message_d"->text("olc_oedit_help", ({ implode(kind_order, "|"), field_list() })) + "\n";
     if (sscanf(arg, "new %s %s", id, type) == 2 || sscanf(arg, "delete %s", id) == 1) {

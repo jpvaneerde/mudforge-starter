@@ -17,6 +17,17 @@ string safe(string text, int most) {
 }
 
 // a name of letters, spaces, ' and -
+// the first so many words in small letters, the rest as it was typed: "Miller Short A Dusty Man" with 2 is "miller short A Dusty Man"
+string low_words(string text, int many) {
+    int at = 0;
+    while (at < strlen(text) && many > 0) {
+        if (text[at] == ' ' && at && text[at - 1] != ' ')
+            many -= 1;
+        at += many > 0 ? 1 : 0;
+    }
+    return at < 1 ? text : lower_case(text[0..at - 1]) + text[at..];
+}
+
 int is_name(string text, int least, int most) {
     return stringp(text) && strlen(text) >= least && strlen(text) <= most && sizeof(regexp(({ text }), "^\\p{L}[\\p{L}\\p{M} '-]*$")) > 0;
 }

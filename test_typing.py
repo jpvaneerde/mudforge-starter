@@ -58,6 +58,23 @@ with Game(5574) as g:
     out = vera.send("south", 1); g.check("...and does, without fail", "Quiet Stream" in out, out)
     code = g.finish()
 
+# ---- a builder types like everyone else
+with Game(5574) as g:
+    g.start(); boss, wim, vera = g.player("boss"), g.player("wim"), g.player("vera"); boss.send("promote wim builder"); wim.send("goto home"); wim.read(0.3)
+    out = wim.send("Dig North The Mill Loft") + wim.send("go North") + wim.send("s"); g.check("dig", "make The Mill Loft" in out and "A newly dug room" in out, out)
+    out = wim.send("Medit New Miller") + wim.send("Medit Miller Short a Dusty Miller") + wim.send("medit miller Topic Mill|stone = It Grinds.") + wim.send("medit miller Aggressive Off") + wim.send("Addmob Miller")
+    g.check("a monster, and by its id", "Made /wizards/wim/mob/miller" in out and "Added" in out and "A Dusty Miller" in wim.send("look"), out)
+    out = wim.send("Oedit New Sack Item") + wim.send("oedit Sack Short a Flour Sack") + wim.send("additem sack") + wim.send("medit miller loot sack 50"); g.check("an item, and as loot", "Added" in out and out.count("Done") == 2 and "/wizards/wim/item/sack 50" in wim.send("medit miller"), out)
+    out = wim.send("Shedit Open") + wim.send("shedit Add Sack") + wim.send("list"); g.check("a shop", "For sale" in out and "gold: a Flour Sack" in out, out)
+    out = wim.send("Redit Dark On") + wim.send("redit Dark Off") + wim.send("Redit Detail Wheel = A Great wheel.") + wim.send("look at the Wheel") + wim.send("Redit Door North Closed"); g.check("the room", "A Great wheel." in out and out.count("Done") == 4, out)
+    out = wim.send("Qedit New Flour") + wim.send("qedit Flour Title Bring the Flour") + wim.send("qedit flour Step Talk miller Ask the Miller."); g.check("a quest", "Bring the Flour" in out and "Ask the Miller." in out, out)
+    out = wim.send("unstock Miller") + wim.send("shedit remove sack") + wim.send("Undig North"); g.check("and away again", "Removed" in out and "is closed" in out, out)
+    out = wim.send("ask Miller about the Stone"); g.check("someone answers to the word, whatever stands before it", "It Grinds." in out, out)
+    out = vera.send("eat pie") + vera.send("Drink potion"); g.check("a word that is right, with nothing to do it with", out.count("nothing here to do that with") == 2, out)
+    out = vera.send("promote wim"); g.check("a staff word means nothing to a player", "What?" in out, out)
+    out = boss.send("Setgold Vera 77") + vera.send("score"); g.check("staff commands", "gold 77" in out, out)
+    if g.finish(): code = 1
+
 # ---- numbers that would break the game
 with Game(5574) as g:
     g.put("/game/etc/rules.txt", "design_max_level|0\nsell_percent|300\nparty_size|many\nattr_mana_percent|0-50\nattr_hp_percent|0\n"); g.put("/game/etc/game.txt", "hours_per_day|0\nseconds_per_hour|0\n")

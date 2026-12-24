@@ -44,6 +44,7 @@ A renewed certificate is taken up by itself within a minute (`MUD_TLS_CHECK`, se
 | MUD_AUTOSAVE       | 60             | Seconds between saves                    |
 | MUD_MEMORY_MB      | 512            | Memory cap for the server                |
 | MUD_GC             | 60             | Seconds between leak checks              |
+| MUD_MAX_OBJECTS    | 20000          | Rooms, monsters and things the game may have loaded at once |
 | MUD_CLEANUP        | 900            | Seconds of idleness before clean_up()    |
 | MUD_IP_CONNECTIONS | 5              | Open connections per address             |
 | MUD_IP_PER_MINUTE  | 20             | New connections per address per minute   |
@@ -414,7 +415,8 @@ key always gets `mud:app:` in front, so scripts cannot touch the saves. Run Redi
 a volume of its own and writing to disk (`appendonly yes`), and let only the game connect to it.
 
 ## Limits that keep one bug from hurting everyone
-One command may make 1,000 objects, a wizard may own 2,000, and 500 places are kept back so people can
+The game holds 20,000 objects at once (`MUD_MAX_OBJECTS`; rooms nobody visits are cleared away, so a world may be much larger). One command may make
+1,000 objects, a wizard may own 2,000 and have their code load 2,000 places of the game, and 500 places are kept back so people can
 always log in. A command that fails throws away what it made and left nowhere. Wizard code cannot log
 players out, save them, or pay out more than a monster is worth (`trusted()` is true only when no
 wizard's code is in the chain of calls). An engine error drops one command and the game carries on.

@@ -29,21 +29,13 @@ mapping entries = ([ ]);     // "x_y" : room path, from /map/entries.txt (x|y|ro
 
 // the kinds of ground and so on of the main map serve another map that has none of its own; its places do not
 private mixed *table(string file) {
-    if (read_file(dir() + file))
+    if (file_exists(dir() + file))
         return "/daemon/data_d"->table(dir() + file);
     return member(({ "ground.txt", "place_kinds.txt", "zones.txt", "fauna.txt" }), file) >= 0 ? "/daemon/data_d"->table("/map/" + file) : ({ });
 }
 
-private string *lines_of(string file) {
-    string text = read_file(file);
-    string *out = ({ });
-    if (!text)
-        return out;
-    foreach (string line in explode(text, "\n"))
-        if (line != "")
-            out += ({ line });
-    return out;
-}
+// (line by line: a large map is longer than a string can be)
+private string *lines_of(string file) { return filter(file_lines(file) || ({ }), (: $1 != "" :)); }
 
 // where this map's files are, and what its squares are called: "/map/" and "/world/", or "/map/moon/" and "/world/moon/"
 string dir() { return "/map/"; }
@@ -81,7 +73,7 @@ void create() {
         entries[f[0] + "_" + f[1]] = f[2];
     foreach (string *f in table("ships.txt"))
         ships[f[0] + "_" + f[1]] = ({ "ship", f[2] });
-    foreach (string line in lines_of(read_file(dir() + "terrain_text.txt") ? dir() + "terrain_text.txt" : "/map/terrain_text.txt")) {
+    foreach (string line in lines_of(file_exists(dir() + "terrain_text.txt") ? dir() + "terrain_text.txt" : "/map/terrain_text.txt")) {
         string *f = explode(line, "|");
         if (sizeof(f) >= 3)
             ground[f[0]] = f[1..sizeof(f) - 1];

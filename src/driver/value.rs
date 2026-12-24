@@ -121,6 +121,8 @@ pub struct Object {
     /// the wizard whose code made it, or "root"; counts against that wizard's quota, and the game
     /// won't buy it, trade it or pay for killing it
     pub maker: RefCell<String>,
+    /// the wizard whose code was the first to need this place or service of the game; empty for the game itself
+    pub brought_by: String,
     pub program: Rc<Program>,
     pub vars: RefCell<HashMap<String, Value>>,
     pub env: RefCell<Option<Ob>>,

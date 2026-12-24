@@ -37,6 +37,9 @@ private int staff_cmd(string arg) {
     string out;
     if (!is_staff())
         return 0;
+    // the first word is a player or what to do; an announcement is all text
+    if (arg && query_verb() != "announce")
+        arg = "/daemon/text_d"->low_words(arg, 1);
     out = "/daemon/admin_d"->command(this_object(), query_verb(), arg);
     if (!out)
         return 0;

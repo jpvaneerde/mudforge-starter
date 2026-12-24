@@ -139,7 +139,7 @@ int unknown_command(string verb, string arg) {
         if (text)
             "/daemon/message_d"->send(this_object(), "player_did_you_mean", ({ text }));
         else
-            "/daemon/message_d"->send(this_object(), "engine_what", ({ }));
+            "/daemon/message_d"->send(this_object(), known && pointerp("/daemon/command_d"->row(verb)) && "/daemon/command_d"->row(verb)[0] == "object" ? "player_not_here" : "engine_what", ({ }));
         return 1;
     }
     text = "/daemon/social_d"->perform(this_object(), verb, arg);
