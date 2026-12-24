@@ -109,6 +109,8 @@ string qedit(string arg) {
     int n, m;
     if (!name)
         return 0;
+    if (arg)
+        arg = strsrch(lower_case(arg), "new ") == 0 || strsrch(lower_case(arg), "delete ") == 0 ? lower_case(arg) : "/daemon/text_d"->low_words(arg, 2);
     if (!arg || arg == "" || arg == "list") {
         string out = "";
         foreach (string p in sort_array(keys(specs), 1))
@@ -158,6 +160,7 @@ string qedit(string arg) {
         s["intro"] = clean(value, 400);
         break;
     case "step":
+        value = "/daemon/text_d"->low_words(value, 1);
         if (sscanf(value, "remove %d", n) == 1) {
             if (n < 1 || n > sizeof(s["steps"]))
                 return "/daemon/message_d"->text("qedit_there_is_no_such_step", ({  })) + "\n";

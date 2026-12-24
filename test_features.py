@@ -99,7 +99,7 @@ try:
     check("it is there at once", "brown rat" in a.send("look"))
     check("same again is refused", "already there" in a.send("addmob /area/testworld/mob/brown_rat"))
     check("not a monster", "isn't a monster" in a.send("addmob /area/testworld/item/herb"))
-    check("paths are checked", "Give a path" in a.send("addmob ../etc/passwd"))
+    check("paths are checked", "a path of your own" in a.send("addmob ../etc/passwd"))
     out=a.send("additem /area/testworld/item/herb"); check("add an item", "Added" in out)
     check("remove from stock", "Removed" in a.send("unstock /area/testworld/mob/brown_rat"))
     check("not stocked", "isn't stocked" in a.send("unstock /area/testworld/mob/brown_rat"))

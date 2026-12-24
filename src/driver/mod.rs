@@ -31,7 +31,7 @@ const SAVED_UP_MS: u64 = 3000;
 /// Commands of a wizard's code are refused as well when it has to wait longer than this.
 const COMMANDS_WAIT_MS: u64 = 5000;
 const EVERY_WIZARD: &str = "*";
-const MAX_OBJECTS: usize = 20_000;
+const MAX_OBJECTS: u64 = 20_000;
 /// kept back so that people can still log in when a script has used up the rest
 const LOGIN_RESERVE: usize = 500;
 /// objects one command may make, and one wizard may own at a time
@@ -123,6 +123,8 @@ pub struct Driver {
     /// wrong or pending password checks per address, and when the count started
     hashers: Arc<tokio::sync::Semaphore>,
     memory_limit: usize,
+    /// how many objects the game may have (MUD_MAX_OBJECTS)
+    max_objects: usize,
     /// what one wizard's code may hold, what each holds (bytes, and when that was last measured), and all of them together
     wizard_memory: usize,
     held: std::cell::RefCell<HashMap<String, (usize, u64)>>,
@@ -303,6 +305,7 @@ impl Driver {
             started: Instant::now(), next_id: 0, style_names: vec![], next_heart: HEART_MS, heart_ms: HEART_MS, content_dirs: vec![], free_at: HashMap::new(), met: vec![], wizard_share: crate::number("MUD_WIZARD_SHARE", WIZARD_SHARE).clamp(1, 100), kept: HashMap::new(), next_cleanup: 0, stop: false,
             now: 0, cost: 0, began: Instant::now(), clock_ticks: 0, timed_out: false, time_limit: crate::number("MUD_LPC_MS", 1000) as u128, slow_limit: crate::number("MUD_SLOW_MS", 100) as u128, recent_errors: Default::default(), boot_unix: std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs()), inherited: Default::default(), thrown: None, auth: None, mail: None,
             content: None, hashers: Arc::new(tokio::sync::Semaphore::new(2)), memory_limit,
+            max_objects: crate::number("MUD_MAX_OBJECTS", MAX_OBJECTS).clamp(2_000, 10_000_000) as usize,
             wizard_memory: crate::number("MUD_WIZARD_MEMORY_MB", (memory_limit as u64 / 8 >> 20).max(4)).max(1) as usize * 1024 * 1024,
             held: Default::default(), held_by_all: Default::default(), used_before: 0,
             leaks_freed: 0, collect_later: false, collect_soon: Default::default(), exempt: false, save_error: None, save_trouble: None, copied: String::new(), autosave_every,
@@ -674,6 +677,10 @@ impl Driver {
 
     /// The check call_other makes before running a function in another object.
     pub fn sandbox_call(&self, caller: &Ob, ob: &Ob, name: &str) -> Result<(), String> {
+        // what sets a thing of the game up is run once, by the engine
+        if matches!(name, "create" | "after_create") && caller.id != ob.id && *ob.maker.borrow() == "root" && ob.uid == "root" {
+            return Err(format!("permission denied: {name}() in {} from wizard code", ob.name));
+        }
         if caller.id == ob.id || Self::looks_only(name) || !Self::in_world(ob) {
             return Ok(());
         }
@@ -756,9 +763,9 @@ impl Driver {
 
     fn create(&mut self, name: String, program: Rc<Program>) -> Result<Ob, String> {
         self.check_memory()?;
-        // the master makes the login object: that one may use the reserve
-        let logging_in = self.stack.last().is_some_and(|(o, _)| o.name == "/master");
-        if self.objects.len() >= MAX_OBJECTS - if logging_in { 0 } else { LOGIN_RESERVE } {
+        // whoever is signing in may use the reserve: the login object that the master makes, and the character with what it carries
+        let logging_in = self.stack.last().is_some_and(|(o, _)| o.name == "/master") || self.stack.iter().any(|(o, _)| o.name.starts_with("/obj/login#"));
+        if self.objects.len() >= self.max_objects - if logging_in { 0 } else { LOGIN_RESERVE } {
             return Err("too many objects".into());
         }
         if self.made.len() >= MAX_PER_EVENT {
@@ -778,11 +785,18 @@ impl Driver {
         if maker != "root" && self.objects.values().filter(|o| *o.maker.borrow() == maker).count() >= MAX_PER_WIZARD {
             return Err(format!("too many objects belong to {maker}"));
         }
+        // Places of the game that a wizard's code was the first to need stay the game's, but it cannot fill the game with them: as many as it
+        // may own, until those that nobody visits are cleared away.
+        let brought_by = if maker == "root" { self.authority().iter().next().cloned().unwrap_or_default() } else { String::new() };
+        if !brought_by.is_empty() && self.objects.values().filter(|o| o.brought_by == brought_by).count() >= MAX_PER_WIZARD {
+            return Err(format!("the code of {brought_by} has loaded too much of the game"));
+        }
         self.next_id += 1;
         let ob = Rc::new(Object {
             id: self.next_id,
             uid: uid_of(&name),
             maker: std::cell::RefCell::new(maker),
+            brought_by,
             name,
             program,
             vars: Default::default(),

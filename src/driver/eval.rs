@@ -565,12 +565,13 @@ impl Driver {
             }
             Expr::Slice(base, from, to) => {
                 let base = self.eval(base, f)?;
-                let len = match &base {
-                    Value::Array(a) => a.borrow().len(),
-                    Value::Str(s) => s.chars().count(),
+                // plain letters and arrays are cut at once; other text has to be read from the beginning
+                let (len, plain) = match &base {
+                    Value::Array(a) => (a.borrow().len(), true),
+                    Value::Str(s) if s.is_ascii() => (s.len(), true),
+                    Value::Str(s) => (s.chars().count(), false),
                     _ => return Err("cannot slice that".into()),
                 };
-                self.charge(len)?;
                 let bound = |v: Value, from_end: bool| match v {
                     Value::Int(n) => Ok(if from_end { (len as i64).saturating_sub(n) } else { n }),
                     _ => Err("range bounds must be numbers".to_string()),
@@ -585,7 +586,9 @@ impl Driver {
                     None => len,
                 };
                 let count = end.saturating_sub(start);
+                self.charge(if plain { count + len / 64 } else { len })?;
                 match base {
+                    Value::Str(s) if plain => Value::str(&s[start..start + count]),
                     Value::Array(a) => Value::array(a.borrow().iter().skip(start).take(count).cloned().collect()),
                     Value::Str(s) => Value::str(s.chars().skip(start).take(count).collect::<String>()),
                     _ => unreachable!(),

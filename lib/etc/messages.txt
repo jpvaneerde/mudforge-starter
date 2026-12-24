@@ -131,6 +131,7 @@ player_get_what|Get what?
 player_you_can_t_get|You can't get things from that.
 player_drop_what|Drop what?
 player_go_where|Go where?
+player_not_here|There is nothing here to do that with.
 player_did_you_mean|What? Did you mean '%1'?
 inventory_nothing_to_take|There is nothing to take.
 inventory_rest_stays|You have no room for more.
@@ -463,7 +464,7 @@ olc_give_one_or_more_words|Give one or more words, separated by commas.
 olc_that_needs_a_number|That needs a number.
 olc_that_number_is_out_of|That number is out of range.
 olc_this_room_can_t_be|This room can't be added.
-olc_loot_item_path_percent_or|loot <item path> <percent 1-100>, or loot remove <path>
+olc_loot_item_path_percent_or|loot <item> <percent 1-100>, or loot remove <item>: one of yours by its id, or a path
 olc_that_item_path_isn_t|That item path isn't yours.
 olc_at_most_kinds_of_loot|At most {rule:build_mob_loot} kinds of loot.
 olc_that_number_is_out_of2|That number is out of range (level -50 to 50, the rest 0 to 1000 percent).
@@ -515,7 +516,7 @@ social_is_not_listening_to_you|%1 is not listening to you.
 social_you_emote|You emote: %1 %2
 social_nand_emote_text_for_anything|%1\nAnd '{cmd:emote} <text>' for anything else.
 builder_you_dig_and_make|You dig %1 and make %2.
-builder_give_a_path_of_your|Give a path of your own, such as /wizards/%1/mob/rat
+builder_give_a_path_of_your|Give the id of one you made, such as rat, or a path of your own, such as /wizards/%1/mob/rat
 builder_that_file_doesn_t_load|That file doesn't load. Check it with '{cmd:update} %1'.
 builder_the_way_is_closed|The way %1 is closed.
 builder_the_room_is_now_called|The room is now called %1.

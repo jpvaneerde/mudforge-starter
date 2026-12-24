@@ -14,7 +14,7 @@ Items: oedit
   {cmd:oedit} <id> <field> <value>    short, long, ids, value; weapon: damage, hands; armour: slot, armour,
                                 resist <type> <percent>; potion: heal, mana; container: capacity
 Damage types: physical, fire, cold, lightning, poison, shadow, holy.
-Put them in a room: addmob <path>, additem <path>, unstock <path>. They come back whenever the room loads.
+Put them in a room: addmob miller, additem sack, unstock sack (what you made, by its id, or any path of yours). They come back whenever the room loads.
 Your files are under /wizards/<you>/ (the administrator's under the folder built_dir of game.txt names, /area/built).
 The editors write the whole file again on every change: copy a file before changing it by hand.
 Your own code may only change things you made or that are in your own rooms (the wizard sandbox).
