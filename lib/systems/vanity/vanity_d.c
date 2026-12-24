@@ -160,3 +160,11 @@ string command(object who, string arg) {
 }
 
 string name_shown(object who) { return display(who); }
+
+// everything about someone who is erased (the administrator's 'erase')
+void forget_player(string name) {
+    if (!trusted())
+        return;
+    m_delete(owned, name);
+    save();
+}

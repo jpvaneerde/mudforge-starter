@@ -267,3 +267,14 @@ string list_ipbans(object admin) {
         out += "/daemon/message_d"->text("mod_by2", ({ ip, ipbans[ip]["why"], ipbans[ip]["by"] })) + "\n";
     return out == "" ? "/daemon/message_d"->text("mod_no_address_bans", ({ })) + "\n" : out;
 }
+
+// everything about someone who is erased (the administrator's 'erase')
+void forget_player(string name) {
+    if (!trusted())
+        return;
+    m_delete(bans, name);
+    m_delete(helpers, name);
+    m_delete(away, name);
+    m_delete(reported, name);
+    save();
+}

@@ -119,7 +119,12 @@ int load(string who) {
     name = who;
     set_short(who);
     set_ids(({ who }));
-    return restore_object("/data/players/" + who);
+    int found;
+    if (catch(found = restore_object("/data/players/" + who))) {
+        previous_object()->save_damaged(who);
+        error("the save of " + who + " is damaged");
+    }
+    return found;
 }
 
 // What is carried is saved with its state, including what is inside containers.
@@ -594,6 +599,11 @@ void leave() { if (trusted()) log_out(0); }
 void hand_over() { if (trusted()) log_out(1); }
 
 private int quit(string arg) {
+    // a full disk, say: better to stay than to lose it
+    if (catch(save_me()) && arg != "anyway") {
+        write("/daemon/message_d"->text("player_quit_not_saved", ({ })) + "\n");
+        return 1;
+    }
     write("/daemon/message_d"->text("player_goodbye", ({  })) + "\n");
     leave();
     return 1;

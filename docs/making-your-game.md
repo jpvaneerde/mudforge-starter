@@ -275,6 +275,11 @@ answer on the character (`query_prop("choice_<key>")`). For example, to add rule
 
 and add `login_rules` and `login_gender` to `messages.txt`.
 
+## Names nobody may take
+
+`etc/names.txt` lists names that could mislead (`admin`, `staff`, `everyone`...). Add your own in `game/etc/names.txt`: `word|whole` for exactly that name, `word|part` when it
+may not be in a longer one either, `-word` to allow one again. It counts for new characters and accounts.
+
 ## Data files are checked
 
 `etc/schema.txt` lists, for each table file, the separator, the fewest fields a row needs and a letter per field (x non-empty, s any text,

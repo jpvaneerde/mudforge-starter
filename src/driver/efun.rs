@@ -275,6 +275,47 @@ impl Driver {
                 all.truncate(number(a, 2)?.clamp(0, MAX_LEN as i64) as usize);
                 self.new_array(all.into_iter().map(|(_, k)| k).collect())?
             }
+            // takes a name out of the logs, for someone who is erased: erase_from_logs(name, what comes in its place)
+            "erase_from_logs" => {
+                if !self.authority().is_empty() || this.uid != "root" {
+                    return Err("permission denied: erase_from_logs".into());
+                }
+                let (who, instead) = (string(a, 0)?.to_lowercase(), string(a, 1)?);
+                if !good_name(&who, 40) {
+                    return Err("not a name".into());
+                }
+                let mut changed = 0;
+                for entry in std::fs::read_dir(self.lib.join("data/log")).into_iter().flatten().flatten() {
+                    let Ok(bytes) = std::fs::read(entry.path()) else { continue };
+                    let text = String::from_utf8_lossy(&bytes);
+                    let (mut out, mut word) = (String::with_capacity(text.len()), String::new());
+                    let mut found = false;
+                    // word by word, so that Ann is not found in Hannah
+                    for c in text.chars().chain(std::iter::once('\0')) {
+                        if c.is_alphanumeric() {
+                            word.push(c);
+                            continue;
+                        }
+                        if word.to_lowercase() == who {
+                            out.push_str(&instead);
+                            found = true;
+                        } else {
+                            out.push_str(&word);
+                        }
+                        word.clear();
+                        if c != '\0' {
+                            out.push(c);
+                        }
+                    }
+                    if found && std::fs::write(entry.path(), out).is_ok() {
+                        changed += 1;
+                    }
+                }
+                if let Some(store) = &self.store {
+                    store.tidy();
+                }
+                Value::Int(changed)
+            }
             // which wizard made an object ("root" for the game itself)
             "query_maker" => Value::str(object(a, 0)?.maker.borrow().as_str()),
             // the game's own code puts back the maker of an item it rebuilds from a save
@@ -769,6 +810,11 @@ impl Driver {
             }
             "rm" => {
                 let path = self.file_path(&string(a, 0)?, "write", name)?;
+                // a save has a copy in Redis, which would bring it back
+                let key = self.save_key(&path);
+                if let (Some(kv), Some(key)) = (self.kv.as_mut().filter(|k| k.saves), key) {
+                    kv.delete_text(&key);
+                }
                 return flag(std::fs::remove_file(path).is_ok());
             }
             "update" => {
@@ -1069,7 +1115,7 @@ fn good_name(s: &str, max: usize) -> bool {
 }
 
 /// "2026-12-17 09:05:11" in UTC
-fn stamp(secs: u64) -> String {
+pub fn stamp(secs: u64) -> String {
     let (days, rest) = (secs / 86400, secs % 86400);
     let z = days as i64 + 719468;
     let era = z.div_euclid(146097);
@@ -1370,7 +1416,13 @@ impl Driver {
                 if this.uid != "root" {
                     self.room_to_write(records.iter().map(|(k, v)| k.len() + v.len()).sum())?;
                 }
-                let (written, gone) = self.store.as_mut().unwrap().sync(&full, records, only)?;
+                let (written, gone) = match self.store.as_mut().unwrap().sync(&full, records, only) {
+                    Ok(done) => done,
+                    Err(e) => {
+                        self.save_error = Some(e.clone());
+                        return Err(e);
+                    }
+                };
                 if let Some(kv) = self.kv.as_mut().filter(|k| k.saves) {
                     let at = crate::driver::store::now_ms();
                     for (k, v) in &written {

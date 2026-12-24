@@ -1074,3 +1074,22 @@ food_drinks|%1 drinks %2.
 toy_only|A wizard made this. Outside that wizard's rooms it is only a toy.
 admin_seconds|%1 s
 admin_hours|%1 h
+waiting_short|A Quiet Place
+waiting_long|Something in the world is being mended, and the place where you should be is not ready. Wait here a little: you go on by yourself.
+waiting_over|The way is open again, and you walk on: %1.
+login_name_not_allowed|%1 cannot be taken as a name here. Choose another: 
+login_save_damaged|What the game keeps of %1 cannot be read just now. Nothing was changed. Please tell the administrator, who can put back an earlier copy.
+player_quit_not_saved|The game cannot save just now, so if you leave, what you did last may be lost. Try again in a while, or type '{cmd:quit} anyway'.
+lockers_not_there_any_more|%1 cannot be taken out: the thing itself is not in the game just now. It stays in your locker.
+save_trouble|The game cannot save at the moment. What you do from now on may be lost. The administrator has been told.
+save_trouble_over|The game can save again.
+save_trouble_admin|Saving goes wrong: %1. Is the disk full? See '{cmd:errors}'.
+admin_start_room_broken|The start room %1 does not load, so players wait in another place. See '{cmd:errors}', or run tools/check_rooms.py.
+admin_erase_usage|{cmd:erase} <player or account>
+admin_erase_nobody|There is no player or account %1.
+admin_erase_not_you|The administrator cannot be erased.
+admin_erase_is_here|%1 is here now. Use '{cmd:disconnect}' first, or wait until they have left.
+admin_erase_sure|This takes away for good: %2, with everything the game keeps about them (saves, address, mail, house, bank, logs). It cannot be undone. Type '{cmd:erase} %1 yes'.
+admin_erased|Done: %1 character(s) erased. The daily copies of the saves still hold them until those are replaced (MUD_BACKUPS days).
+admin_erase_wizard|There is also a folder /wizards/%1/, which was left alone.
+word_erased|someone

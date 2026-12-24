@@ -195,3 +195,17 @@ string mailpurge(object who, string arg) {
 }
 
 string stat_lines(string name) { return "/daemon/message_d"->text("admin_mail_waiting_unread", ({ unread(name) })) + "\n"; }
+
+// everything about someone who is erased (the administrator's 'erase')
+void forget_player(string name) {
+    if (!trusted())
+        return;
+    m_delete(boxes, name);
+    // what they wrote to others is not theirs to take back, but their name comes off it
+    foreach (string who in keys(boxes))
+        foreach (mapping letter in boxes[who])
+            if (lower_case(letter["from"]) == name)
+                letter["from"] = "/daemon/message_d"->text("word_erased", ({ }));
+    m_delete(sent, name);
+    save();
+}

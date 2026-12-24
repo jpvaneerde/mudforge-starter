@@ -325,3 +325,23 @@ string clanadmin(object who, string arg) {
 }
 
 string economy_lines() { return "/daemon/message_d"->text("admin_treasuries", ({ total_treasury() })) + "\n"; }
+
+// everything about someone who is erased (the administrator's 'erase')
+void forget_player(string name) {
+    if (!trusted())
+        return;
+    string id = member_of[name];
+    if (!id)
+        return;
+    // the next one leads; without anyone the clan ends
+    if (sizeof(clans[id]["members"]) < 2) {
+        admin_disband(id);
+        return;
+    }
+    leave_now(name, id);
+    if (clans[id]["leader"] == name) {
+        clans[id]["leader"] = clans[id]["members"][0];
+        notify(id, "/daemon/message_d"->text("clan_new_leader", ({ capitalize(clans[id]["leader"]) })));
+        save();
+    }
+}

@@ -108,12 +108,12 @@ finally:
     p.terminate(); p.wait()
 # the start room no longer loads: newcomers must still end up somewhere
 g=open(T+"/etc/game.txt").read().replace("start_room|/area/nine/room/bridge","start_room|/area/nine/room/broken")
-w("/etc/game.txt",g+"staff_room|/area/nine/room/corridor\n")
+w("/etc/game.txt",g)
 p=start()
 try:
     c=C("newcomer")
     out=c.send("look")
-    check("a broken start room does not strand a newcomer", "Corridor" in out, c.hello+out)
+    check("a broken start room does not strand a newcomer", "A Quiet Place" in out, c.hello+out)
 finally:
     p.terminate()
 print("PASS" if not failed else "FAILED:",failed)

@@ -151,3 +151,18 @@ int transfer(string from, string to) {
     save();
     return 1;
 }
+
+// everything about someone who is erased (the administrator's 'erase')
+void forget_player(string name) {
+    if (!trusted())
+        return;
+    foreach (string email in keys(emails))
+        if (emails[email] == name)
+            m_delete(emails, email);
+    foreach (string key in keys(identities))
+        if (identities[key] == name)
+            m_delete(identities, key);
+    m_delete(accounts, name);
+    m_delete(temporary, name);
+    save();
+}

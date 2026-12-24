@@ -152,3 +152,11 @@ string stat_lines(string name) {
     string f = shop_faction();
     return f == "none" ? 0 : "/daemon/message_d"->text("admin_standing_with", ({ query_name(f), points(name, f), level_name(points(name, f)) })) + "\n";
 }
+
+// everything about someone who is erased (the administrator's 'erase')
+void forget_player(string name) {
+    if (!trusted())
+        return;
+    m_delete(standing, name);
+    save();
+}

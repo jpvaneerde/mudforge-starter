@@ -109,3 +109,31 @@ int set_temporary_hash(string acct, string hash) {
 }
 
 int must_change(string acct) { return from_login() && book[acct] && book[acct]["must_change"]; }
+
+// the characters of an account, also the retired ones; or the one character of this name that has no account of its own name
+string *everyone_of(string name) {
+    string *out = ({ });
+    if (!trusted())
+        return out;
+    if (book[name]) {
+        out = book[name]["chars"] + ({ });
+        foreach (string who in keys(retired))
+            if (retired[who] == name)
+                out += ({ who });
+        return sizeof(out) ? out : ({ name });
+    }
+    foreach (string acct in keys(book))
+        if (member(book[acct]["chars"], name) >= 0)
+            return ({ name });
+    return retired[name] ? ({ name }) : out;
+}
+// everything about someone who is erased (the administrator's 'erase')
+void forget_player(string name) {
+    if (!trusted())
+        return;
+    m_delete(book, name);
+    m_delete(retired, name);
+    foreach (string acct in keys(book))
+        book[acct]["chars"] -= ({ name });
+    save();
+}

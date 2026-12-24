@@ -62,3 +62,11 @@ string command(object who, string arg) {
         "/daemon/message_d"->send(p, "legacy_ascends", ({ capitalize(name), rank + 1 }));
     return "/daemon/message_d"->text("legacy_made_new", ({ rank + 1 })) + "\n";
 }
+
+// everything about someone who is erased (the administrator's 'erase')
+void forget_player(string name) {
+    if (!trusted())
+        return;
+    m_delete(ranks, name);
+    save();
+}

@@ -91,6 +91,8 @@ private int retrieve(string arg) {
             rest += ({ entry });
     if (!found)
         return notify_fail("/daemon/message_d"->text("player_that_isn_t_in", ({  })) + "\n");
+    if (!"/obj/rules"->room_loads(found["path"]))
+        return notify_fail("/daemon/message_d"->text("lockers_not_there_any_more", ({ found["name"] })) + "\n");
     where = room_for(load_object(found["path"]));
     if (!where)
         return notify_fail(is_bag(load_object(found["path"])) ? "/daemon/message_d"->text("lockers_you_already_carry_a", ({ })) + "\n" : "/daemon/message_d"->text("lockers_your_hands_are_full", ({ })) + "\n");

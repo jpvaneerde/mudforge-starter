@@ -109,3 +109,16 @@ string list() {
         out += sprintf("%-11s%s", names[i], i % 7 == 6 ? "\n" : "");
     return "/daemon/message_d"->text("social_nand_emote_text_for_anything", ({ out })) + "\n";
 }
+
+// everything about someone who is erased (the administrator's 'erase')
+void forget_player(string name) {
+    if (!trusted())
+        return;
+    m_delete(ignoring, name);
+    foreach (string who in keys(ignoring)) {
+        ignoring[who] -= ({ name });
+        if (!sizeof(ignoring[who]))
+            m_delete(ignoring, who);
+    }
+    store_sync("social.ignoring", ignoring);
+}
