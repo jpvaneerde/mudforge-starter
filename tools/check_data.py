@@ -244,12 +244,14 @@ for where, its in (("/etc/game.txt", game), ("/etc/rules.txt", rules)):
 for n, f in rows("/etc/limits.txt"):
     if int(f[1]) > int(f[2]): problem("/etc/limits.txt", n, f"{f[0]}: the least is more than the most")
 
+class Known(dict):
+    def __missing__(self, name): return 0       # as in the game: a name nobody gives is 0
 def figure(text, **names):
     """what a formula that formula_error found nothing wrong with comes to (random gives its least)"""
     if not re.fullmatch(r"[\w\s.+\-*/(),<>=!]*", text): return 0
     own = {"min": min, "max": max, "abs": abs, "floor": lambda n: n // 1, "sqrt": lambda n: max(n, 0) ** .5, "random": lambda n: 0,
            "clamp": lambda n, low, high: max(low, min(n, high)), "if_": lambda test, a, b: a if test else b}
-    try: return int(eval(re.sub(r"\bif\s*\(", "if_(", text.strip()), {"__builtins__": {}}, own | names))
+    try: return int(eval(re.sub(r"\bif\s*\(", "if_(", text.strip()), {"__builtins__": {}}, Known(own | names)))
     except ZeroDivisionError: return 0
 
 # ---- game.txt
