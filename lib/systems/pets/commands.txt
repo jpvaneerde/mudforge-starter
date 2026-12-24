@@ -1,1 +1,1 @@
-pet||/systems/pets/pet_d|command|wa|pets|settle
+pet||/systems/pets/pet_d|command|ws|pets|settle

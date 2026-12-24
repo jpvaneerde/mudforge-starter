@@ -1,6 +1,7 @@
 Getting around
   {cmd:look} [thing]        see the room or something in it (also: l)
   walk by naming an exit: {directions} (n s e w u d for short)
+  Capitals, 'the' and 'a' do not matter: '{cmd:look} at the Goblin' is '{cmd:look} goblin'.
   get X, drop X, inventory (i), score, who, time, quit
 You have {hands} hands. A bag from the inn takes no hand and holds ten things.
 Anything you carry when you quit is left behind: lock it away at the inn first (help lockers).

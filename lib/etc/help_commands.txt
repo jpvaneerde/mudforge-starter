@@ -2,6 +2,7 @@
 # The last column says "staff" for the commands only wizards see.
 look	Getting around	look [thing]	see the room, or something or someone in it	
 north	Getting around	north | south | east | west | up | down	walk that way (n s e w u d)	
+go	Getting around	go <way>	the same as typing the way itself: go north	
 map	Getting around	map	a small map of the rooms around you; in screen reader mode, the ways out in words	
 scan	Getting around	scan	who and what is in the rooms next door	
 recall	Getting around	recall	back to where you started; once every 5 minutes, not while fighting	

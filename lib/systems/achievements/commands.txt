@@ -1,2 +1,2 @@
-achievements||/systems/achievements/achievement_d|command|wa|achievements|
-top||/systems/achievements/achievement_d|top|a|achievements|
+achievements||/systems/achievements/achievement_d|command|ws|achievements|
+top||/systems/achievements/achievement_d|top|l|achievements|

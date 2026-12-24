@@ -8,7 +8,7 @@ string damage_type;         // what its blows do (see /etc/damage_types.txt); em
 
 void set_damage(int n) { damage = n; }
 // written for the standard 25 levels; scales with the game's top level (see /obj/rules)
-int query_damage() { return durability <= 0 ? 1 : "/obj/rules"->scale_stat(damage) + plus; }
+int query_damage() { return durability <= 0 ? 1 : scaled(damage) + plus; }
 void set_damage_type(string type) { damage_type = type; }
 string query_damage_type() { return damage_type; }
 void set_hands(int n) { hands = n; }
@@ -38,7 +38,7 @@ void init() {
 }
 
 int wield(string arg) {
-    if (!arg || !id(arg))
+    if (!arg || !is_meant(arg))
         return notify_fail("/daemon/message_d"->text("weapon_wield_what", ({  })) + "\n");
     if (environment() != this_player())
         return notify_fail("/daemon/message_d"->text("weapon_you_need_to_pick", ({  })) + "\n");

@@ -133,6 +133,9 @@ private mapping skill_table() {
 // for the help daemon: every skill, ({ classes, level, mana, wait, what it does })
 mapping query_skill_table() { return skill_table() + ([ ]); }
 
+// the skills of this one's classes
+string *own_skills() { return filter(keys(skill_table()), (: may_use(skill_table()[$1][0]) :)); }
+
 void skill_commands() {
     foreach (string verb in keys(skill_table()))
         add_action("use_skill", verb);
@@ -155,8 +158,9 @@ void set_stats() {
         max_hp = max_hp * (100 + folk[0]) / 100;
         max_mana = max_mana * (100 + folk[1]) / 100;
     }
-    max_hp = "/daemon/event_d"->adjust("max_health", max_hp, this_object());
-    max_mana = "/daemon/event_d"->adjust("max_mana", max_mana, this_object());
+    // (whatever the formulas say, someone has a little health, and no less than no mana)
+    max_hp = max("/daemon/event_d"->adjust("max_health", max_hp, this_object()), 1);
+    max_mana = max("/daemon/event_d"->adjust("max_mana", max_mana, this_object()), 0);
     hp = max_hp;
     mana = max_mana;
     fill_pools();
@@ -280,8 +284,8 @@ private int skills_cmd(string arg) {
     for (int need = 1; need <= "/obj/rules"->query_max_level(); need += 1)
         foreach (string id in sort_array(keys(all), 1))
             if (all[id][1] == need && may_use(all[id][0]))
-                write(sprintf("%s %s (%s%d %s%s): %s\n", !has_levels() || level >= need ? "*" : " ", id, has_levels() ? "/daemon/message_d"->text("skills_level", ({ need })) : "",
-                              cost_of(id), "/daemon/pool_d"->query_name(all[id][5]), query_rank(id) ? "/daemon/message_d"->text("skills_rank", ({ query_rank(id) })) : "", all[id][4]));
+                write(sprintf("%s %s (%s%s%s): %s\n", !has_levels() || level >= need ? "*" : " ", id, has_levels() ? "/daemon/message_d"->text("skills_level", ({ need })) : "",
+                              cost_of(id) ? cost_of(id) + " " + "/daemon/pool_d"->query_name(all[id][5]) : "/daemon/message_d"->text("skills_free", ({ })), query_rank(id) ? "/daemon/message_d"->text("skills_rank", ({ query_rank(id) })) : "", all[id][4]));
     return 1;
 }
 
@@ -301,6 +305,9 @@ int boost(string skill, int base) { return base + perk("power", skill); }
 
 // mana a skill costs this person (perks of kind "cost", in percent)
 private int cost_of(string skill) {
+    // a game without mana (see /etc/pools.txt): what would cost it is free
+    if (skill_table()[skill][5] == "mana" && !"/daemon/pool_d"->is_pool("mana"))
+        return 0;
     int cost = skill_table()[skill][2] * (100 + perk("cost", skill)) / 100;
     return cost < 1 ? 1 : cost;
 }

@@ -115,6 +115,7 @@ private string line(int id) {
 string command(object who, string arg) {
     string name, verb, rest, out, word;
     string asked;
+    string *words;
     int n, id, price, fee;
     object ob;
     mapping entry;
@@ -145,7 +146,17 @@ string command(object who, string arg) {
                 out += line(i);
         return "/daemon/message_d"->text("auction_waiting_for_you_gold_returned", ({ (out == "" ? "/daemon/message_d"->text("auction_you_have_nothing_listed", ({ })) + "\n" : out), (proceeds[name] || 0), sizeof(returned[name] || ({ })) })) + "\n";
     case "sell":
-        if (!rest || sscanf(rest, "%s %s", word, asked) != 2 || (price = "/daemon/money_d"->parse(asked)) < 1 || price > 1000000000)
+        // "healing potion 10": the price is what is left when it reads as money
+        words = rest ? explode(rest, " ") - ({ "" }) : ({ });
+        for (int i = 1; i < sizeof(words) && price < 1; i += 1) {
+            word = implode(words[0..i - 1], " ");
+            asked = implode(words[i..], " ");
+            // (the 2 of "dagger 2 10" says which dagger)
+            if (i < sizeof(words) - 1 && sizeof(regexp(words[i..i + 1], "^[0-9]+$")) == 2)
+                continue;
+            price = asked[0] >= '0' && asked[0] <= '9' ? "/daemon/money_d"->parse(asked) : 0;
+        }
+        if (price < 1 || price > 1000000000)
             return "/daemon/message_d"->text("auction_usage_auction_sell_thing_price", ({  })) + "\n";
         if (count_of(name) >= MAX_LISTINGS)
             return "/daemon/message_d"->text("auction_you_may_have_listings_at", ({ MAX_LISTINGS })) + "\n";

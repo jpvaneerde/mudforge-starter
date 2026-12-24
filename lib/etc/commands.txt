@@ -3,15 +3,17 @@
 # name|words|handler|function|args|feature|after
 #   name      what the code calls the command; also the key in help_commands.txt. Do not change it.
 #   words     what players type, comma separated, the first one shown in help. Empty = the name. - = nobody can type it.
+#             Capitals do not count. A sign, such as ' for say, needs no space after it: 'hello
 #   handler   self = a function of the player, object = added by a thing (only words matter), else a daemon
-#   args      for a daemon: w = the player, v = the command name, a = the rest of the line, h = "hall" or "house"
+#   args      for a daemon: w = the player, v = the command name, a = the rest of the line, s = the same with
+#             its first word in small letters (Buy a House), l = all of it in small letters, h = "hall" or "house"
 #   feature   the switch in /etc/game.txt (feature_<name>|off) that the command belongs to
 #   after     "settle" saves the character afterwards
 # Directions are named in directions.txt, skills in skills.txt and socials in socials.txt.
 # The word for choosing a discipline is discipline_word in rules.txt.
 
 # looking and moving
-look|look,l|self|look|||
+look|look,l,examine,x,read|self|look|||
 open||self|door_cmd|||
 close||self|door_cmd|||
 lock||self|door_cmd|||
@@ -19,6 +21,7 @@ unlock||self|door_cmd|||
 map||self|qol|||
 scan||self|qol|||
 recall||self|qol|||
+go|go,walk|self|go_cmd|||
 where|where,whereis|self|where_cmd|||
 brief||self|brief_cmd|||
 prompt||self|prompt_cmd|||
@@ -30,7 +33,7 @@ put||self|put|||
 store||self|store||lockers|
 retrieve||self|retrieve||lockers|
 locker||self|locker_cmd||lockers|
-inventory|inventory,i|self|inventory|||
+inventory|inventory,i,inv,equipment,eq|self|inventory|||
 give||self|give_cmd|||
 unwield||self|unwield_cmd|||
 remove||self|remove_cmd|||
@@ -39,7 +42,7 @@ list||self|list_cmd||shops|
 buy||self|buy_cmd||shops|
 sell||self|sell_cmd||shops|
 # fighting, resting and the character
-kill||self|kill|||
+kill|kill,k,attack|self|kill|||
 pass||self|pass_cmd|||
 pvp||self|pvp|||
 ask||self|ask|||
@@ -51,7 +54,7 @@ stand||self|rest_cmd|||
 wake||self|rest_cmd|||
 wimpy||self|wimpy_cmd|||
 release||self|release|||
-score||self|score_cmd|||
+score|score,sc|self|score_cmd|||
 skills||self|skills_cmd|||
 attributes|attributes,attr|self|attr_cmd|||
 train||self|attr_cmd|||
@@ -61,8 +64,8 @@ race||self|race_cmd||races|
 races||self|race_cmd||races|
 
 # talking and other players
-say||self|say_cmd|||
-tell||self|tell_cmd|||
+say|say,',"|self|say_cmd|||
+tell|tell,whisper|self|tell_cmd|||
 reply|reply,r|self|reply_cmd|||
 newbie||self|channel_cmd||channels|
 market||self|channel_cmd||channels|
@@ -70,7 +73,7 @@ ooc||self|channel_cmd||channels|
 channels||self|channels_cmd||channels|
 socials||self|socials_cmd|||
 ignore||self|ignore_cmd|||
-emote|emote,me|self|emote_cmd|||
+emote|emote,me,:|self|emote_cmd|||
 finger||self|finger_cmd|||
 last||self|finger_cmd|||
 seen||self|finger_cmd|||

@@ -11,7 +11,7 @@ int query_resist(string type) { return durability <= 0 ? 0 : resist[type]; }
 mapping query_resists() { return resist + ([ ]); }
 
 string query_slot() { return slot; }
-int query_armour_points() { return durability <= 0 ? 0 : "/obj/rules"->scale_stat(points) + plus; }
+int query_armour_points() { return durability <= 0 ? 0 : scaled(points) + plus; }
 int query_plus() { return plus; }
 int query_durability() { return durability; }
 

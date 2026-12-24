@@ -1,2 +1,2 @@
-mail||/systems/mail/mail_d|command|wa|mail|
+mail||/systems/mail/mail_d|command|ws|mail|
 mailpurge||/systems/mail/mail_d|mailpurge|wa||staff

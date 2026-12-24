@@ -258,7 +258,7 @@ In code, let a message know its reader: `send(who, key, args)`, `send_room(room,
   one help shows. An empty field means the name itself.
 - **Remove** a command by deleting its row, or by putting `-` as its words.
 - **Add** a command that calls a daemon with one row: the handler is the daemon, `args` says what the function is given (`w` the
-  player, `v` the command's name, `a` the rest of the line, `h` "house" or "hall") and `after` may be `settle`, which saves.
+  player, `v` the command's name, `a` the rest of the line, `s` the same with its first word in small letters, `l` with all of it in small letters, `h` "house" or "hall") and `after` may be `settle`, which saves.
 - Do not change the first field: the code and `help_commands.txt` know the command by it. Help follows the words.
 
 Directions, skills and socials are named in their own tables. In a message, a help page, a room's text or a tutorial
@@ -286,6 +286,9 @@ may not be in a longer one either, `-word` to allow one again. It counts for new
 i whole number, n number or empty, p key=number pairs, l list, r rest of line). `/daemon/data_d` checks every row it loads and writes
 what is wrong to `data/log/data.log`; the row is skipped, the game still starts. `python3 tools/check_data.py` checks the same files
 without a server, plus the references between them (a skill's class exists, a room path is a file, a message key is defined...).
+
+`etc/limits.txt` gives the least and the most a number in `game.txt` or `rules.txt` may be. One outside them (a day of 0 hours) is brought back to the
+nearest when the game starts and reported, and `check_data.py` finds it before. The formulas are tried at level 1 and at the top.
 
 ## Settings that name the world
 

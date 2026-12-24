@@ -393,7 +393,7 @@ void suffer(int damage, object from, string what) {
     hp -= damage;
     credit(from);
     noticed(from, damage);
-    "/daemon/message_d"->send(this_object(), "living_you_suffer", ({ damage, what, hp, max_hp }));
+    "/daemon/message_d"->send(this_object(), "living_you_suffer", ({ damage, what, max(hp, 0), max_hp }));
     if (from && from != this_object())
         "/daemon/message_d"->send(from, "living_your_blow", ({ what, damage, short() }));
     if (hp <= 0)
@@ -490,7 +490,7 @@ varargs void take_hit(int damage, object from, string type) {
     }
     pool_gain(damage, 1);
     if (damage)
-        "/daemon/message_d"->send(this_object(), "living_hits_you", ({ capitalize(from->short()), with_weapon(from), damage, hp, max_hp }));
+        "/daemon/message_d"->send(this_object(), "living_hits_you", ({ capitalize(from->short()), with_weapon(from), damage, max(hp, 0), max_hp }));
     if (hp <= 0) {
         die(from);
         return;

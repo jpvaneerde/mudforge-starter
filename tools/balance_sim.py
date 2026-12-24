@@ -40,8 +40,12 @@ def rule(key, usual):
     try: return int(RULES.get(key) or usual)
     except ValueError: return usual
 
-MAX, DESIGN = max(rule("max_level", 25), 1), max(rule("design_max_level", 25), 1)
-def scaled(n): return max((n * MAX + DESIGN // 2) // DESIGN, 1)
+MAX, DESIGN = max(rule("max_level", 25), 1), max(rule("design_max_level", 25), 2)
+# as /obj/rules does it: level 1 stays level 1; a weapon is as written at level 1, and stretched like the levels at the top
+def scale_level(n): return max(1 + ((n - 1) * (MAX - 1) + (DESIGN - 1) // 2) // (DESIGN - 1), 1)
+def scaled(n, level):
+    top = max((n * MAX + DESIGN // 2) // DESIGN, 1)
+    return top if MAX < 2 or level >= MAX else n + int((top - n) * (level - 1) / (MAX - 1))
 CLASSES, RACES, SKILLS, DISCIPLINES = table("classes"), table("races"), table("skills"), table("disciplines")
 STEPS = {k: (f[1], [s.split() for s in f[2].split(";") if s.strip()], [n.strip() for n in f[3].split(";") if n.strip()]) for k, f in table("skill_effects").items()}
 EFFECTS = {k: [c.strip() for c in f[1].split(";") if c.strip()] for k, f in table("effects").items()}
@@ -135,7 +139,7 @@ class Fighter:
 class Foe(Fighter):
     def __init__(s, level, kind, elite):
         super().__init__()
-        s.level, s.kind, s.elite, s.weapon = level, kind, elite, scaled(WEAPON)
+        s.level, s.kind, s.elite, s.weapon = level, kind, elite, scaled(WEAPON, level)
         s.hp = s.max_hp = calc(RULES.get("monster_health") or "12 + 9 * level", level=level) * (14 if elite else 10) // 10
 
 class Player(Fighter):
@@ -143,21 +147,23 @@ class Player(Fighter):
     def __init__(s, cls, level, race, discipline):
         super().__init__()
         c, r = CLASSES[cls], RACES.get(race) or [""] * 12
-        s.level, s.weapon, s.ready, s.opening = level, scaled(WEAPON), {}, True
+        s.level, s.weapon, s.ready, s.opening = level, scaled(WEAPON, level), {}, True
         for a, n in list(pairs(c[7]).items()) + list(pairs(r[6]).items()): s.attr[a] = s.attr.get(a, 0) + n
         s.resist, s.tags = pairs(r[4]), names(c[8])
         s.perks = [pairs(c[10]), pairs(r[8])]
         if discipline and "discipline" in s.tags and level >= rule("discipline_level", 10): s.perks.append(pairs(DISCIPLINES[discipline][3]))
-        like = level * DESIGN // MAX
-        s.armour = scaled(armour_at(like))
+        like = max(level * DESIGN // MAX, 1)
+        s.armour = scaled(armour_at(like), level)
         s.skills = {}
         for k, f in SKILLS.items():
-            learned = int(f[2]) if int(f[2]) <= 1 else scaled(int(f[2]))
+            learned = scale_level(int(f[2]))
             if k not in STEPS or learned > level or not {"*", cls} & set(names(f[1])): continue
             cost = f[3].split(); tags = [k] + names(f[6])
-            s.skills[k] = (max(int(cost[0]) * (100 + s.perk("cost", tags)) // 100, 1) if int(cost[0]) else 0, cost[1] if len(cost) > 1 else "mana", int(f[4]) * (100 + s.perk("cooldown", tags)) // 100, tags)
+            pool = cost[1] if len(cost) > 1 else "mana"
+            if pool == "mana" and "mana" not in POOLS: cost = ["0"]       # a game without mana: they are free
+            s.skills[k] = (max(int(cost[0]) * (100 + s.perk("cost", tags)) // 100, 1) if int(cost[0]) else 0, pool, int(f[4]) * (100 + s.perk("cooldown", tags)) // 100, tags)
         s.shield = any("shield" in STEPS[k][2] for k in s.skills)
-        if s.shield: s.armour += scaled(shield_at(like))
+        if s.shield: s.armour += scaled(shield_at(like), level)
         s.pools = {}
         for k, f in POOLS.items():
             if f[8] and cls not in names(f[8]): continue
@@ -261,14 +267,14 @@ class Player(Fighter):
         for k in ready:
             cost, pool, _, _ = s.skills[k]
             # what it costs has to be won back too; a pool that fills by fighting is there to be spent
-            price = cost * s.max_hp / s.pools[pool][1] * .5 if pool == "mana" else cost if pool == "health" else 0
+            price = cost * s.max_hp / s.pools[pool][1] * .5 if pool == "mana" and cost else cost if pool == "health" else 0
             n = s.worth(k, foe, mine, theirs) - price
             if n > most: best, most = k, n
         AVERAGE = False
         if not best: return
         cost, pool, wait, _ = s.skills[best]
         if pool == "health": s.hp -= cost
-        else: s.pools[pool][0] -= cost
+        elif cost: s.pools[pool][0] -= cost
         s.ready[best] = s.t + (wait + 1) // 2
         struck = False
         for what, on, *a in s.outcome(best, foe):
@@ -312,7 +318,7 @@ def endurance(cls, level, race, kind, elite, discipline, runs=150):
         wins.append(kills)
     return statistics.mean(wins), statistics.mean(lost) if lost else 100, statistics.mean(secs) if secs else 0, deaths * 100 / runs
 
-if __name__ == "__main__":
+def main():
     random.seed(7)
     kind, elite, race, discipline = "melee", False, None, None
     for word in sys.argv[1:]:
@@ -333,3 +339,8 @@ if __name__ == "__main__":
     lost = [k for k in SKILLS if k not in STEPS]
     if lost: print("Skills without a row in skill_effects.txt, left out: " + ", ".join(lost))
     if missing: print("In the tables, but not simulated: " + ", ".join(sorted(missing)))
+
+if __name__ == "__main__":
+    try: main()
+    except (ValueError, IndexError, KeyError) as e:
+        sys.exit(f"A row of the tables cannot be read ({e}). tools/check_data.py says which.")

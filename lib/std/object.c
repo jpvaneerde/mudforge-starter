@@ -26,7 +26,7 @@ int query_trophy() { return 0; }
 
 void set_short(string s) { short_desc = s; }
 void set_long(string s) { long_desc = s + "\n"; }
-void set_ids(string *a) { ids = a; }
+void set_ids(string *a) { ids = map(a, (: simplify($1) :)); }
 string short() { return short_desc; }
 // what a shop charges; 0 means it cannot be traded
 nosave int value;
@@ -77,4 +77,16 @@ void load_save(mapping data) {
         restore_variables(data);
 }
 
-int id(string s) { return member(ids, s) >= 0 || s == short_desc; }
+// a weapon's or armour's number, for whoever has it (see scale_stat_for in /obj/rules); on its own, for someone of the top level
+int scaled(int base) {
+    object who = environment();
+    return who && living(who) ? "/obj/rules"->scale_stat_for(base, who->query_level()) : "/obj/rules"->scale_stat(base);
+}
+// is this what a player calls it? Capitals, spaces and "the" or "a" do not count (engine_articles in messages.txt)
+int id(string s) {
+    if (!stringp(s) || (s = simplify(s)) == "")
+        return 0;
+    return member(ids, s) >= 0 || short_desc && s == simplify(short_desc);
+}
+// is this the thing a player means, among those beside it? Also "dagger 2"
+int is_meant(string s) { return stringp(s) && (id(s) || environment() && present(s, environment()) == this_object()); }

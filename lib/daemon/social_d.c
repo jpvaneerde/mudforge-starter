@@ -67,6 +67,8 @@ private string fill(string text, object who, object target) {
     return text;
 }
 
+string *query_words() { return keys(socials); }
+
 // The player object hands each typed social here. 0 = not a social.
 string perform(object who, string verb, string arg) {
     mixed *s = socials[verb];

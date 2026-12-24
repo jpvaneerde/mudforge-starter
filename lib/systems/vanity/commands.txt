@@ -1,1 +1,1 @@
-vanity||/systems/vanity/vanity_d|command|wa|vanity|settle
+vanity||/systems/vanity/vanity_d|command|ws|vanity|settle

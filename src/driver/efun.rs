@@ -190,23 +190,34 @@ impl Driver {
                 maybe(ob.inv.borrow().first().cloned())
             }
             "present" => {
-                let containers = match a.get(1) {
-                    Some(_) => vec![object(a, 1)?],
+                // in what something holds, in a list of things, or in and around whoever asks
+                let among: Vec<Ob> = match a.get(1) {
+                    Some(Value::Array(l)) => l.borrow().iter().filter_map(|v| match v { Value::Object(o) if !o.dead.get() => Some(o.clone()), _ => None }).collect(),
+                    Some(_) => object(a, 1)?.inv.borrow().clone(),
                     None => {
                         let env = this.env.borrow().clone();
-                        std::iter::once(this).chain(env).collect()
+                        std::iter::once(this).chain(env).flat_map(|c| c.inv.borrow().clone()).collect()
                     }
                 };
-                for c in containers {
-                    let inv = c.inv.borrow().clone();
-                    for item in inv {
-                        let hit = match arg(a, 0) {
-                            Value::Object(o) => o.id == item.id,
-                            id @ Value::Str(_) => self.call(&item, "id", vec![id])?.truthy(),
-                            _ => false,
-                        };
-                        if hit {
-                            return Ok(Value::Object(item));
+                let name = match arg(a, 0) {
+                    Value::Object(o) => return Ok(among.into_iter().find(|i| i.id == o.id).map_or(Value::Int(0), Value::Object)),
+                    Value::Str(s) => s,
+                    _ => return Ok(Value::Int(0)),
+                };
+                for item in &among {
+                    if !item.dead.get() && self.call(item, "id", vec![Value::Str(name.clone())])?.truthy() {
+                        return Ok(Value::Object(item.clone()));
+                    }
+                }
+                // "goblin 2", "2.goblin"
+                if let Some((what, mut n)) = crate::words::numbered(&name) {
+                    let what = Value::str(what);
+                    for item in among {
+                        if !item.dead.get() && self.call(&item, "id", vec![what.clone()])?.truthy() {
+                            n -= 1;
+                            if n == 0 {
+                                return Ok(Value::Object(item));
+                            }
                         }
                     }
                 }
@@ -612,10 +623,24 @@ impl Driver {
                 let Value::Array(list) = arg(a, 0) else { return Err("expected an array".into()) };
                 let mut list = list.borrow().clone();
                 self.charge(list.len() * 4)?;
-                list.sort_by(|x, y| match (x, y) {
-                    (Value::Int(x), Value::Int(y)) => x.cmp(y),
-                    (Value::Str(x), Value::Str(y)) => x.cmp(y),
-                    _ => x.text().cmp(&y.text()),
+                // numbers first, then words, then the rest by what it looks like: one order for everything, however mixed
+                fn place(v: &Value) -> (u8, f64) {
+                    match v {
+                        Value::Int(n) => (0, *n as f64),
+                        Value::Float(n) => (0, *n),
+                        Value::Str(_) => (1, 0.0),
+                        _ => (2, 0.0),
+                    }
+                }
+                list.sort_by(|x, y| {
+                    let (a, b) = (place(x), place(y));
+                    a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)).then_with(|| match (x, y) {
+                        (Value::Int(x), Value::Int(y)) => x.cmp(y),
+                        (Value::Int(_), _) if a.0 == 0 => std::cmp::Ordering::Less,
+                        (_, Value::Int(_)) if a.0 == 0 => std::cmp::Ordering::Greater,
+                        (Value::Str(x), Value::Str(y)) => x.cmp(y),
+                        _ => x.text().cmp(&y.text()),
+                    })
                 });
                 if number(a, 1)? < 0 {
                     list.reverse();
@@ -701,6 +726,8 @@ impl Driver {
                     }
                 }
             }
+            // a name as it is compared: lower case, single spaces, no "the" or "a" before it (engine_articles in messages.txt)
+            "simplify" => Value::str(crate::words::simplify(&string(a, 0)?)),
             "lower_case" => Value::str(string(a, 0)?.to_lowercase()),
             "upper_case" => Value::str(string(a, 0)?.to_uppercase()),
             "capitalize" => {
