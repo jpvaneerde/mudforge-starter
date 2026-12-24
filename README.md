@@ -21,10 +21,11 @@ Or with Docker, for this computer only:
 ```sh
 docker build -t mudforge-starter .
 docker run -p 127.0.0.1:4000:4000 -p 127.0.0.1:8080:8080 -v mudforge-data:/app/lib/data \
-  -v mudforge-built:/app/lib/area/built \
+  -v mudforge-built:/app/lib/area/built -v mudforge-wizards:/app/lib/wizards \
   -e MUD_ADMIN=yourname -e MUD_BIND=0.0.0.0:4000 -e MUD_ALLOW_PLAINTEXT=1 -e MUD_WEB_BIND=0.0.0.0:8080 mudforge-starter
 ```
 
+The three volumes keep the saves, what is built in the game, and the wizards' own files when you replace the container by a newer one.
 Then open <http://localhost:8080/play>, type `newaccount` and make the character named in `MUD_ADMIN`: that is the administrator. Anywhere but
 on the machine itself (and a container counts as elsewhere) it asks for a code, which stands in the server's log. To let others in from the
 internet, give the game a certificate (`MUD_TLS_CERT`, `MUD_TLS_KEY`; it then listens on port 4443) or put it behind a proxy that has one.

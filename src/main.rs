@@ -361,12 +361,46 @@ fn tls_acceptor(cert: &str, key: &str) -> Result<TlsAcceptor, Box<dyn std::error
     Ok(TlsAcceptor::from(Arc::new(config)))
 }
 
+/// Takes up a renewed certificate without a restart: who is connected stays, who comes next gets the new one.
+async fn renew_tls(cert: String, key: String, current: Arc<std::sync::RwLock<TlsAcceptor>>) {
+    let stamp = |path: &str| std::fs::metadata(path).and_then(|m| m.modified()).ok();
+    let mut known = (stamp(&cert), stamp(&key));
+    let mut told = None;
+    loop {
+        tokio::time::sleep(Duration::from_secs(number("MUD_TLS_CHECK", 60).max(1))).await;
+        let now = (stamp(&cert), stamp(&key));
+        if now == known {
+            continue;
+        }
+        match tls_acceptor(&cert, &key) {
+            Ok(new) => {
+                if let Ok(mut c) = current.write() {
+                    *c = new;
+                }
+                known = now;
+                println!("the renewed certificate is in use");
+            }
+            // the two files may not both be there yet: the old one stays, and the next look tries again
+            Err(e) => {
+                if told != Some(now) {
+                    eprintln!("the certificate changed but cannot be used ({e}); the old one stays");
+                    told = Some(now);
+                }
+            }
+        }
+    }
+}
+
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let bind = env("MUD_BIND", "127.0.0.1:4000");
     let tls = match (env("MUD_TLS_CERT", ""), env("MUD_TLS_KEY", "")) {
         (c, k) if c.is_empty() && k.is_empty() => None,
-        (c, k) => Some(tls_acceptor(&c, &k)?),
+        (c, k) => {
+            let current = Arc::new(std::sync::RwLock::new(tls_acceptor(&c, &k)?));
+            tokio::spawn(renew_tls(c, k, current.clone()));
+            Some(current)
+        }
     };
     let lib = PathBuf::from(env("MUD_LIB", "lib"));
     words::load(&lib);
@@ -506,7 +540,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         let (tx, tls) = (tx.clone(), tls.clone());
         tokio::spawn(async move {
             let _pass = pass;
-            match tls.filter(|_| encrypted) {
+            // whichever certificate counts now
+            let acceptor = tls.filter(|_| encrypted).and_then(|t| t.read().ok().map(|a| a.clone()));
+            match acceptor {
                 Some(acceptor) => {
                     let handshake = tokio::time::timeout(Duration::from_secs(10), acceptor.accept(stream));
                     if let Ok(Ok(stream)) = handshake.await {

@@ -101,3 +101,6 @@ skill_ranks|off
 
 # the people that someone counts as who has not chosen one (default: human, else the first of races.txt)
 #default_race|human
+
+# ask for a new password twice, as nobody sees what is typed (0: once)
+password_twice|1

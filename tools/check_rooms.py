@@ -42,10 +42,26 @@ def read(want, secs=30):
 def send(line):
     conn.sendall(line.encode() + b"\r\n")
 
-read("Name or email"); send("checker")
-read("assword"); send("throwaway-password")
-read("Email"); send("")
-read("Exits:")          # fails here if the start room is broken
+def answer(secs=30):
+    """What the game says until it is quiet: its words are the game's own, in any language."""
+    got, end, last = "", time.time() + secs, None
+    while time.time() < end and not (last and time.time() - last > 0.6):
+        try:
+            data = conn.recv(4096)
+            if not data:
+                break
+            got, last = got + data.decode(errors="replace"), time.time()
+        except socket.timeout:
+            pass
+    if not got:
+        fail("The game says nothing.")
+    return plain(got)
+
+# a name, a password (once, or twice when the game asks so), and nothing more for the questions after that
+answer()
+for line in ("checker", "throwaway-password", "throwaway-password", "", ""):
+    send(line)
+    answer()
 send("clone /test/roomcheck")
 out = read(r"roomcheck done: \d+ rooms, \d+ problems", 120)
 server.kill()

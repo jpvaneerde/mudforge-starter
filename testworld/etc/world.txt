@@ -7,3 +7,5 @@ raid_rooms|/area/testworld/room/village_square,/area/testworld/room/market_hall
 raid_boss|/area/testworld/mob/raid_boss
 caravan_wares|/area/testworld/item/torch,/area/testworld/item/lantern,/area/testworld/item/bread,/area/testworld/item/stew,/area/testworld/item/ale,/area/testworld/item/healing_potion,/area/testworld/item/leather_bag,/area/testworld/item/leather_cap
 inn_wares|/area/testworld/item/healing_potion,/area/testworld/item/greater_healing_potion,/area/testworld/item/mana_potion,/area/testworld/item/greater_mana_potion,/area/testworld/item/leather_bag,/area/testworld/item/torch,/area/testworld/item/lantern,/area/testworld/item/bread,/area/testworld/item/stew,/area/testworld/item/ale
+# the tests sign in many times: once is enough (test_trouble.py looks at twice)
+password_twice|0

@@ -51,3 +51,14 @@ text|purse|{purse} · {xp} xp
 text|connecting|Connecting…
 text|connected|Connected.
 text|disconnected|Disconnected. Press Reconnect.
+text|lost|Disconnected
+text|more|More
+text|less|Less
+text|reader|Screen reader
+text|arrows|Arrows walk
+text|arrows_hint|Arrow keys walk when the box is empty; Ctrl+Up/Down is history
+text|on|on
+text|off|off
+text|smaller|Smaller text
+text|bigger|Larger text
+text|reconnect|Reconnect

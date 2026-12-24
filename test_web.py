@@ -74,6 +74,23 @@ try:
     d=W(None, forwarded="192.0.2.5"); d.send("dora"); d.send("correcthorse",2); d.send(""); d.send("quit",1)
     e=W(None, forwarded="192.0.2.5"); e.send("dora",1)
     check("a password prompt turns echo off, so the page hides it", b"\xff\xfb\x01" in e.raw)
+    # on a phone: a few lines above the text, the rest behind a button (where a browser is installed)
+    try:
+        from playwright.sync_api import sync_playwright
+        with sync_playwright() as w:
+            browser = w.chromium.launch(executable_path=shutil.which("google-chrome") or shutil.which("chromium"), args=["--no-sandbox"]); page = browser.new_page(viewport={"width": 375, "height": 667}, extra_http_headers={"X-Forwarded-For": "192.0.2.9"})
+            faults = []; page.on("pageerror", lambda e: faults.append(str(e)))
+            page.goto("http://127.0.0.1:%s/play" % env["MUD_WEB_BIND"].split(":")[-1]); time.sleep(1)
+            for line in ("wren", "correcthorse", "", "race human", "class warrior", "map", "score"):
+                page.locator("#cmd").fill(line); page.keyboard.press("Enter"); time.sleep(1)
+            tall = lambda what: page.evaluate("document.querySelector('%s').getBoundingClientRect().height" % what)
+            small = tall("#side"); check("on a phone the panel takes little room", small < 160 and tall("#out") > 400)
+            check("and the text is followed to its end", page.evaluate("(o => o.scrollTop + o.clientHeight >= o.scrollHeight - 2)(document.querySelector('#out'))"))
+            page.locator("#more").click(); time.sleep(0.3); check("the rest is behind a button", tall("#side") > small and page.locator("#reconnect").is_visible())
+            check("no faults in the page", faults == []); browser.close()
+    except Exception as e:
+        if "playwright" not in str(e).lower() and "executable" not in str(e).lower(): raise
+        print("skipped - no browser here for the page itself")
     b.ws.send("quit"); time.sleep(0.5)
     check("quitting closes the socket", "Wait" not in b.read(0.5))
 finally:
