@@ -12,6 +12,7 @@
 mapping schema = ([ ]);      // file : ({ separator, minimum fields, types, fields in the key })
 mapping checked = ([ ]);     // file : the positions of the fields that have something to check (not s, l or r)
 string *problems = ({ });
+mapping limits;              // a setting of game.txt or rules.txt : ({ least, most }), from /etc/limits.txt
 
 private void problem(string file, int line, string what) {
     string text = file + (line ? ":" + line : "") + ": " + what;
@@ -187,4 +188,26 @@ string *lines(string file) {
     foreach (string dir in "/daemon/system_d"->folders())
         out += (file_lines(dir + file[5..]) || ({ })) + (file_lines("/game" + dir + file[5..]) || ({ }));
     return out + (file_lines(file) || ({ })) + (file_lines("/game" + file) || ({ }));
+}
+
+// A number of game.txt or rules.txt that would break the game is brought back between its limits, and reported.
+string within(string file, string key, string value) {
+    int n;
+    if (!limits) {
+        limits = ([ ]);
+        foreach (string *f in table("/etc/limits.txt"))
+            limits[f[0]] = ({ to_int(f[1]), to_int(f[2]) });
+    }
+    if (!limits[key] || value == "")
+        return value;
+    if (!whole(value)) {
+        problem(file, 0, key + ": '" + value + "' is not a whole number; the usual one is used");
+        return "";
+    }
+    n = to_int(value);
+    if (n >= limits[key][0] && n <= limits[key][1])
+        return value;
+    n = n < limits[key][0] ? limits[key][0] : limits[key][1];
+    problem(file, 0, key + ": " + value + " is not between " + limits[key][0] + " and " + limits[key][1] + "; " + n + " is used");
+    return "" + n;
 }

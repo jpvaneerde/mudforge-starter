@@ -130,6 +130,10 @@ player_you_take|You take %1.
 player_get_what|Get what?
 player_you_can_t_get|You can't get things from that.
 player_drop_what|Drop what?
+player_go_where|Go where?
+player_did_you_mean|What? Did you mean '%1'?
+inventory_nothing_to_take|There is nothing to take.
+inventory_rest_stays|You have no room for more.
 player_you_drop|You drop %1.
 player_put_what_in_what|Put what in what?
 player_you_can_t_do|You can't do that.
@@ -928,6 +932,7 @@ skills_trained|  (%1 trained)
 skills_you_have_point_s|You have %1 point(s) to spend: train <attribute>
 skills_no_points_to_spend|No points to spend; you earn one each level. '{cmd:help} attributes' says what each does.
 skills_level|level %1, 
+skills_free|free
 skills_rank|, rank %1
 skills_you_sense_nothing|You sense nothing.
 skills_flees|%1 flees %2.
@@ -1044,6 +1049,7 @@ engine_restarts|*** The game restarts for an update in %1 seconds. ***
 engine_line_cut|That line was too long: only the first %1 letters were taken.
 engine_wait|The magic here is worn out. Try again in a moment.
 engine_too_many|Too many connections from your address.
+engine_articles|the,a,an
 signin_failed|Sign-in failed
 signin_again|Go back to the game and start again.
 signin_expired|This link has expired.
@@ -1064,6 +1070,7 @@ article_vowel|an %1
 article_vowels|aeiou
 word_you|you
 word_yourself|yourself
+word_all|all,everything
 word_none|none
 word_nothing|nothing
 word_newcomer|newcomer

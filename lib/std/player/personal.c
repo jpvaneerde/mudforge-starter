@@ -33,8 +33,20 @@ string *expand_line(string line) {
     string *words = explode(line, " ") - ({ "" });
     string *out = ({ });
     string text, rest;
-    if (!sizeof(words) || !aliases[words[0]])
+    if (!sizeof(words))
         return ({ line });
+    if (!aliases[words[0]]) {
+        // 'hello   is say hello: a sign that is one of a command's words needs no space after it
+        if (strlen(words[0]) > 1 && "/daemon/command_d"->is_sign(line[0..0]))
+            return ({ line[0..0] + " " + line[1..] });
+        // go north
+        if (sizeof(words) == 2 && this_object()->command_word(words[0]) == "go") {
+            text = this_object()->command_word(words[1]);
+            if (member("/daemon/direction_d"->query_verbs(), text) >= 0 || environment() && environment()->query_exit(text))
+                return ({ words[1] });
+        }
+        return ({ line });
+    }
     text = aliases[words[0]];
     rest = implode(words[1..], " ");
     if (strsrch(text, "$") < 0 && rest != "")
@@ -202,12 +214,12 @@ private int score_cmd(string arg) {
         score_layout = "own";
     } else if (arg) {
         if (!layouts[arg] && !(arg == "own" && score_own)) {
-            write(say_it("score_layouts", ({ implode(order, ", ") + (score_own ? ", own" : ""), score_layout || order[0] })));
+            write(say_it("score_layouts", ({ implode(order, ", ") + (score_own ? ", own" : ""), score_layout || (sizeof(order) ? order[0] : "-") })));
             return 1;
         }
         score_layout = arg;
     }
-    text = score_layout == "own" ? score_own : layouts[score_layout] || layouts[order[0]];
+    text = score_layout == "own" ? score_own : layouts[score_layout] || (sizeof(order) ? layouts[order[0]] : "=score_full");
     if (text[0] == '=')
         text = "/daemon/message_d"->text(text[1..], ({ }));
     text = shape(implode(explode(text, "\\n"), "\n"));

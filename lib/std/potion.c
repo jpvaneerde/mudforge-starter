@@ -17,7 +17,7 @@ void init() {
 int drink(string arg) {
     object me = this_player();
     int worth_it;
-    if (!arg || !id(arg))
+    if (!arg || !is_meant(arg))
         return notify_fail("/daemon/message_d"->text("potion_drink_what", ({  })) + "\n");
     if (me->is_toy(this_object()))
         return notify_fail("/daemon/message_d"->text("toy_only", ({ })) + "\n");

@@ -9,7 +9,7 @@ void create() {
         int at = strsrch(line, "|");
         if (line == "" || line[0] == '#' || at < 1)
             continue;
-        values[line[0..at - 1]] = line[at + 1..];
+        values[line[0..at - 1]] = "/daemon/data_d"->within("/etc/game.txt", line[0..at - 1], line[at + 1..]);
     }
 }
 

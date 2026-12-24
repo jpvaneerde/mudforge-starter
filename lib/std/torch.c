@@ -31,7 +31,7 @@ void burn_out() {
 }
 
 int light_it(string arg) {
-    if (!arg || !id(arg))
+    if (!arg || !is_meant(arg))
         return notify_fail("/daemon/message_d"->text("torch_light_what", ({  })) + "\n");
     if (lit)
         return notify_fail("/daemon/message_d"->text("torch_it_is_already_lit", ({  })) + "\n");
@@ -44,7 +44,7 @@ int light_it(string arg) {
 }
 
 int douse_it(string arg) {
-    if (!arg || !id(arg))
+    if (!arg || !is_meant(arg))
         return notify_fail("/daemon/message_d"->text("torch_douse_what", ({  })) + "\n");
     if (!lit)
         return notify_fail("/daemon/message_d"->text("torch_it_is_not_lit", ({  })) + "\n");

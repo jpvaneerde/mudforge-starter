@@ -126,8 +126,17 @@ private int channels_cmd(string arg) {
 // the engine asks here when no command took what was typed
 int unknown_command(string verb, string arg) {
     string text;
-    if (!trusted() || !"/daemon/social_d"->is_social(verb))
+    if (!trusted())
         return 0;
+    if (!"/daemon/social_d"->is_social(verb)) {
+        // a word they know, that had nothing to say this time
+        if ("/daemon/command_d"->row(verb) || member("/daemon/direction_d"->query_verbs() + this_object()->own_skills(), verb) >= 0)
+            return 0;
+        text = "/daemon/command_d"->near(verb, "/daemon/direction_d"->query_names() + this_object()->own_skills() + "/daemon/social_d"->query_words(), this_object()->is_wizard());
+        if (text)
+            "/daemon/message_d"->send(this_object(), "player_did_you_mean", ({ text }));
+        return text ? 1 : 0;
+    }
     text = "/daemon/social_d"->perform(this_object(), verb, arg);
     if (!text)
         return 0;

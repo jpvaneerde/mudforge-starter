@@ -30,11 +30,45 @@ private int hands_free() { return "/daemon/body_d"->query_hands() - hands_in_use
 
 // looks in your hands first, then in your bag
 private object find_mine(string arg) {
-    object ob = present(arg, this_object());
-    object bag;
-    if (!ob && (bag = my_bag()))
-        ob = present(arg, bag);
-    return ob;
+    object bag = my_bag();
+    return present(arg, all_inventory(this_object()) + (bag ? all_inventory(bag) : ({ })));
+}
+
+// what you carry, but for what you wear and wield, and the bag itself
+private object *loose() {
+    object *out = ({ });
+    object bag = my_bag();
+    foreach (object ob in all_inventory(this_object()))
+        if (!is_bag(ob) && !is_equipped(ob))
+            out += ({ ob });
+    return out + (bag ? all_inventory(bag) : ({ }));
+}
+
+// what lies here that can be taken
+private object *lying() {
+    object *out = ({ });
+    foreach (object ob in all_inventory(environment()))
+        if (!ob->is_fixed() && !living(ob) && !ob->is_player())
+            out += ({ ob });
+    return out;
+}
+
+// "all" is everything of a list, "all bread" the bread in it; 0 when it is about one thing (word_all in messages.txt)
+private object *all_of(string arg, object *from) {
+    string what;
+    object *out = ({ });
+    arg = simplify(arg);
+    foreach (string word in explode("/daemon/message_d"->text("word_all", ({ })), ",")) {
+        if (arg == word)
+            return from;
+        if (sscanf(arg, word + " %s", what) == 1) {
+            foreach (object ob in from)
+                if (ob->id(what))
+                    out += ({ ob });
+            return out;
+        }
+    }
+    return 0;
 }
 
 // where something new can go: your hands, or failing that your bag; 0 if neither has room
@@ -228,64 +262,8 @@ int take_from(object ob, string what) {
     return 1;
 }
 
-// "get coin" or "get coin from chest"
-private int get(string arg) {
-    string what, where;
-    object box;
-    if (!arg)
-        return notify_fail("/daemon/message_d"->text("player_get_what", ({  })) + "\n");
-    if (sscanf(arg, "%s from %s", what, where) == 2) {
-        box = present(where, this_object());
-        if (!box)
-            box = present(where, environment());
-        if (!box || !box->is_container() || living(box) && !box->query_damage())
-            return notify_fail("/daemon/message_d"->text("player_you_can_t_get", ({  })) + "\n");
-        return take_from(present(what, box), what);
-    }
-    return take_from(present(arg, environment()), arg);
-}
-
-// put something on the floor, where it will not last for ever
-private void set_down(object ob, int minutes) {
-    if (ob->query_unique())
-        minutes = "/obj/rules"->query_litter_minutes();
-    unequip(ob);
-    move_object(ob, environment());
-    ob->lie(60 * minutes);
-}
-
-private int drop(string arg) {
-    object ob;
-    string no;
-    if (arg)
-        ob = find_mine(arg);
-    if (!ob)
-        return notify_fail("/daemon/message_d"->text("player_drop_what", ({  })) + "\n");
-    if ((no = "/daemon/event_d"->may("drop", this_object(), ob)))
-        return notify_fail(no);
-    set_down(ob, "/obj/rules"->query_litter_minutes());
-    write("/daemon/message_d"->text("player_you_drop", ({ ob->short() })) + "\n");
-    "/daemon/event_d"->emit("drop", environment(), this_object(), ob);
-    return 1;
-}
-
-private int put(string arg) {
-    string what, where;
-    object ob, box;
-    int from_floor;
-    if (!arg || sscanf(arg, "%s in %s", what, where) != 2)
-        return notify_fail("/daemon/message_d"->text("player_put_what_in_what", ({  })) + "\n");
-    ob = find_mine(what);
-    box = present(where, this_object());
-    if (!box)
-        box = present(where, environment());
-    // with full hands, something lying here can still go straight into the bag you carry
-    if (!ob && box && environment(box) == this_object() && is_bag(box)) {
-        ob = present(what, environment());
-        if (ob && (ob->is_fixed() || living(ob) || is_bag(ob)))
-            ob = 0;
-        from_floor = ob != 0;
-    }
+// one thing into a box or bag
+private int put_in(object ob, object box) {
     if (!ob || !box || ob == box || !box->is_container() || living(box) && !box->query_damage())
         return notify_fail("/daemon/message_d"->text("player_you_can_t_do", ({  })) + "\n");
     if (ob->query_unique())
@@ -304,6 +282,103 @@ private int put(string arg) {
     return 1;
 }
 
+// several at once: into your hands, then into your bag, until there is no more room
+private int get_many(object *list) {
+    int n, left;
+    object bag;
+    if (!sizeof(list))
+        return notify_fail("/daemon/message_d"->text("inventory_nothing_to_take", ({ })) + "\n");
+    foreach (object ob in list) {
+        if (!objectp(ob))
+            continue;
+        if (ob->query_money() || is_bag(ob) || hands_free() > 0)
+            n += take_from(ob, ob->short());
+        else if ((bag = my_bag()) && sizeof(all_inventory(bag)) < bag->query_capacity() && !ob->is_container() && !ob->query_unique() && !"/daemon/event_d"->may("get", this_object(), ob))
+            n += put_in(ob, bag);
+        else
+            left += 1;
+    }
+    if (n && left)
+        "/daemon/message_d"->send(this_object(), "inventory_rest_stays", ({ }));
+    return n ? 1 : left ? notify_fail("/daemon/message_d"->text("inventory_rest_stays", ({ })) + "\n") : 0;
+}
+
+// "get coin", "get coin 2", "get all" or "get coin from chest"
+private int get(string arg) {
+    string what, where;
+    object *many;
+    object box;
+    if (!arg)
+        return notify_fail("/daemon/message_d"->text("player_get_what", ({  })) + "\n");
+    if (sscanf(arg, "%s from %s", what, where) == 2) {
+        box = present(where, this_object());
+        if (!box)
+            box = present(where, environment());
+        if (!box || !box->is_container() || living(box) && !box->query_damage())
+            return notify_fail("/daemon/message_d"->text("player_you_can_t_get", ({  })) + "\n");
+        many = all_of(what, all_inventory(box));
+        return many ? get_many(many) : take_from(present(what, box), what);
+    }
+    many = all_of(arg, lying());
+    return many ? get_many(many) : take_from(present(arg, environment()), arg);
+}
+
+// put something on the floor, where it will not last for ever
+private void set_down(object ob, int minutes) {
+    if (ob->query_unique())
+        minutes = "/obj/rules"->query_litter_minutes();
+    unequip(ob);
+    move_object(ob, environment());
+    ob->lie(60 * minutes);
+}
+
+private int drop_one(object ob) {
+    string no;
+    if (!ob)
+        return notify_fail("/daemon/message_d"->text("player_drop_what", ({  })) + "\n");
+    if ((no = "/daemon/event_d"->may("drop", this_object(), ob)))
+        return notify_fail(no);
+    set_down(ob, "/obj/rules"->query_litter_minutes());
+    write("/daemon/message_d"->text("player_you_drop", ({ ob->short() })) + "\n");
+    "/daemon/event_d"->emit("drop", environment(), this_object(), ob);
+    return 1;
+}
+
+private int drop(string arg) {
+    object *many = arg ? all_of(arg, loose()) : 0;
+    int n;
+    if (!many || !sizeof(many))
+        return drop_one(arg && !many ? find_mine(arg) : 0);
+    foreach (object ob in many)
+        n += objectp(ob) && drop_one(ob);
+    return n > 0;
+}
+
+private int put(string arg) {
+    string what, where;
+    object ob, box;
+    object *many;
+    int n;
+    if (!arg || sscanf(arg, "%s in %s", what, where) != 2)
+        return notify_fail("/daemon/message_d"->text("player_put_what_in_what", ({  })) + "\n");
+    ob = find_mine(what);
+    box = present(where, this_object());
+    if (!box)
+        box = present(where, environment());
+    // with full hands, something lying here can still go straight into the bag you carry
+    if (!ob && box && environment(box) == this_object() && is_bag(box)) {
+        ob = present(what, environment());
+        if (ob && (ob->is_fixed() || living(ob) || is_bag(ob)))
+            ob = 0;
+    }
+    many = all_of(what, box && environment(box) == this_object() ? loose() - all_inventory(box) + lying() : loose());
+    if (!many || !sizeof(many) || !box)
+        return put_in(many ? 0 : ob, box);
+    foreach (object each in many)
+        n += objectp(each) && each != box && !is_bag(each) && put_in(each, box);
+    return n > 0;
+}
+
 private int inventory(string arg) {
     "/daemon/message_d"->send(this_object(), "player_inventory_head", ({ pool_words(), "/daemon/money_d"->bare(gold) }));
     foreach (object ob in all_inventory(this_object())) {
@@ -317,35 +392,40 @@ private int inventory(string arg) {
     return 1;
 }
 
-private int wear_cmd(string arg) {
-    object ob;
+private int wear_one(object ob) {
     string no;
-    if (arg)
-        ob = present(arg, this_object());
-    // armour lying here can be put on without picking it up, so full hands don't matter
-    if (!ob && arg) {
-        ob = present(arg, environment());
-        if (ob && (ob->is_fixed() || living(ob) || !ob->query_slot()))
-            ob = 0;
-        if (ob) {
-            move_object(ob, this_object());
-            ob->stop_rot();
-        }
-    }
     if (!ob || !ob->query_slot() || !"/daemon/body_d"->is_slot(ob->query_slot()))
         return notify_fail("/daemon/message_d"->text("player_wear_what", ({  })) + "\n");
     if ((no = "/daemon/event_d"->may("wear", this_object(), ob)))
         return notify_fail(no);
+    // armour lying here can be put on without picking it up, so full hands don't matter
+    if (environment(ob) != this_object()) {
+        move_object(ob, this_object());
+        ob->stop_rot();
+    }
     worn[ob->query_slot()] = ob;
     write("/daemon/message_d"->text("player_you_wear", ({ ob->short() })) + "\n");
     "/daemon/event_d"->emit("wear", environment(), this_object(), ob);
     return 1;
 }
 
-private int remove_cmd(string arg) {
+private int wear_cmd(string arg) {
     object ob;
+    object *many = arg ? all_of(arg, loose() + lying()) : 0;
+    int n;
+    if (many) {
+        // one for each place that is still bare
+        foreach (object each in many)
+            if (objectp(each) && each->query_slot() && !(worn[each->query_slot()] && environment(worn[each->query_slot()]) == this_object()))
+                n += wear_one(each);
+        return n ? 1 : notify_fail("/daemon/message_d"->text("player_wear_what", ({  })) + "\n");
+    }
     if (arg)
-        ob = present(arg, this_object());
+        ob = present(arg, this_object()) || present(arg, filter(lying(), (: $1->query_slot() :)));
+    return wear_one(ob);
+}
+
+private int remove_one(object ob) {
     if (!ob || !is_equipped(ob))
         return notify_fail("/daemon/message_d"->text("player_remove_what", ({  })) + "\n");
     unequip(ob);
@@ -353,13 +433,20 @@ private int remove_cmd(string arg) {
     return 1;
 }
 
-private int give_cmd(string arg) {
-    string what, who, no;
-    object ob, target, where;
-    if (!arg || sscanf(arg, "%s to %s", what, who) != 2)
-        return notify_fail("/daemon/message_d"->text("player_give_what_to_whom", ({  })) + "\n");
-    ob = find_mine(what);
-    target = present(who, environment());
+private int remove_cmd(string arg) {
+    object *many = arg ? all_of(arg, all_inventory(this_object())) : 0;
+    int n;
+    if (!many)
+        return remove_one(arg ? present(arg, this_object()) : 0);
+    foreach (object ob in many)
+        if (is_equipped(ob))
+            n += remove_one(ob);
+    return n ? 1 : notify_fail("/daemon/message_d"->text("player_remove_what", ({  })) + "\n");
+}
+
+private int give_one(object ob, object target) {
+    string no;
+    object where;
     if (!ob || !target || target == this_object() || !living(target))
         return notify_fail("/daemon/message_d"->text("player_you_can_t_do", ({  })) + "\n");
     if (ob->query_unique() && !target->is_player())
@@ -379,6 +466,22 @@ private int give_cmd(string arg) {
     "/daemon/message_d"->send(target, "player_gives_you", ({ capitalize(name), ob->short() }));
     "/daemon/event_d"->emit("give", environment(), this_object(), target, ob);
     return 1;
+}
+
+private int give_cmd(string arg) {
+    string what, who;
+    object target;
+    object *many;
+    int n;
+    if (!arg || sscanf(arg, "%s to %s", what, who) != 2)
+        return notify_fail("/daemon/message_d"->text("player_give_what_to_whom", ({  })) + "\n");
+    target = present(who, environment());
+    many = all_of(what, loose());
+    if (!many || !sizeof(many))
+        return give_one(many ? 0 : find_mine(what), target);
+    foreach (object ob in many)
+        n += objectp(ob) && give_one(ob, target);
+    return n > 0;
 }
 
 // where something handed to this player can go: hands first, then the bag; 0 if neither has room

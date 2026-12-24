@@ -248,7 +248,8 @@ void commands() {
 }
 
 // the driver asks this before it looks for a command: what a player types becomes the command's name
-string command_word(string typed) { return "/daemon/message_d"->command_in(query_language(), typed) || "/daemon/command_d"->canonical(typed); }
+// (a phone begins a line with a capital: it does not count)
+string command_word(string typed) { typed = lower_case(typed); return "/daemon/message_d"->command_in(query_language(), typed) || "/daemon/command_d"->canonical(typed); }
 
 private int report_cmd(string arg) { write("/daemon/mod_d"->report(this_object(), arg)); return 1; }
 private int afk_cmd(string arg) { write("/daemon/mod_d"->afk(this_object(), arg)); return 1; }

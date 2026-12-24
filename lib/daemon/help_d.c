@@ -38,6 +38,7 @@ private void load_help() {
 
 void create() { load_help(); }
 
+int for_staff(string word) { return !commands[word]; }     // (a command without a line of help is not shown either)
 int is_command(string word) { return commands[word] || staff[word] ? 1 : 0; }
 
 private string money_words(string text);

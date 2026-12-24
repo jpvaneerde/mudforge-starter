@@ -70,14 +70,9 @@ private int buy_cmd(string arg) {
     return notify_fail("/daemon/message_d"->text("player_that_isn_t_for", ({  })) + "\n");
 }
 
-private int sell_cmd(string arg) {
-    object ob;
+private int sell_one(object ob) {
     int price;
     string no;
-    if (!environment()->is_shop())
-        return notify_fail("/daemon/message_d"->text("player_there_is_no_shop", ({  })) + "\n");
-    if (arg)
-        ob = find_mine(arg);
     if (!ob)
         return notify_fail("/daemon/message_d"->text("player_sell_what", ({  })) + "\n");
     price = ob->query_value() * "/obj/rules"->tune("sell_percent", 50) / 100;
@@ -105,4 +100,16 @@ private int sell_cmd(string arg) {
     destruct(ob);
     save_me();
     return 1;
+}
+
+private int sell_cmd(string arg) {
+    object *many = arg ? all_of(arg, loose()) : 0;
+    int n;
+    if (!environment()->is_shop())
+        return notify_fail("/daemon/message_d"->text("player_there_is_no_shop", ({  })) + "\n");
+    if (!many || !sizeof(many))
+        return sell_one(arg && !many ? find_mine(arg) : 0);
+    foreach (object ob in many)
+        n += objectp(ob) && sell_one(ob);
+    return n > 0;
 }

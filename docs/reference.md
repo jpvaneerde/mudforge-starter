@@ -142,6 +142,8 @@ The highest level is 25, set to take about a year at 2 hours a day (730 hours).
 
 These are estimates: they assume 100 fights an hour against monsters of your own level.
 `max_level`, `hours_to_max` and `kills_per_hour` are in `lib/obj/rules.c`; edit and `update /obj/rules`.
+With another `max_level` the monsters and skills are spread over the new range: level 1 stays level 1 and the top stays the top. A weapon or
+armour counts as written for someone of level 1, and grows with the range towards the top. A level always takes one fight at least.
 Monsters more than 3 levels below you give less experience, and one kill can never give more than
 twice what a monster of your own level is worth, so low characters can't be carried up.
 
@@ -616,6 +618,13 @@ for every account. The numbers are `password_...` in `rules.txt`.
 Tests: `test_sandbox.py`, `test_security.py`, and the store checks in `test_redis.py`.
 
 ## Clients, the web client, and everyday play
+
+**What players type.** Capitals do not count, nor does a "the" or "a" before a name (`engine_articles` in `messages.txt`; a game in another language
+writes its own). `goblin 2` or `2.goblin` is the second goblin. `all`, `all bread` (`word_all`) works with get, get from, put, drop, give, wear, remove,
+store, retrieve and sell; it leaves what is worn and wielded alone. A sign among a command's words in `commands.txt` needs no space after it: `'hello`.
+A word that is nothing gets "Did you mean 'look'?" when it is one slip away from a command, direction, skill or social the player knows.
+In code, `id()` and `present()` do all this by themselves: `present("goblin 2", room)`; the second argument may also be a list of things. `simplify(text)`
+gives a name as it is compared, and `is_meant(arg)` asks a thing whether it is the one, for a command of its own.
 
 **MUD clients** (`src/telnet.rs`): the game asks for the window size (NAWS) and terminal type (TTYPE, read three times for the MTTS flags: colour depth, UTF-8, screen reader), and offers GMCP, compressed output (MCCP2), end-of-prompt marks (EOR) and server status for MUD lists (MSSP: set `MUD_NAME`, `MUD_HOSTNAME`, `MUD_PORT`, `MUD_TLS_PORT`, `MUD_WEBSITE`, `MUD_CONTACT`, `MUD_WEB_CLIENT`). The mudlib reads what a client said with `query_client(player)`; `client` shows it to the player. A client that reports a screen reader turns on screen reader mode (no colour or drawings, the map in words).
 

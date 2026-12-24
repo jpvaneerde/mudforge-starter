@@ -1,0 +1,64 @@
+# The least and the most a number in game.txt or rules.txt may be: setting|least|most|why. A number outside them is brought back to the
+# nearest when the game starts; data.log and tools/check_data.py say so. A system's own numbers can have a limits.txt in its folder.
+# ----- game.txt -----
+seconds_per_hour|1|86400
+hours_per_day|1|1000
+weather_seconds|1|604800
+round_ms|100|60000
+world_event_first_minutes|0|100000
+world_event_minutes|0|100000
+max_classes|1|20
+# ----- rules.txt: levels and pace -----
+max_level|1|1000
+design_max_level|2|1000|the level the monsters were written for
+hours_to_max|1|1000000
+kills_per_hour|1|100000
+play_hours_per_day|1|24
+gold_per_kill_per_level|0|1000000
+attr_base|0|1000
+attr_train_max|0|1000
+attr_points_per_level|0|100
+# ----- fights -----
+critical_one_in|0|1000000
+critical_percent|0|10000
+sleep_damage_percent|0|10000
+unarmed_damage|1|100000
+dark_miss_percent|0|100
+second_hand_percent|0|1000
+npc_skill_percent|0|100
+npc_skill_damage_percent|0|1000
+npc_skill_level_most|0|1000
+resist_max|0|100|above 100 a blow would heal
+resist_min|-1000|0
+turn_seconds|1|3600
+weapon_wear_one_in|0|1000000
+armour_wear_one_in|0|1000000
+escape_fails_one_in|0|1000000
+damage_threat|0|10000
+heal_threat|0|10000
+switch_margin|0|10000
+taunt_bonus|0|10000
+taunt_rounds|0|1000
+# ----- death, things and money -----
+death_xp_loss_percent|0|100
+fall_gold_percent|0|100
+fallen_seconds|0|3600
+litter_minutes|0|100000
+death_minutes|0|100000
+link_dead_minutes|0|1440
+potion_cooldown|0|86400
+potion_bonus_percent|0|10000
+sell_percent|0|80|more, and buying cheap and selling again makes money from nothing
+locker_slots|0|1000
+gather_seconds|0|86400
+gather_find_percent|0|100
+party_size|1|100
+# ----- players' own texts, and passwords -----
+alias_most|0|200
+alias_commands|1|10
+prompt_length|0|1000
+description_length|0|4000
+password_tries|1|100
+password_tries_address|1|10000
+password_wait_first|1|3600
+password_wait_most|1|86400

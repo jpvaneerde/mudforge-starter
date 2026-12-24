@@ -234,6 +234,24 @@ def formula_error(text, names):
     if not e and pos[0] < len(toks): e = f"unexpected '{peek()}'"
     return e
 
+# ---- numbers that would break the game, and formulas that would
+for where, its in (("/etc/game.txt", game), ("/etc/rules.txt", rules)):
+    for _, f in rows("/etc/limits.txt"):
+        v = its.get(f[0], "")
+        if v == "": continue
+        if not re.fullmatch(r"-?\d+", v): problem(where, 0, f"{f[0]}: '{v}' is not a whole number")
+        elif not int(f[1]) <= int(v) <= int(f[2]): problem(where, 0, f"{f[0]}: {v} is not between {f[1]} and {f[2]}" + (f" ({f[3]})" if len(f) > 3 and f[3] else ""))
+for n, f in rows("/etc/limits.txt"):
+    if int(f[1]) > int(f[2]): problem("/etc/limits.txt", n, f"{f[0]}: the least is more than the most")
+
+def figure(text, **names):
+    """what a formula that formula_error found nothing wrong with comes to (random gives its least)"""
+    if not re.fullmatch(r"[\w\s.+\-*/(),<>=!]*", text): return 0
+    own = {"min": min, "max": max, "abs": abs, "floor": lambda n: n // 1, "sqrt": lambda n: max(n, 0) ** .5, "random": lambda n: 0,
+           "clamp": lambda n, low, high: max(low, min(n, high)), "if_": lambda test, a, b: a if test else b}
+    try: return int(eval(re.sub(r"\bif\s*\(", "if_(", text.strip()), {"__builtins__": {}}, own | names))
+    except ZeroDivisionError: return 0
+
 # ---- game.txt
 for old, new in {"tinker_wares": "caravan_wares", "feature_tinkers": "feature_caravans", "pet_kinds": "a kinds.txt in /game/systems/pets"}.items():
     if old in game: problem("/etc/game.txt", 0, f"{old} is now {new}")
@@ -289,6 +307,10 @@ for n, f in rows("/etc/classes.txt"): check_perks("/etc/classes.txt", n, f[0], f
 for n, f in rows("/etc/races.txt"): check_perks("/etc/races.txt", n, f[0], f[8] if len(f) > 8 else "")
 for n, f in rows("/etc/disciplines.txt"): check_perks("/etc/disciplines.txt", n, f[0], f[3])
 
+for n, f in rows("/etc/classes.txt"):
+    if int(f[2]) < 1 or int(f[3]) < 0: problem("/etc/classes.txt", n, f"{f[0]}: health has to be 1 or more, and cannot shrink with the level")
+    if int(f[4]) < 0 or int(f[5]) < 0: problem("/etc/classes.txt", n, f"{f[0]}: mana cannot be less than 0")
+
 # ---- body: attributes, slots, hands
 attributes, slots = [], []
 for n, f in rows("/etc/body.txt"):
@@ -301,13 +323,25 @@ if not slots: problem("/etc/body.txt", 0, "no slots")
 for key in ("attr_strike_percent", "attr_slip_percent", "attr_regen_percent", "attr_hp_percent", "attr_mana_percent") if attributes else ():
     if key in rules:
         err = formula_error(rules[key], set(attributes) | {"level"})
-        if err: problem("/etc/rules.txt", 0, f"{key}: {err}")
+        if err: problem("/etc/rules.txt", 0, f"{key}: {err}"); rules[key] = ""
 for key, names in {"hit_percent": {"level", "t_level"} | set(attributes), "base_damage": {"weapon", "level"} | set(attributes),
                    "armour_damage": {"damage", "armour", "level"}, "xp_needed": {"level", "maxlevel"}, "xp_per_kill": {"level"},
                    "monster_health": {"level"}, "gold_per_kill": {"level"}, "skill_rank_percent": {"rank", "level"}}.items():
     if rules.get(key):
         err = formula_error(rules[key], names)
-        if err: problem("/etc/rules.txt", 0, f"{key}: {err}")
+        if err: problem("/etc/rules.txt", 0, f"{key}: {err}"); rules[key] = ""
+# what the formulas come to for a beginner and at the top, with the attributes everyone starts with
+whole = lambda key, usual: int(rules[key]) if re.fullmatch(r"-?\d+", rules.get(key, "")) else usual
+TOP = max(whole("max_level", 25), 1)
+for lv in sorted({1, TOP}):
+    everyone = dict({a: whole("attr_base", 10) for a in attributes}, level=lv)
+    for key, least in {"attr_hp_percent": 1, "attr_mana_percent": 0, "attr_strike_percent": 1, "monster_health": 1, "xp_per_kill": 0, "gold_per_kill": 0}.items():
+        if rules.get(key) and figure(rules[key], **everyone) < least:
+            problem("/etc/rules.txt", 0, f"{key}: comes to {figure(rules[key], **everyone)} at level {lv}, and it has to be {least} or more")
+if rules.get("xp_needed"):
+    steps = [figure(rules["xp_needed"], level=lv, maxlevel=TOP) for lv in range(2, min(TOP, 200) + 1)]
+    low = next((i + 2 for i, x in enumerate(steps) if x <= (steps[i - 1] if i else 0)), 0)
+    if low: problem("/etc/rules.txt", 0, f"xp_needed: level {low} needs no more than the one before it")
 for path in glob.glob(LIB + "/**/*.c", recursive=True):
     for i, line in enumerate(open(path, errors="replace"), 1):
         m = re.match(r'\s*slot\s*=\s*"([^"]*)"', line)

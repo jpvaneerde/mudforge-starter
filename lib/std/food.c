@@ -17,7 +17,7 @@ void init() {
 
 int eat(string arg) {
     object me = this_player();
-    if (!arg || !id(arg))
+    if (!arg || !is_meant(arg))
         return notify_fail("/daemon/message_d"->text("food_what", ({ capitalize(query_verb()) })) + "\n");
     if (me->is_toy(this_object()))
         return notify_fail("/daemon/message_d"->text("toy_only", ({ })) + "\n");

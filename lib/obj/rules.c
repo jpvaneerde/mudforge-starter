@@ -76,7 +76,7 @@ void create() {
             v = v[0..hash - 1];
         while (strlen(v) && v[<1] == ' ')
             v = v[0..<2];
-        cfg[line[0..at - 1]] = v;
+        cfg[line[0..at - 1]] = "/daemon/data_d"->within("/etc/rules.txt", line[0..at - 1], v);
     }
     if (cfg["aggro"] && cfg["aggro"] != "")
         aggro = cfg["aggro"];
@@ -101,18 +101,23 @@ void create() {
 // ----- scaling the world to the levelling settings -----
 // Monsters and items are written for a game that tops out at design_max_level. Change max_level and they follow:
 // a dragon written for the top level is still the top level, and a weapon keeps the same share of a fighter's damage.
+// Level 1 stays level 1: a newcomer's first foe is one they can beat, however far the levels go.
 int scale_level(int rank) {
-    int n = (rank * max_level + design_max_level / 2) / design_max_level;
+    int steps = design_max_level - 1;
+    int n = 1 + ((rank - 1) * (max_level - 1) + steps / 2) / steps;
     return n < 1 ? 1 : n;
 }
-// the level a skill is learned at, written for design_max_level, stretched to the game's cap (level 1 stays 1)
-int scale_skill_level(int lvl) {
-    int n = (lvl * max_level + design_max_level / 2) / design_max_level;
-    return lvl <= 1 ? 1 : n < 1 ? 1 : n;
-}
+// the level a skill is learned at, written for design_max_level, stretched to the game's cap
+int scale_skill_level(int lvl) { return scale_level(lvl); }
 int scale_stat(int base) {
     int n = (base * max_level + design_max_level / 2) / design_max_level;
     return base > 0 && n < 1 ? 1 : n;
+}
+// a weapon or armour in the hands of someone of this level: as it is written at level 1, and all of the above at the top
+int scale_stat_for(int base, int level) {
+    if (max_level < 2 || level >= max_level)
+        return scale_stat(base);
+    return base + (scale_stat(base) - base) * (max(level, 1) - 1) / (max_level - 1);
 }
 // experience a monster of this level is worth: the same figure xp_for assumes for each kill
 int xp_per_kill(int level) { return formula("xp_per_kill", ([ "level": level ]), 10 + 5 * level); }
@@ -209,8 +214,9 @@ int xp_for(int level) {
         return level <= 1 ? 0 : formula("xp_needed", ([ "level": level, "maxlevel": max_level ]), 0);
     for (int n = 1; n < max_level; n += 1)
         squares += n * n;
+    // (a level takes one fight at least, also when there are hundreds of them)
     for (int n = 1; n < level; n += 1)
-        total += hours_to_max * n * n * kills_per_hour * xp_per_kill(n) / squares;
+        total += max(max(hours_to_max * n * n * kills_per_hour * xp_per_kill(n) / squares, xp_per_kill(n)), 1);
     return total;
 }
 

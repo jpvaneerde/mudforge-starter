@@ -1025,12 +1025,13 @@ impl Driver {
             return Ok(());
         }
         let mut actions = player.actions.borrow_mut();
+        let verb = verb.to_lowercase();
         actions.retain(|a| !(a.owner.id == owner.id && a.verb == verb));
         if actions.len() >= 400 {
             return Err("too many commands".into());
         }
         let auth = self.authority();
-        actions.push(Rc::new(Action { auth, verb: verb.into(), func: func.into(), owner: owner.clone() }));
+        actions.push(Rc::new(Action { auth, verb, func: func.into(), owner: owner.clone() }));
         Ok(())
     }
 

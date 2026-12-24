@@ -50,14 +50,9 @@ private void scrap(object ob) {
     destruct(ob);
 }
 
-private int store(string arg) {
-    object ob;
+private int store_one(object ob) {
     mapping entry;
     int fee;
-    if (no_inn())
-        return 0;
-    if (arg)
-        ob = find_mine(arg);
     if (!ob)
         return notify_fail("/daemon/message_d"->text("player_store_what", ({  })) + "\n");
     if (has_unique(ob))
@@ -76,19 +71,20 @@ private int store(string arg) {
     return 1;
 }
 
-private int retrieve(string arg) {
-    mixed *rest = ({ });
-    mapping found;
-    object where;
+private int store(string arg) {
+    object *many = arg ? all_of(arg, loose()) : 0;
+    int n;
     if (no_inn())
         return 0;
-    if (!arg)
-        return notify_fail("/daemon/message_d"->text("player_retrieve_what", ({  })) + "\n");
-    foreach (mapping entry in locker)
-        if (!found && strsrch(entry["name"], arg) >= 0)
-            found = entry;
-        else
-            rest += ({ entry });
+    if (!many || !sizeof(many))
+        return store_one(arg && !many ? find_mine(arg) : 0);
+    foreach (object ob in many)
+        n += objectp(ob) && store_one(ob);
+    return n > 0;
+}
+
+private int retrieve_one(mapping found) {
+    object where;
     if (!found)
         return notify_fail("/daemon/message_d"->text("player_that_isn_t_in", ({  })) + "\n");
     if (!"/obj/rules"->room_loads(found["path"]))
@@ -98,10 +94,32 @@ private int retrieve(string arg) {
         return notify_fail(is_bag(load_object(found["path"])) ? "/daemon/message_d"->text("lockers_you_already_carry_a", ({ })) + "\n" : "/daemon/message_d"->text("lockers_your_hands_are_full", ({ })) + "\n");
     if (!rebuild(found, where))
         return notify_fail("/daemon/message_d"->text("player_the_lock_is_stuck", ({  })) + "\n");
-    locker = rest;
+    locker -= ({ found });
     save_me();
     write("/daemon/message_d"->text("player_you_take_from_your_locker", ({ found["name"] })) + "\n");
     return 1;
+}
+
+private int retrieve(string arg) {
+    mapping *kept = locker + ({ });
+    string what;
+    int n;
+    if (no_inn())
+        return 0;
+    if (!arg)
+        return notify_fail("/daemon/message_d"->text("player_retrieve_what", ({  })) + "\n");
+    arg = simplify(arg);
+    foreach (string word in explode("/daemon/message_d"->text("word_all", ({ })), ","))
+        if (arg == word || sscanf(arg, word + " %s", what) == 1) {
+            foreach (mapping entry in kept)
+                if (!what || strsrch(lower_case(entry["name"]), what) >= 0)
+                    n += retrieve_one(entry);
+            return n ? 1 : sizeof(kept) && !what ? 0 : retrieve_one(0);
+        }
+    foreach (mapping entry in kept)
+        if (strsrch(lower_case(entry["name"]), arg) >= 0)
+            return retrieve_one(entry);
+    return retrieve_one(0);
 }
 
 // you can look at your locker from anywhere; storing and taking out is done at the inn

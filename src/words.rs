@@ -13,6 +13,7 @@ const BUILT_IN: &[(&str, &str)] = &[
     ("engine_line_cut", "That line was too long: only the first %1 letters were taken."),
     ("engine_wait", "The magic here is worn out. Try again in a moment."),
     ("engine_too_many", "Too many connections from your address."),
+    ("engine_articles", "the,a,an"),
     ("signin_failed", "Sign-in failed"),
     ("signin_again", "Go back to the game and start again."),
     ("signin_expired", "This link has expired."),
@@ -49,6 +50,30 @@ pub fn load(lib: &Path) {
         }
     }
     WORDS.set(words).ok();
+}
+
+/// What a player means by the name of a thing: "The  Gold Coin" is "gold coin". The words that do not count are engine_articles.
+pub fn simplify(name: &str) -> String {
+    static ARTICLES: OnceLock<Vec<String>> = OnceLock::new();
+    let articles = ARTICLES.get_or_init(|| say("engine_articles", &[]).split(',').map(|w| w.trim().to_lowercase()).filter(|w| !w.is_empty()).collect());
+    let low = name.to_lowercase();
+    let mut words: Vec<&str> = low.split_whitespace().collect();
+    if words.len() > 1 && articles.iter().any(|a| a == words[0]) {
+        words.remove(0);
+    }
+    words.join(" ")
+}
+
+/// "goblin 2" or "2.goblin": the second goblin.
+pub fn numbered(name: &str) -> Option<(String, usize)> {
+    let name = simplify(name);
+    let (what, n) = match name.split_once('.') {
+        Some((n, what)) if !n.is_empty() && n.bytes().all(|c| c.is_ascii_digit()) => (what, n),
+        _ => name.rsplit_once(' ')?,
+    };
+    let n = n.parse().ok().filter(|n| (1..=999).contains(n))?;
+    let what = simplify(what);
+    if what.is_empty() { None } else { Some((what, n)) }
 }
 
 /// One of the lines, with %1, %2... filled in.

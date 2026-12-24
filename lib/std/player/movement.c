@@ -67,14 +67,15 @@ private int look(string arg) {
         return 1;
     }
     if (arg) {
-        if (sscanf(arg, "in %s", rest) == 1)
+        if (sscanf(arg, "in %s", rest) == 1 || sscanf(arg, "at %s", rest) == 1)
             arg = rest;
         ob = present(arg, this_object());
         if (!ob)
             ob = present(arg, room);
         // scenery the room describes but that is no object: a sign, a well
-        if (!ob && room->query_detail(lower_case(arg))) {
-            write(room->query_detail(lower_case(arg)) + "\n");
+        rest = room->query_detail(lower_case(arg)) || room->query_detail(simplify(arg));
+        if (!ob && rest) {
+            write(rest + "\n");
             return 1;
         }
         if (!ob)
@@ -155,6 +156,9 @@ private int door_cmd(string arg) {
     "/daemon/message_d"->say("movement_s_the_door", ({ capitalize(name), verb, dir }));
     return 1;
 }
+
+// "go north" is north: expand_line sees to that. This is for a way that is none.
+private int go_cmd(string arg) { return notify_fail("/daemon/message_d"->text(arg ? "player_you_can_t_go" : "player_go_where", ({ })) + "\n"); }
 
 private int go(string arg) {
     string dir = query_verb();
