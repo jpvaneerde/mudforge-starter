@@ -29,8 +29,8 @@ with Game(5575) as g:
     g.check("the bank keeps a line of it", "charged" in open(g.lib + "/data/log/bank.log").read())
     tenant("walker", 0, 50000); boss.send("late walker 60"); p = back("walker"); out = p.send("house") + p.send("score")
     g.check("with the gold in the purse it waits, and is paid at login", "Your house holds" in out and "Evicted" not in p.hello and re.search(r"gold (4\d{4})", out), p.hello + out)
-    tenant("pauper", 0, rent); boss.send("late pauper 60"); p = back("pauper"); out = p.send("score")
-    g.check("without enough the lease ends, and nothing is taken for it", "Evicted" in p.hello + out or "no house" in p.send("house"), p.hello); g.check("...nothing at all", f"gold {rent}." in out, out)
+    tenant("pauper", 0, rent); boss.send("late pauper 60"); p = back("pauper"); home = p.send("house"); out = p.send("score")
+    g.check("without enough the lease ends, and nothing is taken for it", "no house" in home or "no house" in p.read(3), p.hello + home); g.check("...nothing at all", f"gold {rent}." in out, out)
     tenant("late", 0, 0); boss.send("late late 10"); p = back("late"); g.check("a short debt is a warning", "overdue" in p.hello and "Your house holds" in p.send("house"), p.hello)
     code = g.finish()
 
