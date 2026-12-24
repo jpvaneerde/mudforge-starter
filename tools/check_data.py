@@ -529,7 +529,7 @@ for n, f in LAST.values():
     else:
         if not exists_c(handler): problem("/etc/commands.txt", n, f"{handler} is not a file"); continue
         code = (read(own(handler + ".c")) or "") + ((read(handler + ".c") or "") if own(handler + ".c") != handler + ".c" else "")
-        if not re.fullmatch(r"[wvah]+", args): problem("/etc/commands.txt", n, f"arguments '{args}' may only use w v a h")
+        if not re.fullmatch(r"[wvaslh]+", args): problem("/etc/commands.txt", n, f"arguments '{args}' may only use w v a s l h")
     fn = fn.replace("*", name)
     if not re.search(r"^\S[^\n(]*\b%s\(" % re.escape(fn), code, re.M):
         problem("/etc/commands.txt", n, f"{handler} has no function {fn}")

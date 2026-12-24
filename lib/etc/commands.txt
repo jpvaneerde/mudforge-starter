@@ -5,7 +5,8 @@
 #   words     what players type, comma separated, the first one shown in help. Empty = the name. - = nobody can type it.
 #             Capitals do not count. A sign, such as ' for say, needs no space after it: 'hello
 #   handler   self = a function of the player, object = added by a thing (only words matter), else a daemon
-#   args      for a daemon: w = the player, v = the command name, a = the rest of the line, h = "hall" or "house"
+#   args      for a daemon: w = the player, v = the command name, a = the rest of the line, s = the same with
+#             its first word in small letters (Buy a House), l = all of it in small letters, h = "hall" or "house"
 #   feature   the switch in /etc/game.txt (feature_<name>|off) that the command belongs to
 #   after     "settle" saves the character afterwards
 # Directions are named in directions.txt, skills in skills.txt and socials in socials.txt.

@@ -1057,11 +1057,16 @@ impl Driver {
                 named = Some(word.to_string());
             }
         }
+        let typed = verb.to_lowercase();
         let verb = named.as_deref().unwrap_or(verb);
-        self.verb = verb.to_string();
         self.notify_fail = None;
-        let matching: Vec<Rc<Action>> = player.actions.borrow().iter().rev().filter(|a| a.verb == verb).cloned().collect();
+        // a thing that has a command of this very name comes before the word's other meaning ("read" is also a word for look)
+        let theirs = |a: &&Rc<Action>| verb != "-" && typed != verb && a.verb == typed && a.owner.id != player.id;
+        let actions = player.actions.borrow();
+        let matching: Vec<Rc<Action>> = actions.iter().rev().filter(theirs).chain(actions.iter().rev().filter(|a| a.verb == verb)).cloned().collect();
+        drop(actions);
         for action in matching {
+            self.verb = action.verb.clone();
             if action.owner.dead.get() || !near(player, &action.owner) {
                 continue;
             }
@@ -1077,6 +1082,7 @@ impl Driver {
                 return Ok(());
             }
         }
+        self.verb = verb.to_string();
         // nothing took it: the player object may know it anyway (socials, for one, are not one command each)
         if !verb.is_empty() && self.notify_fail.is_none() && player.program.funcs.contains_key("unknown_command") {
             let arg = if rest.is_empty() { Value::Int(0) } else { Value::str(rest) };

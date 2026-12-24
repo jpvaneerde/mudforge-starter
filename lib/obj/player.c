@@ -279,6 +279,8 @@ private int system_cmd(string arg) {
         case 'w': args += ({ this_object() }); break;
         case 'v': args += ({ verb }); break;
         case 'a': args += ({ arg }); break;
+        case 's': args += ({ arg ? low_first(arg) : 0 }); break;
+        case 'l': args += ({ arg ? lower_case(arg) : 0 }); break;
         case 'h': args += ({ verb == "hall" ? "hall" : "house" }); break;
         }
     switch (sizeof(args)) {

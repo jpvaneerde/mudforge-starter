@@ -32,6 +32,8 @@ private int hushed() {
 }
 
 private int chat_cmd(string text) {
+    if (text && member(({ "on", "off" }), lower_case(text)) >= 0)
+        text = lower_case(text);
     if (text == "off" || text == "on") {
         chat_off = text == "off";
         write("/daemon/message_d"->text("player_world_chat_is", ({ text })) + "\n");
@@ -95,6 +97,8 @@ private int reply_cmd(string arg) {
 
 private int channel_cmd(string text) {
     string channel = query_verb();
+    if (text && member(({ "on", "off" }), lower_case(text)) >= 0)
+        text = lower_case(text);
     if (text == "off" || text == "on") {
         channels_off = (channels_off || ({ })) - ({ channel });
         if (text == "off")

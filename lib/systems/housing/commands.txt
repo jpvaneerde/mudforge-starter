@@ -1,9 +1,9 @@
-house||/systems/housing/housing_d|command|wa|housing|settle
+house||/systems/housing/housing_d|command|ws|housing|settle
 home||/systems/housing/housing_d|home_command|wh|housing|settle
 hall||/systems/housing/housing_d|home_command|wh|housing|settle
-visit||/systems/housing/housing_d|guest_command|wva|housing|
-allow||/systems/housing/housing_d|guest_command|wva|housing|
-disallow||/systems/housing/housing_d|guest_command|wva|housing|
+visit||/systems/housing/housing_d|guest_command|wvl|housing|
+allow||/systems/housing/housing_d|guest_command|wvl|housing|
+disallow||/systems/housing/housing_d|guest_command|wvl|housing|
 guests||/systems/housing/housing_d|guest_command|wva|housing|
 houses||/systems/housing/housing_d|houses|w||staff
 evicthouse||/systems/housing/housing_d|evicthouse|wa||staff

@@ -3,6 +3,8 @@ import re, subprocess, sys
 from testworld.play import Game
 
 with Game(5574) as g:
+    g.put("/area/testworld/item/scroll.c", 'inherit "std/object";\nvoid create() { set_short("an old scroll"); set_ids(({ "scroll" })); set_long("Tiny letters."); }\n'
+          'void init() { add_action("read_it", "read"); }\nint read_it(string arg) { if (!is_meant(arg)) return 0; write("It says: " + query_verb() + ".\\n"); return 1; }\n')
     g.start()
     boss, vera, wim = g.player("boss"), g.player("vera"), g.player("wim")
     def at(who, room): boss.send("goto /area/testworld/room/" + room); boss.send("summon " + who); boss.send("goto /area/wizhall/room/hall")
@@ -17,6 +19,13 @@ with Game(5574) as g:
     for typed, meant in (("lok", "look"), ("inventroy", "inventory"), ("quests now", None), ("baash x", "bash"), ("smle", "smile"), ("xyzzy", None), ("shutdwn", None), ("inven", "inventory")):
         out = vera.send(typed); g.check(f"'{typed}' may be {meant}", f"Did you mean '{meant}'" in out if meant else "Did you mean" not in out, out)
 
+    at("vera", "village_square"); boss.send("giveitem vera /area/testworld/item/scroll"); vera.read(0.5); out = vera.send("Read the scroll"); g.check("a thing's own word comes first", "It says: read" in out, out)
+    out = vera.send("read board") + vera.send("examine scroll"); g.check("and otherwise it is a word for look", "read the notices" in out and "Tiny letters" in out, out); vera.send("drop scroll")
+    at("vera", "market_stall"); vera.read(0.3)
+
+    out = vera.send("Score Short") + vera.send("Chat Off") + vera.send("Chat On"); g.check("the word after a command may have a capital too", "level 1," in out and "World chat is off" in out and "[chat]" not in out, out); vera.send("score full")
+    at("vera", "village_square"); out = vera.send("Accept Rats"); g.check("also for a quest", "Clear rats" in out, out); at("vera", "market_stall"); vera.read(0.3)
+
     # all of it
     out = vera.send("sell all"); g.check("sell all leaves what you wield", out.count("You sell") == 1 and "wielded" in vera.send("i"), out)
     for thing in ("leather cap", "leather jerkin", "healing potion"): vera.send("buy " + thing); vera.send("drop " + thing)
@@ -26,6 +35,8 @@ with Game(5574) as g:
     out = vera.send("drop all"); g.check("drop all keeps what is worn and wielded", out.count("You drop") == 1 and "worn" in vera.send("i"), out)
     g.check("nothing of that kind", "nothing to take" in vera.send("get all swords")); vera.send("remove all"); out = vera.send("i"); g.check("remove all", "worn" not in out, out)
     vera.send("wear all"); vera.send("unwield"); vera.send("drop all")
+    at("vera", "market_stall"); vera.send("buy dagger"); vera.send("buy healing potion"); at("vera", "market_hall"); vera.read(0.3)
+    out = vera.send("auction sell The Healing Potion 12") + vera.send("Auction Sell Dagger 1 10"); g.check("a thing of two words, or the first of its kind, at auction", "a healing potion for 12 gold" in out and "a sharp dagger for 10 gold" in out, out)
     at("vera", "inn"); vera.send("buy leather bag"); vera.send("buy healing potion"); vera.send("buy healing potion"); vera.send("buy healing potion")
     out = vera.send("drop all") ; out2 = vera.send("get all"); g.check("get all fills the hands and then the bag", out.count("You drop") == 3 and out2.count("healing potion") == 3 and "1 of 10" in vera.send("i"), out + out2)
     out = vera.send("put all in bag"); g.check("put all in a bag", "3 of 10" in vera.send("i"), out)

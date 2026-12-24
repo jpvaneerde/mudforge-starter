@@ -1,4 +1,4 @@
-quests||/systems/quests/quest_d|command|wva|quests|
-accept||/systems/quests/quest_d|command|wva|quests|
-abandon||/systems/quests/quest_d|command|wva|quests|
+quests||/systems/quests/quest_d|command|wvl|quests|
+accept||/systems/quests/quest_d|command|wvl|quests|
+abandon||/systems/quests/quest_d|command|wvl|quests|
 qedit||/systems/quests/qedit|qedit|a||staff

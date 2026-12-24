@@ -1,1 +1,1 @@
-trade||/systems/trade/trade_d|command|wa|trade|settle
+trade||/systems/trade/trade_d|command|ws|trade|settle

@@ -15,6 +15,12 @@ string description;
 string language;                // a folder of /lang, or 0 for the game's own
 
 private string say_it(string key, mixed *args) { return "/daemon/message_d"->text(key, args) + "\n"; }
+// what is typed after a command, with the first word in small letters: 'Short' is 'short', 'own Hello' keeps its capital
+private string low_first(string arg) {
+    int at = strsrch(arg, " ");
+    return at < 0 ? lower_case(arg) : lower_case(arg[0..at]) + arg[at + 1..];
+}
+
 private int most(string key, int usual) { return "/obj/rules"->tune(key, usual); }
 
 // typed text, kept to one line of ordinary characters
@@ -174,6 +180,7 @@ string query_prompt() { return shape(prompt_own || "/daemon/message_d"->text("pr
 
 private int prompt_cmd(string arg) {
     string bad;
+    arg = arg ? low_first(arg) : 0;
     if (!arg) {
         write(say_it("prompt_help", ({ prompt_on ? prompt_own || "/daemon/message_d"->text("prompt_default", ({ })) : "off", "{danger}", "{/}" })));
         return 1;
@@ -199,6 +206,7 @@ private int score_cmd(string arg) {
     mapping layouts = ([ ]);
     string *order = ({ });
     string text, bad;
+    arg = arg ? low_first(arg) : 0;
     foreach (string *f in "/daemon/data_d"->table("/etc/score.txt")) {
         layouts[f[0]] = f[1];
         order += ({ f[0] });
@@ -239,6 +247,7 @@ void use_colours() {
 private int colour_cmd(string arg) {
     mapping usual = "/daemon/message_d"->query_colours();
     string what, how;
+    arg = arg ? low_first(arg) : 0;
     if (!arg) {
         foreach (string id in sort_array(keys(usual), 1) + "/obj/chat"->query_channels())
             write(say_it("colour_line", ({ id, "/obj/chat"->sample(id) || "/daemon/message_d"->tint(member(colour_own, id) ? colour_own[id] == "" ? "plain" : colour_own[id] : usual[id], id) })));
@@ -318,6 +327,7 @@ void set_language(string code) { if (trusted() && "/daemon/message_d"->language_
 private int language_cmd(string arg) {
     string *all = "/daemon/message_d"->query_languages();
     string *shown = ({ });
+    arg = arg ? low_first(arg) : 0;
     if (sizeof(all) < 2) {
         write(say_it("language_only", ({ "/daemon/message_d"->language_name(all[0]) })));
         return 1;
