@@ -161,6 +161,7 @@ void retune(object who) {
     mapping vars = 0;
     int newlevel, fraction, here;
     int rank = "/obj/rules"->query_max_level();
+    int top = max(99, rank + "/obj/rules"->tune("build_mob_level_over", 5));
     if (!sizeof(mods))
         return;
     if (!base)
@@ -172,8 +173,8 @@ void retune(object who) {
         vars = ([ "level": base["level"], "plevel": who->query_level(), "pxp": who->query_xp(), "players": here, "maxlevel": rank ]);
     }
     fraction = max_hp ? hp * 1000 / max_hp : 1000;
-    newlevel = base["level"] + worked(mods["level"], vars, 0, -50, 50);
-    newlevel = newlevel < 1 ? 1 : newlevel > 99 ? 99 : newlevel;
+    newlevel = base["level"] + worked(mods["level"], vars, 0, -max(50, rank), max(50, rank));
+    newlevel = newlevel < 1 ? 1 : newlevel > top ? top : newlevel;
     level = newlevel;
     max_hp = base["hp"] * "/obj/rules"->monster_health(newlevel) / "/obj/rules"->monster_health(base["level"]) * worked(mods["hp"], vars, 100, 10, 1000) / 100;
     max_hp = max_hp < 1 ? 1 : max_hp;
@@ -248,7 +249,7 @@ void heart_beat() {
     if (hp > 0 && environment())
         choose_target();
     ::heart_beat();
-    if (state == "flee" && hp * 10 >= max_hp * 6)
+    if (state == "flee" && hp * 100 >= max_hp * "/obj/rules"->tune("flee_back_percent", 60))
         set_state(resume ? resume : "idle");
     // a rested monster lets bygones be bygones
     if (this_object() && !attacker && hp >= max_hp) {
@@ -415,7 +416,7 @@ void pounce(object who) {
         return;
     }
     // in fog, outdoors, a creature often loses sight of you before it strikes
-    if (objectp(who) && environment() && environment()->query_prop("outdoors") && "/daemon/time_d"->weather_is("hides") && random(100) < 40)
+    if (objectp(who) && environment() && environment()->query_prop("outdoors") && "/daemon/time_d"->weather_is("hides") && random(100) < "/obj/rules"->tune("weather_hides_percent", 40))
         return;
     if (objectp(who) && !peaceful() && environment(who) == environment() && !attacker && !who->has_effect_kind("hidden") && who->query_hp() > 0) {
         "/daemon/message_d"->send(who, "monster_attacks_you", ({ capitalize(short()) }));

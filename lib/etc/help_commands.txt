@@ -54,7 +54,7 @@ train	Progress	attributes | train <name>	your attributes and a point to spend ea
 afk	Settings	afk [reason]	mark yourself away; any command brings you back	
 report	Settings	report <text>	tell the staff about a problem or a player	
 account	Settings	account | email <address> | verify | link <provider>	your sign-in and email	
-quit	Settings	quit	leave the game (what you carry is left behind: store it first)	
+quit	Settings	quit	leave the game; it says first what you would leave behind	
 goto	Building	goto <room path> | goto <player>	go somewhere at once (a player: administrator only)	staff
 dig	Building	dig <direction> <room name>	make a new room next to this one	staff
 describe	Building	describe <text> | title <name>	set this room's description or name	staff

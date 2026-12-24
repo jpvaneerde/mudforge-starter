@@ -39,7 +39,7 @@ private int staff_cmd(string arg) {
         return 0;
     // the first word is a player or what to do; an announcement is all text
     if (arg && query_verb() != "announce")
-        arg = "/daemon/text_d"->low_words(arg, 1);
+        arg = "/daemon/text_d"->low_words(arg, query_verb() == "helper" ? 2 : 1);
     out = "/daemon/admin_d"->command(this_object(), query_verb(), arg);
     if (!out)
         return 0;
@@ -92,7 +92,7 @@ void make_wizard(string rank) {
     wizard = 1;
     builder = rank == "builder";
     make_home();
-    write("/daemon/message_d"->text("wizard_promoted_to", ({ name, (builder ? "builder" : "wizard") })) + "\n");
+    write("/daemon/message_d"->text("wizard_promoted_to", ({ capitalize(name), (builder ? "builder" : "wizard") })) + "\n");
     "/daemon/message_d"->send(this_object(), "wizard_you_are_now_a_your", ({ (builder ? "builder" : "wizard"), OWN }));
 }
 
@@ -146,6 +146,8 @@ private int update_cmd(string arg) {
     path = path_of(arg);
     if (!path)
         return 1;
+    // a system that writes at the autosave writes now: what it knew is read back by the new one
+    "/daemon/system_d"->write_now(path);
     err = catch(update(path));
     "/daemon/system_d"->forget();
     write(err ? err + "\n" : "/daemon/message_d"->text("wizard_updated", ({ path })) + "\n");
@@ -250,6 +252,8 @@ private int shutdown_cmd(string arg) {
     object daemon = load_object("/daemon/shutdown_d");
     if (!is_admin())
         return 0;
+    if (arg)
+        arg = "/daemon/text_d"->low_words(arg, 1);
     "/daemon/mod_d"->audit(name, "shutdown", arg);
     if (arg == "cancel") {
         write(daemon->cancel() ? "/daemon/message_d"->text("wizard_cancelled", ({ })) + "\n" : "/daemon/message_d"->text("wizard_no_restart_is_planned", ({ })) + "\n");
@@ -277,7 +281,7 @@ private int ban_cmd(string arg) {
 private int unban_cmd(string arg) {
     if (!is_admin())
         return 0;
-    write("/daemon/mod_d"->unban(this_object(), arg));
+    write("/daemon/mod_d"->unban(this_object(), arg ? lower_case(arg) : 0));
     return 1;
 }
 private int bans_cmd(string arg) {
@@ -289,6 +293,8 @@ private int bans_cmd(string arg) {
 private int worldevent_cmd(string arg) {
     if (!is_admin())
         return 0;
+    if (arg)
+        arg = lower_case(arg);
     "/daemon/mod_d"->audit(name, "worldevent", arg);
     write("/daemon/world_event_d"->command(arg));
     return 1;
@@ -348,6 +354,7 @@ private int promote_cmd(string arg) {
     "/daemon/mod_d"->audit(name, "promote", arg);
     if (arg && sscanf(arg, "%s %s", who, rank) != 2)
         who = arg;
+    rank = lower_case(rank);
     if (rank != "wizard" && rank != "builder")
         return notify_fail("/daemon/message_d"->text("wizard_usage_promote_player_builder", ({  })) + "\n");
     if (who)
@@ -520,12 +527,16 @@ private int advance_cmd(string arg) {
     if (!is_admin())
         return 0;
     "/daemon/mod_d"->audit(name, "advance", arg);
-    if (!arg || sscanf(arg, "%s %d", who, n) != 2 || !(target = find_player(who)))
+    if (!arg || sscanf(arg, "%s %d", who, n) != 2)
         return notify_fail("/daemon/message_d"->text("wizard_usage_advance_player_level", ({  })) + "\n");
+    if (!(target = find_player(lower_case(who))))
+        return notify_fail("/daemon/message_d"->text("wizard_there_is_no_player", ({ who })) + "\n");
     if (n < 1 || n > "/obj/rules"->query_max_level())
         return notify_fail("/daemon/message_d"->text("wizard_level_between", ({ "/obj/rules"->query_max_level() })) + "\n");
+    if (n <= target->query_level())
+        return notify_fail("/daemon/message_d"->text("wizard_already_level", ({ capitalize(target->query_name()), target->query_level() })) + "\n");
     target->set_level(n);
-    write("/daemon/message_d"->text("wizard_done", ({  })) + "\n");
+    write("/daemon/message_d"->text("wizard_is_now_level", ({ capitalize(target->query_name()), target->query_level() })) + "\n");
     return 1;
 }
 
@@ -535,9 +546,13 @@ private int setclass_cmd(string arg) {
     if (!is_admin())
         return 0;
     "/daemon/mod_d"->audit(name, "setclass", arg);
-    if (!arg || sscanf(arg, "%s %s", who, id) != 2 || !(target = find_player(who)))
+    if (!arg || sscanf(arg, "%s %s", who, id) != 2)
         return notify_fail("/daemon/message_d"->text("wizard_usage_setclass_player_class", ({  })) + "\n");
-    target->set_profession(id);
+    if (!(target = find_player(lower_case(who))))
+        return notify_fail("/daemon/message_d"->text("wizard_there_is_no_player", ({ who })) + "\n");
+    if (!target->set_profession(lower_case(id)))
+        return notify_fail("/daemon/message_d"->text("wizard_no_such_class", ({ id, implode(sort_array(keys("/daemon/class_d"->query_professions()), 1), ", ") })) + "\n");
+    write("/daemon/message_d"->text("wizard_class_is_now", ({ capitalize(target->query_name()), target->class_shown() })) + "\n");
     return 1;
 }
 
@@ -564,7 +579,7 @@ private int aggro_cmd(string arg) {
     object target;
     if (!is_wizard())
         return 0;
-    if (arg && sscanf(arg, "%s %s", what, mode) == 2)
+    if (arg && sscanf(lower_case(arg), "%s %s", what, mode) == 2)
         target = present(what, environment());
     if (!target || !target->query_kind() || member(({ "threat", "first", "weakest", "random", "off", "default" }), mode) < 0)
         return notify_fail("/daemon/message_d"->text("wizard_usage_aggro_monster_threat", ({  })) + "\n");

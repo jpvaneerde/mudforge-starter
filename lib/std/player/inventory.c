@@ -332,6 +332,7 @@ private void set_down(object ob, int minutes) {
     unequip(ob);
     move_object(ob, environment());
     ob->lie(60 * minutes);
+    save_soon();
 }
 
 private int drop_one(object ob) {
@@ -466,6 +467,9 @@ private int give_one(object ob, object target) {
     unequip(ob);
     move_object(ob, where);
     ob->stop_rot();
+    save_soon();
+    if (target->is_player())
+        target->passed_on();
     write("/daemon/message_d"->text("player_you_give_to", ({ ob->short(), target->short() })) + "\n");
     "/daemon/message_d"->send(target, "player_gives_you", ({ capitalize(name), ob->short() }));
     "/daemon/event_d"->emit("give", environment(), this_object(), target, ob);

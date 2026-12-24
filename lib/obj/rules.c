@@ -96,6 +96,7 @@ void create() {
     kills_per_hour = n("kills_per_hour", kills_per_hour);
     play_hours_per_day = n("play_hours_per_day", play_hours_per_day);
     gold_per_kill_per_level = n("gold_per_kill_per_level", gold_per_kill_per_level);
+    call_out("work_ahead", 0);
 }
 
 // ----- scaling the world to the levelling settings -----
@@ -119,20 +120,22 @@ int scale_stat_for(int base, int level) {
         return scale_stat(base);
     return base + (scale_stat(base) - base) * (max(level, 1) - 1) / (max_level - 1);
 }
+nosave int *pay_table;    // what query_gold_per_kill says for each level, worked out ahead
+nosave int pay_known;
+private int gold_formula(int level);
 // experience a monster of this level is worth: the same figure xp_for assumes for each kill
 int xp_per_kill(int level) { return formula("xp_per_kill", ([ "level": level ]), 10 + 5 * level); }
-int query_gold_per_kill(int level) { return formula("gold_per_kill", ([ "level": level ]), gold_per_kill_per_level * level); }
+int query_gold_per_kill(int level) {
+    return pay_known > level && level >= 0 ? pay_table[level] : gold_formula(level);
+}
+private int gold_formula(int level) { return formula("gold_per_kill", ([ "level": level ]), gold_per_kill_per_level * level); }
 int monster_health(int level) {
     int hp = formula("monster_health", ([ "level": level ]), 12 + 9 * level);
     return hp < 1 ? 1 : hp;
 }
 
-int squares() {
-    int total;
-    for (int n = 1; n < max_level; n += 1)
-        total += n * n;
-    return total;
-}
+// 1 + 4 + 9 ... up to the level below the top
+int squares() { return (max_level - 1) * max_level * (2 * max_level - 1) / 6; }
 
 // gold earned by playing this many hours straight through the levels, at the designed pace
 int gold_after(int hours) {
@@ -151,7 +154,14 @@ int gold_after(int hours) {
 }
 
 // the gold one day of play earns, averaged over the first six months
-int play_day() { return gold_after(180 * play_hours_per_day) / 180; }
+// (worked out once: every price asks for it, and there may be a thousand levels to add up)
+// play_day_gold in rules.txt says it outright, for a game whose prices should not follow its levels.
+nosave int day_gold = -1;
+int play_day() {
+    if (day_gold < 0)
+        day_gold = n("play_day_gold", 0) || gold_after(180 * play_hours_per_day) / 180;
+    return day_gold;
+}
 
 // a price: so many thousandths of a play day, rounded to a tidy number
 int days_pm(int thousandths) {
@@ -205,19 +215,43 @@ int query_death_minutes() { return death_minutes; }
 
 int query_max_level() { return max_level; }
 
+nosave int *xp_table;     // the total for each level, as far as anyone has asked
+nosave int xp_known;
+
 // total experience needed to reach a level
 int xp_for(int level) {
-    int total;
-    int squares;
+    int all;
     // "xp_needed" in rules.txt: the total experience for a level, from level and maxlevel
     if (cfg["xp_needed"] && cfg["xp_needed"] != "")
         return level <= 1 ? 0 : formula("xp_needed", ([ "level": level, "maxlevel": max_level ]), 0);
-    for (int n = 1; n < max_level; n += 1)
-        squares += n * n;
+    all = max(squares(), 1);
     // (a level takes one fight at least, also when there are hundreds of them)
-    for (int n = 1; n < level; n += 1)
-        total += max(max(hours_to_max * n * n * kills_per_hour * xp_per_kill(n) / squares, xp_per_kill(n)), 1);
-    return total;
+    if (level < 1)
+        return 0;
+    if (!xp_table || sizeof(xp_table) <= level) {
+        xp_table = allocate(max(level, max_level) + 2);
+        xp_known = 1;
+    }
+    while (xp_known < level) {
+        int each = xp_per_kill(xp_known);
+        xp_table[xp_known + 1] = xp_table[xp_known] + max(max(hours_to_max * xp_known * xp_known * kills_per_hour * each / all, each), 1);
+        xp_known += 1;
+    }
+    return xp_table[level];
+}
+
+// A game may have a thousand levels and a formula for each: a piece at a time after the start, so that nobody's command has to pay for it
+void work_ahead() {
+    if (!trusted())
+        return;
+    pay_table = pay_table || allocate(max_level + 1);
+    for (int i = 0; i < 40 && pay_known <= max_level; i += 1) {
+        pay_table[pay_known] = gold_formula(pay_known);
+        pay_known += 1;
+    }
+    xp_for(min(pay_known, max_level));
+    if (pay_known <= max_level)
+        call_out("work_ahead", 0);
 }
 
 string query_aggro() { return aggro; }

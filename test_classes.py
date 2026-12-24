@@ -53,7 +53,7 @@ def skill(c, line, want, secs=0.8):
     return out
 try:
     a=C("boss")
-    names={"wolf":"seer","wuff":"ranger","gle":"bard","asa":"healer","war":"guardian","bla":"duelist","ash":"mage"}
+    names={"wolra":"seer","wuff":"ranger","gle":"bard","asa":"healer","war":"guardian","bla":"duelist","ash":"mage"}
     P={n:C(n) for n in names}
     for n in P: a.send(f"advance {n} 25")
     # ---- races
@@ -70,8 +70,8 @@ try:
     out=P["ash"].send("race islander"); check("Islander choose a race", "Islander" in out)
     out=P["ash"].send("class mage"); check("a Mage by name", "a Mage" in out)
     out=P["gle"].send("race marshfolk"); out=P["gle"].send("class bard"); check("Marshfolk may be a Bard", "Bard" in out)
-    out=P["wolf"].send("race stonekin"); check("an Stonekin cannot be a Ranger", "do not follow" in P["wolf"].send("class ranger"))
-    P["wolf"].send("race nomad"); out=P["wolf"].send("class seer"); check("an Nomad Seer", "Seer" in out)
+    out=P["wolra"].send("race stonekin"); check("an Stonekin cannot be a Ranger", "do not follow" in P["wolra"].send("class ranger"))
+    P["wolra"].send("race nomad"); out=P["wolra"].send("class seer"); check("an Nomad Seer", "Seer" in out)
     # Ranger is human only: wuff is human by default
     P["wuff"].send("class ranger")
     # ---- the arena
@@ -79,7 +79,7 @@ try:
     for n in P: a.send(f"summon {n}")
     a.send("clone /room/dummy"); a.send("clone /room/dummy"); a.send("healall"); time.sleep(0.5)
     # ---- Seer
-    w=P["wolf"]; w.send("healall") if False else None
+    w=P["wolra"]; w.send("healall") if False else None
     skill(w,"foresee","feel the next blow"); skill(w,"thorn dummy","dummy: poison"); skill(w,"hex dummy","hex"); skill(w,"calm dummy","stun")
     skill(w,"mend","mend you"); skill(w,"herblore","passive"); skill(w,"gale dummy","Your gale hits"); skill(w,"warding","ward settles")
     skill(w,"storm","Your storm hits")

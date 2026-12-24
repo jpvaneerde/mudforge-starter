@@ -91,7 +91,7 @@ try:
     except Exception as e:
         if "playwright" not in str(e).lower() and "executable" not in str(e).lower(): raise
         print("skipped - no browser here for the page itself")
-    b.ws.send("quit"); time.sleep(0.5)
+    b.ws.send("quit anyway"); time.sleep(0.5)
     check("quitting closes the socket", "Wait" not in b.read(0.5))
 finally:
     p.kill()

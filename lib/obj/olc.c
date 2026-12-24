@@ -345,7 +345,7 @@ string medit(string arg) {
             break;
         }
         if (sscanf(how, "%d", n) == 1 && "" + n == how) {
-            if (what == "level" ? (n < -50 || n > 50) : (n < 0 || n > 1000))
+            if (what == "level" ? (n < -max(50, "/obj/rules"->query_max_level()) || n > max(50, "/obj/rules"->query_max_level())) : (n < 0 || n > 1000))
                 return "/daemon/message_d"->text("olc_that_number_is_out_of2", ({  })) + "\n";
             s["mods"][what] = n;
             break;

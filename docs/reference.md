@@ -237,7 +237,7 @@ and survive restarts.
 Members in the same room as a kill share its experience and gold, and it counts for their quests,
 even if they did not land a blow. Parties end when members log out.
 
-The admin also has `advance <player> <level>` and `setclass <player> <class>`.
+The admin also has `advance <player> <level>` and `setclass <player> <class>` (a level only goes up).
 
 ## Aggro
 
@@ -284,7 +284,9 @@ Experience stops at the top level. Dropped gear does not survive a server restar
 ## Keeping your things
 If your connection drops, your character stays in the world for 10 minutes (`link_dead_minutes`), where it can still be
 attacked; log in again to carry on where you were. What you carry when you quit, or when those 10
-minutes run out, is left on the floor and crumbles after 10 minutes. To keep something, take it to the inn (up from the village square) and `store` it:
+minutes run out, is left on the floor and crumbles after 10 minutes; `quit` says so first and wants to be typed again. In `rules.txt`
+`quit_drop` can be `carried` (what is worn or wielded stays yours) or `none` (everything does), and `quit_warning|off` leaves out the
+question. To keep something, take it to the inn (up from the village square) and `store` it:
 that is free, and it stays in your locker for good (`locker` lists it, `retrieve` takes it out). `store all` puts everything away.
 Anything dropped or looted and left lying also crumbles after 10 minutes (`litter_minutes`), and gear where you died
 after an hour, except in the room that put it there. A server restart or a second login to the same
@@ -551,7 +553,7 @@ Prices are counted in **play days**: the gold an average day of play earns over 
 
 - **Houses.** At the Estate Office (south of the square) `house buy`. Rent comes out of your purse while you are here, and else, or when the purse is too light, out of your account at the bank, also when you are away. `home` goes there from the town rooms; the south door leads back. Up to 8 things can be placed (`house place X`, `house unplace X`): furniture from the Boutique (east of the Estate Office) and trophies such as a wolf pelt. Selling furniture back to the shop pays half.
 - **Eviction.** Only when there is no gold for the rent, in the purse or the bank, and it is more than 14 days overdue (`grace_days`) does the lease end; whoever is away with the gold in their purse pays when they are back. The placed things wait for 30 days in a claim box at the Estate Office; `house claim` hands them back for a small fee each, as far as your hands and bag allow. `house give up` ends a lease yourself.
-- **Clans.** `clan create <name>`, `invite`, `join`, `leave`, `kick`, `info`, `disband confirm`; `cc <text>` is the clan channel. Gold put in with `clan deposit <n>` goes to the treasury; the leader can take out a quarter of it a day (`clan withdraw`). The leader rents a hall with `clan hall buy` (20 things); rent also comes from the treasury. Members enter with `hall`; only the leader decorates. A hall overdue past the grace period is closed and its things go to the leader's claim box.
+- **Clans.** `clan create <name>`, `invite`, `join`, `leave`, `kick`, `leader <member>` (hands the clan over), `info`, `disband confirm`; `cc <text>` is the clan channel. Gold put in with `clan deposit <n>` goes to the treasury; the leader can take out a quarter of it a day (`clan withdraw`). The leader rents a hall with `clan hall buy` (20 things); rent also comes from the treasury. Members enter with `hall`; only the leader decorates. A hall overdue past the grace period is closed and its things go to the leader's claim box.
 - **Vanity.** `vanity list/buy/set/off` at the Boutique, shown in `who` with the clan tag. Pets are a system of their own (`systems/pets`): `pet buy <cat|dog|fox|owl|rabbit> <name>` gives a companion that follows you and does small things.
 - **Where it is kept.** Ownership of homes, clans, titles and pets is held by the daemons (`housing_d`, `clan_d`, `vanity_d`, `pet_d`) with `save_data`, never in player properties, so wizard code cannot hand them out. Only the game's own code can take gold from a player (`pay`).
 - Furniture, trophies: any item inheriting `std/furniture` (price with `set_price_pm`, in thousandths of a play day), or with `query_trophy()` returning 1, can be placed.
@@ -559,7 +561,7 @@ Prices are counted in **play days**: the gold an average day of play earns over 
 ## Trading, mail, gear, progress and moderation
 
 - **Trade, auction, mail** (`trade_d`, `auction_d`, `mail_d`): safe two-sided trades, a Market Hall auction house (5% fee, 10% cut, a week), and mail that the game also uses for sales and evictions. All ownership is kept in daemon data.
-- **Gear wear** (`std/weapon.c`, `std/armour.c`, `smith_d`, the Smithy room): wear in use, break at 0, repaired and enchanted (to +5, each level three times the last) at the Smithy. Prices are in play days.
+- **Gear wear** (`std/weapon.c`, `std/armour.c`, `smith_d`, the Smithy room): wear in use, break at 0, repaired and enchanted (to +5, `enchant_most`; each level three times the last, `enchant_days`) at the Smithy. Prices are in play days.
 - **Achievements, rankings, reputation** (`achievement_d`, `faction_d`): counters, free titles, `top`; standing with the villagers changes shop prices.
 - **Ascension** (`legacy_d`): `ascend` at the top level restarts at level 1 for +4% health/mana and +2% damage per rank (max 10).
 - **World events** (`world_event_d`, `etc/world_events.txt`): a raid boss and a festival (+50% experience) to start with; the administrator can start one with `worldevent <name>` and end them with `worldevent stop`.
@@ -575,7 +577,7 @@ The administrator is the character named in `MUD_ADMIN`. Everything below is in 
 
 - **Moving:** `goto <player>` (the admin; a path still works for wizards), `summon <player>` calls a player to your room.
 - **Looking:** `stat <player>` (online or not: level, class, gold, room, clan, home, standing, bans, mutes; the address for the admin only), `economy` (gold in purses, treasuries and the auction house, the richest players), `houses`, `clanadmin list`, `auctionadmin list`, `reports`, `errors` (the engine's latest problems and slow scripts), `ipbans`.
-- **Fixing:** `setgold <player> <gold>`, `giveitem <player> <path under /area/>`, `takeitem <player> <thing>`, `evicthouse <player|clan>`, `clanadmin disband <clan>` / `treasury <clan> <gold>`, `auctionadmin cancel <id>`, `mailpurge <player>`, `reports clear`, `saveall`.
+- **Fixing:** `setgold <player> <gold>`, `giveitem <player> <path under /area/>`, `takeitem <player> <thing>`, `evicthouse <player|clan>`, `clanadmin disband <clan>` / `treasury <clan> <gold>` / `leader <clan> <member>`, `auctionadmin cancel <id>`, `mailpurge <player>`, `reports clear`, `saveall`.
 - **People:** `disconnect <player> [why]`, `announce <text>`, `mute`/`unmute`/`mutes`, `ban`/`unban`/`bans`, `banip <online player> [days] [why]` / `unbanip <address>`, `promote` and `demote`, `helper add|remove|list`.
 - **Helpers** (named with `helper add`) get only `stat`, `disconnect`, `announce`, `reports`, `mute`, `unmute` and `mutes`, and can never act on the administrator. They need not be wizards; builders and wizards have these tools as well.
 - Address bans catch everyone behind the same address, so they are the last resort; in Kubernetes the game sees real addresses with `externalTrafficPolicy: Local`. The administrator is never locked out by one.

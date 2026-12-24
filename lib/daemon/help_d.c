@@ -86,7 +86,7 @@ private string money_words(string text) {
     return "/daemon/message_d"->command_words(text);
 }
 
-// {directions}, {attributes} and {hands} in a topic file follow the data files
+// {directions}, {attributes}, {hands} and {quitting} in a topic file follow the data files
 private string filled(string text) {
     string *ways = "/daemon/direction_d"->query_names();
     string list = "";
@@ -97,6 +97,10 @@ private string filled(string text) {
     text = replace_string(text, "{classes}", implode(all, ", "));
     text = replace_string(text, "{class}", sizeof(all) ? all[0] : "<name>");
     text = replace_string(text, "{race}", sizeof(folk) ? sort_array(folk, 1)[0] : "<name>");
+    if (strsrch(text, "{quitting}") >= 0) {
+        string rule = "/obj/rules"->tune_text("quit_drop", "all");
+        text = replace_string(text, "{quitting}", "/daemon/message_d"->text(member(({ "none", "carried" }), rule) < 0 ? "help_quit_all" : "help_quit_" + rule, ({ })));
+    }
     text = replace_string(text, "{directions}", implode(ways, " "));
     text = replace_string(text, "{attributes}\n", list);
     return replace_string(text, "{hands}", "" + "/daemon/body_d"->query_hands());

@@ -52,17 +52,17 @@ class C:
         return plain(got)
     def send(s, x, secs=1): s.s.sendall(x.encode() + b"\r\n"); return s.read(secs)
 
-a = C("boss"); a.send("quit"); time.sleep(0.5)
+a = C("boss"); a.send("quit anyway"); time.sleep(0.5)
 saved = redis("get", "mud:save:/data/players/boss.o"); check("a save is mirrored in Redis", '"name":"boss"' in saved)
 # the file is lost, Redis still has the character
 os.remove(tmp + "/lib/data/players/boss.o")
-a = C("boss"); a.send("look"); a.send("quit"); time.sleep(0.5)
+a = C("boss"); a.send("look"); a.send("quit anyway"); time.sleep(0.5)
 check("a character comes back from Redis when its file is gone", re.search(r'"password_hash":"[^"]*"', saved).group(0) in open(tmp + "/lib/data/players/boss.o").read())
-a.send("quit")
+a.send("quit anyway")
 # Redis emptied: files carry on
 redis("flushall"); a = C("boss"); check("an empty Redis changes nothing", "Village Square" in a.send("look"))
 # a stale copy in Redis must not win
-a.send("quit"); time.sleep(0.5)
+a.send("quit anyway"); time.sleep(0.5)
 old = redis("get", "mud:save:/data/players/boss.o").replace('"gold":0', '"gold":777')
 redis("set", "mud:save:/data/players/boss.o", re.sub(r'"__saved":\d+', '"__saved":1', old))
 a = C("boss"); check("the newer save wins over an old Redis copy", "Gold 777" not in a.send("i"))
@@ -86,7 +86,7 @@ a.send("goto /wizards/eve/rd"); check("a wizard's code cannot use Redis", "ERR" 
 rs.terminate(); rs.wait(); time.sleep(0.3)
 t0 = time.time(); out = a.send("look", 1)
 check("the game carries on without Redis", "Eve" in out and time.time() - t0 < 3)
-a.send("quit"); time.sleep(0.5)
+a.send("quit anyway"); time.sleep(0.5)
 check("saves still reach the file", os.path.exists(tmp + "/lib/data/players/boss.o"))
 rs = start_redis(); time.sleep(6)
 a = C("boss"); check("and it finds Redis again", "Village Square" in a.send("look") and "ERR" not in a.send("goto /room/rd"))

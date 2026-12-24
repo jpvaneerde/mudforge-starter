@@ -98,7 +98,7 @@ try:
     check("help on attributes lists the game's own", "Strength" in out and "Might" not in out, out)
     out=say(c,"help basics",2)
     check("help on basics has the game's directions and hands", "starboard" in out and "4 hands" in out, out)
-    say(c,"quit")
+    say(c,"quit anyway")
     c=C("tester")
     out=say(c,"probe"); check("resistances are still there after logging in again (gear is left behind on quitting)", "LASER=30" in out, out)
     check("nothing went wrong on the way", "went wrong" not in seen, seen)

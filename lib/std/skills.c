@@ -279,13 +279,19 @@ private int attr_cmd(string arg) {
 
 private int skills_cmd(string arg) {
     mapping all = skill_table();
+    string *order = ({ });
     if (has_classes() && !profession)
         return notify_fail("/daemon/message_d"->text("skill_choose_a_class_first", ({  })) + "\n");
-    for (int need = 1; need <= "/obj/rules"->query_max_level(); need += 1)
-        foreach (string id in sort_array(keys(all), 1))
-            if (all[id][1] == need && may_use(all[id][0]))
-                write(sprintf("%s %s (%s%s%s): %s\n", !has_levels() || level >= need ? "*" : " ", id, has_levels() ? "/daemon/message_d"->text("skills_level", ({ need })) : "",
+    foreach (string id in own_skills())
+        order += ({ sprintf("%09d %s", all[id][1], id) });
+    // by level, and by name within one
+    foreach (string row in sort_array(order, 1)) {
+        string id = row[10..];
+        int need = all[id][1];
+        if (need <= "/obj/rules"->query_max_level())
+            write(sprintf("%s %s (%s%s%s): %s\n", !has_levels() || level >= need ? "*" : " ", id, has_levels() ? "/daemon/message_d"->text("skills_level", ({ need })) : "",
                               cost_of(id) ? cost_of(id) + " " + "/daemon/pool_d"->query_name(all[id][5]) : "/daemon/message_d"->text("skills_free", ({ })), query_rank(id) ? "/daemon/message_d"->text("skills_rank", ({ query_rank(id) })) : "", all[id][4]));
+    }
     return 1;
 }
 

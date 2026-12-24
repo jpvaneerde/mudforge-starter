@@ -14,7 +14,7 @@ The starter is a working game. The quickest way to your own is to change it a pi
    Tags: `caster` (counts for "silence" buffs), `discipline` (the class picks a discipline at level 10), `potion_bonus`.
    A new skill needs a line in `skills.txt` and a row in `skill_effects.txt` saying what it does.
 3. **Set the pace.** `rules.txt` (yours in `lib/game/etc/rules.txt`): the level cap, hours to the top level, prices and rent. Skill levels and monsters written
-   for level 25 are scaled to a different cap.
+   for level 25 are scaled to a different cap. `play_day_gold` sets outright what a day of play earns, which every price is a share of.
 4. **Draw your map.** `python3 tools/map_editor.py` opens a map editor in your browser: see [Drawing the map](#drawing-the-map).
 5. **Write rooms.** They live in `lib/area/<area>/room/`; `content_dirs` in `game.txt` names other or more folders (`/area,/realms`). Copy a file from `lib/area/demo/room/`. `lib/area/demo/README.md` says which room shows what. In game, a wizard
    can build with `redit` (rooms), `medit` (monsters), `oedit` (items) and `qedit` (quests); see `help builders`.
@@ -134,7 +134,8 @@ recovery and what a blow brings. A skill names its pool in the cost column of `s
   and `{coin}` is what money is called.
 - `etc/damage_types.txt` lists the damage types and which of them armour stops. A weapon takes one with `set_damage_type("fire");`.
 - `etc/rules.txt` holds the combat and growth formulas (hit chance, damage, armour, critical hits, resistance limits, experience, monster
-  health) and what a death costs: `death_drop`, `death_wake`, `permadeath`, `death_xp_loss_percent` and `fall_gold_percent`.
+  health) and what a death costs: `death_drop`, `death_wake`, `wake_health_percent`, `permadeath`, `death_xp_loss_percent` and `fall_gold_percent`.
+- `quit_drop` in the same file says what quitting leaves on the floor (`all`, `carried` or `none`), `weak_xp_percent` what a weak monster still teaches.
 
 ## Optional systems are folders
 
@@ -279,7 +280,7 @@ and add `login_rules` and `login_gender` to `messages.txt`.
 
 ## Names nobody may take
 
-`etc/names.txt` lists names that could mislead (`admin`, `staff`, `everyone`...). Add your own in `game/etc/names.txt`: `word|whole` for exactly that name, `word|part` when it
+`etc/names.txt` lists names that could mislead (`admin`, `staff`, `everyone`...). What players type for a command and the kinds of `resistances.txt` are kept too; `rest|free` allows one. Add your own in `game/etc/names.txt`: `word|whole` for exactly that name, `word|part` when it
 may not be in a longer one either, `-word` to allow one again. It counts for new characters and accounts.
 
 ## Data files are checked

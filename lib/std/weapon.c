@@ -31,7 +31,7 @@ void wear_out() {
 }
 // the game's smithy only
 void mend() { if (trusted()) durability = 100; }
-void enchant() { if (trusted() && plus < 5) plus++; }
+void enchant() { if (trusted() && plus < "/obj/rules"->tune("enchant_most", 5)) plus++; }
 
 void init() {
     add_action("wield", "wield");

@@ -89,7 +89,7 @@ try:
     out=c.send("mail"); check("list shows it", "bob" in out.lower() and "dagger" in out)
     check("reading", "bargain" in c.send("mail read 2") or "bargain" in c.send("mail read 1"))
     c.send("mail delete all"); check("delete all", "no mail" in c.send("mail"))
-    c.send("mail send bob offline test"); b.send("quit"); time.sleep(1)
+    c.send("mail send bob offline test"); b.send("quit anyway"); time.sleep(1)
     c.send("mail send bob while you were out")
     b=C("bob"); check("mail waits while offline", "unread" in b.hello)
     # -- persistence

@@ -12,7 +12,7 @@ private int repair_cost(object ob, object who) {
 private int enchant_cost(int plus) {
     int days = 1;
     int i;
-    for (i = 0; i < plus; i++)
+    for (i = 0; i < plus && days < 1000000; i++)
         days *= 3;
     return "/obj/rules"->days("/obj/rules"->formula("enchant_days", ([ "plus": plus ]), days));
 }

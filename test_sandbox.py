@@ -12,7 +12,7 @@ L=tmp+"/lib"
 _q=open(L+"/obj/rules.c").read()
 open(L+"/obj/rules.c","w").write(_q.replace('return all[race] || query_start_room();','return "/area/testworld/room/village_square";'))
 r=open(L+"/obj/rules.c").read()
-open(L+"/obj/rules.c","w").write(r.replace("int play_day() { return gold_after(180 * play_hours_per_day) / 180; }","int play_day() { return 100; }"))
+open(L+"/obj/rules.c","w").write(r.replace("day_gold = -1;", "day_gold = 100;"))
 m=open(L+"/systems/mail/mail_d.c").read()
 open(L+"/systems/mail/rules.txt","a").write("\nmail_box|4\n")
 os.makedirs(L+"/wizards/bob",exist_ok=True)

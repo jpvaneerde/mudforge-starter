@@ -90,7 +90,7 @@ try:
     a.send("clone /area/testworld/item/talking_sword"); a.send("get sword"); a.send("drop sword"); b.send("get dagger from bag"); b.send("get sword")
     out=b.send("wield dagger"); check("a one-handed weapon leaves one hand", "You wield" in out)
     out=b.send("wield staff"); check("a second hand is not enough for a staff while carrying", "both hands" in out)
-    b.send("quit"); time.sleep(1)
+    b.send("quit anyway"); time.sleep(1)
     out=a.send("lockerof bob",1.5)
     check("admin sees a locker (offline)", out.count("greater mana potion") == 10)
     check("a missing player is reported", "no such player" in a.send("lockerof nobody"))

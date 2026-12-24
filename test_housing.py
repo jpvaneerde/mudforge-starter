@@ -7,7 +7,7 @@ testworld.install(tmp+"/lib")
 _rp=tmp+"/lib" + "/obj/rules.c"; _t=open(_rp).read(); open(_rp, "w").write(_t.replace('string query_tutorial_room() { return "/daemon/config_d"->get("tutorial_room"); }', 'string query_tutorial_room() { return 0; }'))
 # the real prices are a share of a play day worth thousands; the test makes a day worth 100 gold
 r=open(tmp+"/lib/obj/rules.c").read()
-r=r.replace("int play_day() { return gold_after(180 * play_hours_per_day) / 180; }","int play_day() { return 100; }")
+assert "day_gold = -1;" in r; r=r.replace("day_gold = -1;","day_gold = 100;")
 open(tmp+"/lib/obj/rules.c","w").write(r)
 def _rt(**kw):   # rules.txt overrides the defaults in rules.c, so tests change the numbers there
     import re as _re
@@ -110,7 +110,7 @@ try:
     check("a trophy can be placed", "You place it" in b.send("house place pelt"))
     # rent: due in 7 days; log-in takes it
     b.send("goto /room/purse"); b.send("late 8")
-    b.send("quit"); time.sleep(1); b=C("bob")
+    b.send("quit anyway"); time.sleep(1); b=C("bob")
     out=b.read(0.3)
     b.send("goto /area/testworld/room/village_square")
     check("rent is taken at login", "3725" in b.send("i"))
@@ -118,7 +118,7 @@ try:
     n=C("ned"); a.send("promote ned"); rich(n,4)
     n.send("goto /area/testworld/room/estate_office"); check("ned buys a house", "hands you a key" in n.send("house buy"))
     n.send("goto /area/testworld/room/boutique"); n.send("buy chair"); n.send("home"); n.send("house place chair")
-    n.send("goto /room/purse"); n.send("late 900"); n.send("quit"); time.sleep(1); n=C("ned")
+    n.send("goto /room/purse"); n.send("late 900"); n.send("quit anyway"); time.sleep(1); n=C("ned")
     check("an old debt means eviction at login", "Evicted" in n.hello)
     n.send("goto /area/testworld/room/estate_office")
     check("no house any more", "no house" in n.send("house"))
@@ -188,7 +188,7 @@ try:
     check("it can't be taken", "can't take" in k.send("get whiskers") or "no whiskers" in k.send("get whiskers").lower())
     # -- persistence of the house across a restart
     rich(k,40); k.send("goto /area/testworld/room/estate_office"); k.send("house buy")
-    k.send("quit"); a.send("shutdown"); p.wait(timeout=15)
+    k.send("quit anyway"); a.send("shutdown"); p.wait(timeout=15)
     p=subprocess.Popen([os.environ.get("MUD_BIN","target/release/mudforge")],env=env,stdout=log,stderr=subprocess.STDOUT,text=True); time.sleep(1.5)
     k=C("kim"); k.send("goto /area/testworld/room/village_square")
     check("house and clan survive a restart", "holds" in k.send("house") and "Iron Wolves" in k.send("clan"))

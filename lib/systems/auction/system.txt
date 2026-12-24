@@ -1,4 +1,4 @@
-about|listings that others bid on
+about|things players sell each other, at a price they set
 version|1
 starter|2
 uses|mail,achievements
