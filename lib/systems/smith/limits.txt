@@ -1,0 +1,4 @@
+# The least and the most a number of this system may be (see /etc/limits.txt).
+smith_mend_pm|0|100000
+mender_percent|0|10000
+enchant_most|0|100

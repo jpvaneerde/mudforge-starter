@@ -1,0 +1,3 @@
+# The least and the most a number of this system may be (see /etc/limits.txt).
+shop_refuse_points|-1000000|0
+faction_most|1|1000000

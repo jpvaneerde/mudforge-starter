@@ -610,9 +610,11 @@ def names_command(where, line, text):
 HELPED = {f[0] for _, f in rows("/etc/help_commands.txt")} | {w for f in glob.glob(ROOT + "/lib/etc/commands.txt") + glob.glob(ROOT + "/lib/systems/*/commands.txt") for w in re.findall(r"(?m)^([a-z]+)\|", open(f).read())}
 for n, f in rows("/etc/messages.txt"):
     if not f[0].startswith("login_"): names_command("/etc/messages.txt", n, f"{f[1]}")
+for n, f in rows("/etc/subcommands.txt"):
+    if len(f[0].split(" ")) != 2 or f[0].split(" ")[0] not in LAST: problem("/etc/subcommands.txt", n, f"'{f[0]}' is not a command and the word after it")
 for code in LANGS:
     for n, f in rows(f"/lang/{code}/commands.txt"):
-        if f[0] not in LAST and f[0] not in {d[0] for _, d in rows("/etc/directions.txt")} | set(skills): problem(f"/lang/{code}/commands.txt", n, f"'{f[0]}' is not a command, a direction or a skill")
+        if f[0].split(" ")[0] not in LAST and f[0] not in {d[0] for _, d in rows("/etc/directions.txt")} | set(skills): problem(f"/lang/{code}/commands.txt", n, f"'{f[0]}' is not a command, a direction or a skill")
 TOKENS = set("hHmMpPxXlgarntwfTNskW%")
 for n, f in rows("/etc/score.txt") + [(n, ["prompt", f[1]]) for n, f in rows("/etc/messages.txt") if f[0] == "prompt_default"]:
     for t in re.findall(r"%(\{[a-z_]+\}|.)", f[1]):

@@ -1,6 +1,6 @@
 Houses and halls
   {cmd:house}               your lease and what you have placed
-  {cmd:house} buy           a private house, sold {place:housing}; rent is taken from your {coin} at login
+  {cmd:house} buy           a private house, sold {place:housing}; rent comes from your purse or the bank
   {cmd:home} / {cmd:hall}         go to your house, or your group's hall, from the town rooms
   {cmd:house} place X       (in your home) place furniture or a trophy; house unplace X takes it back
   {cmd:house} claim         ({place:housing}) get your things back after an eviction

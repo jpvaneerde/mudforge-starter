@@ -49,7 +49,7 @@ internet, give the game a certificate (`MUD_TLS_CERT`, `MUD_TLS_KEY`; it then li
 | Other languages | `lib/lang/`, made with `tools/translate.py` |
 | How the score can look | `lib/etc/score.txt` |
 | The steps of making a character | `lib/etc/login.txt` |
-| Levels, pacing, prices, rent, timers | `lib/obj/rules.c` |
+| Levels, pacing, prices, rent, timers | `lib/etc/rules.txt`, and the `rules.txt` of each system |
 | The overland map and its places | `python3 tools/map_editor.py`, a map editor in your browser; the files are in `lib/map/` |
 | Rooms, monsters, items, quests | `lib/area/<area>/room|mob|item|quest/` |
 | Help pages | `lib/help/`, `lib/daemon/help_d.c` |

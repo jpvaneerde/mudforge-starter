@@ -118,7 +118,7 @@ try:
     n=C("ned"); a.send("promote ned"); rich(n,4)
     n.send("goto /area/testworld/room/estate_office"); check("ned buys a house", "hands you a key" in n.send("house buy"))
     n.send("goto /area/testworld/room/boutique"); n.send("buy chair"); n.send("home"); n.send("house place chair")
-    n.send("goto /room/purse"); n.send("late 60"); n.send("quit"); time.sleep(1); n=C("ned")
+    n.send("goto /room/purse"); n.send("late 900"); n.send("quit"); time.sleep(1); n=C("ned")
     check("an old debt means eviction at login", "Evicted" in n.hello)
     n.send("goto /area/testworld/room/estate_office")
     check("no house any more", "no house" in n.send("house"))
@@ -163,7 +163,7 @@ try:
     check("the guest is shown out", "shown out" in n.read(0.5))
     check("and can't come back", "not been invited" in n.send("visit iron wolves"))
     # the hall's rent comes from the treasury; overdue past the grace period, the hourly check closes it
-    a.send("goto /room/purse"); a.send("lateclan 25"); a.send("hour",1.0)
+    a.send("goto /room/purse"); a.send("lateclan 9000"); a.send("hour",1.0)
     check("an overdue hall is closed", "no hall" in b.send("hall") or "has no hall" in b.send("hall"))
     k.send("goto /area/testworld/room/estate_office"); k.send("hall")
     check("the leader's things wait in the claim box", "claim box" in k.send("house"))

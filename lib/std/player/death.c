@@ -159,4 +159,7 @@ void revive() {
         return;
     "/daemon/message_d"->send(this_object(), "player_revives_you", ({ capitalize(previous_object()->query_name()) }));
     get_up(fell_at, max_hp / 3);
+    // a moment to get away from whatever stands there (revive_rounds in rules.txt)
+    if ("/obj/rules"->tune("revive_rounds", 3) > 0 && hp > 0)
+        add_effect("risen", "/obj/rules"->tune("revive_rounds", 3), 1, this_object());
 }

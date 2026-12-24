@@ -1,0 +1,4 @@
+# Other words for what goes with a command: "command word|words". The first word after auction, bank, clan, house, mail, pet, quest, trade,
+# vanity, score, colour, prompt and language commands may be one of these. The word the code knows goes on working.
+#   auction sell|verkoop,aanbieden
+# In a game that is played in more than one language they go in that language's commands.txt, written the same way.

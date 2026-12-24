@@ -1,0 +1,5 @@
+# The least and the most a number of this system may be (see /etc/limits.txt).
+auction_fee_percent|0|100
+auction_cut_percent|0|100
+auction_days|1|365
+auction_listings|1|1000

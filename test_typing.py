@@ -43,12 +43,18 @@ with Game(5574) as g:
     out = vera.send("get all from bag"); g.check("get all from a bag, as far as the hands go", out.count("You take") == 2, out)
     out = vera.send("Store All"); g.check("store all", out.count("You lock away") == 3 and "3 of 50" in vera.send("locker"), out)
     out = vera.send("retrieve all healing"); g.check("retrieve all", out.count("from your locker") == 3 and "0 of 50" in vera.send("locker"), out)
-    at("wim", "inn"); vera.read(0.3); out = vera.send("give all to Wim"); g.check("give all, as much as they can hold", out.count("You give a healing potion to wim") == 2, out)
+    at("wim", "inn"); vera.read(0.3); out = vera.send("give all to Wim"); g.check("give all, as much as they can hold", out.count("You give a healing potion to Wim") == 2, out)
     out = vera.send("look at Wim"); g.check("look at someone by the name you see", "don't see" not in out, out)
 
     # one of three goblins, and a last blow
     at("vera", "dark_forest"); vera.read(0.3); out = vera.send("Kill the Goblin 2"); g.check("the second goblin", "You attack a goblin" in out, out)
-    at("vera", "village_square"); boss.send("slay vera", 1); out = vera.read(1); g.check("health is never shown below nought", "(-" not in out, out)
+    # a real last blow, then a healer
+    g.put("/area/testworld/mob/brute.c", 'inherit "std/foe";\nvoid create() { ::create(); setup("a brute", "brute", 1); max_hp = hp = 500; }\nint strike_damage() { return 5000; }\n')
+    hana = g.player("hana", cls="healer"); boss.send("advance hana 10"); at("vera", "sunny_meadow"); at("hana", "sunny_meadow"); boss.send("goto /area/testworld/room/sunny_meadow"); boss.send("clone /area/testworld/mob/brute"); vera.read(0.3)
+    out = vera.send("kill brute", 5); g.check("health is never shown below nought", re.search(r"hits you for \d+\. \(0/\d+\)", out) and "You fall" in out, out)
+    out = hana.send("revive Vera", 0.5); g.check("names keep their capital", "You revive Vera." in out, out)
+    out = vera.send("kill brute", 3); g.check("someone just revived has a moment to get away", "You are only just up again" in out and "You fall" not in out, out)
+    out = vera.send("north") + vera.send("east", 1); g.check("...and does", "fall" not in vera.send("look"), out)
     code = g.finish()
 
 # ---- numbers that would break the game
@@ -69,5 +75,30 @@ with Game(5574) as g:
     g.put("/wizards/mallory/rooms/lab.c", 'inherit "std/room";\nvoid create() { set_short("Lab"); }\nvoid init() { add_action("a", "pa"); }\n'
           'int a(string x) { mixed l = allocate(2000); for (int i = 0; i < 2000; i++) l[i] = i % 3 ? to_string(random(1000)) : i % 2 ? random(1000) : random(1000) * 1.0; l = sort_array(l, 1); write("sorted " + intp(l[0]) + floatp(l[0]) + stringp(l[1999]) + "\\n"); return 1; }\n')
     boss = g.player("boss"); boss.send("goto /wizards/mallory/rooms/lab"); out = boss.send("pa", 1); g.check("a mixed list can be sorted", re.search("sorted (10|01)1", out), out)
+    if g.failed: code = 1
+
+# ---- a game in another language: its small words, its word for all, its words that go with a command
+with Game(5574) as g:
+    g.put("/game/etc/messages.txt", "word_all|alles\nword_from|uit,van\nword_in|in\nword_to|aan\nword_at|naar\nword_about|over\nword_door|deur\nengine_articles|de,het,een\nengine_what|Wat?\n")
+    g.put("/game/etc/commands.txt", "get|pak|self|get|||\nput|stop|self|put|||\ngive|geef|self|give_cmd|||\nlook|kijk|self|look|||\ndeposit|stort|/systems/bank/bank_d|command|wvl|bank|\nauction|veiling|/systems/auction/auction_d|command|ws|auction|settle\n")
+    g.put("/game/etc/subcommands.txt", "auction sell|verkoop,aanbieden\n")
+    g.data_ok(); g.start(); boss, vera, wim = g.player("boss"), g.player("vera"), g.player("wim")
+    def at(who, room): boss.send("goto /area/testworld/room/" + room); boss.send("summon " + who); boss.send("goto /area/wizhall/room/hall")
+    boss.send("setgold vera 500"); at("vera", "market_stall"); vera.send("buy dagger"); vera.send("buy leather cap"); at("vera", "village_square"); vera.read(0.3)
+    out = vera.send("stop Alles in de chest"); g.check("put all in the chest", out.count("You put") == 2, out)
+    out = vera.send("pak de dagger uit het chest") + vera.send("pak alles van chest"); g.check("get from it", out.count("You take") == 2, out)
+    at("wim", "village_square"); out = vera.send("geef cap aan Wim"); g.check("give to someone", "You give a leather cap to Wim" in out, out)
+    out = vera.send("kijk naar Wim") + vera.send("kijk in de chest"); g.check("look at and in", "don't see" not in out, out)
+    at("vera", "market_hall"); out = vera.send("veiling Verkoop dagger 10"); g.check("a word that goes with a command", "Listed a sharp dagger for 10 gold" in out, out)
+    at("vera", "bank"); out = vera.send("stort Alles"); g.check("all of it to the bank", "You deposit" in out, out)
+    out = vera.send("xyzzy"); g.check("what the game says to nonsense", "Wat?" in out and "What?" not in out, out)
+    g.check("no errors", g.errors() == "", g.errors())
+    # the same for one player of several languages
+    g.process.terminate(); g.process.wait(timeout=20); import os
+    for f in ("messages", "commands", "subcommands"): os.remove(g.lib + f"/game/etc/{f}.txt")
+    g.put("/lang/nl/messages.txt", "language_name|Nederlands\nword_all|alles\nword_from|uit\nengine_what|Wat?\n"); g.put("/lang/nl/commands.txt", "get|pak\nauction sell|verkoop\nauction|veiling\n")
+    g.data_ok(); g.start(); boss, vera = g.player("boss"), g.player("vera"); vera.send("language nl"); out = vera.send("xyzzy"); g.check("in the player's own language", "Wat?" in out, out)
+    boss.send("setgold vera 100"); boss.send("goto /area/testworld/room/market_hall"); boss.send("summon vera"); boss.send("giveitem vera /area/testworld/item/torch"); vera.read(0.3); out = vera.send("veiling verkoop torch 5"); g.check("with the player's own words", "torch" in out and "Usage" not in out and "list [word]" not in out, out)
+    g.check("no errors in that either", g.errors() == "", g.errors())
     if g.failed: code = 1
 sys.exit(code)

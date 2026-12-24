@@ -141,7 +141,7 @@ string command(object who, string arg) {
         save();
         return "/daemon/message_d"->text("mail_read", ({ capitalize(box[n - 1]["from"]), (time() - box[n - 1]["at"]) / 60, box[n - 1]["text"] })) + "\n";
     case "delete":
-        if (rest == "all") {
+        if (rest && "/daemon/message_d"->is_word(rest, "word_all")) {
             boxes[name] = ({ });
             save();
             return "/daemon/message_d"->text("mail_your_mail_is_cleared", ({  })) + "\n";

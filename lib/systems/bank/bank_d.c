@@ -10,9 +10,21 @@ private void save(string who) { store_sync("bank.accounts", accounts, ({ who }))
 
 int balance(string who) { return accounts[who]; }
 
+// the game itself takes gold for something that was agreed, such as rent, also from someone who is away: 1 when it was there
+int charge(string who, int n, string why) {
+    if (!trusted() || n < 0 || accounts[who] < n)
+        return 0;
+    accounts[who] -= n;
+    if (!accounts[who])
+        m_delete(accounts, who);
+    save(who);
+    log_file("bank.log", sprintf("%d %s charged %d for %s\n", time(), who, n, why));
+    return 1;
+}
+
 private int amount(object who, string arg, int most) {
     int n;
-    if (arg == "all")
+    if (arg && "/daemon/message_d"->is_word(arg, "word_all"))
         return most;
     n = "/daemon/money_d"->parse(arg);
     if (n < 1)
@@ -21,7 +33,7 @@ private int amount(object who, string arg, int most) {
 }
 
 string command(object who, string verb, string arg) {
-    string sum;
+    string *two;
     string name, to;
     int n;
     object other;
@@ -60,9 +72,10 @@ string command(object who, string verb, string arg) {
         who->save_me();
         return "/daemon/message_d"->text("bank_you_withdraw_gold_your_balance", ({ n, accounts[name] })) + "\n";
     case "transfer":
-        if (!arg || sscanf(arg, "%s to %s", sum, to) != 2 || (n = "/daemon/money_d"->parse(sum)) < 1)
+        two = arg ? "/daemon/message_d"->split(arg, "word_to") : 0;
+        if (!two || (n = "/daemon/money_d"->parse(two[0])) < 1)
             return "/daemon/message_d"->text("bank_transfer_gold_to_player", ({  })) + "\n";
-        to = lower_case(to);
+        to = lower_case(two[1]);
         if (to == name || !"/daemon/social_d"->exists(to))
             return "/daemon/message_d"->text("bank_there_is_no_such_player", ({  })) + "\n";
         if (n > accounts[name])

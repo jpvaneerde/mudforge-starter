@@ -1,0 +1,11 @@
+# The least and the most a number of this system may be (see /etc/limits.txt).
+house_days|0|100000
+house_rent_pm|0|1000000
+house_slots|0|1000
+hall_days|0|100000
+hall_rent_pm|0|1000000
+hall_slots|0|1000
+rent_days|1|365
+grace_days|0|3650
+claim_days|1|3650
+claim_fee_pm|0|1000000

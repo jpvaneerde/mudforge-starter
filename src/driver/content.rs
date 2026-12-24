@@ -16,6 +16,12 @@ pub struct Content {
     files: BTreeSet<String>,
 }
 
+/// The numbers of the game (etc/rules.txt) and of its systems, the starter's and its own.
+fn is_numbers(path: &str) -> bool {
+    let path = path.strip_prefix("game/").unwrap_or(path);
+    path == "etc/rules.txt" || path.strip_prefix("systems/").and_then(|p| p.strip_suffix("/rules.txt")).is_some_and(|p| !p.contains('/'))
+}
+
 /// What may be replaced in a running game. The rest of the mudlib needs a restart.
 fn live(path: &str, built: &str, dirs: &[String]) -> bool {
     // what was made in the game (medit, oedit, qedit) is kept with the saves: no archive brings it, and none takes it away
@@ -24,6 +30,7 @@ fn live(path: &str, built: &str, dirs: &[String]) -> bool {
     }
     dirs.iter().any(|d| path.strip_prefix(&d[1..]).is_some_and(|p| p.starts_with('/')))
         || path == "obj/rules.c"
+        || is_numbers(path)
         || path.strip_prefix("room/").is_some_and(|p| !p.contains('/') && p.ends_with(".c"))
 }
 
@@ -90,7 +97,8 @@ impl Content {
             std::fs::write(&target, data).map_err(|e| format!("{name}: {e}"))?;
             changed.push(name.clone());
         }
-        for name in self.files.difference(&new) {
+        // (numbers that an archive does not bring stay as they are)
+        for name in self.files.difference(&new).filter(|n| !is_numbers(n)) {
             if std::fs::remove_file(lib.join(name)).is_ok() {
                 changed.push(name.clone());
             }
@@ -129,7 +137,9 @@ impl Driver {
     fn reload(&mut self, changed: &[String]) {
         println!("Content changed: {}", changed.join(", "));
         self.programs.clear();
-        for file in changed {
+        // the numbers are read by /obj/rules
+        let numbers = changed.iter().any(|f| is_numbers(f)) && !changed.iter().any(|f| f == "obj/rules.c");
+        for file in changed.iter().map(String::as_str).chain(numbers.then_some("obj/rules.c")) {
             let Some(path) = file.strip_suffix(".c").map(|p| format!("/{p}")) else { continue };
             let Some(ob) = self.names.get(&path).cloned() else { continue };
             self.begin(None, Default::default());

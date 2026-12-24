@@ -8,5 +8,7 @@ cd "$1"
 dirs=$(cat etc/game.txt game/etc/game.txt 2>/dev/null | sed -n 's/^content_dirs|//p' | tail -1 | tr ',' ' ' | sed 's,/*\([^ ]*\),\1,g')
 found=""
 for d in ${dirs:-area}; do [ -d "$d" ] && found="$found $d"; done
+# the numbers: the starter's, the game's own and those of the systems
+for f in etc/rules.txt game/etc/rules.txt systems/*/rules.txt game/systems/*/rules.txt; do [ -f "$f" ] && found="$found $f"; done
 # shellcheck disable=SC2086
 tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner --mode=u=rwX,go=rX -cf - $found obj/rules.c room/*.c | gzip -n > "$out"

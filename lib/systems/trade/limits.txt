@@ -1,0 +1,2 @@
+# The least and the most a number of this system may be (see /etc/limits.txt).
+trade_wait|10|86400

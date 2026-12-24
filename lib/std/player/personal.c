@@ -14,11 +14,15 @@ int reader_mode;
 string description;
 string language;                // a folder of /lang, or 0 for the game's own
 
+string query_language();
 private string say_it(string key, mixed *args) { return "/daemon/message_d"->text(key, args) + "\n"; }
 // what is typed after a command, with the first word in small letters: 'Short' is 'short', 'own Hello' keeps its capital
+// (and a word that stands for another there: subcommands.txt, or "auction sell|verkoop" in a language's commands.txt)
 private string low_first(string arg) {
     int at = strsrch(arg, " ");
-    return at < 0 ? lower_case(arg) : lower_case(arg[0..at]) + arg[at + 1..];
+    string first = lower_case(at < 0 ? arg : arg[0..at - 1]);
+    first = "/daemon/message_d"->command_in(query_language(), query_verb() + " " + first) || "/daemon/command_d"->sub(query_verb(), first);
+    return at < 0 ? first : first + arg[at..];
 }
 
 private int most(string key, int usual) { return "/obj/rules"->tune(key, usual); }

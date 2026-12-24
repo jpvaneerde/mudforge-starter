@@ -1,0 +1,5 @@
+# The least and the most a number of this system may be (see /etc/limits.txt).
+mail_box|1|1000
+mail_per_hour|0|1000
+mail_same_per_day|0|1000
+mail_length|1|4000

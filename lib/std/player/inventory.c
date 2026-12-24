@@ -58,7 +58,7 @@ private object *all_of(string arg, object *from) {
     string what;
     object *out = ({ });
     arg = simplify(arg);
-    foreach (string word in explode("/daemon/message_d"->text("word_all", ({ })), ",")) {
+    foreach (string word in "/daemon/message_d"->words_for("word_all")) {
         if (arg == word)
             return from;
         if (sscanf(arg, word + " %s", what) == 1) {
@@ -305,12 +305,14 @@ private int get_many(object *list) {
 
 // "get coin", "get coin 2", "get all" or "get coin from chest"
 private int get(string arg) {
-    string what, where;
+    string what, where, *two;
     object *many;
     object box;
     if (!arg)
         return notify_fail("/daemon/message_d"->text("player_get_what", ({  })) + "\n");
-    if (sscanf(arg, "%s from %s", what, where) == 2) {
+    if ((two = "/daemon/message_d"->split(arg, "word_from"))) {
+        what = two[0];
+        where = two[1];
         box = present(where, this_object());
         if (!box)
             box = present(where, environment());
@@ -355,12 +357,14 @@ private int drop(string arg) {
 }
 
 private int put(string arg) {
-    string what, where;
+    string what, where, *two;
     object ob, box;
     object *many;
     int n;
-    if (!arg || sscanf(arg, "%s in %s", what, where) != 2)
+    if (!arg || !(two = "/daemon/message_d"->split(arg, "word_in")))
         return notify_fail("/daemon/message_d"->text("player_put_what_in_what", ({  })) + "\n");
+    what = two[0];
+    where = two[1];
     ob = find_mine(what);
     box = present(where, this_object());
     if (!box)
@@ -469,12 +473,14 @@ private int give_one(object ob, object target) {
 }
 
 private int give_cmd(string arg) {
-    string what, who;
+    string what, who, *two;
     object target;
     object *many;
     int n;
-    if (!arg || sscanf(arg, "%s to %s", what, who) != 2)
+    if (!arg || !(two = "/daemon/message_d"->split(arg, "word_to")))
         return notify_fail("/daemon/message_d"->text("player_give_what_to_whom", ({  })) + "\n");
+    what = two[0];
+    who = two[1];
     target = present(who, environment());
     many = all_of(what, loose());
     if (!many || !sizeof(many))

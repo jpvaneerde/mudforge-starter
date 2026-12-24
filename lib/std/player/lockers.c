@@ -109,7 +109,7 @@ private int retrieve(string arg) {
     if (!arg)
         return notify_fail("/daemon/message_d"->text("player_retrieve_what", ({  })) + "\n");
     arg = simplify(arg);
-    foreach (string word in explode("/daemon/message_d"->text("word_all", ({ })), ","))
+    foreach (string word in "/daemon/message_d"->words_for("word_all"))
         if (arg == word || sscanf(arg, word + " %s", what) == 1) {
             foreach (mapping entry in kept)
                 if (!what || strsrch(lower_case(entry["name"]), what) >= 0)

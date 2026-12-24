@@ -519,6 +519,8 @@ private int advance_cmd(string arg) {
     "/daemon/mod_d"->audit(name, "advance", arg);
     if (!arg || sscanf(arg, "%s %d", who, n) != 2 || !(target = find_player(who)))
         return notify_fail("/daemon/message_d"->text("wizard_usage_advance_player_level", ({  })) + "\n");
+    if (n < 1 || n > "/obj/rules"->query_max_level())
+        return notify_fail("/daemon/message_d"->text("wizard_level_between", ({ "/obj/rules"->query_max_level() })) + "\n");
     target->set_level(n);
     write("/daemon/message_d"->text("wizard_done", ({  })) + "\n");
     return 1;
