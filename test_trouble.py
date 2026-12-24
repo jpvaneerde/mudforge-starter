@@ -97,4 +97,37 @@ with Game(5690) as g:
     left = [f for f in glob.glob(g.lib + "/data/**/*", recursive=True) if os.path.isfile(f) and "/backup/" not in f and b"veraline" in open(f, "rb").read().lower()]
     g.check("nothing about them is left in the saves, the records or the logs", left == [], str(left) + "".join(re.findall(r".{60}veraline.{40}", open(left[0], "rb").read().decode(errors="replace"), re.I)[:4] if left else []))
     if g.failed: code = 1
+
+# ---- a new password is typed twice, as nobody sees it
+with Game(5690) as g:
+    g.setting("password_twice", "1"); g.start(MUD_IP_PER_MINUTE="50")
+    out = typed("wilma", "correcthorse", "correcthorsf", secs=1.2); g.check("two different passwords: it asks again", "once more" in out and "not the same" in out and "Email" not in out, out)
+    out = typed("wilma", "correcthorse", "correcthorse", secs=1.5); g.check("the same twice is good", "Email" in out, out)
+    if g.failed: code = 1
+
+# ---- a renewed certificate counts without a restart
+import datetime, ssl
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec
+def certificate(folder, name):
+    key = ec.generate_private_key(ec.SECP256R1()); who = x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME, name)]); now = datetime.datetime.now(datetime.timezone.utc)
+    cert = x509.CertificateBuilder().subject_name(who).issuer_name(who).public_key(key.public_key()).serial_number(x509.random_serial_number()).not_valid_before(now - datetime.timedelta(days=1)).not_valid_after(now + datetime.timedelta(days=9)).sign(key, hashes.SHA256())
+    pem = serialization.Encoding.PEM
+    return cert.public_bytes(pem), key.private_bytes(pem, serialization.PrivateFormat.PKCS8, serialization.NoEncryption())
+def served():
+    c = ssl.create_default_context(); c.check_hostname = False; c.verify_mode = ssl.CERT_NONE
+    s = c.wrap_socket(socket.create_connection(("127.0.0.1", 5693)))
+    return s, x509.load_der_x509_certificate(s.getpeercert(True)).subject.rfc4514_string()
+with Game(5690) as g:
+    c, k = g.tmp + "/c.pem", g.tmp + "/k.pem"
+    one, two = certificate(g.tmp, "first"), certificate(g.tmp, "second")
+    open(c, "wb").write(one[0]); open(k, "wb").write(one[1])
+    g.start(MUD_TLS_CERT=c, MUD_TLS_KEY=k, MUD_TLS_BIND="127.0.0.1:5693", MUD_TLS_CHECK="1", MUD_IP_CONNECTIONS="20", MUD_IP_PER_MINUTE="50")
+    old, name = served(); got = [name]
+    open(c, "wb").write(two[0]); time.sleep(2.5); got.append(served()[1])
+    open(k, "wb").write(two[1]); time.sleep(2.5); got.append(served()[1])
+    g.check("a new certificate is taken up once both files are there", got == ["CN=first", "CN=first", "CN=second"], str(got))
+    old.sendall(b"nosuchone\r\n"); old.settimeout(3); g.check("and who was connected stays", len(old.recv(1000)) > 0)
+    if g.failed: code = 1
 sys.exit(code)

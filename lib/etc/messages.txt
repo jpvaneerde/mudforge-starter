@@ -1093,3 +1093,5 @@ admin_erase_sure|This takes away for good: %2, with everything the game keeps ab
 admin_erased|Done: %1 character(s) erased. The daily copies of the saves still hold them until those are replaced (MUD_BACKUPS days).
 admin_erase_wizard|There is also a folder /wizards/%1/, which was left alone.
 word_erased|someone
+login_password_again|Type it once more: 
+login_password_differs|Those two were not the same. Choose a password: 

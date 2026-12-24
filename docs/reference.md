@@ -24,7 +24,7 @@ TLS listens on port 4443. Players need a TLS-capable client, for example:
 
 The server refuses a public `MUD_BIND` unless you set `MUD_ALLOW_PLAINTEXT=1`.
 Behind a proxy, all players share one address, so raise the per-address limits.
-Restart the server after renewing the certificate.
+A renewed certificate is taken up by itself within a minute (`MUD_TLS_CHECK`, seconds); nobody is disconnected.
 
 | Variable           | Default        | Meaning                                  |
 |--------------------|----------------|------------------------------------------|
@@ -39,6 +39,7 @@ Restart the server after renewing the certificate.
 | MUD_WIZARD_MB      | 20             | Megabytes of files that one wizard may keep |
 | MUD_BACKUPS        | 7              | How many daily copies of the saves to keep (0: none) |
 | MUD_LOCK_WAIT      | 30             | Seconds to wait at the start for another copy of the game to let go of the saves |
+| MUD_TLS_CHECK      | 60             | Seconds between looks whether the certificate was renewed |
 | MUD_AUTOSAVE       | 60             | Seconds between saves                    |
 | MUD_MEMORY_MB      | 512            | Memory cap for the server                |
 | MUD_GC             | 60             | Seconds between leak checks              |

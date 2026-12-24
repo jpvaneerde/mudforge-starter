@@ -144,6 +144,32 @@ private void no_such_account(string s) {
 
 // ----- new characters -----
 
+// A new password is typed hidden, so it is asked for once more (password_twice in game.txt).
+nosave string once;          // what was typed the first time
+nosave string once_for;      // which question that was, and who takes the hash
+nosave string once_to;
+private void ask_twice(string s, string question, string to) {
+    if ("/daemon/config_d"->get("password_twice") == "0") {
+        hash_password(s, to);
+        return;
+    }
+    once = s;
+    once_for = question;
+    once_to = to;
+    write("/daemon/message_d"->text("login_password_again", ({ })));
+    input_to("same_password", 1);
+}
+private void same_password(string s) {
+    string first = once;
+    once = 0;
+    if (s != first) {
+        write("/daemon/message_d"->text("login_password_differs", ({ })));
+        input_to(once_for, 1);
+        return;
+    }
+    hash_password(s, once_to);
+}
+
 private void new_password(string s) {
     if (strlen(s) < 8) {
         write("/daemon/message_d"->text("login_at_least_characters", ({ })));
@@ -155,7 +181,7 @@ private void new_password(string s) {
         input_to("new_password", 1);
         return;
     }
-    hash_password(s, "hashed");
+    ask_twice(s, "new_password", "hashed");
 }
 
 // Called by the driver. previous_object() is 0 then, and never for a call from other code.
@@ -272,7 +298,7 @@ private void new_acct_password(string s) {
         input_to("new_acct_password", 1);
         return;
     }
-    hash_password(s, "acct_hashed");
+    ask_twice(s, "new_acct_password", "acct_hashed");
 }
 
 void acct_hashed(mixed hash) {
