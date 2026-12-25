@@ -626,7 +626,7 @@ string work_thing(object thing, string id, string arg) {
         return "/daemon/message_d"->text("skill_you_are_stunned", ({ })) + "\n";
     if (position == "sleeping")
         return "/daemon/message_d"->text("skill_you_are_asleep_wake", ({ })) + "\n";
-    found = pick(fx[0], arg, replace_string(id, "_", " "));
+    found = pick(fx[0], arg, thing->short());
     if (found[1])
         return "/daemon/message_d"->text(found[1], found[2]) + "\n";
     problem = unmet(fx[2], objectp(found[0]) ? found[0] : 0);
@@ -816,7 +816,7 @@ private void flee_away() {
     path = from->query_exit(way);
     attacker = 0;
     "/daemon/event_d"->emit("leave", from, this_object(), path);
-    "/daemon/message_d"->say("/daemon/direction_d"->opposite(way) ? "skills_flees" : "skills_flees_by", ({ capitalize(query_name()), way }));
+    "/daemon/message_d"->say_of(this_object(), "/daemon/direction_d"->opposite(way) ? "skills_flees" : "skills_flees_by", ({ capitalize(query_name()), way }));
     move_object(path);
     me("/daemon/message_d"->text("skills_you_flee_to", ({ way, environment()->short() })) + "\n");
     this_object()->see_room();

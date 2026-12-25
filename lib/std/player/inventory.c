@@ -5,7 +5,7 @@ int gold;
 string fell_at;
 nosave int gathered_at;
 
-private int is_bag(object ob) { return ob->query_capacity() > 0; }
+private int is_bag(object ob) { return ob->query_capacity() > 0 && !ob->query_lid(); }
 
 private object my_bag() {
     foreach (object ob in all_inventory(this_object()))
@@ -267,6 +267,8 @@ int take_from(object ob, string what) {
 private int put_in(object ob, object box) {
     if (!ob || !box || ob == box || !box->is_container() || living(box) && !box->query_damage())
         return notify_fail("/daemon/message_d"->text("player_you_can_t_do", ({  })) + "\n");
+    if (box->is_shut())
+        return notify_fail("/daemon/message_d"->text("lid_shut_named", ({ capitalize(box->short()) })) + "\n");
     if (ob->query_unique())
         return notify_fail("/daemon/message_d"->text("player_that_refuses_to_be", ({  })) + "\n");
     if (box->query_capacity() && sizeof(all_inventory(box)) >= box->query_capacity())
@@ -323,6 +325,8 @@ private int get(string arg) {
             box = present(where, environment());
         if (!box || !box->is_container() || living(box) && !box->query_damage())
             return notify_fail("/daemon/message_d"->text("player_you_can_t_get", ({  })) + "\n");
+        if (box->is_shut())
+            return notify_fail("/daemon/message_d"->text("lid_shut_named", ({ capitalize(box->short()) })) + "\n");
         many = all_of(what, all_inventory(box));
         return many ? get_many(many) : take_from(present(what, box), what);
     }
@@ -480,7 +484,7 @@ private int give_one(object ob, object target) {
     if (target->is_player())
         target->passed_on();
     write("/daemon/message_d"->text("player_you_give_to", ({ ob->short(), target->short() })) + "\n");
-    "/daemon/message_d"->send(target, "player_gives_you", ({ capitalize(name), ob->short() }));
+    "/daemon/message_d"->send(target, "player_gives_you", ({ this_object()->query_invisible() && !"/daemon/message_d"->sees_unseen(target) ? "/daemon/message_d"->text_for(target, "word_someone", ({ })) : capitalize(name), ob->short() }));
     "/daemon/event_d"->emit("give", environment(), this_object(), target, ob);
     return 1;
 }

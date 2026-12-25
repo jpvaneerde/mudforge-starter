@@ -28,9 +28,12 @@ void set_short(string s) { short_desc = s; }
 void set_long(string s) { long_desc = s + "\n"; }
 void set_ids(string *a) { ids = map(a, (: simplify($1) :)); }
 string short() { return short_desc; }
+nosave mixed *use;           // ({ ({ words }), effect or "@function", charges, does it stay, wait })
 // what a shop charges; 0 means it cannot be traded
 nosave int value;
-int query_value() { return value; }
+int query_value() { return value * query_left() / 100; }
+// what is left of it, in percent: a wand with half its charges is worth half
+int query_left() { return use && use[2] > 0 ? query_charges() * 100 / use[2] : 100; }
 
 nosave int unique;          // one in the world: never saved, never stored
 nosave int rent;            // what the inn charges to lock it away
@@ -48,7 +51,6 @@ string query_belongs() { return belongs; }
 //   set_use("pull", "@pulled");          calls string pulled(object who, object target, string words): the text to show; 0 when nothing came of it
 //   set_charges(3);                      after three times it is gone; set_charges(3, 1): it stays, and is empty until recharge()
 //   set_use_wait(60);                    seconds before the same player can use one again
-nosave mixed *use;           // ({ ({ words }), effect or "@function", charges, does it stay, wait })
 private mixed *use_parts() { return use = use || ({ ({ "use" }), 0, 0, 0, 0 }); }
 void set_use(string words, string what) {
     use_parts();

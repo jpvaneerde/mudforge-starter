@@ -11,7 +11,7 @@ Your place
   the administrator may build anywhere. '{cmd:wizhall}' takes you to the Hall of Wizards, where staff meet.
 Moving and looking
   goto <room path>, summon/goto <player> (administrator), stat <player> (helpers too), who shows you invisible staff.
-  {cmd:invis}, {cmd:vis}      go unseen: players do not see you in rooms, in '{cmd:who}' or by name, and monsters do not pounce.
+  {cmd:invis}, {cmd:vis}      go unseen: players do not see you or what you do in rooms, in '{cmd:who}' or by name, and monsters do not pounce.
 Rules of the road
   Your code runs in a sandbox with a cost and a time limit. It may change only what you made or what is in your own rooms.
   Things made by wizards can't be sold, traded or auctioned, and your quests pay nothing and are given and done in your own rooms; the administrator promotes work to /area.

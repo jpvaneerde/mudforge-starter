@@ -55,8 +55,12 @@ int drink(string arg) {
         me->change_pool(id, extra[id]);
     if (heal || refresh || sizeof(extra))
         write(refresh && !heal ? "/daemon/message_d"->text("potion_a_cool_tingle_fills", ({ })) + "\n" : "/daemon/message_d"->text("potion_warmth_spreads_through_you", ({ })) + "\n");
+    else if (!"/daemon/class_d"->item_effect_tells(effect))
+        "/daemon/message_d"->send(me, "use_you", ({ query_verb(), short() }));
     "/daemon/event_d"->emit("drink", environment(me), me, this_object());
     me->take_turn(1);
-    destruct(this_object());
+    // (it may be gone already: its own on_drink)
+    if (this_object())
+        destruct(this_object());
     return 1;
 }

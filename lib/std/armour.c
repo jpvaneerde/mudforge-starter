@@ -18,7 +18,7 @@ int query_durability() { return durability; }
 string short() {
     return short_desc + (plus ? " +" + plus : "") + (durability <= 0 ? "/daemon/message_d"->text("armour_broken", ({ })) : durability < 25 ? "/daemon/message_d"->text("armour_worn", ({ })) : "");
 }
-int query_value() { return value * durability / 100; }
+int query_value() { return value * durability / 100 * query_left() / 100; }
 
 void wear_out() {
     if (durability > 0 && "/obj/rules"->one_in("armour_wear_one_in", 6)) {

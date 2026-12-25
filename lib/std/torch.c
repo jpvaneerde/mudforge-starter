@@ -22,6 +22,7 @@ int query_fuel() {
     int left = fuel - burnt - (lit ? time() - started : 0);
     return left < 5 ? 5 : left;
 }
+int query_left() { return fuel > 0 ? query_fuel() * 100 / fuel : 100; }     // a stump is worth less
 int is_lit() { return lit; }
 
 mapping query_save() {

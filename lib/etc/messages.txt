@@ -108,6 +108,11 @@ player_close_it_first|Close it first.
 player_it_is_already_locked|It is already locked.
 player_you_have_no_key|You have no key that fits.
 player_it_is_not_locked|It is not locked.
+lid_shut|It is shut.
+lid_shut_named|%1 is shut.
+lid_no_lock|It has no lock.
+lid_you|You %1 %2.
+lid_they|%1 %2s %3.
 player_you_the_door|You %1 the %2 door.
 player_you_the_door_by|You %1 the door (%2).
 player_you_get_up|You get up.
@@ -704,9 +709,11 @@ builder_detail|  detail %1: %2
 builder_key| (key '%1')
 builder_door|  door %1: %2%3
 builder_every_s|  every ~%1s: %2
+builder_hide|hide <way> = <word>: a way that is found by looking at that (a detail or a thing of this room) | hide <way> remove
+builder_hidden|  hidden %1: found by looking at %2
 builder_redit_on_off|redit %1 on|off
 builder_door_direction_open_closed|door <direction> open|closed|locked [key id] | door <direction> remove
-builder_redit_dark_nocombat_nomagic|{cmd:redit} dark|nocombat|nomagic on|off | detail | door | ambient | info
+builder_redit_dark_nocombat_nomagic|{cmd:redit} dark|nocombat|nomagic on|off | detail | door | hide | ambient | info
 chat_staff| (staff)
 login_or| or 
 login_or_type| (or type %1)
@@ -933,6 +940,7 @@ potion_you_can_t_drink|You can't drink another %1 potion for %2 seconds.
 potion_a_cool_tingle_fills|A cool tingle fills your mind.
 potion_warmth_spreads_through_you|Warmth spreads through you.
 room_the_world_shimmers_and|The world shimmers and changes around you.
+room_found_way|You find a way: %1.
 room_door|%1 (%2 door)
 room_exits|%1Exits: %2
 skills_an|an 
@@ -1092,6 +1100,7 @@ article_vowel|an %1
 article_vowels|aeiou
 word_you|you
 word_yourself|yourself
+word_someone|Someone
 word_all|all,everything
 word_from|from
 word_in|in,into
@@ -1114,6 +1123,7 @@ item_nothing_happens|Nothing happens.
 use_empty|%1 is spent. Nothing happens.
 use_spent|%1 is used up.
 use_wait|You can use that again in %1 seconds.
+use_you|You %1 %2.
 use_seen|%1 uses %2.
 toy_only|A wizard made this. Outside that wizard's rooms it is only a toy.
 admin_seconds|%1 s

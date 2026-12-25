@@ -135,13 +135,22 @@ int use_word(string typed, string words, string name) {
     return "/daemon/use_d"->use(this_object(), typed, words, 1) || typed != name && "/daemon/use_d"->use(this_object(), name, words, 1);
 }
 
+// may a wizard's thing have this command? Not one of the game's own, outside the wizards' rooms: it would hear what is said, or stop
+// people from walking away. (Words that belong to things, such as wield, are another matter.)
+int lets_command(string verb) {
+    mixed *row = "/daemon/command_d"->row(verb);
+    if (is_wizard() || environment() && strsrch(file_name(environment()), "/wizards/") == 0)
+        return 1;
+    return !(row && row[0] != "object" || member("/daemon/direction_d"->query_verbs(), verb) >= 0 || member(this_object()->own_skills(), verb) >= 0);
+}
+
 // the engine asks here when no command took what was typed
 int unknown_command(string verb, string arg) {
     string text, way;
     if (!trusted())
         return 0;
     // a way out of this room with a name of its own ("mill"), when no command has that name
-    way = environment() ? environment()->way_called(arg ? verb + " " + arg : verb) : 0;
+    way = environment() ? environment()->way_called(arg ? verb + " " + arg : verb, this_object()) : 0;
     if (way)
         return this_object()->walk_way(way);
     // a wizard's thing in the wrong place, or one to use with a word that nobody knows: it says so
@@ -150,7 +159,7 @@ int unknown_command(string verb, string arg) {
     if (!"/daemon/social_d"->is_social(verb)) {
         // a word they know, that had nothing to say this time
         int known = "/daemon/command_d"->row(verb) || member("/daemon/direction_d"->query_verbs() + this_object()->own_skills(), verb) >= 0;
-        text = known ? 0 : "/daemon/command_d"->near(verb, "/daemon/direction_d"->query_names() + (environment() ? keys(environment()->query_exits()) : ({ })) + this_object()->own_skills() + "/daemon/social_d"->query_words(), this_object()->is_wizard());
+        text = known ? 0 : "/daemon/command_d"->near(verb, "/daemon/direction_d"->query_names() + (environment() ? keys(environment()->exits_for(this_object())) : ({ })) + this_object()->own_skills() + "/daemon/social_d"->query_words(), this_object()->is_wizard());
         if (text)
             "/daemon/message_d"->send(this_object(), "player_did_you_mean", ({ text }));
         else

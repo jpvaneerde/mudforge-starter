@@ -42,6 +42,8 @@ int eat(string arg) {
     write("/daemon/message_d"->text("food_you_you_feel_better", ({ query_verb(), short_desc })) + "\n");
     "/daemon/message_d"->say(query_verb() == "drink" ? "food_drinks" : "food_eats", ({ capitalize(me->query_name()), short_desc }));
     "/daemon/event_d"->emit(query_verb(), environment(me), me, this_object());
-    destruct(this_object());
+    // (it may be gone already: its own on_eat)
+    if (this_object())
+        destruct(this_object());
     return 1;
 }

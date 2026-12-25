@@ -76,6 +76,8 @@ void apply_built() {
         add_detail(word, b["details"][word]);
     foreach (string dir in keys(b["doors"]))
         add_door(dir, b["doors"][dir][0], b["doors"][dir][1]);
+    foreach (string way in keys(b["hidden"] || ([ ])))
+        hide_exit(way, b["hidden"][way]);
     if (!sizeof(ambient_lines))
         foreach (mixed line in b["ambient"])
             add_ambient(line[0], line[1]);
@@ -92,6 +94,8 @@ string short() {
 }
 
 void add_exit(string dir, string path) { exits[dir] = path; }
+// a boat that leaves, a bridge that falls. (A way that was made with "dig" goes with "undig".)
+void remove_exit(string dir) { m_delete(exits, dir); }
 int is_room() { return 1; }
 
 // before a changed room is loaded afresh: it takes away what it put out, the new copy brings its own
@@ -119,8 +123,8 @@ mapping query_exits() {
     return all;
 }
 // the way out that a player means: as it is written, or with other capitals ("big hole" is "Big Hole"); 0 when there is none
-string way_called(string word) {
-    mapping all = query_exits();
+varargs string way_called(string word, object who) {
+    mapping all = who ? exits_for(who) : query_exits();
     if (!stringp(word) || all[word])
         return stringp(word) ? word : 0;
     word = lower_case(word);
@@ -130,13 +134,46 @@ string way_called(string word) {
     return 0;
 }
 string query_exit(string dir) { return query_exits()[dir]; }
+
+// ---------- secret ways ----------
+// hide_exit("crack", "panel|wall"): a way that each player has to find for themselves, here by looking at the panel or the wall. Without the
+// words your own code shows it: reveal_exit(who, "crack"). Who found it keeps it. Monsters know every way, and the staff see them all.
+nosave mapping secret = ([ ]);     // direction : ({ words })
+varargs void hide_exit(string dir, string words) { secret[dir] = words ? map(explode(words, "|"), (: lower_case(trim($1)) :)) : ({ }); }
+void show_exit(string dir) { m_delete(secret, dir); }      // from now on for everyone
+private string own_path() { return explode(file_name(this_object()), "#")[0]; }
+int is_hidden_from(string dir, object who) {
+    return secret[dir] && objectp(who) && who->is_player() && !"/daemon/message_d"->sees_unseen(who) && !who->knows_way(own_path(), dir);
+}
+// the ways that this one knows of
+mapping exits_for(object who) {
+    mapping all = query_exits();
+    foreach (string dir in keys(secret))
+        if (is_hidden_from(dir, who))
+            m_delete(all, dir);
+    return all;
+}
+// 1 when it is news to them
+int reveal_exit(object who, string dir) {
+    if (!query_exits()[dir] || !is_hidden_from(dir, who))
+        return 0;
+    who->learn_way(own_path(), dir);
+    "/daemon/message_d"->send(who, "room_found_way", ({ dir }));
+    return 1;
+}
+// a player looked at something here
+void looked_at(object who, string words) {
+    foreach (string dir in keys(secret))
+        if (member(secret[dir], lower_case(words)) >= 0)
+            reveal_exit(who, dir);
+}
 // the way, unless a shut door is in it
 string query_open_exit(string dir) { return door_shut(dir) ? 0 : query_exits()[dir]; }
 // the ways that are open to this one, for whoever runs away: not through a shut door or a gate that keeps them out
 string *ways_open(object who) {
     int through = "/obj/rules"->tune_text("flee_through_doors", "off") == "on";
     // a monster has no standing with anybody: a gate stops it
-    return filter(keys(query_exits()), (: (!door_shut($1) || $3) && !($2->is_player() ? gate_block($1, $2) : gates[$1] ? "shut" : 0) :), who, through);
+    return filter(keys(exits_for(who)), (: (!door_shut($1) || $3) && !($2->is_player() ? gate_block($1, $2) : gates[$1] ? "shut" : 0) :), who, through);
 }
 // one of them, any, that no may_move() refuses (who may be a monster); 0 when there is none. Whoever asks takes that way: a may_move that
 // lets them through has been paid its toll
@@ -157,6 +194,7 @@ string way_out(object who) {
 // the other side shares if it has a door back. A door's state lasts until the room is unloaded.
 nosave mapping doors = ([ ]);      // direction : ({ state ("open", "closed", "locked"), key id })
 void add_door(string dir, string state, string key) { doors[dir] = ({ state, key }); }
+void remove_door(string dir) { m_delete(doors, dir); }
 string query_door(string dir) { return doors[dir] ? doors[dir][0] : 0; }
 string query_door_key(string dir) { return doors[dir] ? doors[dir][1] : 0; }
 int door_shut(string dir) { return doors[dir] && doors[dir][0] != "open"; }
@@ -191,6 +229,7 @@ void set_door_quietly(string dir, string state) {
 // worse). Wizards pass.
 nosave mapping gates = ([ ]);
 void add_gate(string dir, string faction, int points, string why) { gates[dir] = ({ faction, points, why }); }
+void remove_gate(string dir) { m_delete(gates, dir); }
 string gate_block(string dir, object who) {
     mixed g = gates[dir];
     if (!g || !who->is_player() || who->is_wizard())
@@ -221,7 +260,7 @@ int lit_up() {
 int dark_for(object who) { return is_dark() && !lit_up(); }
 
 string exit_list() {
-    mapping all = query_exits();
+    mapping all = exits_for("/daemon/message_d"->query_reader() || this_player());
     string *out = ({ });
     foreach (string dir in keys(all))
         out += ({ doors[dir] && doors[dir][0] != "open" ? "/daemon/message_d"->text("room_door", ({ dir, doors[dir][0] })) : dir });
@@ -259,6 +298,10 @@ nosave mapping details = ([ ]);
 void add_detail(string words, string text) {
     foreach (string word in explode(words, "|"))
         details[lower_case(trim(word))] = text;
+}
+void remove_detail(string words) {
+    foreach (string word in explode(words, "|"))
+        m_delete(details, lower_case(trim(word)));
 }
 string query_detail(string word) { return "/daemon/message_d"->command_words(details[word]); }
 

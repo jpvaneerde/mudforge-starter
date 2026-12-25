@@ -170,6 +170,13 @@ mapping query_skills() {
 // what a skill does, or 0: ({ target, ({ ({ "hit", "5", ... }), ... }), needs, when a monster uses it, number of foes it reaches (0: all) })
 mixed query_effect_steps(string skill) { return effects[skill]; }
 mixed query_item_effect(string id) { return item_effects[id]; }
+// does whoever uses it read anything of it?
+int item_effect_tells(string id) {
+    foreach (string *st in item_effects[id] ? item_effects[id][1] : ({ }))
+        if (member(({ "msg", "msgself", "note", "tell", "hit", "dmg", "hits", "splash", "afflict", "flee", "recall", "scan" }), st[0]) >= 0)
+            return 1;
+    return 0;
+}
 string *query_item_effects() { return sort_array(keys(item_effects), 1); }
 
 // stopped by armour? physical is, unless damage_types.txt lists it without "armour"
