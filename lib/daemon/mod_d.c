@@ -129,11 +129,11 @@ string report(object who, string text) {
         reports_today = 0;
     }
     reported[who->query_name()] = filter_array(reported[who->query_name()] || ({ }), (: $1 > time() - 86400 :));
-    if (sizeof(reported[who->query_name()]) >= 5)
-        return "/daemon/message_d"->text("mod_you_have_made_five_reports", ({  })) + "\n";
-    if (sizeof(reported[who->query_name()]) && reported[who->query_name()][<1] > time() - 60)
+    if (sizeof(reported[who->query_name()]) >= "/obj/rules"->tune("reports_a_day", 5))
+        return "/daemon/message_d"->text("mod_you_have_made_five_reports", ({ sizeof(reported[who->query_name()]) })) + "\n";
+    if (sizeof(reported[who->query_name()]) && reported[who->query_name()][<1] > time() - "/obj/rules"->tune("report_seconds", 60))
         return "/daemon/message_d"->text("mod_please_wait_a_minute_between", ({  })) + "\n";
-    if (reports_today >= 500)
+    if (reports_today >= "/obj/rules"->tune("reports_all", 500))
         return "/daemon/message_d"->text("mod_too_many_reports_have_been", ({  })) + "\n";
     reported[who->query_name()] += ({ time() });
     reports_today++;

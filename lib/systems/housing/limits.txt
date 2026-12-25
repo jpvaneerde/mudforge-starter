@@ -9,3 +9,5 @@ rent_days|1|365
 grace_days|0|3650
 claim_days|1|3650
 claim_fee_pm|0|1000000
+guest_minutes|1|100000
+guests_most|1|1000

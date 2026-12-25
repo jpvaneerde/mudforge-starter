@@ -1,7 +1,7 @@
 Being social
   {cmd:say} <text>, {cmd:tell} <player> <text>, {cmd:reply} <text> (r)     talk to the room, or to one player
   {cmd:emote} <text> (me)       act it out: '{cmd:emote} stretches and yawns'
-  {cmd:socials}                 about 50 ready-made ones: 'smile', 'wave bob', 'bow', 'hug', 'cheer'...
+  {cmd:socials}                 ready-made ones: 'smile', 'wave bob', 'bow', 'hug', 'cheer'...
   {cmd:who}, {cmd:finger} <player>    who is on, and when someone was last seen (also: last, seen)
   {cmd:ignore} [player]         stop hearing someone (tells, channels, socials, mail); again to undo. Staff can't be ignored.
 {on:channels}See also: help channels.

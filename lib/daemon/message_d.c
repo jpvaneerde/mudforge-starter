@@ -307,6 +307,10 @@ private string render(mixed *parts, mixed *args) {
             case 2:
                 v = p[1] <= sizeof(args) ? part(args[p[1] - 1]) : 0;
                 add = (p[2] ? (v && v != "") : v == 1) ? p[3] : p[4];
+                // a number may stand in either half: "{%1?%1 letters wide|of any width}"
+                if (strsrch(add, "%") >= 0)
+                    for (int at = sizeof(args); at > 0; at -= 1)
+                        add = replace_string(add, "%" + at, "" + part(args[at - 1]));
                 break;
             case 3:
                 out += seg;

@@ -3,6 +3,6 @@ Getting around
   walk by naming an exit: {directions} (n s e w u d for short)
   Capitals, 'the' and 'a' do not matter: '{cmd:look} at the Goblin' is '{cmd:look} goblin'.
   get X, drop X, inventory (i), score, who, time, quit
-You have {hands} hands. A bag takes no hand and holds ten things.
+You have {hands} hands. A bag takes no hand: look at it to see how much it holds.
 {quitting}
 New? '{cmd:help} newbie'. Every command: '{cmd:commands}'.

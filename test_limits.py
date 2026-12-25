@@ -94,7 +94,7 @@ with Game(5702) as g:
     narrow.send("wrap off"); g.check("or none", any(len(l) > 200 for l in glade(narrow)))
     g.check("'wrap' tells how it is", "sent as they are" in narrow.send("wrap") and "20-500" in narrow.send("wrap 3") and "20-500" in narrow.send("wrap 40x"))
     narrow.send("wrap usual"); narrow.send("screenreader on"); g.check("a screen reader gets whole lines", any(len(l) > 200 for l in glade(narrow)))
-    narrow.send("wrap on"); g.check("unless asked", max(map(len, glade(narrow))) <= 60); narrow.send("screenreader off"); narrow.send("wrap usual")
+    got = narrow.send("wrap on"); g.check("it says how wide", "(60 letters wide)" in " ".join(got.split()), got); g.check("unless asked", max(map(len, glade(narrow))) <= 60); narrow.send("screenreader off"); narrow.send("wrap usual")
     narrow.s.sendall(b"\xff\xfd\xc9"); time.sleep(.3); narrow.read(.2); g.check("a client with GMCP folds them itself", any(len(l) > 200 for l in glade(narrow)))
     narrow.send("wrap on"); g.check("but may ask for it", max(map(len, glade(narrow))) <= 60)
     # a mistake in a room says what it is

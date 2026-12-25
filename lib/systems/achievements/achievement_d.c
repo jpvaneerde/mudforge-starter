@@ -4,7 +4,8 @@
 // Other daemons report with count(who, what, n) or mark(who, flag).
 
 mapping stats = ([ ]);      // player : ([ "kills", "deaths", "rooms", "crafted", "quests", "trades", ... ])
-mapping seen = ([ ]);       // player : ([ room path : 1 ])  rooms entered, up to 300
+mapping seen = ([ ]);       // player : ([ room path : 1 ])  rooms entered, up to rooms_kept
+nosave int rooms_kept = 300;       // or as many as an achievement asks for
 mapping flags = ([ ]);      // player : ([ flag : 1 ])
 mapping board = ([ ]);      // player : ([ "level", "xp", "gold", "legacy", "at", "score", "kills" ])
 
@@ -60,6 +61,9 @@ private void load_all() {
 void create() {
     foreach (string *f in "/daemon/data_d"->table("/systems/achievements/achievements.txt"))
         defs[f[0]] = ({ f[1], f[2], to_int(f[3]), f[4] });
+    foreach (string id in keys(defs))
+        if (defs[id][1] == "rooms")
+            rooms_kept = max(rooms_kept, defs[id][2]);
     load_all();
     foreach (string who in keys(done))
         done[who] = "/daemon/renamed_d"->listed("achievement", done[who]);
@@ -155,7 +159,7 @@ void on_enter(object who, object from) {
         return;
     if (!seen[name])
         seen[name] = ([ ]);
-    if (!seen[name][room] && sizeof(keys(seen[name])) < 300) {
+    if (!seen[name][room] && sizeof(keys(seen[name])) < rooms_kept) {
         seen[name][room] = 1;
         count(name, "rooms", 1);
     }

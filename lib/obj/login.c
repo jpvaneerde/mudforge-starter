@@ -241,7 +241,7 @@ private void new_email(string s) {
     enter();
 }
 
-// ----- accounts: one login, up to five characters -----
+// ----- accounts: one login, several characters -----
 
 private void show_menu();
 private void start_reset();

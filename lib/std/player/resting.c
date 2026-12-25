@@ -42,10 +42,10 @@ private int wimpy_cmd(string arg) {
     }
     if (arg == "off")
         n = 0;
-    else if (sscanf(arg, "%d", n) != 1 || n < 0 || n > 50)
-        return notify_fail("/daemon/message_d"->text("player_usage_wimpy_or_wimpy", ({  })) + "\n");
+    else if (sscanf(arg, "%d", n) != 1 || n < 0 || n > "/obj/rules"->tune("wimpy_most", 50))
+        return notify_fail("/daemon/message_d"->text("player_usage_wimpy_or_wimpy", ({ "/obj/rules"->tune("wimpy_most", 50) })) + "\n");
     wimpy = n;
-    write(n ? "/daemon/message_d"->text("resting_you_will_flee_on", ({ n })) + "\n" : "/daemon/message_d"->text("resting_wimpy_off", ({ })) + "\n");
+    write(n ? "/daemon/message_d"->text("resting_you_will_flee_on", ({ n, skill_table()["flee"] && skill_table()["flee"][3] > 0 ? skill_table()["flee"][3] : "" })) + "\n" : "/daemon/message_d"->text("resting_wimpy_off", ({ })) + "\n");
     return 1;
 }
 

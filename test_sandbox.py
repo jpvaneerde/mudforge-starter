@@ -145,7 +145,7 @@ try:
     a.send("mute dan 1"); check("a muted player can't mail", "muted" in dan.send("mail send cat hi"))
     # -- reports
     check("a report", "Thank you" in cat.send("report test one"))
-    check("one a minute", "wait a minute" in cat.send("report test two"))
+    check("one a minute", "wait a moment" in cat.send("report test two"))
     # -- log rotation
     a.send("biglog", 3)
     check("a full log moves aside and a new one starts", os.path.exists(L+"/data/log/big.log.old") and os.path.getsize(L+"/data/log/big.log") < 1024*1024)

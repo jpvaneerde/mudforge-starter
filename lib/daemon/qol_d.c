@@ -1,7 +1,7 @@
 // Everyday conveniences: map, scan, recall.
 //   map     the rooms around you, up to three steps away, as a little drawing
 //   scan    who and what stands in the rooms next door
-//   recall  back to the village square (not while fighting, once every 5 minutes)
+//   recall  back to the village square (not while fighting; recall_minutes in rules.txt)
 
 mapping last_recall = ([ ]);    // player : time
 
@@ -232,14 +232,16 @@ string scan(object who) {
 
 string recall(object who) {
     string name = who->query_name();
+    int wait;
     if (!trusted())
         return 0;
     if (who->query_fell() || who->query_hp() <= 0)
         return "/daemon/message_d"->text("qol_you_are_in_no_state", ({  })) + "\n";
     if (who->query_attacker())
         return "/daemon/message_d"->text("qol_you_can_t_concentrate_while", ({  })) + "\n";
-    if (last_recall[name] + 300 > time())
-        return "/daemon/message_d"->text("qol_you_must_wait_more_seconds", ({ (last_recall[name] + 300 - time()) })) + "\n";
+    wait = last_recall[name] + 60 * "/obj/rules"->tune("recall_minutes", 5) - time();
+    if (wait > 0)
+        return "/daemon/message_d"->text("qol_you_must_wait_more_seconds", ({ wait })) + "\n";
     last_recall[name] = time();
     who->recall_to("/obj/rules"->query_race_start(who->query_race()));
     return "";
