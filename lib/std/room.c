@@ -142,6 +142,11 @@ void set_door(string dir, string state) {
     if (!doors[dir])
         return;
     doors[dir][0] = state;
+    // (a way with a name of its own: the other side of it is the one that leads back here)
+    if (far && !way && (there = load_object(far)))
+        foreach (string back in keys(there->query_exits()))
+            if (there->query_exit(back) == file_name(this_object()))
+                way = back;
     if (far && way && (there = load_object(far)) && there->query_door(way))
         there->set_door_quietly(way, state);
 }
@@ -219,9 +224,12 @@ void restock() {
     }
 }
 
-// scenery to look at that is no object: add_detail("sign", "It reads...")
+// scenery to look at that is no object: add_detail("sign", "It reads..."), or with several words for it: "sign|board"
 nosave mapping details = ([ ]);
-void add_detail(string word, string text) { details[word] = text; }
+void add_detail(string words, string text) {
+    foreach (string word in explode(words, "|"))
+        details[lower_case(trim(word))] = text;
+}
 string query_detail(string word) { return "/daemon/message_d"->command_words(details[word]); }
 
 void add_spawn(string path, int count) {

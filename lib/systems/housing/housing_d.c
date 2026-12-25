@@ -53,6 +53,11 @@ private void load_all() {
 
 void create() {
     load_all();
+    // things whose file has another name now (the same thing may be there twice)
+    foreach (mapping all in ({ homes, claims }))
+        foreach (string key in keys(all))
+            if (sizeof(all[key]["items"]))
+                all[key]["items"] = map(all[key]["items"], (: "/daemon/renamed_d"->place($1) :));
     call_out("hourly", 600);
 }
 

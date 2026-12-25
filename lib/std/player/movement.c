@@ -159,10 +159,19 @@ private int door_cmd(string arg) {
 }
 
 // "go north" is north: expand_line sees to that. This is for a way that is none.
-private int go_cmd(string arg) { return notify_fail("/daemon/message_d"->text(arg ? "player_you_can_t_go" : "player_go_where", ({ })) + "\n"); }
+// Or a way with a name of its own, "mill" or "through the hole", that is no word of directions.txt.
+private int go_way(string dir);
+private int go_cmd(string arg) {
+    string dir = arg ? "/daemon/direction_d"->full(this_object()->command_word(lower_case(arg))) : 0;
+    if (dir && environment() && environment()->query_exit(dir))
+        return go_way(dir);
+    return notify_fail("/daemon/message_d"->text(arg ? "player_you_can_t_go" : "player_go_where", ({ })) + "\n");
+}
+int walk_way(string dir) { return trusted() ? go_way(dir) : 0; }
 
-private int go(string arg) {
-    string dir = query_verb();
+private int go(string arg) { return go_way(query_verb()); }
+
+private int go_way(string dir) {
     string path, no;
     if (position == "sleeping")
         return notify_fail("/daemon/message_d"->text("skill_you_are_asleep_wake", ({  })) + "\n");

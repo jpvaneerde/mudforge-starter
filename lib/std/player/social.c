@@ -132,10 +132,13 @@ int unknown_command(string verb, string arg) {
     string text;
     if (!trusted())
         return 0;
+    // a way out of this room with a name of its own ("mill"), when no command has that name
+    if (environment() && environment()->query_exit(arg ? verb + " " + arg : verb))
+        return this_object()->walk_way(arg ? verb + " " + arg : verb);
     if (!"/daemon/social_d"->is_social(verb)) {
         // a word they know, that had nothing to say this time
         int known = "/daemon/command_d"->row(verb) || member("/daemon/direction_d"->query_verbs() + this_object()->own_skills(), verb) >= 0;
-        text = known ? 0 : "/daemon/command_d"->near(verb, "/daemon/direction_d"->query_names() + this_object()->own_skills() + "/daemon/social_d"->query_words(), this_object()->is_wizard());
+        text = known ? 0 : "/daemon/command_d"->near(verb, "/daemon/direction_d"->query_names() + (environment() ? keys(environment()->query_exits()) : ({ })) + this_object()->own_skills() + "/daemon/social_d"->query_words(), this_object()->is_wizard());
         if (text)
             "/daemon/message_d"->send(this_object(), "player_did_you_mean", ({ text }));
         else

@@ -319,6 +319,10 @@ impl Driver {
             next_autosave: autosave_every, gc_every, next_gc: gc_every, login_idle: crate::number("MUD_LOGIN_IDLE", 120) * 1000, stack: vec![], own_since: 0, save_later: vec![], made: vec![], player: None, verb: String::new(), notify_fail: None,
         };
         d.content = content::Content::from_env(&d.lib);
+        // mistakes in the settings of the server are among the errors of the game
+        for what in crate::TROUBLE.lock().map(|mut t| std::mem::take(&mut *t)).unwrap_or_default() {
+            d.note_error(format!("setting {what}"));
+        }
         d.content_at_start();
         d.content_dirs = Self::content_dirs(&d.lib);
         d.heart_ms = Self::setting(&d.lib, "round_ms").and_then(|v| v.trim().parse().ok()).unwrap_or(HEART_MS).clamp(100, 60_000);
@@ -1314,7 +1318,8 @@ impl Driver {
             ("WORLD ORIGINALITY".into(), "All Original".into()),
         ];
         for (key, var) in [("HOSTNAME", "MUD_HOSTNAME"), ("PORT", "MUD_PORT"), ("SSL", "MUD_TLS_PORT"), ("WEBSITE", "MUD_WEBSITE"), ("CONTACT", "MUD_CONTACT"), ("WEB CLIENT", "MUD_WEB_CLIENT")] {
-            if let Ok(v) = std::env::var(var) {
+            // (Kubernetes makes a MUD_PORT of its own for a service called mud: that is no port for players)
+            if let Ok(v) = std::env::var(var) && !(var == "MUD_PORT" && v.contains("://")) {
                 fields.push((key.into(), v));
             }
         }

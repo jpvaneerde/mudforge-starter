@@ -15,6 +15,7 @@ Administrator only
   {cmd:helper} add|remove|list <player>       name or remove helpers
   {cmd:advance} <player> <level>              raise a level (only upwards, at most the top level)
   {cmd:setclass} <player> <class>             change a class
+  {cmd:setrace} <player> <race>               change a race
   {cmd:resetpw} <player>                      a temporary password for a character or an account (accounts can also reset by mail)
   {cmd:worldevent} <name>|stop                start or end a world event
   ban, unban, bans, banip, unbanip, ipbans

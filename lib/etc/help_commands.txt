@@ -70,7 +70,7 @@ invis	Staff	invis | vis	go unseen, or show yourself again	staff
 where	Movement	where <place>	which way a city, village or other named place lies and how far; people you meet will tell you too if you ask them about it	staff
 wizhall	Staff	wizhall	go to the Hall of Wizards; the stair up to the office is the administrator's	staff
 promote	Staff	promote <player> [builder|wizard] | demote <player>	name or remove a wizard (administrator)	staff
-advance	Staff	advance <player> <level> | setclass <player> <class>	raise a player's level or change their class (administrator)	staff
+advance	Staff	advance <player> <level> | setclass <player> <class> | setrace <player> <race>	raise a player's level, or change their class or race (administrator)	staff
 resetpw	Staff	resetpw <player>	give a character or an account a new temporary password (administrator)	staff
 threat	Staff	threat <monster> | aggro <monster> threat|first|weakest|random|off|default	see a monster's threat table or change how it picks targets (wizards)	staff
 lockerof	Staff	lockerof <player>	look into someone's inn locker (administrator)	staff

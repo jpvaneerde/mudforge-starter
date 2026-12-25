@@ -308,16 +308,8 @@ private int worldevent_cmd(string arg) {
 private int audit_cmd(string arg) {
     if (!is_admin())
         return 0;
-    write(read_file("/data/log/admin.log") ? tail_text(read_file("/data/log/admin.log"), 20) : "/daemon/message_d"->text("wizard_nothing_logged_yet", ({ })) + "\n");
+    write("/daemon/admin_d"->last_of("admin.log", 20) || "/daemon/message_d"->text("wizard_nothing_logged_yet", ({ })) + "\n");
     return 1;
-}
-private string tail_text(string text, int lines) {
-    string *rows = explode(text, "\n");
-    string out = "";
-    int i;
-    for (i = sizeof(rows) > lines ? sizeof(rows) - lines : 0; i < sizeof(rows); i++)
-        out += rows[i] + "\n";
-    return out;
 }
 
 private int shedit_cmd(string arg) {
@@ -559,6 +551,22 @@ private int setclass_cmd(string arg) {
     if (!target->set_profession(lower_case(id)))
         return notify_fail("/daemon/message_d"->text("wizard_no_such_class", ({ id, implode(sort_array(keys("/daemon/class_d"->query_professions()), 1), ", ") })) + "\n");
     write("/daemon/message_d"->text("wizard_class_is_now", ({ capitalize(target->query_name()), target->class_shown() })) + "\n");
+    return 1;
+}
+
+private int setrace_cmd(string arg) {
+    string who, id;
+    object target;
+    if (!is_admin())
+        return 0;
+    "/daemon/mod_d"->audit(name, "setrace", arg);
+    if (!arg || sscanf(arg, "%s %s", who, id) != 2)
+        return notify_fail("/daemon/message_d"->text("wizard_usage_setrace", ({ })) + "\n");
+    if (!(target = find_player(lower_case(who))))
+        return notify_fail("/daemon/message_d"->text("wizard_there_is_no_player", ({ who })) + "\n");
+    if (!target->set_people(lower_case(id)))
+        return notify_fail("/daemon/message_d"->text("wizard_no_such_race", ({ id, implode(sort_array(keys("/daemon/class_d"->query_races()), 1), ", ") })) + "\n");
+    write("/daemon/message_d"->text("wizard_race_is_now", ({ capitalize(target->query_name()), target->race_name() })) + "\n");
     return 1;
 }
 

@@ -61,6 +61,8 @@ void create() {
     foreach (string *f in "/daemon/data_d"->table("/systems/achievements/achievements.txt"))
         defs[f[0]] = ({ f[1], f[2], to_int(f[3]), f[4] });
     load_all();
+    foreach (string who in keys(done))
+        done[who] = "/daemon/renamed_d"->listed("achievement", done[who]);
     // what the rankings go by is kept with the rest; records of an older version have not got it yet
     foreach (string who in keys(board))
         if (!member(board[who], "score"))

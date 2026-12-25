@@ -87,7 +87,7 @@ void run_job(string file, string fn, mixed arg) {
     string err;
     if (!trusted())
         return;
-    err = catch(call_other(file, fn, arg));
+    err = catch(call_other("/daemon/renamed_d"->place(file), fn, arg));
     if (err)
         "/daemon/admin_d"->caught("schedule.log", file + "->" + fn + ": " + err);
 }

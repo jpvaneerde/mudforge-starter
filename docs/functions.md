@@ -1,7 +1,7 @@
 # The language and its functions
 
 What the engine gives to code written in LPC: the files in `lib`, and what a wizard writes under `/wizards/<name>/`.
-What the mudlib itself offers (rooms, monsters, events, messages) is in the heads of `lib/std/*.c`, `lib/daemon/event_d.c` and
+What rooms, things, monsters and quests offer is in [world.md](world.md), with an example; the rest of the mudlib (events, messages) is in the heads of `lib/std/*.c`, `lib/daemon/event_d.c` and
 `lib/daemon/system_d.c`, and in [making-your-game.md](making-your-game.md).
 
 An error names the function and the line: `cannot index that in /area/village/mob/miller->create() (line 12)`. When that function is one
@@ -58,7 +58,7 @@ Not there: `#'name`, `#if`, references (`&x`), `...` in a call, mappings with se
 | `input_to("function", hidden)` | the next line this player types goes to that function; 1 hides it |
 | `query_client(ob)` `query_ip(ob)` | what the player's program told us (width, terminal, screen reader); their address |
 | `query_idle(ob)` | seconds since they last typed something; -1 when nobody is connected |
-| `free_places()` | how many more players the server takes (`MUD_CONNECTIONS`) |
+| `free_places()` `all_places()` | how many more players the server takes, and how many in all (`MUD_CONNECTIONS`) |
 | `exec(to, from)` | hands a connection to another object |
 | `save_soon()` | in a player: save when this command is over |
 

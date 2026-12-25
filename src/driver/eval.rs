@@ -641,8 +641,12 @@ impl Driver {
                 // Without a label, the last inherited file that has the function wins.
                 let func = f.parents.iter().rev()
                     .filter(|(l, _)| label.as_ref().is_none_or(|want| want == l))
-                    .find_map(|(_, p)| p.funcs.get(name).cloned())
-                    .ok_or_else(|| format!("no inherited function {name}"))?;
+                    .find_map(|(_, p)| p.funcs.get(name).cloned());
+                // "::create();" may stand in any file: what it inherits need not have one
+                if func.is_none() && &**name == "create" && !f.parents.is_empty() {
+                    return Ok(Value::Int(0));
+                }
+                let func = func.ok_or_else(|| format!("no inherited function {name}"))?;
                 self.invoke(f.this.clone(), &func, name, args)?
             }
             Expr::CallOther(target, name, args) => {

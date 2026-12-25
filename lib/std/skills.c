@@ -184,18 +184,19 @@ private int class_cmd(string arg) {
     mapping all = query_professions();
     string id = class_id(arg);
     if (query_verb() == "classes" || !arg) {
-        write(profession ? "/daemon/message_d"->text("skills_you_are", ({ a_class(profession) })) + "\n" : "/daemon/message_d"->text("skills_choose_with_class_name", ({ })) + "\n");
+        write(profession && all[profession] ? "/daemon/message_d"->text("skills_you_are", ({ a_class(profession) })) + "\n" : "/daemon/message_d"->text("skills_choose_with_class_name", ({ })) + "\n");
         foreach (string each in keys(all))
             write(sprintf("  %-12s %s%s\n", all[each][5], all[each][4], !may_take(each) ? "/daemon/message_d"->text("skills_not_for_your_people", ({ })) : ""));
         return 1;
     }
-    if (profession && (sizeof(query_classes()) >= "/daemon/config_d"->get_int("max_classes", 1) || member(query_classes(), id) >= 0))
+    // (whoever has a class that the game does not have any more may choose again)
+    if (profession && all[profession] && (sizeof(query_classes()) >= "/daemon/config_d"->get_int("max_classes", 1) || member(query_classes(), id) >= 0))
         return notify_fail("/daemon/message_d"->text("skill_you_are_already", ({ a_class(profession) })) + "\n");
     if (!all[id] || hp <= 0)
         return notify_fail("/daemon/message_d"->text("skill_there_is_no_such", ({  })) + "\n");
     if (!may_take(id))
         return notify_fail("/daemon/message_d"->text("skills_the_do_not_follow", ({ query_races()[query_race()][5] })) + "\n");
-    if (profession)
+    if (profession && all[profession])
         also = (also || ({ })) + ({ id });     // health and mana stay those of the first class
     else
         profession = id;
@@ -209,7 +210,7 @@ private int race_cmd(string arg) {
     string id = class_id(arg);
     string *names = ({ });
     if (!arg || query_verb() == "races") {
-        write(race ? "/daemon/message_d"->text("skills_you_are", ({ race_name() })) + "\n" : "/daemon/message_d"->text("skills_choose_with_race_name", ({ (all[query_race()] ? "/daemon/message_d"->text("skills_until_then_you_count", ({ all[query_race()][5] })) : "") })) + "\n");
+        write(race && all[race] ? "/daemon/message_d"->text("skills_you_are", ({ race_name() })) + "\n" : "/daemon/message_d"->text("skills_choose_with_race_name", ({ (all[query_race()] ? "/daemon/message_d"->text("skills_until_then_you_count", ({ all[query_race()][5] })) : "") })) + "\n");
         foreach (string each in sort_array(keys(all), 1)) {
             names = ({ });
             foreach (string c in all[each][4])
@@ -218,11 +219,11 @@ private int race_cmd(string arg) {
         }
         return 1;
     }
-    if (race)
+    if (race && all[race])
         return notify_fail("/daemon/message_d"->text("skill_you_are_already", ({ all[race][5] })) + "\n");
     if (!all[id])
         return notify_fail("/daemon/message_d"->text("skill_there_is_no_such2", ({  })) + "\n");
-    if (profession && member(all[id][4], profession) < 0)
+    if (profession && query_professions()[profession] && member(all[id][4], profession) < 0)
         return notify_fail("/daemon/message_d"->text("skills_the_do_not_follow2", ({ all[id][5], class_name(profession) })) + "\n");
     race = id;
     set_stats();

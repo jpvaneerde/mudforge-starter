@@ -24,6 +24,17 @@ nosave string path;         // the class chosen
 nosave mapping chosen;      // key : answer, from the 'choose' steps
 nosave string entered;      // the password just typed, so a temporary one isn't kept
 
+// No place left for another player: the last ones are the staff's (staff_places in rules.txt, but of a small server at most a quarter).
+private int is_full() { return free_places() <= min("/obj/rules"->tune("staff_places", 5), all_places() / 4); }
+
+// someone new hears it before choosing a name and a password
+private int no_room(string who) {
+    if (!is_full() || who && who == query_admin())
+        return 0;
+    write("/daemon/message_d"->text("login_full_now", ({ })) + "\n");
+    return 1;
+}
+
 private void ask_name() {
     string *providers = auth_providers(), *tongues = "/daemon/message_d"->query_languages();
     if (sizeof(tongues) > 1)
@@ -36,6 +47,7 @@ private void logon() {
     set_wrap("/obj/rules"->tune_text("wrap_text", "auto") == "off" ? 0 : -1);
     call_out("expire", 120);
     write("/daemon/message_d"->text("login_welcome_to", ({ "/obj/rules"->query_game_name() })) + "\n");
+    no_room(0);
     ask_name();
 }
 
@@ -74,6 +86,10 @@ private void get_name(string s) {
     }
     if (member(auth_providers(), s) >= 0) {
         start_sign_in(s);
+        return;
+    }
+    if (s == "newaccount" && no_room(0)) {
+        ask_name();
         return;
     }
     if (s == "newaccount") {
@@ -124,7 +140,7 @@ private void get_name(string s) {
     open_player(s);
     if (player->load(s))
         ask_password();
-    else if (kept_name(s))
+    else if (kept_name(s) || no_room(s))
         ask_name();
     else {
         write("/daemon/message_d"->text("login_new_character_choose_a", ({ })));
@@ -557,6 +573,10 @@ private void menu_choice(string s) {
         return;
     }
     if (member(({ "new", "create", "n" }), verb) >= 0) {
+        if (no_room(0)) {
+            show_menu();
+            return;
+        }
         if (sizeof(list) >= ACCT->query_max()) {
             write("/daemon/message_d"->text("login_every_place_in_the", ({  })) + "\n");
             show_menu();
@@ -1067,7 +1087,7 @@ private void enter() {
         return;
     }
     // the last places are for the staff, so that they can always come in
-    if (free_places() <= "/obj/rules"->tune("staff_places", 5) && !"/daemon/mod_d"->is_staff(name) && !player->is_wizard()) {
+    if (is_full() && !"/daemon/mod_d"->is_staff(name) && !player->is_wizard()) {
         write("/daemon/message_d"->text("login_full", ({ })) + "\n");
         give_up();
         return;

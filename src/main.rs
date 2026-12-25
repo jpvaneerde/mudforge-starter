@@ -28,8 +28,69 @@ fn env(name: &str, default: &str) -> String {
     std::env::var(name).unwrap_or_else(|_| default.to_string())
 }
 
+/// What is wrong with the settings of the environment: told in the server's log and among the errors of the game.
+pub(crate) static TROUBLE: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
 fn number(name: &str, default: u64) -> u64 {
-    env(name, "").parse().unwrap_or(default)
+    let text = env(name, "");
+    if text.trim().is_empty() {
+        return default;
+    }
+    text.trim().parse().unwrap_or_else(|_| {
+        let what = format!("{name}: '{text}' is not a whole number; {default} is used");
+        if let Ok(mut t) = TROUBLE.lock() && !t.contains(&what) {
+            eprintln!("setting {what}");
+            t.push(what);
+        }
+        default
+    })
+}
+
+/// Every setting there is.
+const SETTINGS: &[&str] = &[
+    "MUD_ADMIN", "MUD_ADMIN_CODE", "MUD_ALLOW_PLAINTEXT", "MUD_AUTOSAVE", "MUD_BACKUPS", "MUD_BIN", "MUD_BIND", "MUD_CLEANUP", "MUD_COMMANDS_PER_SECOND",
+    "MUD_COMMAND_WORK", "MUD_CONNECTIONS", "MUD_CONTACT", "MUD_CONTENT", "MUD_CONTENT_EVERY", "MUD_GC", "MUD_GOOGLE_CLIENT_ID", "MUD_GOOGLE_CLIENT_SECRET",
+    "MUD_HOSTNAME", "MUD_IP_CONNECTIONS", "MUD_IP_PER_MINUTE", "MUD_LEGACY_LOGIN", "MUD_LIB", "MUD_LINE_LENGTH", "MUD_LOCK_WAIT", "MUD_LOGIN_IDLE", "MUD_LPC_MS",
+    "MUD_MAIL_PER_ADDRESS", "MUD_MAIL_PER_DAY", "MUD_MAIL_PER_PLAYER", "MUD_MAX_OBJECTS", "MUD_MEMORY_MB", "MUD_METRICS_BIND", "MUD_MS_CLIENT_ID",
+    "MUD_MS_CLIENT_SECRET", "MUD_MS_TENANT", "MUD_NAME", "MUD_PORT", "MUD_REDIS_SAVES", "MUD_REDIS_URL", "MUD_SHUTDOWN_WARNING", "MUD_SLOW_MS", "MUD_SMTP_FROM",
+    "MUD_SMTP_HOST", "MUD_SMTP_PASSWORD", "MUD_SMTP_PORT", "MUD_SMTP_USER", "MUD_STATUS", "MUD_TEST_PANIC", "MUD_TLS_BIND", "MUD_TLS_CERT", "MUD_TLS_CHECK",
+    "MUD_TLS_KEY", "MUD_TLS_PORT", "MUD_WEBSITE", "MUD_WEB_ALLOW", "MUD_WEB_BIND", "MUD_WEB_CLIENT", "MUD_WEB_TRUST_PROXY", "MUD_WEB_URL", "MUD_WIZARD_MB",
+    "MUD_WIZARD_MEMORY_MB", "MUD_WIZARD_SHARE",
+];
+
+/// how many letters two words differ in
+fn apart(a: &str, b: &str) -> usize {
+    let b: Vec<char> = b.chars().collect();
+    let mut row: Vec<usize> = (0..=b.len()).collect();
+    for (i, x) in a.chars().enumerate() {
+        let mut corner = row[0];
+        row[0] = i + 1;
+        for (j, y) in b.iter().enumerate() {
+            let next = (corner + (x != *y) as usize).min(row[j] + 1).min(row[j + 1] + 1);
+            corner = row[j + 1];
+            row[j + 1] = next;
+        }
+    }
+    row[b.len()]
+}
+
+/// Is this a name that Kubernetes made for a service called mud or mud-something (MUD_SERVICE_HOST, MUD_PORT_4443_TCP...)?
+fn is_service(name: &str, value: &str) -> bool {
+    name.contains("_SERVICE_") || name.contains("_PORT_") || name.ends_with("_PORT") && value.contains("://")
+}
+
+/// A name that is no setting does nothing, so whoever wrote it should hear that.
+fn check_settings() {
+    for (name, value) in std::env::vars_os().filter_map(|(k, v)| Some((k.into_string().ok()?, v.to_string_lossy().into_owned()))) {
+        if name.starts_with("MUD_") && !SETTINGS.contains(&name.as_str()) && !is_service(&name, &value) {
+            let near = SETTINGS.iter().filter(|s| apart(s, &name) <= 3).min_by_key(|s| apart(s, &name));
+            let what = format!("{name} is not a setting of this server{}", near.map_or(String::new(), |s| format!(" (is it {s}?)")));
+            eprintln!("setting {what}");
+            if let Ok(mut t) = TROUBLE.lock() {
+                t.push(what);
+            }
+        }
+    }
 }
 
 /// One IPv6 user usually has a whole /64, so limits apply to the block.
@@ -481,6 +542,7 @@ async fn renew_tls(cert: String, key: String, current: Arc<std::sync::RwLock<Tls
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    check_settings();
     let bind = env("MUD_BIND", "127.0.0.1:4000");
     let tls = match (env("MUD_TLS_CERT", ""), env("MUD_TLS_KEY", "")) {
         (c, k) if c.is_empty() && k.is_empty() => None,
@@ -496,6 +558,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let admin = env("MUD_ADMIN", "").to_lowercase();
     let per_ip = number("MUD_IP_CONNECTIONS", 5) as usize;
     let per_minute = number("MUD_IP_PER_MINUTE", 20) as usize;
+    // (these are asked for later, but a mistake in them should show now)
+    (most_connections(), line_length(), command_pause(), number("MUD_SHUTDOWN_WARNING", 0), number("MUD_TLS_CHECK", 60));
 
     // Passwords must not cross a network unencrypted by accident.
     let plain = TcpListener::bind(&bind).await?;
@@ -668,4 +732,24 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     tx.send(driver::Event::Shutdown).ok();
     thread.join().ok();
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{apart, is_service, SETTINGS};
+
+    #[test]
+    fn settings() {
+        assert_eq!(apart("MUD_CONECTIONS", "MUD_CONNECTIONS"), 1);
+        assert_eq!(apart("MUD_BIND", "MUD_BIND"), 0);
+        assert!(is_service("MUD_SERVICE_HOST", "10.0.0.1") && is_service("MUD_PORT", "tcp://10.0.0.1:4443") && is_service("MUD_PORT_4443_TCP", "x"));
+        assert!(!is_service("MUD_SMTP_PORT", "587") && !is_service("MUD_CONECTIONS", "5"));
+        // every name the engine asks for is in the list
+        let code = [include_str!("main.rs"), include_str!("mail.rs"), include_str!("oidc.rs"), include_str!("backup.rs"), include_str!("driver/mod.rs"),
+            include_str!("driver/efun.rs"), include_str!("driver/content.rs"), include_str!("driver/kv.rs"), include_str!("driver/store.rs")].concat();
+        for word in code.split('"').filter(|w| w.starts_with("MUD_") && w.len() > 4 && w.chars().all(|c| c.is_ascii_uppercase() || c == '_')) {
+            let known = SETTINGS.contains(&word) || SETTINGS.iter().any(|s| s.starts_with(&format!("{word}_CLIENT")));
+            assert!(known || word == "MUD_CONECTIONS" || word == "MUD_SERVICE_HOST", "{word} is not in SETTINGS");
+        }
+    }
 }

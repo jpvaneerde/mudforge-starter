@@ -53,7 +53,7 @@ string *expand_line(string line) {
         // go north
         if (sizeof(words) == 2 && this_object()->command_word(words[0]) == "go") {
             text = this_object()->command_word(words[1]);
-            if (member("/daemon/direction_d"->query_verbs(), text) >= 0 || environment() && environment()->query_exit(text))
+            if (member("/daemon/direction_d"->query_verbs(), text) >= 0)
                 return ({ words[1] });
         }
         return ({ line });

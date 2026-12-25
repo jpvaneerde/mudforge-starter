@@ -18,8 +18,8 @@ after each step. Write your changes in `lib/game/` (see [Your own layer](#your-o
 3. **Set the pace.** `rules.txt` (yours in `lib/game/etc/rules.txt`): the level cap, hours to the top level, prices and rent. Skill levels and monsters written
    for level 25 are scaled to a different cap. `play_day_gold` sets outright what a day of play earns, which every price is a share of.
 4. **Draw your map.** `python3 tools/map_editor.py` opens a map editor in your browser: see [Drawing the map](#drawing-the-map).
-5. **Write rooms.** They live in `lib/area/<area>/room/`; `content_dirs` in `game.txt` names other or more folders (`/area,/realms`). Copy a file from `lib/area/start/room/`, or from the starter's `lib/area/demo/room/`, whose `README.md` says which room shows what. In game, a wizard
-   can build with `redit` (rooms), `medit` (monsters), `oedit` (items) and `qedit` (quests); see `help builders`.
+5. **Write rooms.** They live in `lib/area/<area>/room/`; `content_dirs` in `game.txt` names other or more folders (`/area,/realms`). [world.md](world.md)
+   builds a small place from start to finish (rooms, things, a monster, someone to talk to and a quest) and lists every function. In game, a wizard can build with `redit` (rooms), `medit` (monsters), `oedit` (items) and `qedit` (quests); see `help builders`.
 6. **Set the start.** `game.txt`: `tutorial_room` (where new characters begin; `tutorial_room|` with nothing after it skips the tutorial), `start_room`
    (where everyone goes afterwards) and `raid_rooms`/`raid_boss` for the world event.
 7. **Start without the demo.** `tools/new_game.py ../my-mud --name "My Mud"` copies the starter into a new folder, leaves
@@ -60,8 +60,8 @@ everything committed, so that you can go back. Merging the starter with git itse
 
 `tools/check_data.py` then says what no longer fits: a setting or message of yours that the starter calls something else now. The caravans were called tinkers:
 `tinker_wares` is `caravan_wares`, `feature_tinkers` is `feature_caravans`, and their list is `systems/caravans/caravans.txt`. Two of the
-starter's peoples have other ids, `islander` (was `seafolk`) and `marshfolk` (was `tinker`): a game that already has characters of them keeps
-rows with the old ids in its own `game/etc/races.txt`. Rooms the administrator digs go to `<built_dir>/room`; older ones stay where they are.
+starter's peoples have other ids, `islander` (was `seafolk`) and `marshfolk` (was `tinker`): a game that already has characters of them
+writes `race|seafolk|islander` and `race|tinker|marshfolk` in its own `game/etc/renamed.txt`, or keeps rows with the old ids in its `game/etc/races.txt`. Rooms the administrator digs go to `<built_dir>/room`; older ones stay where they are.
 
 ## Drawing the map
 
@@ -98,7 +98,8 @@ These are plain text files in `lib/etc/` (a system's own files are in its folder
 | `skill_effects.txt` | what every skill does, as steps (`dmg`, `hits`, `heal`, `give`, `self`, `afflict`, `buff`, `taunt`, `disarm`, `revive`, `flee`...) with formulas, who it targets (foe, area:N, ally, other, fallen, self, party), what it needs and when monsters use it |
 | `effects.txt` | what each status effect does: rows of hooks such as `taken -50`, `avoid 30`, `skip`, `tick_hurt s`, `immune stun` (code asks for a kind, never a name) |
 | `body.txt` | the attributes, the places armour is worn, and the number of hands; `rules.txt` has the `attr_*` formulas that say what an attribute does |
-| `directions.txt` | the ways to go, their opposites, short words and overland steps |
+| `directions.txt` | the ways to go, their opposites, short words and overland steps (a room may also have a way with a name of its own) |
+| `renamed.txt` | what has another name now (files of things, classes, races, skills, quests, pets...), so that the saves of players follow |
 | `resistances.txt`, `damage_types.txt` | what each wild kind resists or fears, and which skills do fire, cold, holy and so on |
 | `channels.txt`, `socials.txt` | the chat channels and the emotes |
 | `disciplines.txt` | the permanent choice a "discipline" class makes (perks such as `amount:healing=25`) |

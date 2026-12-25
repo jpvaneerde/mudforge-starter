@@ -20,7 +20,7 @@ locker_slots|50    # how many things the inn keeps for one player (one locker, t
 link_dead_minutes|10    # a character stays in the world this long after its connection drops
 idle_minutes|30    # who types nothing for so long is cut off, and then has the minutes above to come back (0: never)
 idle_warning_minutes|5    # so long before that they are warned (0: not)
-staff_places|5    # of the connections the server takes (MUD_CONNECTIONS), so many are kept for the administrator and the staff
+staff_places|5    # of the connections the server takes (MUD_CONNECTIONS), so many are kept for the administrator and the staff (of a small server at most a quarter)
 wrap_text|auto    # long lines are broken between words to fit the window of a plain telnet program (off: not). Players choose with 'wrap'
 max_level|25
 design_max_level|25    # the top level the shipped monsters and items were written for; they scale to max_level

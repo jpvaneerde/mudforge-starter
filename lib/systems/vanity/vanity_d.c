@@ -44,6 +44,13 @@ void create() {
         }
     }
     load_all();
+    foreach (string who in keys(owned)) {
+        object by = load_object("/daemon/renamed_d");
+        owned[who]["titles"] = by->listed("title", owned[who]["titles"]);
+        owned[who]["title"] = by->now("title", owned[who]["title"]);
+        owned[who]["colours"] = by->listed("colour", owned[who]["colours"]);
+        owned[who]["colour"] = by->now("colour", owned[who]["colour"]);
+    }
 }
 
 private mapping mine(string who) {

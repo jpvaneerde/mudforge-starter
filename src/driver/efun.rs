@@ -557,6 +557,7 @@ impl Driver {
                 let played = self.conns.values().filter(|c| c.place.signed_in.load(std::sync::atomic::Ordering::Relaxed)).count();
                 Value::Int(crate::most_connections() as i64 - played as i64)
             }
+            "all_places" => Value::Int(crate::most_connections() as i64),
             // cuts a connection off; the character stays as when the line drops (net_dead is called in it)
             "remove_interactive" => {
                 let ob = object(a, 0)?;

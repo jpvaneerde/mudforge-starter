@@ -1112,6 +1112,14 @@ wrap_at|Long lines are broken between words, at %1 letters.
 wrap_off|Long lines are sent as they are.
 wrap_usual|Long lines are as the game sets them: broken to fit your window in a plain telnet program, and left to a client that folds them itself.
 wrap_help|{cmd:wrap} on | {cmd:wrap} off | {cmd:wrap} <20-500> | {cmd:wrap} usual
+player_things_missing|Not there with you any more: %1. The staff can see it, and what is put back into the game is yours again the next time you come in.
+player_class_missing|The class you followed is not in the game any more. Choose another: '{cmd:class} <name>'.
+player_race_missing|Your people are not in the game any more. Choose others: '{cmd:race} <name>'.
+player_your_people_are|Your people are now: %1.
+wizard_usage_setrace|Usage: setrace <player> <race>
+wizard_no_such_race|There is no race %1. There are: %2.
+wizard_race_is_now|%1's race is now %2.
+login_full_now|The game is full at the moment, so nobody new can come in. Please try again a little later. (The staff can sign in, and so can players whose character is still in the world.)
 player_quit_leaves|You would leave behind: %1. It lies on the floor and is gone after %2 minutes.%3 Type '{cmd:quit}' again to leave anyway.
 player_quit_store| At an inn, '{cmd:store} all' keeps it safe.
 player_quit_fighting|Not in the middle of a fight. Win it, get away, or fall.
