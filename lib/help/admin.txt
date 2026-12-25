@@ -24,7 +24,7 @@ Administrator only
   {cmd:erase} <player or account>              take someone and all that is kept about them away (it asks first)
   {cmd:clone} <path>                          make a thing in this room (clone /area/demo/item/torch); '{cmd:ls} /area/demo/item' lists them
 Accounts
-  A login is an account that holds up to five characters. The administrator is the character whose name is set in MUD_ADMIN.
+  A login is an account that holds up to {rule:account_characters} characters. The administrator is the character whose name is set in MUD_ADMIN.
   Players reset an account password with 'forgot' at the login prompt; the administrator cannot read passwords.
 Everything that changes something is written to the administrators' log ('{cmd:audit}').
 See also: '{cmd:help} wizard' (ranks and rules), '{cmd:help} builders', '{cmd:help} building'.

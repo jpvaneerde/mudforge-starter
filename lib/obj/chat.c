@@ -1,6 +1,5 @@
 // The channels: chat (the world), newbie (questions, answered by anyone), market (buying and selling) and ooc.
-// Each keeps its last 100 lines across restarts.
-#define KEEP 100
+// Each keeps its last lines across restarts: channel_history in rules.txt says how many.
 
 mixed *lines = ({ });   // the chat channel: ({ time, name, text })
 mapping others = ([ ]); // the other channels : lines like the above
@@ -85,8 +84,8 @@ varargs void post(string text, string channel) {
     }
     all = channel == "chat" ? lines : others[channel] || ({ });
     all += ({ ({ time(), name, text }) });
-    if (sizeof(all) > KEEP)
-        all = all[1..sizeof(all) - 1];
+    if (sizeof(all) > "/obj/rules"->tune("channel_history", 100))
+        all = all[sizeof(all) - "/obj/rules"->tune("channel_history", 100)..];
     if (channel == "chat")
         lines = all;
     else

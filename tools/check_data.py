@@ -594,6 +594,7 @@ for where, n, f in [("/etc/messages.txt", n, f) for n, f in rows("/etc/messages.
     for m in re.finditer(r"\{\$(\d+)\}", text):
         top = max(top, int(m.group(1)))
     depth = 0
+    if re.search(r"\{%\d+[|?][^{}]*\{", text): problem(where, n, f"{key}: in a choice ({{%1|one|many}}) there is no place for other braces; make two messages of it")
     for m in re.finditer(r"\{([^{}]*)\}", text):
         inside = m.group(1)
         if inside == "/":

@@ -10,3 +10,5 @@ rent_days|7    # length of a rent period, in real days
 grace_days|14    # days overdue before eviction
 claim_days|30    # days an evicted home's things wait in the claim box
 claim_fee_pm|100    # for each thing to claim it back
+guest_minutes|120    # so long an invitation to a house or a hall is good
+guests_most|20    # and so many may stand open for one home

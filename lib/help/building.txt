@@ -6,14 +6,15 @@ Rooms
   {cmd:undig} <direction>             remove an exit you dug
 Monsters: medit
   {cmd:medit} new <id>                make one; '{cmd:medit}' lists yours, '{cmd:medit} <id>' shows it
-  {cmd:medit} <id> <field> <value>    short, long, ids (comma list), level 1-30, class, aggressive on|off, flee <percent>,
+  {cmd:medit} <id> <field> <value>    short, long, ids (comma list), level (up to {rule:build_mob_level_over} above the highest of a player), class, aggressive on|off, flee <percent>,
                                 wander <seconds>, roam here|clear, pack <name>, xp, gold, loot <path> <percent>,
                                 loot remove <path>, weapon <path>|none, resist <type> <percent>,
                                 topic <words> = <reply>, topic remove <words>
 Items: oedit
-  oedit new <id> weapon|armour|potion|container|item
+  {cmd:oedit} new <id> {kinds}
   {cmd:oedit} <id> <field> <value>    short, long, ids, value; weapon: damage, hands; armour: slot, armour,
-                                resist <type> <percent>; potion: heal, mana; container: capacity
+                                resist <type> <percent>; potion: heal, mana; container: capacity;
+                                food: heal, regen, seconds; light: fuel; key: opens
 Damage types: physical, fire, cold, lightning, poison, shadow, holy.
 Put them in a room: addmob miller, additem sack, unstock sack (what you made, by its id, or any path of yours). They come back whenever the room loads.
 Your files are under /wizards/<you>/ (the administrator's under the folder built_dir of game.txt names, /area/built).

@@ -1,6 +1,5 @@
-// Accounts: one login (name + password) that holds up to five characters.
+// Accounts: one login (name + password) that holds several characters: account_characters in rules.txt.
 // A character that belongs to an account logs in through it; older characters still log in on their own.
-#define MAX_CHARS 5
 
 mapping book = ([ ]);       // account : ([ "hash": password hash, "chars": ({ names }) ])
 mapping retired = ([ ]);    // character : the account it was removed from. The save stays; the name stays taken.
@@ -19,7 +18,7 @@ private int from_player(string name) {
     return objectp(who) && strsrch(file_name(who), "/obj/player#") == 0 && who->query_name() == name;
 }
 
-int query_max() { return MAX_CHARS; }
+int query_max() { return "/obj/rules"->tune("account_characters", 5); }
 int exists(string acct) { return from_login() && mapp(book[acct]); }
 string hash_of(string acct) { return from_login() && book[acct] ? book[acct]["hash"] : 0; }
 string *chars_of(string acct) { return from_login() && book[acct] ? book[acct]["chars"] + ({ }) : ({ }); }
@@ -52,7 +51,7 @@ int create_account(string acct, string hash) {
 }
 
 int add_char(string acct, string name) {
-    if (!from_login() || !book[acct] || sizeof(book[acct]["chars"]) >= MAX_CHARS || account_of(name))
+    if (!from_login() || !book[acct] || sizeof(book[acct]["chars"]) >= query_max() || account_of(name))
         return 0;
     book[acct]["chars"] += ({ name });
     save();

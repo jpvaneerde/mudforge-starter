@@ -3,5 +3,5 @@ Channels
   {cmd:market} <text>   buying and selling   ooc <text>      out of character talk
   {cmd:channels}                 which channels you hear
   <channel> on|off         stop or start hearing one
-  {cmd:history} [channel] [n]    what was said lately; each channel keeps its last 100 lines
+  {cmd:history} [channel] [n]    what was said lately; each channel keeps its last {rule:channel_history} lines
 Staff are marked on every channel. Be kind; '{cmd:report} <text>' tells the staff about trouble.

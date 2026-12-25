@@ -1,8 +1,8 @@
 Fighting
   {cmd:consider} X      your chances against X, and what it resists or is weak to (also: assess, con)
   {cmd:kill} X          start a fight; your skills ('{cmd:skills}') hit harder than plain blows
-  flee            run through a random exit (every 10 seconds)
-  {cmd:wimpy} <0-50>    flee on your own when your health falls below that percent
+  flee            run through a random exit ('{cmd:help} flee' says how often)
+  {cmd:wimpy} <0-{rule:wimpy_most}>    flee on your own when your health falls below that percent
   {cmd:rest}, {cmd:sleep}     recover twice or three times as fast (four times asleep at the inn or at home)
   {cmd:stand}, {cmd:wake}     get up. Being hit gets you up at once; a sleeper is caught off guard and hurt more.
   {cmd:release}         after falling, wake up somewhere safe

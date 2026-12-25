@@ -48,8 +48,8 @@ string ignore(object who, string arg) {
         return "/daemon/message_d"->text("social_the_staff_can_t_be", ({  })) + "\n";
     if (!"/daemon/social_d"->exists(arg))
         return "/daemon/message_d"->text("social_there_is_no_such_player", ({  })) + "\n";
-    if (sizeof(list) >= 50)
-        return "/daemon/message_d"->text("social_you_ignore_people_already", ({  })) + "\n";
+    if (sizeof(list) >= "/obj/rules"->tune("ignore_most", 50))
+        return "/daemon/message_d"->text("social_you_ignore_people_already", ({ sizeof(list) })) + "\n";
     ignoring[me] = list + ({ arg });
     store_sync("social.ignoring", ignoring);
     return "/daemon/message_d"->text("social_you_ignore_ignore_again_hears", ({ capitalize(arg), arg })) + "\n";

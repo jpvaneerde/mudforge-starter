@@ -47,6 +47,14 @@ revive_rounds|0|100
 litter_minutes|0|100000
 death_minutes|0|100000
 link_dead_minutes|0|1440
+account_characters|1|100
+recall_minutes|0|100000
+wimpy_most|0|100
+channel_history|1|1000
+ignore_most|1|1000
+reports_a_day|1|1000
+report_seconds|0|86400
+reports_all|1|100000
 idle_minutes|0|100000
 idle_warning_minutes|0|1000
 staff_places|0|10000

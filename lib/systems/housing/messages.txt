@@ -31,8 +31,8 @@ housing_your_clan_has_no_hall|You have no hall to go to.
 housing_which_hall|There is no such hall of yours. You have: %1. Type: {cmd:hall} <name>
 housing_group|clan
 housing_you_have_no_house_buy|You have no house. Buy one {place:housing}.
-housing_invites_you_to_visit_from|%1 invites you to %2: visit %3 (from the town, within two hours).
-housing_you_invite_for_two_hours|You invite %1 for two hours.
+housing_invites_you_to_visit_from|%1 invites you to %2: visit %3 (from the town, within %4 minutes).
+housing_you_invite_for_two_hours|You invite %1 for %2 minutes.
 housing_there_is_no_room_for|There is no room for more (%1).
 housing_you_take_down|You take down %1.
 housing_that_can_t_be_placed|That can't be placed.

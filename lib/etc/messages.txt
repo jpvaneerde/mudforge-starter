@@ -222,7 +222,7 @@ player_not_while_you_are|Not while you are fighting!
 player_you_are_already_resting|You are already resting.
 player_you_sit_down_and|You sit down and rest. You recover twice as fast; moving gets you up.
 player_you_are_already_asleep|You are already asleep.
-player_usage_wimpy_or_wimpy|Usage: wimpy <0-50> or wimpy off
+player_usage_wimpy_or_wimpy|Usage: {cmd:wimpy} <0-%1> or {cmd:wimpy} off
 player_nobody_has_told_you|Nobody has told you anything yet.
 player_reply_what|Reply what?
 player_the_channel_is|The %1 channel is %2.
@@ -416,8 +416,8 @@ admin_that_is_not_an_item|That is not an item.
 admin_takeitem_online_player_thing|{cmd:takeitem} <online player> <thing>
 mod_nobody_by_that_name_is|Nobody by that name is banned.
 mod_say_what_you_are_reporting|Say what you are reporting: report <text>
-mod_you_have_made_five_reports|You have made five reports today. The wizards have them; please wait for an answer.
-mod_please_wait_a_minute_between|Please wait a minute between reports.
+mod_you_have_made_five_reports|You have made %1 report{%1||s} today. The wizards have them; please wait for an answer.
+mod_please_wait_a_minute_between|Please wait a moment between two reports.
 mod_too_many_reports_have_been|Too many reports have been made today. Please try again tomorrow.
 mod_thank_you_a_wizard_will|Thank you. A wizard will look at it.
 mod_you_are_back|You are back.
@@ -435,7 +435,7 @@ qol_you_can_t_concentrate_while|You can't concentrate while fighting.
 social_you_can_t_ignore_yourself|You can't ignore yourself.
 social_the_staff_can_t_be|The staff can't be ignored.
 social_there_is_no_such_player|There is no such player.
-social_you_ignore_people_already|You ignore 50 people already.
+social_you_ignore_people_already|You ignore %1 people already.
 social_emote_what_for_example_emote|Emote what? For example: emote looks around nervously
 builder_you_can_t_build_here|You can't build here.
 builder_give_the_room_a_name|Give the room a name of letters and spaces, at most 40.
@@ -903,7 +903,7 @@ resting_you_lie_down_and|You lie down and fall asleep. You recover %1 times as f
 resting_lies_down_and_falls|%1 lies down and falls asleep.
 resting_you_flee_on_your|You flee on your own below %1% of your health.
 resting_wimpy_is_off_you|Wimpy is off: you fight to the end. '{cmd:wimpy} <percent>' (up to 50) changes it.
-resting_you_will_flee_on|You will flee on your own below %1% of your health (once every 10 seconds).
+resting_you_will_flee_on|You will flee on your own below %1% of your health{%2? (once every %2 seconds)|}.
 resting_wimpy_off|Wimpy off.
 shopping_you_already_carry_a|You already carry a bag.
 shopping_your_hands_are_full|Your hands are full and there is no room in a bag.
@@ -1117,7 +1117,8 @@ idle_warning|{danger}You have typed nothing for %1 minute{%1||s}.{/} Press Enter
 idle_things|Your character then waits %1 minute{%1||s} for you. After that, what you carry is left lying here.
 idle_goodbye|You typed nothing for %1 minute{%1||s}, so your connection is closed. Your character waits %2 minute{%2||s} for you to come back.
 login_full|The game is full: the last places are kept for the people who look after it. Try again later.
-wrap_on|Long lines are broken between words, to fit your window ({%1?%1 letters wide|it did not say how wide it is: '{cmd:wrap} 80' sets it}).
+wrap_on|Long lines are broken between words, to fit your window (%1 letters wide).
+wrap_on_unknown|Long lines are broken between words, to fit your window; but it did not say how wide it is. '{cmd:wrap} 80' sets it.
 wrap_at|Long lines are broken between words, at %1 letters.
 wrap_off|Long lines are sent as they are.
 wrap_usual|Long lines are as the game sets them: broken to fit your window in a plain telnet program, and left to a client that folds them itself.

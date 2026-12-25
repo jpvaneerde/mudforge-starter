@@ -266,7 +266,7 @@ private int wrap_cmd(string arg) {
     if (!wrap_own)
         write(say_it("wrap_usual", ({ })));
     else if (wrap_own == "on")
-        write(say_it("wrap_on", ({ query_client(this_object())["width"] })));
+        write(say_it(query_client(this_object())["width"] ? "wrap_on" : "wrap_on_unknown", ({ query_client(this_object())["width"] })));
     else
         write(say_it(wrap_own == "off" ? "wrap_off" : "wrap_at", ({ wrap_own })));
     if (!arg)

@@ -22,6 +22,14 @@ idle_minutes|30    # who types nothing for so long is cut off, and then has the 
 idle_warning_minutes|5    # so long before that they are warned (0: not)
 staff_places|5    # of the connections the server takes (MUD_CONNECTIONS), so many are kept for the administrator and the staff (of a small server at most a quarter)
 wrap_text|auto    # long lines are broken between words to fit the window of a plain telnet program (off: not). Players choose with 'wrap'
+account_characters|5    # so many characters one account may hold
+recall_minutes|5    # between two uses of 'recall'
+wimpy_most|50    # the highest percent for 'wimpy'
+channel_history|100    # lines that each channel keeps for 'history'
+ignore_most|50    # players that one may ignore
+reports_a_day|5    # so often one player may 'report' in a day
+report_seconds|60    # and so long between two of them
+reports_all|500    # and so many of all players together
 max_level|25
 design_max_level|25    # the top level the shipped monsters and items were written for; they scale to max_level
 hours_to_max|730    # 2 hours a day for a year

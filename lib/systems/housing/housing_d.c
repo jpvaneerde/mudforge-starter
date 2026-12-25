@@ -76,7 +76,7 @@ object room_of(string key) {
 }
 
 // ---------- guests ----------
-// An invitation lasts two hours and is kept in memory only. A clan's members may always enter their hall.
+// An invitation lasts guest_minutes (rules.txt) and is kept in memory only. A clan's members may always enter their hall.
 
 nosave mapping invited = ([ ]);     // home key : ([ guest : expiry ])
 
@@ -115,6 +115,7 @@ private string host_key(object who) {
 string guest_command(object who, string verb, string arg) {
     string key, name, who_name;
     object guest, room;
+    int minutes;
     if (!trusted() || !objectp(who) || !who->is_player())
         return 0;
     name = who->query_name();
@@ -153,14 +154,15 @@ string guest_command(object who, string verb, string arg) {
     if (verb == "allow") {
         if (!invited[key])
             invited[key] = ([ ]);
-        if (sizeof(keys(invited[key])) >= 20)
+        if (sizeof(keys(invited[key])) >= "/obj/rules"->tune("guests_most", 20))
             return "/daemon/message_d"->text("housing_that_is_enough_invitations_for", ({  })) + "\n";
         guest = find_player(who_name);
         if (!guest)
             return "/daemon/message_d"->text("housing_no_one_by_that_name", ({  })) + "\n";
-        invited[key][who_name] = time() + 7200;
-        "/daemon/message_d"->send(guest, "housing_invites_you_to_visit_from", ({ capitalize(name), (homes[key]["kind"] == "hall" ? "/daemon/message_d"->later("housing_their_clan_hall", ({ kind_of(homes[key]["owner"]) })) : "/daemon/message_d"->later("housing_their_house", ({ }))), (homes[key]["kind"] == "hall" ? homes[key]["owner"] : name) }));
-        return "/daemon/message_d"->text("housing_you_invite_for_two_hours", ({ capitalize(who_name) })) + "\n";
+        minutes = "/obj/rules"->tune("guest_minutes", 120);
+        invited[key][who_name] = time() + 60 * minutes;
+        "/daemon/message_d"->send(guest, "housing_invites_you_to_visit_from", ({ capitalize(name), (homes[key]["kind"] == "hall" ? "/daemon/message_d"->later("housing_their_clan_hall", ({ kind_of(homes[key]["owner"]) })) : "/daemon/message_d"->later("housing_their_house", ({ }))), (homes[key]["kind"] == "hall" ? homes[key]["owner"] : name), minutes }));
+        return "/daemon/message_d"->text("housing_you_invite_for_two_hours", ({ capitalize(who_name), minutes })) + "\n";
     }
     // disallow: and anyone not allowed who is inside goes out
     if (!invited[key] || !invited[key][who_name])

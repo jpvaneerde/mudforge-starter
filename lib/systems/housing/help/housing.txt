@@ -6,6 +6,6 @@ Houses and halls
   {cmd:house} claim         ({place:housing}) get your things back after an eviction
 Rent that stays unpaid for {rule:grace_days} days ends in eviction. Placed things wait in the claim box for {rule:claim_days} days.
 
-Guests: standing in your house (or any member in their hall) '{cmd:allow} <player>' invites them for two hours;
+Guests: standing in your house (or any member in their hall) '{cmd:allow} <player>' invites them for {rule:guest_minutes} minutes;
 '{cmd:disallow} <player>' withdraws it and shows them out; '{cmd:guests}' lists them. A guest goes '{cmd:visit} <player>' from the town,
 or to a hall by the name of its group. Guests can look and talk, not change anything.

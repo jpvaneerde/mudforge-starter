@@ -311,6 +311,8 @@ i whole number, n number or empty, p key=number pairs, l list, r rest of line). 
 what is wrong to `data/log/data.log`; the row is skipped, the game still starts. `python3 tools/check_data.py` checks the same files
 without a server, plus the references between them (a skill's class exists, a room path is a file, a message key is defined...).
 
+A help page may show a setting: `{rule:recall_minutes}`; and `{hands}`, `{kinds}`, `{classes}`, `{directions}` and `{attributes}` follow the tables. So it stays true when you change them.
+
 `etc/limits.txt` gives the least and the most a number in `game.txt` or `rules.txt` may be. One outside them (a day of 0 hours) is brought back to the
 nearest when the game starts and reported, and `check_data.py` finds it before. `etc/choices.txt` does the same for settings that are a word
 (`quit_drop` is `all`, `carried` or `none`): with any other word the usual one is used. `check_data.py` also names a setting that nothing asks for. The formulas are tried at level 1 and at the top.
