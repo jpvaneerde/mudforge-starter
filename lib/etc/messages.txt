@@ -470,7 +470,7 @@ builder_at_most_details_in_a|At most {rule:build_room_details} details in a room
 builder_that_needs_an_exit_that|That needs an exit that way and a state of open, closed or locked.
 builder_ambient_seconds_what_happens_it|ambient <seconds 30-3600> <what happens>   (it happens now and then, about that often)
 builder_at_most_ambient_lines_in|At most {rule:build_room_ambient} ambient lines in a room.
-builder_done_anything_you_switched_off|Done. Anything you switched off shows once the room reloads ('{cmd:update}' it).
+builder_done_anything_you_switched_off|Done.
 olc_an_id_is_lower_case|An id is lower case letters, digits and _, such as cave_bat.
 olc_give_one_or_more_words|Give one or more words, separated by commas.
 olc_that_needs_a_number|That needs a number.

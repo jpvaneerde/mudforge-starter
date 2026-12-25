@@ -123,6 +123,12 @@ def main():
         says(anna, "it is hidden", "look", but=("hole",))
         says(anna, "until they look under the mat", "look mat", "You find a way: hole.")
         says(boss, "and it stands in the list", "redit info", "hidden hole: found by looking at mat")
+        boss.send("redit dark on")
+        says(anna, "dark at once", "look", "pitch dark")
+        boss.send("redit dark off")
+        says(anna, "and light at once", "look", "Cellar")
+        boss.send("redit detail lamp = A dim lamp."), boss.send("redit detail remove lamp")
+        says(anna, "a detail goes at once", "look lamp", but=("dim",))
         says(boss, "or shows it", "redit hide hole remove", "Done")
         says(carl, "to everyone", "look", "hole")
 

@@ -272,11 +272,14 @@ string behaviour(string arg) {
     case "dark": case "nocombat": case "nomagic":
         if (text != "on" && text != "off")
             return "/daemon/message_d"->text("builder_redit_on_off", ({ what })) + "\n";
-        b[what == "nocombat" ? "no_combat" : what == "nomagic" ? "no_magic" : "dark"] = text == "on";
+        what = what == "nocombat" ? "no_combat" : what == "nomagic" ? "no_magic" : "dark";
+        b[what] = text == "on";
+        environment(who)->set_prop(what, b[what]);
         break;
     case "detail":
         if (text && sscanf(lower_case(text), "remove %s", word) == 1) {
             map_delete(b["details"], lower_case(word));
+            environment(who)->remove_detail(word);
             break;
         }
         if (sscanf(text, "%s = %s", word, text) != 2 || word == "" || text == "")
@@ -294,6 +297,7 @@ string behaviour(string arg) {
             text = text[strlen(dir) + 1..];
             if (text == "remove") {
                 map_delete(b["doors"], dir);
+                environment(who)->remove_door(dir);
                 break;
             }
             if (sscanf(text, "%s %s", state, key) != 2) {
@@ -302,6 +306,7 @@ string behaviour(string arg) {
             }
         } else if (sscanf(text, "%s remove", dir) == 1) {
             map_delete(b["doors"], dir);
+            environment(who)->remove_door(dir);
             break;
         } else if (sscanf(text, "%s %s %s", dir, state, key) != 3) {
             if (sscanf(text, "%s %s", dir, state) != 2)
@@ -335,6 +340,8 @@ string behaviour(string arg) {
     }
     case "ambient":
         if (text && lower_case(text) == "clear") {
+            foreach (mixed line in b["ambient"])
+                environment(who)->remove_ambient(line[1]);
             b["ambient"] = ({ });
             break;
         }
@@ -343,6 +350,7 @@ string behaviour(string arg) {
         if (sizeof(b["ambient"]) >= "/obj/rules"->tune("build_room_ambient", 6))
             return "/daemon/message_d"->text("builder_at_most_ambient_lines_in", ({  })) + "\n";
         b["ambient"] += ({ ({ n, clean_text(text, 200) }) });
+        environment(who)->add_ambient(n, clean_text(text, 200));
         break;
     default:
         return "/daemon/message_d"->text("builder_redit_dark_nocombat_nomagic", ({ })) + "\n";
