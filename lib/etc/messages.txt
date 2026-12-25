@@ -1101,10 +1101,13 @@ waiting_long|Something in the world is being mended, and the place where you sho
 waiting_over|The way is open again, and you walk on: %1.
 login_name_not_allowed|%1 cannot be taken as a name here. Choose another: 
 login_save_damaged|What the game keeps of %1 cannot be read just now. Nothing was changed. Please tell the administrator, who can put back an earlier copy.
-player_quit_leaves|You would leave behind: %1. It lies on the floor and is gone after %2 minutes; at an inn, '{cmd:store} all' keeps it safe. Type '{cmd:quit}' again to leave anyway.
+player_quit_leaves|You would leave behind: %1. It lies on the floor and is gone after %2 minutes.%3 Type '{cmd:quit}' again to leave anyway.
+player_quit_store| At an inn, '{cmd:store} all' keeps it safe.
+player_quit_fighting|Not in the middle of a fight. Win it, get away, or fall.
 player_quit_and_more|and %1 more
-help_quit_all|Anything you carry when you quit is left behind: lock it away at the inn first (help lockers).
-help_quit_carried|What you wear or wield stays yours when you quit. The rest is left behind: lock it away at the inn first (help lockers).
+help_quit_all|Anything you carry when you quit is left behind%1.
+help_quit_store|: lock it away at the inn first (help lockers)
+help_quit_carried|What you wear or wield stays yours when you quit. The rest is left behind%1.
 help_quit_none|What you carry when you quit is still yours when you come back.
 player_quit_not_saved|The game cannot save just now, so if you leave, what you did last may be lost. Try again in a while, or type '{cmd:quit} anyway'.
 lockers_not_there_any_more|%1 cannot be taken out: the thing itself is not in the game just now. It stays in your locker.

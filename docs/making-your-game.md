@@ -113,6 +113,8 @@ Numbers are formulas (`+ - * /`, comparisons, `if`, `clamp`, `min`, `max`, `floo
 ### Words and help
 
 - `messages.txt` holds what the game says (key, then text). The sentences of the systems are here (combat, quests, mail, housing, errors, the login, the staff commands); layout (tables, columns, bars, the map) stays in code and only its labels are messages. See "Writing messages" below.
+- In a help page, `{on:lockers}` before a line shows it only when that switch of `game.txt` is on (`{on:classes,races}`: both), `{off:lockers}` when it is off,
+  and `{#}` numbers the lines that are left. A line that begins with a command this game does not have goes by itself.
 - `help_commands.txt` (one command per line, TAB separated) and `help_topics.txt` make up the help system's command list and topic index. The topic texts are the files in `lib/help/`.
 - The support skills (heal, shield, bless, songs and so on) are in `skill_effects.txt` too: see the step list at the top of the file.
 
@@ -192,7 +194,8 @@ such system, so write the call so that 0 makes sense (`ask(...) || 100`). A func
 - `score_lines`, `finger_lines`, `stat_lines`, `economy_lines`, `quest_lines`, `name_shown`, `horizon`, `square_made`, `sync` add to a screen or a moment.
 
 Halls belong to any kind of group: a guild or a crew of your own can have one by answering `group_of`, `group_title`, `group_leader`,
-`group_treasury`, `group_charge` and `group_notify` (see the top of `systems/housing/housing_d.c`; clans do the same).
+`group_treasury`, `group_charge` and `group_notify` (see the top of `systems/housing/housing_d.c`; clans do the same), and `group_kind` for what it is called in the texts
+("crew"). Someone in more than one group goes to a hall with `hall <name>`.
 
 The lists are at the top of `lib/daemon/event_d.c` and `lib/daemon/system_d.c`. Rooms, monsters and items may have the `on_`, `may_` and
 `adjust_` functions as well: a room that lets nobody in with a sword, a ring that makes a shop cheaper.

@@ -228,6 +228,7 @@ int xp_for(int level) {
     // (a level takes one fight at least, also when there are hundreds of them)
     if (level < 1)
         return 0;
+    level = min(level, max_level + 1);
     if (!xp_table || sizeof(xp_table) <= level) {
         xp_table = allocate(max(level, max_level) + 2);
         xp_known = 1;

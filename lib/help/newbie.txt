@@ -1,11 +1,12 @@
 New here? Start like this
-  1. Walk the tutorial (new characters begin there). It takes five minutes and ends where everyone starts.
-  2. Choose a people and a class: '{cmd:races}' and '{cmd:classes}' list them, '{cmd:race} {race}' and '{cmd:class} {class}' pick one of
-     each (classes: {classes}). Both are permanent. '{cmd:help} races' and '{cmd:help} classes' explain.
-  3. Look around: '{cmd:look}', '{cmd:map}', and walk with n s e w u d. '{cmd:scan}' shows the rooms next door.
-  4. Before a fight, '{cmd:consider} <monster>' tells you your chances. Start with something small.
-  5. '{cmd:kill} <monster>', then use your skills ('{cmd:skills}'). If it goes badly: 'flee'. Set '{cmd:wimpy} 30' to flee on your own.
-  6. Rest between fights: '{cmd:rest}' recovers twice as fast, '{cmd:sleep}' three times (four at the inn).
-  7. Spend {coin} at the shops; a fall costs you part of what you carry.
-  8. Ask anything on the newbie channel: '{cmd:newbie} <question>'. Staff answers are marked.
+  {#}. Walk the tutorial (new characters begin there). It takes five minutes and ends where everyone starts.
+{on:races}  {#}. Choose a people: '{cmd:races}' lists them, '{cmd:race} {race}' picks one, for good. '{cmd:help} races' explains.
+{on:classes}  {#}. Choose a class: '{cmd:classes}' lists them, '{cmd:class} {class}' picks one, for good. '{cmd:help} classes' explains.
+{on:classes}     ({classes})
+  {#}. Look around: '{cmd:look}', '{cmd:map}', and walk with n s e w u d. '{cmd:scan}' shows the rooms next door.
+  {#}. Before a fight, '{cmd:consider} <monster>' tells you your chances. Start with something small.
+  {#}. '{cmd:kill} <monster>', then use your skills ('{cmd:skills}'). If it goes badly: 'flee'. Set '{cmd:wimpy} 30' to flee on your own.
+  {#}. Rest between fights: '{cmd:rest}' recovers twice as fast, '{cmd:sleep}' three times (four at the inn).
+{on:shops}  {#}. Spend {coin} at the shops; a fall costs you part of what you carry.
+{on:channels}  {#}. Ask anything on the newbie channel: '{cmd:newbie} <question>'. Staff answers are marked.
 '{cmd:commands}' lists every command, '{cmd:help} <command>' explains one, '{cmd:help} search <word>' finds things.

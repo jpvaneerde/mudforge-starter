@@ -8,5 +8,7 @@ Fighting
   {cmd:release}         after falling, wake up somewhere safe
 Damage types: physical (armour stops it), fire, cold, lightning, poison, shadow and holy (only resistance
 stops these). Monsters and armour can resist some types and be weak to others: '{cmd:consider}' tells you.
-When you fall you lose some experience, your gear stays where you fell, and {rule:fall_gold_percent}% of your purse spills
-where you fell. Safe rooms such as the inn allow no fighting. See also: help classes, magic, pvp.
+{on:levels}When you fall you lose some experience.
+Your gear stays where you fell, with {rule:fall_gold_percent}% of your purse. Safe rooms such as the inn allow no fighting.
+{on:classes}See also: help classes, magic, pvp.
+{off:classes}See also: help magic, pvp.

@@ -1,6 +1,6 @@
 Magic
 Spells use mana. Some rooms are sealed against magic: spells fail there for everyone.
-  {cmd:classes}        the paths you can choose
-  {cmd:class} <name>   choose one (once)
+{on:classes}  {cmd:classes}        the paths you can choose
+{on:classes}  {cmd:class} <name>   choose one (once)
   {cmd:skills}         what you can do now
 Mana comes back over time, or with a mana potion (help potions).

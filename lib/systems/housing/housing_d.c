@@ -11,7 +11,10 @@
 //   string group_of(string player)       the id of the group someone is in      string group_title(string id)      its name
 //   string group_leader(string id)       the player who leads it                int group_treasury(string id)      its gold
 //   int group_charge(string id, int n)   take n from it: 1 if it could pay      void group_notify(string id, string text)
-// and the group's system opens and closes the hall with first("buy_hall", ({ player, id })), first("hall_info", ({ id })) and
+// and, if the usual words do not fit:
+//   string group_kind(string id)         what such a group is called ("crew")    string group_hall(string id)       the name of its hall
+// An id must be its own among all kinds of groups ("crew:red"). A player may be in several groups: 'hall <name>' says which.
+// The group's system opens and closes the hall with first("buy_hall", ({ player, id })), first("hall_info", ({ id })) and
 // collect("close_hall", ({ id, why })).
 mapping homes = ([ ]);      // "p:name" or "c:clan" : ([ "kind", "owner", "due", "items", "since" ])
 mapping claims = ([ ]);     // player : ([ "items": ({ paths }), "until": time ])
@@ -72,12 +75,22 @@ object room_of(string key) {
 
 nosave mapping invited = ([ ]);     // home key : ([ guest : expiry ])
 
+// every group this player is in
+private string *groups_of(string who) {
+    string *out = ({ });
+    foreach (mixed id in "/daemon/system_d"->collect("group_of", ({ who })))
+        if (stringp(id))
+            out += ({ id });
+    return out;
+}
+private int in_group(string who, string id) { return member(groups_of(who), id) >= 0; }
+
 private int may_enter(string key, string who) {
     if (!homes[key])
         return 0;
     if (homes[key]["kind"] == "house" && homes[key]["owner"] == who)
         return 1;
-    if (homes[key]["kind"] == "hall" && "/daemon/system_d"->first("group_of", ({ who })) == homes[key]["owner"])
+    if (homes[key]["kind"] == "hall" && in_group(who, homes[key]["owner"]))
         return 1;
     return invited[key] && invited[key][who] > time();
 }
@@ -89,7 +102,7 @@ private string host_key(object who) {
     string name = who->query_name();
     if (!key || !homes[key])
         return 0;
-    if (key == "p:" + name || (homes[key]["kind"] == "hall" && "/daemon/system_d"->first("group_of", ({ name })) == homes[key]["owner"]))
+    if (key == "p:" + name || homes[key]["kind"] == "hall" && in_group(name, homes[key]["owner"]))
         return key;
     return 0;
 }
@@ -141,7 +154,7 @@ string guest_command(object who, string verb, string arg) {
         if (!guest)
             return "/daemon/message_d"->text("housing_no_one_by_that_name", ({  })) + "\n";
         invited[key][who_name] = time() + 7200;
-        "/daemon/message_d"->send(guest, "housing_invites_you_to_visit_from", ({ capitalize(name), (homes[key]["kind"] == "hall" ? "/daemon/message_d"->later("housing_their_clan_hall", ({ })) : "/daemon/message_d"->later("housing_their_house", ({ }))), (homes[key]["kind"] == "hall" ? homes[key]["owner"] : name) }));
+        "/daemon/message_d"->send(guest, "housing_invites_you_to_visit_from", ({ capitalize(name), (homes[key]["kind"] == "hall" ? "/daemon/message_d"->later("housing_their_clan_hall", ({ kind_of(homes[key]["owner"]) })) : "/daemon/message_d"->later("housing_their_house", ({ }))), (homes[key]["kind"] == "hall" ? homes[key]["owner"] : name) }));
         return "/daemon/message_d"->text("housing_you_invite_for_two_hours", ({ capitalize(who_name) })) + "\n";
     }
     // disallow: and anyone not allowed who is inside goes out
@@ -157,6 +170,8 @@ string guest_command(object who, string verb, string arg) {
 }
 
 private string clans_name(string id) { return "/daemon/system_d"->first("group_title", ({ id })) || id; }
+// clan, crew, guild: what this group is called in a sentence
+string kind_of(string id) { return "/daemon/system_d"->first("group_kind", ({ id })) || "/daemon/message_d"->text("housing_group", ({ })); }
 
 mixed *items_of(string key) { return homes[key] ? homes[key]["items"] + ({ }) : ({ }); }
 
@@ -173,7 +188,7 @@ private string key_here(object who) {
         return 0;
     if (key == "p:" + name)
         return key;
-    if (key == "c:" + "/daemon/system_d"->first("group_of", ({ name })) && "/daemon/system_d"->first("group_leader", ({ "/daemon/system_d"->first("group_of", ({ name })) })) == name)
+    if (homes[key]["kind"] == "hall" && in_group(name, homes[key]["owner"]) && "/daemon/system_d"->first("group_leader", ({ homes[key]["owner"] })) == name)
         return key;
     return 0;
 }
@@ -307,7 +322,7 @@ void evict(string key, string why) {
     save();
     notice(who, "/daemon/message_d"->text("housing_evicted_your_placed_things", ({ why, "/obj/rules"->tune("claim_days", 30) })));
     if (strsrch(key, "c:") == 0)
-        "/daemon/system_d"->collect("group_notify", ({ owner, "/daemon/message_d"->text("housing_the_clan_hall_is", ({ why })) }));
+        "/daemon/system_d"->collect("group_notify", ({ owner, "/daemon/message_d"->text("housing_the_clan_hall_is", ({ why, kind_of(owner) })) }));
 }
 
 // for the administrator
@@ -374,20 +389,21 @@ string buy_hall(object who, string clan) {
     if (!trusted())
         return 0;
     if (homes[key])
-        return "/daemon/message_d"->text("housing_the_clan_already_has_a", ({  })) + "\n";
+        return "/daemon/message_d"->text("housing_the_clan_already_has_a", ({ kind_of(clan) })) + "\n";
     if (!"/daemon/system_d"->first("group_charge", ({ clan, "/obj/rules"->price("hall_days", 600) })))
-        return "/daemon/message_d"->text("housing_a_clan_hall_costs", ({ "/daemon/money_d"->text("/obj/rules"->price("hall_days", 600)), "/daemon/money_d"->text("/daemon/system_d"->first("group_treasury", ({ clan }))) })) + "\n";
+        return "/daemon/message_d"->text("housing_a_clan_hall_costs", ({ "/daemon/money_d"->text("/obj/rules"->price("hall_days", 600)), "/daemon/money_d"->text("/daemon/system_d"->first("group_treasury", ({ clan }))), kind_of(clan) })) + "\n";
     homes[key] = ([ "kind": "hall", "owner": clan, "due": time() + "/obj/rules"->tune("rent_days", 7) * DAY, "items": ({ }), "since": time() ]);
     save();
-    "/daemon/system_d"->collect("group_notify", ({ clan, "/daemon/message_d"->text("housing_the_clan_rents_a", ({ "/daemon/money_d"->text("/obj/rules"->price_pm("hall_rent_pm", 4000)), "/obj/rules"->tune("rent_days", 7) })) }));
+    "/daemon/system_d"->collect("group_notify", ({ clan, "/daemon/message_d"->text("housing_the_clan_rents_a", ({ "/daemon/money_d"->text("/obj/rules"->price_pm("hall_rent_pm", 4000)), "/obj/rules"->tune("rent_days", 7), kind_of(clan) })) }));
     return 0;
 }
 
-string hall_info(string clan) {
+// how: what its leader types to rent one, if the group's system wants that said
+varargs string hall_info(string clan, string how) {
     string key = "c:" + clan;
     if (!homes[key])
-        return "/daemon/message_d"->text("housing_the_clan_has_no", ({ "/daemon/money_d"->text("/obj/rules"->price("hall_days", 600)) })) + "\n";
-    return "/daemon/message_d"->text("housing_the_clan_hall_holds", ({ sizeof(homes[key]["items"]), slots(key), "/daemon/money_d"->text(rent_for(key)), due_text_days(key), "/daemon/money_d"->text("/daemon/system_d"->first("group_treasury", ({ clan }))) })) + "\n";
+        return "/daemon/message_d"->text("housing_the_clan_has_no", ({ "/daemon/money_d"->text("/obj/rules"->price("hall_days", 600)), kind_of(clan), how ? ": " + how : "" })) + "\n";
+    return "/daemon/message_d"->text("housing_the_clan_hall_holds", ({ sizeof(homes[key]["items"]), slots(key), "/daemon/money_d"->text(rent_for(key)), due_text_days(key), "/daemon/money_d"->text("/daemon/system_d"->first("group_treasury", ({ clan }))), kind_of(clan) })) + "\n";
 }
 
 // ---------- commands ----------
@@ -505,15 +521,23 @@ string command(object who, string arg) {
     return "/daemon/message_d"->text("housing_house_commands_house_house_buy", ({  })) + "\n";
 }
 
-string home_command(object who, string kind) {
+varargs string home_command(object who, string kind, string which) {
     string key;
     if (!trusted() || !objectp(who))
         return 0;
     if (kind == "hall") {
-        string clan = "/daemon/system_d"->first("group_of", ({ who->query_name() }));
-        if (!clan || !homes["c:" + clan])
+        string *names = ({ });
+        foreach (string id in groups_of(who->query_name()))
+            if (homes["c:" + id]) {
+                names += ({ clans_name(id) });
+                // the one they name, by all of its name or by a part; else the first
+                if (!key && (!which || lower_case(id) == which || strsrch(lower_case(clans_name(id)), which) >= 0))
+                    key = "c:" + id;
+            }
+        if (!sizeof(names))
             return "/daemon/message_d"->text("housing_your_clan_has_no_hall", ({  })) + "\n";
-        key = "c:" + clan;
+        if (!key)
+            return "/daemon/message_d"->text("housing_which_hall", ({ implode(names, ", ") })) + "\n";
     } else {
         key = "p:" + who->query_name();
         if (!homes[key])

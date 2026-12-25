@@ -163,6 +163,13 @@ private int emote_cmd(string arg) {
 private int socials_cmd(string arg) { write("/daemon/social_d"->list()); return 1; }
 private int ignore_cmd(string arg) { write("/daemon/social_d"->ignore(this_object(), arg)); return 1; }
 
+// level and class, or as much of them as this game has
+private string standing(int n, string what) {
+    if (!what || what == "" || !"/daemon/config_d"->feature("classes"))
+        what = "/daemon/message_d"->text("word_adventurer", ({ }));
+    return "/daemon/config_d"->feature("levels") ? "/daemon/message_d"->text("social_level", ({ n, what })) : capitalize(what) + ".";
+}
+
 private int finger_cmd(string arg) {
     string who = arg ? lower_case(arg) : 0;
     object p;
@@ -182,9 +189,9 @@ private int finger_cmd(string arg) {
     else
         out += "/daemon/message_d"->text("social_has_not_been_seen", ({ })) + "\n";
     if (p)
-        out += "/daemon/message_d"->text("social_level", ({ p->query_level(), p->class_name(p->query_profession()) })) + "\n";
+        out += standing(p->query_level(), "/daemon/config_d"->feature("classes") ? p->class_name(p->query_profession()) : "") + "\n";
     else if (b)
-        out += "/daemon/message_d"->text("social_level", ({ b["level"], (b["class"] && b["class"] != "" ? b["class"] : "adventurer") })) + "\n";
+        out += standing(b["level"], b["class"]) + "\n";
     out += "/daemon/system_d"->text("finger_lines", ({ who }));
     if (who == query_admin() || "/daemon/mod_d"->is_helper(who))
         out += who == query_admin() ? "/daemon/message_d"->text("social_the_administrator", ({ })) + "\n" : "/daemon/message_d"->text("social_a_helper_on_the", ({ })) + "\n";

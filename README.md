@@ -29,7 +29,7 @@ The three volumes keep the saves, what is built in the game, and the wizards' ow
 Then open <http://localhost:8080/play>, type `newaccount` and make the character named in `MUD_ADMIN`: that is the administrator. Anywhere but
 on the machine itself (and a container counts as elsewhere) it asks for a code, which stands in the server's log. To let others in from the
 internet, give the game a certificate (`MUD_TLS_CERT`, `MUD_TLS_KEY`; it then listens on port 4443) or put it behind a proxy that has one.
-`docs/reference.md` lists every setting (`MUD_*`).
+`docs/functions.md` is the language of the game code with all its functions, `docs/reference.md` lists every setting (`MUD_*`).
 
 ## Where things are
 

@@ -1,5 +1,7 @@
 Progress
-  {cmd:score}          your level, and the experience the next one takes
+{on:levels}  {cmd:score}          your level, and the experience the next one takes
+{off:levels}  {cmd:score}          how you are doing
   {cmd:skills}         what you can do now, and what comes later
   {cmd:attributes}     what your strength and the rest do for you
-  Fights and work bring experience. World events come now and then; everyone online hears of them.
+{on:levels}  Fights and work bring experience.
+  World events come now and then; everyone online hears of them.

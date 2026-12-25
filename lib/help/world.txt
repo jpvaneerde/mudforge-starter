@@ -17,11 +17,11 @@ Weather
   Storm, rain and fog slow you on the road. Rain and storm damp fire (a quarter off, out in the open); a storm makes
   lightning cut a quarter deeper, for you and for what you fight.
   Fog hides the land: out of doors the map shows only a few squares, the places named as near are not mentioned,
-  '{cmd:scan}' shows nothing, and creatures that would strike you lose sight of you about four times in ten.
-Roads and directions
-  Roads join the cities, villages and start towns of the map. They are
-  quick to walk; off the road the going is slower. '{cmd:where} <place>' (or asking a person about it) tells you which way a
-  place lies on the compass and how far: close by, a day or so on foot, several days away, far away, very far away.
+  '{cmd:scan}' shows nothing, and creatures that would strike you lose sight of you {rule:weather_hides_percent} times in a hundred.
+{on:map}Roads and directions
+{on:map}  Roads join the cities, villages and start towns of the map. They are
+{on:map}  quick to walk; off the road the going is slower. '{cmd:where} <place>' (or asking a person about it) tells you which way a
+{on:map}  place lies on the compass and how far: close by, a day or so on foot, several days away, far away, very far away.
 Creatures and damage types
   Kinds differ: snakes shrug off poison, shades fear holy fire, crabs conduct lightning. 'assess <thing>' tells you
   how a foe stands. Physical, fire, cold, lightning, poison, shadow, holy.

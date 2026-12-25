@@ -1,6 +1,8 @@
 Comfort and safety
-  {cmd:map}      the rooms around you (in words, in screen reader mode)     scan    who is in the rooms next door
-  {cmd:recall}   back to where everyone begins (5 minute wait, not while fighting)     brief   shorter room text when you move
+  {cmd:map}      the rooms around you (in words, in screen reader mode)
+  {cmd:scan}     who is in the rooms next door
+  {cmd:recall}   back to where everyone begins (5 minute wait, not while fighting)
+  {cmd:brief}    shorter room text when you move
   {cmd:prompt} on|off   health and mana before each input                    afk [why]  mark yourself away
   {cmd:report} <text>   tell the staff about a problem                       commands   every command there is
 See also: help client.

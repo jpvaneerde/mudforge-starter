@@ -31,6 +31,28 @@ fn string(args: &[Value], i: usize) -> Result<Rc<str>, String> {
         _ => Err(format!("argument {} must be a string", i + 1)),
     }
 }
+fn as_float(v: &Value) -> Result<f64, String> {
+    match v {
+        Value::Int(n) => Ok(*n as f64),
+        Value::Float(x) => Ok(*x),
+        _ => Err("only numbers can be compared".into()),
+    }
+}
+/// where a text, or a letter ('b'), first stands in a text: -1 when it does not
+fn place_in(s: &str, what: &Value) -> Result<i64, String> {
+    let at = match what {
+        Value::Str(t) => s.find(&**t),
+        Value::Int(n) => u32::try_from(*n).ok().and_then(char::from_u32).and_then(|c| s.find(c)),
+        _ => return Err("argument 2 must be a string or a letter".into()),
+    };
+    Ok(at.map_or(-1, |i| s[..i].chars().count() as i64))
+}
+/// What filter and map were given besides the list and the function: it goes to the function after the element.
+/// (a function given by name has the object it is in before them)
+fn extras(args: &[Value]) -> &[Value] {
+    let from = if matches!(args.get(1), Some(Value::Closure(_))) { 2 } else { 3 };
+    args.get(from..).unwrap_or(&[])
+}
 fn number(args: &[Value], i: usize) -> Result<i64, String> {
     match args.get(i) {
         Some(Value::Int(n)) => Ok(*n),
@@ -567,6 +589,7 @@ impl Driver {
                 match list {
                     Value::Array(l) => Value::Int(l.borrow().iter().position(|x| x.same(&v)).map_or(-1, |i| i as i64)),
                     Value::Map(m) => return flag(m.borrow().contains_key(&v.key()?)),
+                    Value::Str(s) => Value::Int(place_in(&s, &v)?),
                     _ => Value::Int(-1),
                 }
             }
@@ -585,10 +608,13 @@ impl Driver {
                 let func = self.callback(&this, a, 1, a.get(2))?;
                 let Value::Array(list) = arg(a, 0) else { return Err("expected an array".into()) };
                 let list = list.borrow().clone();
+                let extra = extras(a);
                 let mut out = vec![];
                 for v in list {
-                    self.charge(1)?;
-                    let r = self.callback_run(&this, &func, vec![v.clone()])?;
+                    self.charge(1 + extra.len())?;
+                    let mut args = vec![v.clone()];
+                    args.extend(extra.iter().cloned());
+                    let r = self.callback_run(&this, &func, args)?;
                     if name.starts_with("map") {
                         out.push(r);
                     } else if r.truthy() {
@@ -607,8 +633,24 @@ impl Driver {
                 self.new_array((0..len as i64).map(|i| Value::Int(from + i)).collect())?
             }
             "min" | "max" => {
-                let (x, y) = (number(a, 0)?, number(a, 1)?);
-                Value::Int(if name == "min" { x.min(y) } else { x.max(y) })
+                // of any number of numbers, or of a list of them
+                let list = match &a[..] {
+                    [Value::Array(l)] => l.borrow().clone(),
+                    _ => a.to_vec(),
+                };
+                self.charge(list.len())?;
+                let mut best: Option<Value> = None;
+                for v in list {
+                    let less = match (&v, best.as_ref().unwrap_or(&v)) {
+                        (Value::Int(x), Value::Int(y)) => x < y,
+                        (Value::Int(_) | Value::Float(_), y) => as_float(&v)? < as_float(y)?,
+                        _ => return Err(format!("{name}: only numbers can be compared")),
+                    };
+                    if best.is_none() || less == (name == "min") {
+                        best = Some(v);
+                    }
+                }
+                best.unwrap_or(Value::Int(0))
             }
             "abs" => Value::Int(number(a, 0)?.saturating_abs()),
             "trim" => {
@@ -693,8 +735,7 @@ impl Driver {
                 self.new_string(s.replace(&*from, &to))?
             }
             "strsrch" => {
-                let (s, find) = (string(a, 0)?, string(a, 1)?);
-                Value::Int(s.find(&*find).map_or(-1, |i| s[..i].chars().count() as i64))
+                Value::Int(place_in(&string(a, 0)?, &arg(a, 1))?)
             }
             "regexp" | "regreplace" => {
                 let re = regex::RegexBuilder::new(&string(a, 1)?)
@@ -741,6 +782,7 @@ impl Driver {
             }
             "to_int" => Value::Int(match arg(a, 0) {
                 Value::Int(n) => n,
+                Value::Float(x) => x as i64,
                 Value::Str(s) => s.trim().parse().unwrap_or(0),
                 _ => 0,
             }),
@@ -1201,10 +1243,13 @@ impl Driver {
                 let Value::Map(m) = arg(a, 0) else { return Err("\0not mine".into()) };
                 let func = self.callback(this, a, 1, a.get(2))?;
                 let entries: Vec<(Key, Value, Value)> = m.borrow().iter().map(|(k, (key, v))| (k.clone(), key.clone(), v.clone())).collect();
+                let extra = extras(a);
                 let mut out = Mapping::new();
                 for (k, key, v) in entries {
-                    self.charge(1)?;
-                    let r = self.callback_run(this, &func, vec![key.clone(), v.clone()])?;
+                    self.charge(1 + extra.len())?;
+                    let mut args = vec![key.clone(), v.clone()];
+                    args.extend(extra.iter().cloned());
+                    let r = self.callback_run(this, &func, args)?;
                     if name.starts_with("map") {
                         out.insert(k, (key, r));
                     } else if r.truthy() {

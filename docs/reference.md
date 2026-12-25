@@ -284,8 +284,8 @@ Experience stops at the top level. Dropped gear does not survive a server restar
 ## Keeping your things
 If your connection drops, your character stays in the world for 10 minutes (`link_dead_minutes`), where it can still be
 attacked; log in again to carry on where you were. What you carry when you quit, or when those 10
-minutes run out, is left on the floor and crumbles after 10 minutes; `quit` says so first and wants to be typed again. In `rules.txt`
-`quit_drop` can be `carried` (what is worn or wielded stays yours) or `none` (everything does), and `quit_warning|off` leaves out the
+minutes run out, is left on the floor and crumbles after 10 minutes; `quit` says so first and wants to be typed again. In the middle of a fight it refuses
+(`quit_in_fight|on` in `rules.txt` allows it). In `rules.txt` `quit_drop` can be `carried` (what is worn or wielded stays yours) or `none` (everything does), and `quit_warning|off` leaves out the
 question. To keep something, take it to the inn (up from the village square) and `store` it:
 that is free, and it stays in your locker for good (`locker` lists it, `retrieve` takes it out). `store all` puts everything away.
 Anything dropped or looted and left lying also crumbles after 10 minutes (`litter_minutes`), and gear where you died
@@ -303,7 +303,7 @@ file that only other files inherit shows in a room once that room is next loaded
 archive changes the same file, or on restart.
 
 ## Mudlet: health bars and map
-In Mudlet open the Package Manager, choose Install, and pick `client/mudforge.mpackage` (built from `mudforge.xml` by `tools/make_mudlet_package.py`), then reconnect.
+In Mudlet open the Package Manager, choose Install, and pick `client/mudforge.mpackage` (built from `mudforge.xml` by `tools/make_mudlet_package.py`, which can name your server and you), then reconnect.
 The map draws itself as you walk; no `start mapping` is needed. Mudlet's own interface shows the health
 and mana bars.
 The server sends `Char.Vitals`, `Room.Info`, `Char.Status` (fighting or not, target health, potion cooldowns, pvp) and `Comm.Channel.Text` (world chat) over GMCP.
@@ -459,22 +459,7 @@ Some tests need `openssl`, `redis-server` or the Python packages `websockets`, `
 The admin can `clone <path>`, `update <path>`, `goto <room>`, `memory` and `shutdown`.
 `clone /test/selftest` checks the driver.
 
-**Objects:** clone_object, load_object, find_object, destruct, clean_up, multiple inherit,
-`::fn()`, `parent::fn()`, `ob->fn()`
-**World:** move_object, environment, all_inventory, present, enable_commands, living,
-interactive, add_action, notify_fail, query_verb, write, say, tell_object, tell_room,
-users, find_player, input_to, exec
-**Time:** call_out, remove_call_out, set_heart_beat (every 2 s)
-**Data:** shared arrays and mappings, `+ - & |`, slicing, map, filter, sort_array, sscanf,
-explode, implode, regexp, regreplace, sprintf (%s %d), save_object, restore_object
-**Security:** master.c valid_read/write/destruct/socket/database/exec/update/shutdown/password/memory,
-evaluation cost and recursion limits
-**Network and database:** socket_connect, socket_listen and socket_udp (localhost only),
-socket_write, socket_sendto, socket_close, db_open, db_exec, db_close (SQLite only)
-
-**Language:** catch, throw, error, switch (with ranges), closures (`(: fn, arg :)`, `(: $1 + 1 :)`,
-`function(x) { }`, `(*f)(x)`, evaluate), floats, classes, #include, #define, #ifdef, #ifndef,
-private functions, shadow, unshadow
+The language and every function the engine gives to LPC code are in [functions.md](functions.md).
 
 **Permissions** follow call_out, heart_beat, input_to, add_action, sockets and closures.
 
@@ -486,7 +471,7 @@ In `ed`, type `h` for help.
 
 ### Limits to know about
 
-- Not there: MySQL, the `->` operator on arrays of objects, sprintf formats beyond %s %d %f.
+- Not there: MySQL. What LPC of other engines has and this one has not is in [functions.md](functions.md).
 - `catch` cannot catch running out of evaluation cost.
 - Closures capture local variables by value.
 - `private` hides functions from other objects. Variables are only reachable inside their object

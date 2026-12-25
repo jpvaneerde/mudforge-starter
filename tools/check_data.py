@@ -623,6 +623,9 @@ for n, f in rows("/etc/help_commands.txt"): names_command("/etc/help_commands.tx
 for path in glob.glob(LIB + "/help/*.txt") + glob.glob(LIB + "/systems/*/help/*.txt") + glob.glob(LIB + "/game/**/help/*.txt", recursive=True):
     for i, line in enumerate(open(path, errors="replace"), 1):
         names_command(path[len(LIB):], i, line)
+        for m in re.finditer(r"\{(?:on|off):([^}]*)\}", line):
+            for f in m.group(1).split(","):
+                if f.strip() not in FEATURES: problem(path[len(LIB):], i, f"there is no switch 'feature_{f.strip()}' in game.txt")
         for m in re.finditer(r"\{rule:([^}]*)\}", line):
             if m.group(1) not in rules: problem(path[len(LIB):], i, f"there is no rule '{m.group(1)}' in rules.txt")
 

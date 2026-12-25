@@ -6,7 +6,7 @@
 The new folder gets the engine, the mudlib, the systems, the tests and a world of one square with a room for each
 service around it, all yours to rename and rewrite. The play tests keep working there, because they bring their own
 world (testworld/). Nothing in the folder you run this from is changed."""
-import argparse, glob, os, re, shutil, sys
+import argparse, glob, os, re, shutil, subprocess, sys
 
 SOURCE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 AREA = "/area/start"
@@ -176,6 +176,8 @@ def make(target, name):
         if os.path.exists(source):
             os.makedirs(area + "/item", exist_ok=True)
             shutil.copy(source, f"{area}/item/{item}.c")
+    # the Mudlet package carries the new game's name
+    subprocess.run([sys.executable, os.path.join(target, "tools", "make_mudlet_package.py")], check=True)
 
 
 if __name__ == "__main__":

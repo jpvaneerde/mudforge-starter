@@ -54,7 +54,7 @@ private string stat(object who, string arg) {
         out += p->is_builder() ? "/daemon/message_d"->text("admin_builder", ({ })) : "/daemon/message_d"->text("admin_wizard", ({ }));
     out += "\n";
     if (p)
-        out += "/daemon/message_d"->text("admin_level_health_xp_in", ({ p->query_level(), p->query_profession() || "adventurer", p->query_hp(), "/daemon/money_d"->word(), "/daemon/money_d"->bare(p->query_gold()), p->query_xp(), environment(p) ? environment(p)->short() : "nowhere" })) + "\n";
+        out += "/daemon/message_d"->text("admin_level_health_xp_in", ({ p->query_level(), p->query_profession() || "/daemon/message_d"->text("word_adventurer", ({ })), p->query_hp(), "/daemon/money_d"->word(), "/daemon/money_d"->bare(p->query_gold()), p->query_xp(), environment(p) ? environment(p)->short() : "nowhere" })) + "\n";
     else if (b)
         out += "/daemon/message_d"->text("admin_level_as_last_saved", ({ b["level"], "/daemon/money_d"->word(), "/daemon/money_d"->bare(b["gold"]), age(time() - b["at"]) })) + "\n";
     else
