@@ -3,6 +3,8 @@ import os,re,shutil,socket,subprocess,tempfile,time
 import testworld
 tmp=tempfile.mkdtemp(); shutil.copytree("lib",tmp+"/lib",ignore=shutil.ignore_patterns("data"))
 testworld.install(tmp+"/lib")
+# one that nobody survives, for the fall
+open(tmp+"/lib/room/giant.c","w").write('inherit "std/foe";\nvoid create() { ::create(); setup("a grim giant", "giant", 14); }\n')
 # a test monster that hits hard and resists fire; a weak one for the cleric
 open(tmp+"/lib/room/brute.c","w").write('''inherit "std/foe";
 void create() { ::create(); setup("a fire brute", "brute", 4); set_resist("fire", 50); set_resist("holy", -50); }
@@ -75,8 +77,8 @@ try:
     check("wimpy runs on its own", "panic and run" in out)
     # a fall spills gold, and it can be picked up
     m.send("wimpy 0"); a.send("goto /room/arena"); a.send("clear"); a.send("healall"); a.send("summon mira")
-    a.send("setgold mira 1000"); a.send("clone /room/brute"); m.read(0.5)
-    m.send("kill brute",1)
+    a.send("setgold mira 1000"); a.send("clone /room/giant"); m.read(0.5)
+    m.send("kill giant",1)
     out=""
     for _ in range(15):
         out+=m.read(1)
