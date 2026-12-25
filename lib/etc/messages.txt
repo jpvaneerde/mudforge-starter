@@ -367,10 +367,12 @@ player_inventory_head|%1. {Coin} %2. You carry:
 player_hands_free|Hands free: %1 of %2.
 player_assess_odds|%1 (about %2% chance of dying)
 player_gain_both|You gain %1 experience and {$2}.
+player_gain_xp|You gain %1 experience.
 player_gain_gold|You gain {$1}.
 player_stop_wield|You stop wielding %1.
 player_stop_wield_free|You stop wielding %1. You have %2 of %3 hands free.
 player_shop_line|{$1}: %2
+player_shop_free|free: %2
 player_locker_used|(%1 of %2 places used)
 player_colour_is|{notice}Colour{/} is %1.
 player_darkness|{notice}Darkness{/}\nIt is pitch dark. You can't see a thing. A lit torch or lantern would help.
@@ -1095,6 +1097,7 @@ word_from|from
 word_in|in,into
 word_to|to
 word_at|at
+word_on|on
 word_about|about
 word_is|is
 word_door|door
@@ -1105,6 +1108,13 @@ word_adventurer|adventurer
 word_monster|monster
 food_eats|%1 eats %2.
 food_drinks|%1 drinks %2.
+item_hit|%1 hits %2 for %3.
+item_wizards_effect|A wizard made this. It works once it is part of the game.
+item_nothing_happens|Nothing happens.
+use_empty|%1 is spent. Nothing happens.
+use_spent|%1 is used up.
+use_wait|You can use that again in %1 seconds.
+use_seen|%1 uses %2.
 toy_only|A wizard made this. Outside that wizard's rooms it is only a toy.
 admin_seconds|%1 s
 admin_hours|%1 h

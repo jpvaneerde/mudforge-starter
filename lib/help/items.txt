@@ -6,3 +6,5 @@ in the same way with drop, wear, put and what else takes things. What you wear o
 Two hands: a one-handed weapon leaves one hand free, a two-handed weapon takes both.
 One bag, worn on your back, takes no hand; look at it to see how much it holds. You can put things from the floor
 straight into it, or wear them, even with full hands.
+  {cmd:use} <thing> [at <someone>]     some things do something when they are used; their description or their name often tells
+                                the word: read a scroll, wave a wand at a rat, pull a lever

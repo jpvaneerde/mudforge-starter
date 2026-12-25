@@ -42,6 +42,27 @@ int query_rent() { return rent ? rent : max(value * "/obj/rules"->tune("locker_r
 void set_belongs(string room) { belongs = room; }
 string query_belongs() { return belongs; }
 
+// ----- something to use -----
+// Any thing can do something when it is used, a weapon, a ring or a lever on the wall as well; it is carried, or fixed in the room:
+//   set_use("read", "fire_scroll");      "read scroll at rat" does what fire_scroll in /etc/item_effects.txt says. More words: "wave,point"
+//   set_use("pull", "@pulled");          calls string pulled(object who, object target, string words): the text to show; 0 when nothing came of it
+//   set_charges(3);                      after three times it is gone; set_charges(3, 1): it stays, and is empty until recharge()
+//   set_use_wait(60);                    seconds before the same player can use one again
+nosave mixed *use;           // ({ ({ words }), effect or "@function", charges, does it stay, wait })
+private mixed *use_parts() { return use = use || ({ ({ "use" }), 0, 0, 0, 0 }); }
+void set_use(string words, string what) {
+    use_parts();
+    use[0] = map(explode(lower_case(words), ",") - ({ "" }), (: simplify($1) :));
+    use[1] = what;
+}
+varargs void set_charges(int n, int stays) { use_parts(); use[2] = n; use[3] = stays; }
+void set_use_wait(int seconds) { use_parts(); use[4] = seconds; }
+mixed *query_use() { return use && use[1] && use[1] != "" ? use + ({ }) : 0; }
+// how many times it still works, or -1 for always
+int query_charges() { return use && use[2] > 0 ? max(use[2] - props["times_used"], 0) : -1; }
+void recharge() { if (trusted()) map_delete(props, "times_used"); }
+void used_once() { if (trusted() && use && use[2] > 0) props["times_used"] = props["times_used"] + 1; }
+
 void stop_rot() { remove_call_out("rot"); }
 
 // left lying about: gone after a while unless someone picks it up

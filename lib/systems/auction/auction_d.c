@@ -173,7 +173,7 @@ string command(object who, string arg) {
         if (!ob)
             return "/daemon/message_d"->text("auction_you_aren_t_carrying_that", ({  })) + "\n";
         fee = price * FEE_PERCENT / 100;
-        if (fee < 1)
+        if (fee < 1 && FEE_PERCENT > 0)
             fee = 1;
         if (who->query_gold() < fee)
             return "/daemon/message_d"->text("auction_the_listing_fee_is", ({ "/daemon/money_d"->text(fee), FEE_PERCENT })) + "\n";

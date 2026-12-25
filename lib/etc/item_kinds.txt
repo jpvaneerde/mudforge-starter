@@ -7,4 +7,5 @@ container|std/container|something that holds things
 food|std/food|something to eat
 light|std/torch|a torch or a lantern
 key|std/key|opens the door that asks for it
+usable|std/object|something to use: a scroll, a wand, a whistle
 item|std/object|anything else

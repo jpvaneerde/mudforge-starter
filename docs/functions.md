@@ -55,6 +55,7 @@ Not there: `#'name`, `#if`, references (`&x`), `...` in a call, mappings with se
 | `enable_commands()` `disable_commands()` `set_living_name(name)` | makes this object someone who can act; the name `find_player` knows |
 | `add_action("function", "verb")` | in `init()`: a command that players here have. It returns 1 when it was meant for it |
 | `query_verb()` `notify_fail(text)` | the word that was typed; what is said when nothing took the command |
+| `notify_fail_mild(text)` | the same, unless something else already gave a reason: for "Drink what?" |
 | `input_to("function", hidden)` | the next line this player types goes to that function; 1 hides it |
 | `query_client(ob)` `query_ip(ob)` | what the player's program told us (width, terminal, screen reader); their address |
 | `query_idle(ob)` | seconds since they last typed something; -1 when nobody is connected |

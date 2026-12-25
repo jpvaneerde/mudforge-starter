@@ -78,6 +78,7 @@ private int look(string arg) {
         rest = room->query_detail(lower_case(arg)) || room->query_detail(simplify(arg));
         if (!ob && rest) {
             write(rest + "\n");
+            "/daemon/event_d"->emit("look", room, this_object(), 0, arg);
             return 1;
         }
         if (!ob)
@@ -86,6 +87,7 @@ private int look(string arg) {
         if (ob->is_container())
             foreach (object item in all_inventory(ob))
                 write("  " + item->short() + "\n");
+        "/daemon/event_d"->emit("look", room, this_object(), ob, arg);
         return 1;
     }
     show_room(room, !brief || query_verb() == "look" || query_verb() == "l");
@@ -131,7 +133,7 @@ private string way_words(string key, string dir) { return "/daemon/direction_d"-
 
 // open, close, lock and unlock <direction>
 private int door_cmd(string arg) {
-    string verb = query_verb(), dir, state, key, was;
+    string verb = query_verb(), dir, state, key, was, no;
     object room = environment();
     dir = arg;
     foreach (string word in "/daemon/message_d"->words_for("word_door"))
@@ -178,9 +180,12 @@ private int door_cmd(string arg) {
             return notify_fail("/daemon/message_d"->text("player_you_have_no_key", ({  })) + "\n");
         state = "closed";
     }
+    if ((no = "/daemon/event_d"->may(verb, this_object(), dir)))
+        return notify_fail(no);
     room->set_door(dir, state);
     write("/daemon/message_d"->text(door_words("player_you_the_door", dir), ({ verb, dir })) + "\n");
     "/daemon/message_d"->say(door_words("movement_s_the_door", dir), ({ capitalize(name), verb, dir }));
+    "/daemon/event_d"->emit(verb, room, this_object(), dir);
     return 1;
 }
 
@@ -213,8 +218,6 @@ private int go_way(string dir) {
         return notify_fail(environment()->gate_block(dir, this_object()) + "\n");
     if (environment()->door_shut(dir))
         return notify_fail("/daemon/message_d"->text(door_words("player_the_door_is", dir), ({ dir, environment()->query_door(dir) })) + "\n");
-    if ((no = "/daemon/event_d"->may("move", this_object(), dir, path)))
-        return notify_fail(no);
     // (someone just revived always gets away)
     if (attacker && environment(attacker) == environment() && !query_effect("risen") && "/obj/rules"->one_in("escape_fails_one_in", 3)) {
         write("/daemon/message_d"->text("player_you_fail_to_get", ({  })) + "\n");
@@ -228,6 +231,9 @@ private int go_way(string dir) {
     }
     // a room with a mistake in it: the error comes now, before anyone hears that they left
     load_object(path);
+    // asked last, when nothing else is in the way: a toll is taken once, and only from who goes through
+    if ((no = "/daemon/event_d"->may("move", this_object(), dir, path)))
+        return notify_fail(no);
     attacker = 0;
     travel(dir, path);
     next_step = time() + step_pause(path);

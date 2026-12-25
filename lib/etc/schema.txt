@@ -7,6 +7,7 @@
 /etc/races.txt|pipe|10|xxiiplpsps
 /etc/skills.txt|pipe|6|xxixisl
 /etc/skill_effects.txt|pipe|3|xxsss
+/etc/item_effects.txt|pipe|3|xxss
 /etc/disciplines.txt|pipe|4|xssp
 /etc/resistances.txt|pipe|2|xp
 /etc/damage_types.txt|pipe|2|xl

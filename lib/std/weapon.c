@@ -39,7 +39,7 @@ void init() {
 
 int wield(string arg) {
     if (!arg || !is_meant(arg))
-        return notify_fail("/daemon/message_d"->text("weapon_wield_what", ({  })) + "\n");
+        return notify_fail_mild("/daemon/message_d"->text("weapon_wield_what", ({  })) + "\n");
     if (environment() != this_player())
         return notify_fail("/daemon/message_d"->text("weapon_you_need_to_pick", ({  })) + "\n");
     if (!this_player()->can_wield(this_object()))

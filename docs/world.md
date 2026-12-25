@@ -211,10 +211,34 @@ A shop inherits `std/shop` and has `add_stock(path)` for each thing it sells. Mo
 | `std/armour` | `slot = "head"` (the places are in `body.txt`), `points = n`, `set_resist(type, percent)` |
 | `std/container` | `set_capacity(n)`: how many things fit (0: any number). With `is_fixed()` returning 1 nobody can take it along |
 | `std/food` | `set_food(health, health a round, seconds)` |
-| `std/potion` | `set_potion(health, mana)`, `set_restore(pool, n)` for another pool |
+| `std/potion` | `set_potion(health, mana)`, `set_restore(pool, n)` for another pool, `set_effect("strength")` for anything else (also for food) |
 | `std/torch` | `set_fuel(seconds)`; it burns while it is lit, and what is burnt stays burnt |
 | `std/key` | `set_key_id("mill key")` |
 | `std/furniture` | `set_price_pm(n)`: for houses |
+
+**Things to use.** Any thing can do something when it is used: a scroll, a sword, a lever on the wall. It is carried, or fixed in the room.
+
+| | |
+|---|---|
+| `set_use("read", "fire_scroll")` | `read scroll at rat` does what the row `fire_scroll` of `etc/item_effects.txt` says. More words: `"wave,point"` |
+| `set_use("pull", "@pulled")` | calls `string pulled(object who, object target, string words)` in the thing: the text to show, or 0 when nothing came of it |
+| `set_charges(3)` `set_charges(3, 1)` | gone after three times; or it stays, empty, until `recharge()` |
+| `set_use_wait(60)` | seconds before the same player can use one again |
+
+`item_effects.txt` is written with the same steps as `skill_effects.txt`, without a class, a level or a cost, so most scrolls, wands and strong drinks need no code:
+`rage|self|give bless 30 5; msgself You see red.` In the game `oedit new horn usable` makes one, with the fields `word`, `effect`, `charges` and `wait`.
+
+```c
+// a horn to blow
+inherit "std/object";
+
+void create() {
+    set_short("a brass horn");
+    set_ids(({ "horn" }));
+    set_use("blow", "strength");
+    set_charges(5, 1);
+}
+```
 
 A command of its own: `void init() { add_action("ring_it", "ring"); }` and `int ring_it(string arg) { ...; return 1; }`; return 0 when it was not meant for this thing.
 
@@ -258,7 +282,17 @@ A command of its own: `void init() { add_action("ring_it", "ring"); }` and `int 
 | `set_prop(name, value)` | kept in the player's save |
 | `write(text)` `say(text)` `tell_object(who, text)` `tell_room(room, text, but)` | to whoever acts, to the others here, to one, to a room |
 
-What happens in the game can be heard and changed too (`on_enter`, `on_death`, `may_move`, `may_recall`, `adjust_damage`...): the list is at the head of `lib/daemon/event_d.c`.
+What happens in the game can be heard and changed too (`on_enter`, `on_say`, `on_open`, `on_death`, `may_move`, `may_recall`, `adjust_damage`...): the list is at the head of `lib/daemon/event_d.c`.
+A room, a monster or a thing hears what is said and done beside it. A door that opens on a password:
+
+```c
+void on_say(object who, string text) {
+    if (lower_case(text) == "friend" && query_door("east") == "locked") {
+        set_door("east", "open");
+        tell_room(this_object(), "The stone door swings open.\n");
+    }
+}
+```
 
 The game itself uses `set_rent`, `set_belongs`, `set_home`, `set_placed`, `set_door_quietly` and `set_camp`; your files need not.
 

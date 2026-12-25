@@ -132,18 +132,21 @@ string way_called(string word) {
 string query_exit(string dir) { return query_exits()[dir]; }
 // the way, unless a shut door is in it
 string query_open_exit(string dir) { return door_shut(dir) ? 0 : query_exits()[dir]; }
-// a way that this one could take right now, any of them: for whoever runs away. Not through a shut door or a gate that keeps them out,
-// and not where a may_move() refuses it (who may be a monster). 0 when there is none
+// the ways that are open to this one, for whoever runs away: not through a shut door or a gate that keeps them out
+string *ways_open(object who) {
+    int through = "/obj/rules"->tune_text("flee_through_doors", "off") == "on";
+    // a monster has no standing with anybody: a gate stops it
+    return filter(keys(query_exits()), (: (!door_shut($1) || $3) && !($2->is_player() ? gate_block($1, $2) : gates[$1] ? "shut" : 0) :), who, through);
+}
+// one of them, any, that no may_move() refuses (who may be a monster); 0 when there is none. Whoever asks takes that way: a may_move that
+// lets them through has been paid its toll
 string way_out(object who) {
     mapping all = query_exits();
-    string *ways = keys(all);
-    int through = "/obj/rules"->tune_text("flee_through_doors", "off") == "on";
+    string *ways = ways_open(who);
     while (sizeof(ways)) {
         string way = ways[random(sizeof(ways))];
         ways -= ({ way });
-        // a monster has no standing with anybody: a gate stops it
-        if ((!door_shut(way) || through) && !(who->is_player() ? gate_block(way, who) : gates[way] ? "shut" : 0)
-            && !"/daemon/event_d"->may("move", who, way, all[way]) && "/obj/rules"->room_loads(all[way]))
+        if ("/obj/rules"->room_loads(all[way]) && !"/daemon/event_d"->may("move", who, way, all[way]))
             return way;
     }
     return 0;

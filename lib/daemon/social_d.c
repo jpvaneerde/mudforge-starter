@@ -63,7 +63,7 @@ private string called(object ob) { return ob->is_player() ? capitalize(ob->query
 private string fill(string text, object who, object target) {
     text = replace_string(text, "%n", called(who));
     if (target)
-        text = replace_string(text, "%t", target == who ? "yourself" : called(target));
+        text = replace_string(text, "%t", target == who ? "/daemon/message_d"->text("word_yourself", ({ })) : called(target));
     return text;
 }
 
@@ -73,6 +73,7 @@ string *query_words() { return keys(socials); }
 string perform(object who, string verb, string arg) {
     mixed *s = socials[verb];
     object room, target;
+    string no;
     if (!trusted() || !s || !objectp(who) || !(room = environment(who)))
         return 0;
     if (arg && arg != "") {
@@ -81,15 +82,22 @@ string perform(object who, string verb, string arg) {
             return "/daemon/message_d"->text("social_there_is_no_here", ({ arg })) + "\n";
         if (target->is_player() && target->ignores(who->query_name()))
             return "/daemon/message_d"->text("social_is_not_listening_to_you", ({ capitalize(target->short()) })) + "\n";
+        if ((no = "/daemon/event_d"->may("social", who, verb, target)))
+            return no;
         tell_room(room, fill(s[4], who, target) + "\n", ({ who, target }));
         if (target != who)
             tell_object(target, fill(s[3], who, target) + "\n");
-        return fill(s[2], who, target) + "\n";
+        tell_object(who, fill(s[2], who, target) + "\n");
+        "/daemon/event_d"->emit("social", room, who, verb, target);
+        return "";
     }
-    if (!s[1])
-        return s[0] + "\n";
-    tell_room(room, fill(s[1], who, 0) + "\n", ({ who }));
-    return s[0] + "\n";
+    if ((no = "/daemon/event_d"->may("social", who, verb, 0)))
+        return no;
+    if (s[1])
+        tell_room(room, fill(s[1], who, 0) + "\n", ({ who }));
+    tell_object(who, s[0] + "\n");
+    "/daemon/event_d"->emit("social", room, who, verb, 0);
+    return "";
 }
 
 string emote(object who, string text) {
@@ -99,8 +107,13 @@ string emote(object who, string text) {
         return "/daemon/message_d"->text("social_emote_what_for_example_emote", ({  })) + "\n";
     if (strlen(text) > 200)
         text = text[0..199];
+    string no = "/daemon/event_d"->may("emote", who, text);
+    if (no)
+        return no;
     tell_room(environment(who), called(who) + " " + text + "\n", ({ who }));
-    return "/daemon/message_d"->text("social_you_emote", ({ called(who), text })) + "\n";
+    tell_object(who, "/daemon/message_d"->text("social_you_emote", ({ called(who), text })) + "\n");
+    "/daemon/event_d"->emit("emote", environment(who), who, text);
+    return "";
 }
 
 string list() {

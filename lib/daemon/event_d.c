@@ -10,7 +10,14 @@
 //   on_skill(who, skill, target)    a player used a skill (target may be 0)
 //   on_level(who, level)            a player reached a new level
 //   on_quest_done(who, quest_id)       on_start_over(who)  (permadeath: the character begins again)
-//   on_get(who, item)   on_drop(who, item)   on_wear(who, item)   on_wield(who, item)
+//   on_get(who, item)   on_drop(who, item)   on_wear(who, item)   on_wield(who, item)   on_remove(who, item)
+//   on_put(who, item, container)    on_light(who, item)   on_douse(who, item)   on_eat(who, item)   on_drink(who, item)
+//   on_use(who, thing, target)      a thing with set_use was used (target may be 0)
+//   on_say(who, text)   on_emote(who, text)   on_social(who, word, target)   (bow, wave...; target may be 0)
+//   on_ask(who, monster, topic)     a player asked about something, or chose something in a conversation
+//   on_look(who, thing, words)      a player looked at a thing or a person, or at scenery (then thing is 0): the words they typed
+//   on_open, on_close, on_lock, on_unlock(who, direction)
+//   on_rest(who)   on_stand(who)   on_sleep(who)   on_wake(who)
 //   on_buy(who, item, price)        on_sell(who, item, price)
 //   on_gather(who, material)        on_craft(who, item)
 //   on_login(who)       on_quit(who)        on_link_lost(who)   on_link_back(who)    the connection dropped, and came back
@@ -29,9 +36,14 @@
 //     may_trade(who, room)             may_buy(who, item)     may_sell(who, item)       may_gather(who, material)
 //     may_craft(who, recipe, path)     may_party(who, leader)  may_chat(who, channel, text)
 //     may_recall(who, path)            may_rest(who)           may_sleep(who)            may_store(who, item)   may_quit(who)
+//     may_say(who, text)               may_emote(who, text)    may_social(who, word, target)                    may_put(who, item, container)
+//     may_open, may_close, may_lock, may_unlock(who, direction)                          may_remove(who, item)  may_light(who, item)
+//     may_eat(who, item)               may_drink(who, item)    may_use(who, thing)
 //   may_move is asked too of the ways that one who flees could take; there who can also be a monster.
-//   may_recall is for every way to be whisked off: the command, and skills with recall or teleport. Who may not recall from a room comes
-//   back in that room after signing out, so a room that refuses may_move and may_recall holds on to people: a prison, a maze.
+//   may_recall is for every way to be whisked off: recall, home, hall, visit, and skills with recall or teleport. It is asked at sign-in
+//   too, of the room they signed out in, and who may not recall from there comes back there. So a room that refuses may_move and
+//   may_recall holds on to people: a prison, a maze.
+//   may_move is asked last, when nothing else is in the way: one that lets them through may take its toll.
 //   adjust_<what>(number, who, a, b)   the new number:
 //     adjust_damage(n, victim, attacker, type)   adjust_strike(n, who)         what a blow of theirs is worth
 //     adjust_heal(n, who)                        adjust_max_health(n, who)     adjust_max_mana(n, who)
@@ -39,7 +51,7 @@
 //     adjust_price(n, who, item)                 adjust_sale(n, who, item)     what a shop asks and pays
 //     adjust_step(seconds, who, path)            adjust_finds(n, who, material)   how many things one 'gather' gives
 //
-// The room and everything in it hear room events. An object can also listen("event", this_object())
+// The room and everything in it hear room events, and so does the thing it is about (the ring that is put on). An object can also listen("event", this_object())
 // to hear an event wherever it happens; "phase" and "weather" (from /daemon/time_d) have no room.
 // A handler that fails is logged to events.log and nothing else is disturbed.
 
@@ -64,9 +76,8 @@ void unlisten(string event, object ob) {
 }
 
 // everyone with a say in something that who does, the systems first
-private object *asked(string fn, string event, object who) {
+private object *asked(string fn, string event, object who, object where) {
     object *out = ({ }), *all = ({ });
-    object where = objectp(who) ? environment(who) : 0;
     foreach (string path in "/daemon/system_d"->with(fn))
         out += ({ load_object(path) });
     if (objectp(who))
@@ -96,9 +107,11 @@ string maker_of(object ob) {
 }
 
 // may this happen? 0: yes. Otherwise the text to show (which may be empty).
-varargs string may(string event, object who, mixed a, mixed b) {
+varargs string may(string event, object who, mixed a, mixed b) { return may_in(objectp(who) ? environment(who) : 0, event, who, a, b); }
+// the same, asked of a room they are not in (yet)
+varargs string may_in(object where, string event, object who, mixed a, mixed b) {
     string fn = "may_" + event;
-    foreach (object ob in asked(fn, event, who)) {
+    foreach (object ob in asked(fn, event, who, where)) {
         mixed no = 0;
         string err = catch(no = call_other(ob, fn, who, a, b));
         if (err)
@@ -115,7 +128,7 @@ varargs int adjust(string event, int value, object who, mixed a, mixed b) {
     int now_on = "/daemon/world_event_d"->percent(event);
     if (now_on != 100)
         value = value * now_on / 100;
-    foreach (object ob in asked(fn, event, who)) {
+    foreach (object ob in asked(fn, event, who, objectp(who) ? environment(who) : 0)) {
         mixed now = value;
         string err = catch(now = call_other(ob, fn, value, who, a, b));
         if (err)
@@ -135,6 +148,10 @@ varargs void emit(string event, object where, mixed a, mixed b, mixed c) {
         return;
     if (objectp(where))
         targets = ({ where }) + all_inventory(where);
+    // what it is about hears it too: the ring that is put on, the bread that is eaten
+    foreach (mixed about in ({ b, c }))
+        if (objectp(about) && !living(about) && !about->is_room() && member(targets, about) < 0)
+            targets += ({ about });
     if (listeners[event]) {
         listeners[event] = filter(listeners[event], (: objectp($1) :));
         foreach (object ob in listeners[event])

@@ -23,7 +23,7 @@ with Game(5741) as g:
     # rooms that count: as many as an achievement asks for
     g.check("help: recall", "once in 0 minutes" in anna.send("help comfort") and "once in 0 minutes" in anna.send("help recall"))
     got = anna.send("help world"); g.check("help: the dark", "15% of blows miss" in got, got); g.check("help: wimpy", "<0-80>" in anna.send("help combat")); g.check("help: channels", "last 3 lines" in anna.send("help channels"))
-    got = boss.send("help building"); g.check("help: every kind of thing", "weapon|armour|potion|container|food|light|key|item" in got and "up to 7 above" in got, got); g.check("help: accounts", "up to 2 characters" in boss.send("help admin"))
+    got = boss.send("help building"); g.check("help: every kind of thing", "weapon|armour|potion|container|food|light|key|usable|item" in got and "up to 7 above" in got, got); g.check("help: accounts", "up to 2 characters" in boss.send("help admin"))
     g.check("help: guests", "for 45 minutes" in anna.send("help housing"))
     s = Player.__new__(Player); s.s = socket.create_connection(("127.0.0.1", g.port)); s.s.settimeout(.1); s.read(.5)
     for line in ("newaccount", "jpa", "correcthorse"): s.send(line, 1)

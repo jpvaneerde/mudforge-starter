@@ -229,7 +229,7 @@ private int rebuild(mapping entry, object where) {
 mapping kept_waits = ([ ]);      // skill : when it can be used again
 mapping kept_potions = ([ ]);    // kind of potion : when the next may be drunk
 mapping kept_effects = ([ ]);    // effect : ({ rounds left, strength })
-string left_at;                  // the room we were in, when it is one that holds on to people (its may_recall refuses)
+string left_at;                  // the room we were in
 
 private mapping not_over(mapping times) {
     mapping out = ([ ]);
@@ -239,17 +239,17 @@ private mapping not_over(mapping times) {
     return out;
 }
 
-private string held_here() {
-    object room = environment();
-    if (fell_at || hp <= 0 || strsrch(file_name(room), "#") >= 0)
+// the room we signed out in, when it does not let go of us (asked now, not at every save)
+private string held_in(string path) {
+    if (!path || !"/obj/rules"->room_loads(path))
         return 0;
-    return "/daemon/event_d"->may("recall", this_object(), "/obj/rules"->query_race_start(query_race())) ? file_name(room) : 0;
+    return "/daemon/event_d"->may_in(load_object(path), "recall", this_object(), "/obj/rules"->query_race_start(query_race())) ? path : 0;
 }
 
 private void note_what_lasts() {
     if (!environment())
         return;
-    left_at = held_here();
+    left_at = fell_at || hp <= 0 || strsrch(file_name(environment()), "#") >= 0 ? 0 : file_name(environment());
     kept_waits = not_over(ready);
     kept_potions = not_over(potion_until);
     kept_effects = ([ ]);
@@ -315,7 +315,8 @@ void enter_game() {
     } else {
         if (!tutorial)
             tutorial = 2;      // a character from before the tutorial
-        move_object(held && "/obj/rules"->room_loads(held) ? held : "/obj/rules"->query_race_start(query_race()));
+        // a prison, a maze: whoever may not recall from a room comes back in it
+        move_object(held_in(held) || "/obj/rules"->query_race_start(query_race()));
     }
     "/daemon/message_d"->say("player_arrives", ({ capitalize(name) }));
     write("/daemon/message_d"->text("player_type_help_for_commands", ({  })) + "\n");
@@ -592,8 +593,12 @@ private int say_cmd(string arg) {
         return 1;
     if (!arg)
         return notify_fail("/daemon/message_d"->text("player_say_what", ({  })) + "\n");
+    string no = "/daemon/event_d"->may("say", this_object(), arg);
+    if (no)
+        return notify_fail(no);
     write("/daemon/message_d"->text("player_you_say", ({ arg })) + "\n");
     "/daemon/message_d"->say("player_says", ({ capitalize(name), arg }));
+    "/daemon/event_d"->emit("say", environment(), this_object(), arg);
     return 1;
 }
 
@@ -845,11 +850,13 @@ void reward(int experience, int money, string kind) {
     int above;
     int most;
     int raid;
+    int worth;
     // only the game's own monsters pay: never wizard code, nor a copy a wizard's code made
     if (!trusted() || !previous_object() || !living(previous_object()) || query_maker(previous_object()) != "root"
         || strsrch(file_name(previous_object()), "/wizards/") == 0)
         return;
     // weak monsters teach little, and nobody is carried up by a stronger friend
+    worth = experience;
     above = level - previous_object()->query_level() - 3;
     above = above > 0 ? max(100 - above * 18, 10) : 100;
     experience = experience * max("/obj/rules"->formula("weak_xp_percent", ([ "level": level, "t_level": previous_object()->query_level() ]), above), 0) / 100;
@@ -860,8 +867,9 @@ void reward(int experience, int money, string kind) {
         experience = most;
     experience = experience * (100 + perk_plain("xp")) / 100;   // perks of kind "xp", in percent
     experience = "/daemon/event_d"->adjust("xp", experience, this_object());
+    // little is still something, but what is worth nothing teaches nothing
     if (experience < 1)
-        experience = 1;
+        experience = worth > 0 ? 1 : 0;
     if (experience > xp_cap() - xp)
         experience = xp < xp_cap() ? xp_cap() - xp : 0;
     // no monster is worth more than this, whatever it claims
@@ -875,7 +883,7 @@ void reward(int experience, int money, string kind) {
     xp += experience;
     gold += money;
     if (experience)
-        "/daemon/message_d"->send(this_object(), "player_gain_both", ({ experience, money }));
+        "/daemon/message_d"->send(this_object(), money ? "player_gain_both" : "player_gain_xp", ({ experience, money }));
     else if (money)
         "/daemon/message_d"->send(this_object(), "player_gain_gold", ({ money }));
     level_up();

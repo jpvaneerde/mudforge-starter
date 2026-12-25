@@ -116,14 +116,16 @@ try:
     x,y,x2,y2=b0[sorted(b0)[0]]
     a.send(f"goto /world/{x}_{y}"); check("the old square is empty again", "trader" not in a.send("look"))
     # many days: always valid and never the same square twice in a row
-    ok=True; last=b1
+    wrong=[]; last=b1
     for i in range(6):
         a.send("caravans move"); cur=settled(a,last)
         for name,(x,y,x2,y2) in cur.items():
-            if not (valid(x,y) and valid(x2,y2) and abs(x-x2)+abs(y-y2)==1) or (x,y)==last[name][:2]: ok=False;
-            if abs(x-last[name][0])+abs(y-last[name][1])>14: ok=False;
+            if not (valid(x,y) and valid(x2,y2) and abs(x-x2)+abs(y-y2)==1) or (x,y)==last[name][:2]: wrong.append((name,(x,y,x2,y2),"from",last[name]))
+            # (a day is 14 steps at most, or 24 when there is no free ground nearer)
+            if abs(x-last[name][0])+abs(y-last[name][1])>24: wrong.append((name,(x,y),"too far from",last[name]))
         last=cur
-    check("six more days: always a valid camp, always on the move", ok)
+    if wrong: print("   saw:",wrong)
+    check("six more days: always a valid camp, always on the move", not wrong)
     check("the two bands never share a square", len({(v[0],v[1]) for v in last.values()}|{(v[2],v[3]) for v in last.values()})==4)
     # a restart keeps them where they are
     a.send("saveall"); time.sleep(0.5)

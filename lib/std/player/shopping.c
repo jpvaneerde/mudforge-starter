@@ -19,7 +19,7 @@ mixed *take_old_quests() {
 // what the shop asks (standing with a faction changes it, for one: see adjust() in /daemon/event_d)
 private int shop_price(object item) {
     int price = "/daemon/event_d"->adjust("price", item->query_value(), this_object(), item);
-    return price < 1 ? 1 : price;
+    return price < 0 ? 0 : price;
 }
 
 private int list_cmd(string arg) {
@@ -30,7 +30,8 @@ private int list_cmd(string arg) {
         return notify_fail(no);
     foreach (string path in environment()->query_stock()) {
         object item = load_object(path);
-        "/daemon/message_d"->send(this_object(), "player_shop_line", ({ shop_price(item), item->short() }));
+        int price = shop_price(item);
+        "/daemon/message_d"->send(this_object(), price ? "player_shop_line" : "player_shop_free", ({ price, item->short() }));
     }
     return 1;
 }
