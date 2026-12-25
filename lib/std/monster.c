@@ -128,7 +128,7 @@ string query_kind() { return kind; }
 // Call these at the end of create(), after setup() and any hand-set values.
 //   set_mod("level", 2)          two levels above its scaled level (health, pay and skills follow)
 //   set_mod("hp", 120)           120 percent of the health its level gives (100 is normal)
-//   set_mod("damage", 80)        hits for 80 percent
+//   set_mod("damage", 80)        hits for 80 percent (0: it never strikes back)
 //   set_mod("xp", 150)           pays 150 percent experience
 //   set_mod("gold", 50)          pays half the gold
 // A value may also be a formula, worked out when a player first fights it, from who that is:
@@ -182,13 +182,13 @@ void retune(object who) {
     hp = hp < 1 ? 1 : hp;
     xp_value = base["xp"] * "/obj/rules"->xp_per_kill(newlevel) / "/obj/rules"->xp_per_kill(base["level"]) * worked(mods["xp"], vars, 100, 0, 500) / 100;
     gold_value = base["gold"] * newlevel / base["level"] * worked(mods["gold"], vars, 100, 0, 500) / 100;
-    damage_pct = worked(mods["damage"], vars, 100, 10, 1000);
+    damage_pct = worked(mods["damage"], vars, 100, 0, 1000);
 }
 
 // damage the monster's blows do, after its modifier
 int strike_damage() {
     int damage = ::strike_damage();
-    return damage_pct == 100 ? damage : (damage * damage_pct / 100 > 0 ? damage * damage_pct / 100 : 1);
+    return damage_pct == 100 ? damage : damage_pct < 1 ? 0 : max(damage * damage_pct / 100, 1);
 }
 int query_xp_value() { return xp_value; }
 int query_gold_value() { return gold_value; }
@@ -634,7 +634,8 @@ private void choose_target() {
 }
 
 void swing() {
-    if (!npc_turn())
+    // one that does no damage does not strike at all (its skills are its own affair)
+    if (!npc_turn() && damage_pct > 0)
         ::swing();
 }
 

@@ -315,8 +315,8 @@ private int cost_of(string skill) {
     // a game without mana (see /etc/pools.txt): what would cost it is free
     if (skill_table()[skill][5] == "mana" && !"/daemon/pool_d"->is_pool("mana"))
         return 0;
-    int cost = skill_table()[skill][2] * (100 + perk("cost", skill)) / 100;
-    return cost < 1 ? 1 : cost;
+    int base = skill_table()[skill][2], percent = 100 + perk("cost", skill);
+    return base < 1 || percent < 1 ? 0 : max(base * percent / 100, 1);
 }
 
 // skills are stronger with a chosen discipline: perks of kind "amount" (percent), see /etc/disciplines.txt
@@ -362,6 +362,7 @@ private object *foes_here() {
 // what the user of a skill is told; monsters simply ignore it
 private void me(string text) { tell_object(this_object(), text); }
 
+nosave private object at_work;       // the thing whose effect this is, when it is no skill
 private void hit(object target, int damage, string how) {
     if (!is_foe(target))
         return;
@@ -370,7 +371,10 @@ private void hit(object target, int damage, string how) {
     damage = "/daemon/effect_d"->percent(this_object(), "dealt", damage);
     damage = max("/daemon/effect_d"->own_damage(this_object(), "dealt", damage, target), 0);
     damage = path_bonus(how, damage);
-    me("/daemon/message_d"->text("skill_hit", ({ how, target->short(), damage })) + "\n");
+    if (at_work)
+        me("/daemon/message_d"->text("item_hit", ({ capitalize(at_work->short()), target->short(), damage })) + "\n");
+    else
+        me("/daemon/message_d"->text("skill_hit", ({ how, target->short(), damage })) + "\n");
     target->take_hit(damage, this_object(), damage_kind(how));
 }
 
@@ -402,11 +406,16 @@ private int magic_allowed() {
 // ----- using a skill -----
 
 private string current_skill;
+nosave private string way_ready;     // for "flee": the way that was found open
+nosave private int let_go;           // for "recall": the room was asked and did not mind
+private string goes_ahead(mixed fx);
 private int was_hidden;      // were you unseen when this skill began? (it ends the moment you strike)
 private int last_got;        // the health the last heal gave, for %a in a text
 private void calm_down(object target);
 private void flee_away();
 private int perform(string skill, mixed target);
+private void carry_out(string id, mixed fx, mixed target);
+private int has_step(mixed steps, string word);
 
 // the numbers a formula in /etc/skill_effects.txt may use, for this skill on this subject
 private int figure(string text, object subject) {
@@ -492,7 +501,7 @@ private string unmet(string *needs, object target) {
                 return "skill_you_need_to_wield";
             break;
         case "exits":
-            if (!environment()->way_out(this_object()))
+            if (!sizeof(environment()->ways_open(this_object())))
                 return "skill_there_is_nowhere_to";
             break;
         case "hurt":
@@ -565,6 +574,9 @@ private int use_skill(string arg) {
     problem = unmet(fx[2], objectp(target) ? target : 0);
     if (problem)
         return notify_fail("/daemon/message_d"->text(problem, ({ })) + "\n");
+    problem = goes_ahead(fx);
+    if (problem)
+        return notify_fail(problem);
     if (!perform(skill, target))
         return 0;
     if (this_object()->is_player())
@@ -572,6 +584,64 @@ private int use_skill(string arg) {
     if (this_object()->is_player())
         "/daemon/event_d"->emit("skill", environment(), this_object(), skill, objectp(target) ? target : 0);
     return 1;
+}
+
+// the last thing that is asked, before it costs anything: a way to flee, and whether the room lets go of us. 0: go ahead
+private string goes_ahead(mixed fx) {
+    way_ready = 0;
+    let_go = 0;
+    if (has_step(fx[1], "recall")) {
+        string no = "/daemon/event_d"->may("recall", this_object(), "/obj/rules"->query_race_start(query_race()));
+        if (no)
+            return no;
+        let_go = 1;
+    }
+    if (has_step(fx[1], "flee")) {
+        way_ready = environment()->way_out(this_object());
+        if (!way_ready)
+            return "/daemon/message_d"->text("skill_there_is_nowhere_to", ({ })) + "\n";
+    }
+    return 0;
+}
+
+// ----- a thing at work: a scroll, a wand, a strong drink -----
+// What it does is a row of /etc/item_effects.txt, written like a skill's but without a class, a level or a cost. Gives 0 when it is done,
+// or the text that says why not.
+string work_thing(object thing, string id, string arg) {
+    mixed fx, found;
+    string problem;
+    if (!id)
+        return 0;
+    if (!trusted() || !objectp(thing) || !environment())
+        return "";
+    // what a wizard made is not the game's own yet: else a workshop would hand out blessings
+    if ("/daemon/event_d"->is_wizards(thing))
+        return "/daemon/message_d"->text("item_wizards_effect", ({ })) + "\n";
+    fx = "/daemon/class_d"->query_item_effect(id);
+    if (!fx)
+        return "/daemon/message_d"->text("item_nothing_happens", ({ })) + "\n";
+    if (hp <= 0)
+        return "/daemon/message_d"->text("skill_you_can_t_do", ({ })) + "\n";
+    if (has_effect_kind("skip"))
+        return "/daemon/message_d"->text("skill_you_are_stunned", ({ })) + "\n";
+    if (position == "sleeping")
+        return "/daemon/message_d"->text("skill_you_are_asleep_wake", ({ })) + "\n";
+    found = pick(fx[0], arg, replace_string(id, "_", " "));
+    if (found[1])
+        return "/daemon/message_d"->text(found[1], found[2]) + "\n";
+    problem = unmet(fx[2], objectp(found[0]) ? found[0] : 0);
+    if (problem)
+        return "/daemon/message_d"->text(problem, ({ })) + "\n";
+    problem = goes_ahead(fx);
+    if (problem)
+        return problem;
+    if (position == "resting")
+        position = "standing";
+    set_heart_beat(1);
+    at_work = thing;
+    carry_out(id, fx, found[0]);
+    at_work = 0;
+    return 0;
 }
 
 private int has_step(mixed steps, string word) {
@@ -681,8 +751,6 @@ private void run_steps(mixed steps, object who) {
 
 private int perform(string skill, mixed target) {
     mixed info = skill_table()[skill];
-    mixed fx = "/daemon/class_d"->query_effect_steps(skill);
-    object *others;
     if (!this_object()->is_player())
         "/daemon/message_d"->send_room(environment(), "skill_monster_uses", ({ capitalize(short()), skill }), this_object());
     current_skill = skill;
@@ -690,6 +758,14 @@ private int perform(string skill, mixed target) {
     change_pool(info[5], -cost_of(skill));
     ready[skill] = time() + info[3] * (100 + perk("cooldown", skill)) / 100;   // perks of kind "cooldown", in percent
     set_heart_beat(1);
+    carry_out(skill, "/daemon/class_d"->query_effect_steps(skill), target);
+    return 1;
+}
+
+// the steps of a skill or a thing, on whoever it is for
+private void carry_out(string id, mixed fx, mixed target) {
+    object *others;
+    current_skill = id;
     last_got = 0;
     was_hidden = 0;
 
@@ -717,7 +793,8 @@ private int perform(string skill, mixed target) {
             attack(target);
         run_steps(fx[1], target);
     }
-    return 1;
+    way_ready = 0;
+    let_go = 0;
 }
 
 // a calmed or sleeping foe forgets you until you strike it again
@@ -730,7 +807,8 @@ private void calm_down(object target) {
 private void whisked(string home);
 private void flee_away() {
     object from = environment();
-    string way = from->way_out(this_object()), path;
+    string way = way_ready || from->way_out(this_object()), path;
+    way_ready = 0;
     if (!way) {
         me("/daemon/message_d"->text("skill_there_is_nowhere_to", ({ })) + "\n");
         return;
@@ -747,7 +825,8 @@ private void flee_away() {
 
 // back home by a skill, unless the place holds on to us
 private void whisked(string home) {
-    string no = "/daemon/event_d"->may("recall", this_object(), home);
+    string no = let_go ? 0 : "/daemon/event_d"->may("recall", this_object(), home);
+    let_go = 0;
     if (no)
         me(no);
     else
@@ -758,7 +837,10 @@ private void whisked(string home) {
 void wimpy_flee() {
     if (!trusted() && previous_object() != this_object() || hp <= 0 || ready["flee"] > time() || !environment())
         return;
-    if (peaceful() || !environment()->way_out(this_object()))
+    if (peaceful())
+        return;
+    way_ready = environment()->way_out(this_object());
+    if (!way_ready)
         return;
     ready["flee"] = time() + skill_table()["flee"][3];
     me("/daemon/message_d"->text("skill_panic_run", ({ })) + "\n");

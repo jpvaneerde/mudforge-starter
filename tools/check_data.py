@@ -398,7 +398,7 @@ for n, f in rows("/etc/item_kinds.txt"):
     if not exists_c("/" + f[1].lstrip("/")): problem("/etc/item_kinds.txt", n, f"{f[1]} is not a file")
 for n, f in rows("/etc/item_fields.txt"):
     if f[0] not in kinds: problem("/etc/item_fields.txt", n, f"'{f[0]}' is not a kind of item_kinds.txt")
-    if f[2] not in ("number", "text", "slot", "damage_type", "resists"): problem("/etc/item_fields.txt", n, f"type '{f[2]}' is unknown")
+    if f[2] not in ("number", "text", "slot", "damage_type", "item_effect", "resists"): problem("/etc/item_fields.txt", n, f"type '{f[2]}' is unknown")
 effects = {}
 MSGKEYS = set()       # (key, file, line): message keys named in data files, checked once the messages are read
 for n, f in rows("/etc/effects.txt"):
@@ -467,43 +467,44 @@ TARGETS |= WORDS["target"]; NEEDS |= WORDS["need"]; NPC |= WORDS["npc"]
 effect_names = set(effects)
 formula_names = SKILL_NAMES | set(attributes) | {f"me_{e}" for e in effect_names} | {f"t_{e}" for e in effect_names}
 effect_rows = rows("/etc/skill_effects.txt")
-for n, f in effect_rows:
+item_effect_rows = rows("/etc/item_effects.txt")
+for where, n, f in [("/etc/skill_effects.txt", n, f) for n, f in effect_rows] + [("/etc/item_effects.txt", n, f) for n, f in item_effect_rows]:
     name, target, steps = f[0], f[1], f[2]
     needs = [x.strip() for x in f[3].split(";") if x.strip()] if len(f) > 3 else []
     npc = [x.strip() for x in f[4].split(";") if x.strip()] if len(f) > 4 else []
-    if name not in skills: problem("/etc/skill_effects.txt", n, f"{name} is not a skill in skills.txt")
+    if where == "/etc/skill_effects.txt" and name not in skills: problem(where, n, f"{name} is not a skill in skills.txt")
     base = target.split(":")[0]
     if base not in TARGETS or (":" in target and (base != "area" or not target.split(":")[1].isdigit())):
-        problem("/etc/skill_effects.txt", n, f"{name}: target '{target}' is unknown")
+        problem(where, n, f"{name}: target '{target}' is unknown")
     for need in needs:
         word = need.split(":")[0]
-        if word not in NEEDS: problem("/etc/skill_effects.txt", n, f"{name}: need '{need}' is unknown")
-        if word == "hurt" and not need.partition(":")[2].isdigit(): problem("/etc/skill_effects.txt", n, f"{name}: 'hurt' needs a percent: hurt:30")
+        if word not in NEEDS: problem(where, n, f"{name}: need '{need}' is unknown")
+        if word == "hurt" and not need.partition(":")[2].isdigit(): problem(where, n, f"{name}: 'hurt' needs a percent: hurt:30")
     for cond in npc:
         word, _, what = cond.partition(":")
-        if word not in NPC: problem("/etc/skill_effects.txt", n, f"{name}: npc condition '{cond}' is unknown")
-        if word in ("no", "foe_no") and what not in effect_names: problem("/etc/skill_effects.txt", n, f"{name}: '{cond}': '{what}' is not an effect")
+        if word not in NPC: problem(where, n, f"{name}: npc condition '{cond}' is unknown")
+        if word in ("no", "foe_no") and what not in effect_names: problem(where, n, f"{name}: '{cond}': '{what}' is not an effect")
     for step in steps.split(";"):
         w = step.split()
         if not w or w[0] in WORDS["step"]: continue
         if w[0] not in STEPS:
-            problem("/etc/skill_effects.txt", n, f"{name}: step '{w[0]}' is unknown"); continue
+            problem(where, n, f"{name}: step '{w[0]}' is unknown"); continue
         kind = STEPS[w[0]]
         if kind == "t": continue
         words = len(w) - 1
         if isinstance(kind, str):
             lead = int(kind[1:])
-            if words <= lead: problem("/etc/skill_effects.txt", n, f"{name}: '{step.strip()}' needs a formula")
+            if words <= lead: problem(where, n, f"{name}: '{step.strip()}' needs a formula")
             else:
                 err = formula_error(" ".join(w[1 + lead:]), formula_names)
-                if err: problem("/etc/skill_effects.txt", n, f"{name}: '{step.strip()}': {err}")
+                if err: problem(where, n, f"{name}: '{step.strip()}': {err}")
         elif words < kind and not (w[0] == "hit" and words >= 3):
-            problem("/etc/skill_effects.txt", n, f"{name}: '{step.strip()}' needs {kind} words")
+            problem(where, n, f"{name}: '{step.strip()}' needs {kind} words")
         if w[0] in ("afflict", "buff", "buffdiv", "give", "self") and len(w) > 1 and w[1] not in effect_names:
-            problem("/etc/skill_effects.txt", n, f"{name}: '{w[1]}' is not an effect of effects.txt")
-        if w[0] == "note" and len(w) > 1: MSGKEYS.add((w[1], "/etc/skill_effects.txt", n))
+            problem(where, n, f"{name}: '{w[1]}' is not an effect of effects.txt")
+        if w[0] == "note" and len(w) > 1: MSGKEYS.add((w[1], where, n))
         if w[0] == "hit" and len(w) > 5 and w[5] not in effect_names:
-            problem("/etc/skill_effects.txt", n, f"{name}: '{w[5]}' is not an effect")
+            problem(where, n, f"{name}: '{w[5]}' is not an effect")
 # ---- resource pools, and what skills cost
 for n, f in rows("/etc/skills.txt"):
     price = f[3].split()

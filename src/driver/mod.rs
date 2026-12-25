@@ -1091,6 +1091,13 @@ impl Driver {
         let typed = verb.to_lowercase();
         let verb = named.as_deref().unwrap_or(verb);
         self.notify_fail = None;
+        // a thing that is used with this word comes first ("read scroll", "pull lever"): the player object knows which are here
+        if !rest.is_empty() && verb != "-" && player.program.funcs.contains_key("use_word") {
+            self.verb = typed.as_str().into();
+            if self.call(player, "use_word", vec![Value::str(typed.as_str()), Value::str(rest), Value::str(verb)])?.truthy() {
+                return Ok(());
+            }
+        }
         // a thing that has a command of this very name comes before the word's other meaning ("read" is also a word for look)
         let theirs = |a: &&Rc<Action>| verb != "-" && typed != verb && a.verb == typed && a.owner.id != player.id;
         let actions = player.actions.borrow();

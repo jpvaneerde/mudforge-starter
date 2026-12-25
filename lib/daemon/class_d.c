@@ -29,6 +29,7 @@ mapping disciplines = ([ ]);     // id : ({ name, what it does }), from /etc/dis
 mapping discipline_perks = ([ ]);
 string *discipline_order = ({ });
 mapping effects = ([ ]);         // skill : ({ target, steps, conditions needed, conditions for a monster, limit }), from /etc/skill_effects.txt
+mapping item_effects = ([ ]);    // the same for what a thing does, from /etc/item_effects.txt
 mapping natural = ([ ]);         // monster kind : ([ damage type : percent ]), from /etc/resistances.txt
 mapping damage_words = ([ ]);    // skill or word : damage type, from /etc/damage_types.txt
 mapping starts = ([ ]);          // people : start room
@@ -80,6 +81,17 @@ private mapping pairs(string text) {
     return m;
 }
 
+// a row of skill_effects.txt or item_effects.txt
+private mixed worked_out(string *f) {
+    mixed steps = ({ });
+    string kind = f[1];
+    int limit = 0;
+    foreach (string step in explode(f[2], ";"))
+        steps += ({ explode(trim_text(step), " ") - ({ "" }) });
+    sscanf(f[1], "%s:%d", kind, limit);
+    return ({ kind, steps, sizeof(f) > 3 ? split_on(f[3], ";") : ({ }), sizeof(f) > 4 ? split_on(f[4], ";") : ({ }), limit });
+}
+
 void create() {
     foreach (string *f in "/daemon/data_d"->table("/etc/resistances.txt")) {
         natural[f[0]] = pairs(f[1]);
@@ -92,15 +104,10 @@ void create() {
     }
     foreach (string *f in "/daemon/data_d"->table("/etc/skill_words.txt"))
         skill_words[f[0] + " " + f[1]] = ({ f[2], f[3] });
-    foreach (string *f in "/daemon/data_d"->table("/etc/skill_effects.txt")) {
-        mixed steps = ({ });
-        foreach (string step in explode(f[2], ";"))
-            steps += ({ explode(trim_text(step), " ") - ({ "" }) });
-        string kind = f[1];
-        int limit = 0;
-        sscanf(f[1], "%s:%d", kind, limit);
-        effects[f[0]] = ({ kind, steps, sizeof(f) > 3 ? split_on(f[3], ";") : ({ }), sizeof(f) > 4 ? split_on(f[4], ";") : ({ }), limit });
-    }
+    foreach (string *f in "/daemon/data_d"->table("/etc/skill_effects.txt"))
+        effects[f[0]] = worked_out(f);
+    foreach (string *f in "/daemon/data_d"->table("/etc/item_effects.txt"))
+        item_effects[f[0]] = worked_out(f);
     foreach (string *f in "/daemon/data_d"->table("/etc/disciplines.txt")) {
         disciplines[f[0]] = ({ f[1], f[2] });
         discipline_perks[f[0]] = pairs(f[3]);
@@ -162,6 +169,8 @@ mapping query_skills() {
 
 // what a skill does, or 0: ({ target, ({ ({ "hit", "5", ... }), ... }), needs, when a monster uses it, number of foes it reaches (0: all) })
 mixed query_effect_steps(string skill) { return effects[skill]; }
+mixed query_item_effect(string id) { return item_effects[id]; }
+string *query_item_effects() { return sort_array(keys(item_effects), 1); }
 
 // stopped by armour? physical is, unless damage_types.txt lists it without "armour"
 int is_armoured(string type) { return member(keys(armoured), type) >= 0 ? armoured[type] : type == "physical"; }

@@ -134,6 +134,9 @@ string guest_command(object who, string verb, string arg) {
         room = room_of(home_key);
         if (!room)
             return "/daemon/message_d"->text("housing_you_have_not_been_invited", ({  })) + "\n";
+        string no = "/daemon/event_d"->may("recall", who, file_name(room));
+        if (no)
+            return no;
         who->enter_home(room, homes[home_key]["kind"] == "hall" ? "/daemon/message_d"->text("housing_hall", ({ clans_name(homes[home_key]["owner"]) })) : "/daemon/message_d"->text("housing_s_house", ({ capitalize(homes[home_key]["owner"]) })));
         return 0;
     }
@@ -423,6 +426,10 @@ private string go_home(object who, string key) {
         return "/daemon/message_d"->text("housing_you_can_only_go_home", ({  })) + "\n";
     if (who->query_attacker() || who->query_hp() <= 0)
         return "/daemon/message_d"->text("housing_not_now", ({ })) + "\n";
+    // a room may hold on to whoever is in it, as it does against 'recall'
+    string no = "/daemon/event_d"->may("recall", who, file_name(room));
+    if (no)
+        return no;
     who->enter_home(room);
     return 0;
 }

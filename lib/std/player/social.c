@@ -127,6 +127,14 @@ private int channels_cmd(string arg) {
     return 1;
 }
 
+// the engine asks here first whenever something is typed behind a word: is there a thing here that is used with it, a scroll to read, a
+// lever to pull (set_use in /std/object)? "name" is the command that the word stands for.
+int use_word(string typed, string words, string name) {
+    if (!called_by_driver())
+        return 0;
+    return "/daemon/use_d"->use(this_object(), typed, words, 1) || typed != name && "/daemon/use_d"->use(this_object(), name, words, 1);
+}
+
 // the engine asks here when no command took what was typed
 int unknown_command(string verb, string arg) {
     string text, way;
@@ -136,6 +144,9 @@ int unknown_command(string verb, string arg) {
     way = environment() ? environment()->way_called(arg ? verb + " " + arg : verb) : 0;
     if (way)
         return this_object()->walk_way(way);
+    // a wizard's thing in the wrong place, or one to use with a word that nobody knows: it says so
+    if ("/daemon/use_d"->use(this_object(), verb, arg, 0))
+        return 1;
     if (!"/daemon/social_d"->is_social(verb)) {
         // a word they know, that had nothing to say this time
         int known = "/daemon/command_d"->row(verb) || member("/daemon/direction_d"->query_verbs() + this_object()->own_skills(), verb) >= 0;
@@ -146,13 +157,13 @@ int unknown_command(string verb, string arg) {
             "/daemon/message_d"->send(this_object(), known && pointerp("/daemon/command_d"->row(verb)) && "/daemon/command_d"->row(verb)[0] == "object" ? "player_not_here" : "engine_what", ({ }));
         return 1;
     }
-    text = "/daemon/social_d"->perform(this_object(), verb, arg);
-    if (!text)
-        return 0;
     if (position == "sleeping") {
         write("/daemon/message_d"->text("player_you_are_asleep", ({  })) + "\n");
         return 1;
     }
+    text = "/daemon/social_d"->perform(this_object(), verb, arg);
+    if (!text)
+        return 0;
     write(text);
     return 1;
 }

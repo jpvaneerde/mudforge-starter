@@ -1,5 +1,5 @@
 # The fields of each kind of thing in oedit, beside short, long, ids and value: kind|field|type|start|least|most|line
-#   type    number, text, slot (one of body.txt), damage_type, or resists (a list: oedit <id> <field> <damage type> <percent>)
+#   type    number, text, slot (one of body.txt), damage_type, item_effect (a row of item_effects.txt), or resists (a list: oedit <id> <field> <damage type> <percent>)
 #   start   what a new one has          least, most   for a number ("hands" as the most: as many hands as people have) and for resists
 #   line    what goes into the file; {field} stands for the value of a field, also of another row; in a list {type} and {amount}.
 #           Left out while the field is empty. No line: another row writes it.
@@ -16,4 +16,10 @@ food|heal|number|5|0|200|set_food({heal}, {regen}, {seconds});
 food|regen|number|2|0|20|
 food|seconds|number|30|1|600|
 light|fuel|number|600|10|86400|set_fuel({fuel});
+usable|word|text|use|||set_use({word}, {effect});
+usable|effect|item_effect||||
+usable|charges|number|1|0|1000|set_charges({charges});
+usable|wait|number|0|0|86400|set_use_wait({wait});
+potion|effect|item_effect||||set_effect({effect});
+food|effect|item_effect||||set_effect({effect});
 key|opens|text||||set_key_id({opens});

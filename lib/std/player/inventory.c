@@ -273,6 +273,9 @@ private int put_in(object ob, object box) {
         return notify_fail("/daemon/message_d"->text("player_is_full", ({ capitalize(box->short()) })) + "\n");
     if (box->query_capacity() && ob->is_container())
         return notify_fail("/daemon/message_d"->text("player_that_won_t_fit", ({ box->short() })) + "\n");
+    string no = "/daemon/event_d"->may("put", this_object(), ob, box);
+    if (no)
+        return notify_fail(no);
     unequip(ob);
     move_object(ob, box);
     ob->stop_rot();
@@ -280,6 +283,7 @@ private int put_in(object ob, object box) {
     if (environment(box) != this_object())
         ob->lie(60 * "/obj/rules"->query_litter_minutes());
     write("/daemon/message_d"->text("player_you_put_in", ({ ob->short(), box->short() })) + "\n");
+    "/daemon/event_d"->emit("put", environment(), this_object(), ob, box);
     return 1;
 }
 
@@ -434,8 +438,12 @@ private int wear_cmd(string arg) {
 private int remove_one(object ob) {
     if (!ob || !is_equipped(ob))
         return notify_fail("/daemon/message_d"->text("player_remove_what", ({  })) + "\n");
+    string no = "/daemon/event_d"->may("remove", this_object(), ob);
+    if (no)
+        return notify_fail(no);
     unequip(ob);
     write("/daemon/message_d"->text("player_you_remove", ({ ob->short() })) + "\n");
+    "/daemon/event_d"->emit("remove", environment(), this_object(), ob);
     return 1;
 }
 
@@ -505,7 +513,11 @@ private int unwield_cmd(string arg) {
     object ob = arg && query_second() && second->id(arg) && !(weapon && weapon->id(arg)) ? second : weapon;
     if (!ob || environment(ob) != this_object() || arg && !ob->id(arg))
         return notify_fail("/daemon/message_d"->text("player_you_are_not_wielding", ({  })) + "\n");
+    string no = "/daemon/event_d"->may("remove", this_object(), ob);
+    if (no)
+        return notify_fail(no);
     unequip(ob);
     "/daemon/message_d"->send(this_object(), hands_free() > 0 ? "player_stop_wield_free" : "player_stop_wield", ({ ob->short(), hands_free(), "/daemon/body_d"->query_hands() }));
+    "/daemon/event_d"->emit("remove", environment(), this_object(), ob);
     return 1;
 }

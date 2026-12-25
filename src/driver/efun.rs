@@ -400,6 +400,13 @@ impl Driver {
                 self.notify_fail = Some(string(a, 0)?.to_string());
                 Value::Int(0)
             }
+            // for "Drink what?": said only when no other thing with this command had a reason of its own
+            "notify_fail_mild" => {
+                if self.notify_fail.is_none() {
+                    self.notify_fail = Some(string(a, 0)?.to_string());
+                }
+                Value::Int(0)
+            }
             "query_verb" => Value::str(self.verb.as_str()),
 
             // ----- messages -----

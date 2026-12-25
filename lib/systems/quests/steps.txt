@@ -6,6 +6,7 @@ deliver|<person>:<thing>|step deliver <person>:<thing> <number> <text>
 talk|a word for the person|step talk <person> <text>
 buy|a word or file of the thing|step buy <thing> <number> <text>
 wear|a word or file of the thing|step wear <thing> <text>
+use|a word or file of the thing|step use <thing> <number> <text>
 wield|a word or file of the thing|step wield <thing> <text>
 gather|the material|step gather <material> <number> <text>
 craft|a word or file of the thing|step craft <thing> <number> <text>

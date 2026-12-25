@@ -12,7 +12,9 @@ private int rest_cmd(string arg) {
             return notify_fail("/daemon/message_d"->text("player_you_are_already_up", ({  })) + "\n");
         write(position == "sleeping" ? "/daemon/message_d"->text("resting_you_wake_and_get", ({ })) + "\n" : "/daemon/message_d"->text("resting_you_get_up", ({ })) + "\n");
         "/daemon/message_d"->say("resting_gets_up", ({ capitalize(name) }));
+        no = position == "sleeping" ? "wake" : "stand";
         position = "standing";
+        "/daemon/event_d"->emit(no, environment(), this_object());
         return 1;
     }
     if (attacker && environment(attacker) == environment())
@@ -25,6 +27,7 @@ private int rest_cmd(string arg) {
         position = "resting";
         write("/daemon/message_d"->text("player_you_sit_down_and", ({  })) + "\n");
         "/daemon/message_d"->say("resting_sits_down_to_rest", ({ capitalize(name) }));
+        "/daemon/event_d"->emit("rest", environment(), this_object());
         return 1;
     }
     if (position == "sleeping")
@@ -35,6 +38,7 @@ private int rest_cmd(string arg) {
     write("/daemon/message_d"->text("resting_you_lie_down_and", ({ (environment()->query_prop("inn") || environment()->is_home() ? "four" : "three") })) + "\n");
     "/daemon/message_d"->say("resting_lies_down_and_falls", ({ capitalize(name) }));
     set_heart_beat(1);
+    "/daemon/event_d"->emit("sleep", environment(), this_object());
     return 1;
 }
 

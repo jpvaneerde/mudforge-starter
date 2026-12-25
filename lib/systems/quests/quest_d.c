@@ -332,6 +332,7 @@ void on_enter(object who, object from) { if (objectp(who) && environment(who)) p
 void on_get(object who, object item) { progress(who, "get", item); }
 void on_wear(object who, object item) { progress(who, "wear", item); }
 void on_wield(object who, object item) { progress(who, "wield", item); }
+void on_use(object who, object item, object target) { progress(who, "use", item); }
 void on_buy(object who, object item, int price) { progress(who, "buy", item); }
 void on_gather(object who, string material) { progress(who, "gather", material); }
 void on_craft(object who, object item) { progress(who, "craft", item); }

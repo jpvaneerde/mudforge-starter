@@ -55,25 +55,30 @@ void burn_out() {
 
 int light_it(string arg) {
     if (!arg || !is_meant(arg))
-        return notify_fail("/daemon/message_d"->text("torch_light_what", ({  })) + "\n");
+        return notify_fail_mild("/daemon/message_d"->text("torch_light_what", ({  })) + "\n");
     if (lit)
         return notify_fail("/daemon/message_d"->text("torch_it_is_already_lit", ({  })) + "\n");
+    string no = "/daemon/event_d"->may("light", this_player(), this_object());
+    if (no)
+        return notify_fail(no);
     lit = 1;
     started = time();
     call_out("burn_out", query_fuel());
     write("/daemon/message_d"->text("torch_you_light_the", ({ short_desc })) + "\n");
     "/daemon/message_d"->say("torch_lights_a", ({ capitalize(this_player()->query_name()), short_desc }));
+    "/daemon/event_d"->emit("light", environment(this_player()), this_player(), this_object());
     return 1;
 }
 
 int douse_it(string arg) {
     if (!arg || !is_meant(arg))
-        return notify_fail("/daemon/message_d"->text("torch_douse_what", ({  })) + "\n");
+        return notify_fail_mild("/daemon/message_d"->text("torch_douse_what", ({  })) + "\n");
     if (!lit)
         return notify_fail("/daemon/message_d"->text("torch_it_is_not_lit", ({  })) + "\n");
     burnt = fuel - query_fuel();
     lit = 0;
     remove_call_out("burn_out");
     write("/daemon/message_d"->text("torch_you_put_out_the", ({ short_desc })) + "\n");
+    "/daemon/event_d"->emit("douse", environment(this_player()), this_player(), this_object());
     return 1;
 }

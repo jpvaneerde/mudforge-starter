@@ -1,0 +1,8 @@
+# What a thing does when it is used, drunk or eaten: effect|target|steps|needs
+# A thing names a row: set_use("read", "fire_scroll") on anything, set_effect("strength") on a potion or on food (see docs/world.md, Things).
+# target, steps and needs are written as in skill_effects.txt. There is no class, no level and no cost; what it says is in the steps (msg, msgself, tell).
+# For the kind of damage, name the row in damage_types.txt. A row that nothing uses does no harm.
+strength|self|give bless 60 2 + level / 5; msgself Your arms feel like oak.
+fire_scroll|foe|dmg 8 + level * 3 + random(6)
+homeward|self|msgself The world folds up, and opens at home.; recall
+antidote|ally|cleanse; msg You give %t something bitter to drink.; msgself Bitter, but it washes the poison out.; telloth %c gives you something bitter. It washes the poison out.

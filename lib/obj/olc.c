@@ -444,6 +444,11 @@ string oedit(string arg) {
             return "/daemon/message_d"->text("olc_slot", ({ field, implode(types(), "|") })) + "\n";
         s[field] = value;
         break;
+    case "item_effect":
+        if (value != "" && !"/daemon/class_d"->query_item_effect(value))
+            return "/daemon/message_d"->text("olc_slot", ({ field, implode("/daemon/class_d"->query_item_effects(), "|") })) + "\n";
+        s[field] = value;
+        break;
     case "slot":
         if (member(slots(), value) < 0)
             return "/daemon/message_d"->text("olc_slot", ({ field, implode(slots(), "|") })) + "\n";

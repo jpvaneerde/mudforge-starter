@@ -125,6 +125,8 @@ These are plain text files in `lib/etc/` (a system's own files are in its folder
 
 Numbers are formulas (`+ - * /`, comparisons, `if`, `clamp`, `min`, `max`, `floor`, `random`, and the names level, hp, max_hp, mana, strike, hidden, the attributes, `t_hp`/`t_level` for the target, `me_<effect>`/`t_<effect>`). "Only from hiding" is `hidden` in the needs column. `tools/check_data.py` checks every row.
 
+Things have a table of the same kind: `etc/item_effects.txt` says what a scroll, a wand or a strong drink does (see "Things to use" in [world.md](world.md)).
+
 ### Words and help
 
 - `messages.txt` holds what the game says (key, then text). The sentences of the systems are here (combat, quests, mail, housing, errors, the login, the staff commands); layout (tables, columns, bars, the map) stays in code and only its labels are messages. See "Writing messages" below.

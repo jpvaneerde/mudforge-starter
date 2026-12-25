@@ -9,6 +9,7 @@ recall	Getting around	recall	back to where you started; once in {rule:recall_min
 brief	Getting around	brief	shorter room text as you walk ('{cmd:look}' still shows it all)	
 time	Getting around	time	the time of day and the weather	
 get	Things	get <thing> [from <container>]	pick something up. {Coin} goes into your purse	
+use	Things	use <thing> [at <someone>]	some things do something: read a scroll, wave a wand, pull a lever	
 drop	Things	drop <thing>	put something down	
 put	Things	put <thing> in <container>	put something in a bag or chest	
 give	Things	give <thing> to <someone>	hand something over	
