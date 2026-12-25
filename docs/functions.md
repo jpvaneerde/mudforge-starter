@@ -101,6 +101,7 @@ Use `/daemon/message_d` for what the game says, so that it can be changed and tr
 | `sprintf("%-10s %3d", s, n)` | `%s` `%d` `%f` `%O` (anything), with a width, `-` for left, `%.2f`, `%05d` |
 | `regexp(list, pattern)` `regexp(s, pattern)` `regreplace(s, pattern, to)` | the texts that match; the parts of one match; `$1` is a part |
 | `simplify(s)` | as names are compared: small letters, no "the" |
+| `looks(s)` | the same for two names that could be taken for each other, such as one with a letter of another alphabet |
 | `to_string(x)` `dump_value(x)` | anything as text |
 | `wrap_text(s, width, indent)` `columns(list, width)` `format_table(rows, heads)` `ansi_strip(s)` | layout |
 

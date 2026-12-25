@@ -773,6 +773,8 @@ impl Driver {
             }
             // a name as it is compared: lower case, single spaces, no "the" or "a" before it (engine_articles in messages.txt)
             "simplify" => Value::str(crate::words::simplify(&string(a, 0)?)),
+            // what a name looks like: the same for two that could be taken for each other
+            "looks" => Value::str(crate::words::looks(&string(a, 0)?)),
             "lower_case" => Value::str(string(a, 0)?.to_lowercase()),
             "upper_case" => Value::str(string(a, 0)?.to_uppercase()),
             "capitalize" => {

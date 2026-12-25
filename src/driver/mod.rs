@@ -1200,7 +1200,16 @@ impl Driver {
 
     fn line(&mut self, id: u64, line: &str) {
         // letters that nobody sees, or that turn the text around them about, could make a line pass for something else
-        let seen: String = line.chars().filter(|c| !matches!(*c as u32, 0x200b | 0x200e | 0x200f | 0x2028..=0x202e | 0x2060..=0x206f | 0xfeff)).collect();
+        // (nor do more than three marks belong on one letter: a pile of them runs over the lines of others)
+        let mut marks = 0;
+        let seen: String = line
+            .chars()
+            .filter(|c| !matches!(*c as u32, 0x200b | 0x200e | 0x200f | 0x2028..=0x202e | 0x2060..=0x206f | 0xfeff))
+            .filter(|c| {
+                marks = if crate::words::is_mark(*c) { marks + 1 } else { 0 };
+                marks <= 3
+            })
+            .collect();
         // a password is taken as it is typed
         let hidden = self.conns.get(&id).is_some_and(|c| c.input.as_ref().is_some_and(|i| i.2));
         let line = if hidden { line } else { seen.as_str() };

@@ -155,7 +155,7 @@ private void new_leader(string id, string who) {
 }
 
 string command(object who, string arg) {
-    string name, verb, rest, id, target;
+    string name, verb, rest, id, target, like;
     object other;
     int n;
     if (!trusted() || !objectp(who) || !who->is_player())
@@ -181,8 +181,11 @@ string command(object who, string arg) {
             return "/daemon/message_d"->text("clan_clans_are_founded_at_the", ({  })) + "\n";
         if (!"/daemon/text_d"->is_name(rest, 3, 20))
             return "/daemon/message_d"->text("clan_give_a_name_of_to", ({  })) + "\n";
-        if (clans[lower_case(rest)])
-            return "/daemon/message_d"->text("clan_that_name_is_taken", ({  })) + "\n";
+        // (nor one that only looks different to a computer)
+        like = looks(rest);
+        foreach (string known in keys(clans))
+            if (looks(known) == like)
+                return "/daemon/message_d"->text("clan_that_name_is_taken", ({  })) + "\n";
         if (who->query_gold() < "/obj/rules"->price("clan_days", 6))
             return "/daemon/message_d"->text("clan_founding_a_clan_costs", ({ "/daemon/money_d"->text("/obj/rules"->price("clan_days", 6)) })) + "\n";
         who->pay("/obj/rules"->price("clan_days", 6));

@@ -53,6 +53,37 @@ pub fn load(lib: &Path) {
     WORDS.set(words).ok();
 }
 
+/// a mark that goes on the letter before it: accents, and the vowel signs above and below Thai letters
+pub fn is_mark(c: char) -> bool {
+    matches!(c as u32, 0x300..=0x36f | 0x483..=0x489 | 0x591..=0x5bd | 0x610..=0x61a | 0x64b..=0x65f | 0xe31 | 0xe34..=0xe3a | 0xe47..=0xe4e
+        | 0x1ab0..=0x1aff | 0x1dc0..=0x1dff | 0x20d0..=0x20ff | 0xfe20..=0xfe2f)
+}
+
+/// What a name looks like, for telling whether two could be taken for each other: letters of other alphabets become the Latin ones they
+/// look like, I, l and 1 are one, O and 0 are one, and marks and doubled spaces are left out.
+pub fn looks(name: &str) -> String {
+    const FROM: &str = "авесԁһіјӏмнкорԛтѕухѵԝүαβεηικνορτυχωϲјƖɩɑɡıⅼⅰⅴⅹⅽⅾⅿ";
+    const TO: &str = "abecdhijlmhkopqtsyxvwyabehikvoptuxwcjliagilivxcdm";
+    let mut out = String::new();
+    for c in name.to_lowercase().chars().filter(|c| !is_mark(*c)) {
+        let c = match c as u32 {
+            n @ 0xff01..=0xff5e => char::from_u32(n - 0xff01 + 0x21).unwrap_or(c).to_ascii_lowercase(),
+            // the letters of mathematics: bold, italic, script... each alphabet is 26 large and 26 small ones
+            n @ 0x1d400..=0x1d6a3 => (b'a' + ((n - 0x1d400) % 26) as u8) as char,
+            n @ 0x1d7ce..=0x1d7ff => (b'0' + ((n - 0x1d7ce) % 10) as u8) as char,
+            _ => FROM.chars().position(|x| x == c).and_then(|i| TO.chars().nth(i)).unwrap_or(c),
+        };
+        match c {
+            'i' | '1' | '|' => out.push('l'),
+            '0' => out.push('o'),
+            c if c.is_whitespace() && (out.is_empty() || out.ends_with(' ')) => {}
+            c if c.is_whitespace() => out.push(' '),
+            c => out.push(c),
+        }
+    }
+    out.trim_end().to_string()
+}
+
 /// What a player means by the name of a thing: "The  Gold Coin" is "gold coin". The words that do not count are engine_articles.
 pub fn simplify(name: &str) -> String {
     static ARTICLES: OnceLock<Vec<String>> = OnceLock::new();
@@ -90,4 +121,19 @@ pub fn say(key: &str, parts: &[&str]) -> String {
 /// The same, safe inside a web page.
 pub fn html(key: &str) -> String {
     say(key, &[]).replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::looks;
+
+    #[test]
+    fn names_that_look_alike() {
+        for other in ["wolves", "W\u{43e}lves", "WoIves", "W0lves", "Wo\u{301}lves", "\u{ff37}olves", " Wolves ", "\u{1d416}olves"] {
+            assert_eq!(looks("Wolves"), looks(other), "{other}");
+        }
+        assert_ne!(looks("Wolves"), looks("Wolf"));
+        assert_ne!(looks("Wolves"), looks("W\u{f6}lves"));
+        assert_ne!(looks("\u{412}\u{43e}\u{43b}\u{43a}\u{438}"), looks("Wolves"));
+    }
 }

@@ -1,11 +1,13 @@
 # Making your game from the starter
 
-The starter is a working game. The quickest way to your own is to change it a piece at a time, running it after each step.
+The starter is a working game. The quickest way to your own is to make a copy with `tools/new_game.py` and change it a piece at a time, running it
+after each step. Write your changes in `lib/game/` (see [Your own layer](#your-own-layer-libgame)): a row of `game.txt`, say, goes in
+`lib/game/etc/game.txt`, and `lib/etc/game.txt` shows all there are. What stays the starter's can be updated later.
 
-1. **Name it.** `lib/etc/game.txt`: `name`. The name is shown at login and in the status for MUD lists (`MUD_NAME` overrides the status name).
-2. **Pick your classes and peoples.** `lib/etc/classes.txt` has one line per class (health and mana growth, a threat percentage,
-   attribute bonuses, tags, old names, a description). `lib/etc/races.txt` has one per people (health and mana percent, resistances,
-   which classes it may take, attribute bonuses, an optional start room). `lib/etc/skills.txt` lists every skill with its classes,
+1. **Name it.** `game.txt`: `name` (`new_game.py --name` has done it). The name is shown at login and in the status for MUD lists (`MUD_NAME` overrides the status name).
+2. **Pick your classes and peoples.** `classes.txt` has one line per class (health and mana growth, a threat percentage,
+   attribute bonuses, tags, old names, a description). `races.txt` has one per people (health and mana percent, resistances,
+   which classes it may take, attribute bonuses, an optional start room). `skills.txt` lists every skill with its classes,
    level, mana, cooldown and description. Rename or remove classes freely; leave `*` as the class list for a skill everyone gets.
    **Perks** (the `perks` column of `classes.txt` and `races.txt`) change numbers without touching code. They are `key=number`
    pairs, summed over a person's people and class: `cost:water=-20` makes every skill tagged `water` 20% cheaper (a tag is in the last
@@ -16,9 +18,9 @@ The starter is a working game. The quickest way to your own is to change it a pi
 3. **Set the pace.** `rules.txt` (yours in `lib/game/etc/rules.txt`): the level cap, hours to the top level, prices and rent. Skill levels and monsters written
    for level 25 are scaled to a different cap. `play_day_gold` sets outright what a day of play earns, which every price is a share of.
 4. **Draw your map.** `python3 tools/map_editor.py` opens a map editor in your browser: see [Drawing the map](#drawing-the-map).
-5. **Write rooms.** They live in `lib/area/<area>/room/`; `content_dirs` in `game.txt` names other or more folders (`/area,/realms`). Copy a file from `lib/area/demo/room/`. `lib/area/demo/README.md` says which room shows what. In game, a wizard
+5. **Write rooms.** They live in `lib/area/<area>/room/`; `content_dirs` in `game.txt` names other or more folders (`/area,/realms`). Copy a file from `lib/area/start/room/`, or from the starter's `lib/area/demo/room/`, whose `README.md` says which room shows what. In game, a wizard
    can build with `redit` (rooms), `medit` (monsters), `oedit` (items) and `qedit` (quests); see `help builders`.
-6. **Set the start.** `lib/etc/game.txt`: `tutorial_room` (where new characters begin; delete the line to skip the tutorial), `start_room`
+6. **Set the start.** `game.txt`: `tutorial_room` (where new characters begin; `tutorial_room|` with nothing after it skips the tutorial), `start_room`
    (where everyone goes afterwards) and `raid_rooms`/`raid_boss` for the world event.
 7. **Start without the demo.** `tools/new_game.py ../my-mud --name "My Mud"` copies the starter into a new folder, leaves
    `lib/area/demo` out and gives you `lib/area/start`: a square with an inn, shop, market hall, bank, smithy, estate office and
@@ -30,7 +32,7 @@ A new kind of perk is one line in the code that reads it: ask `perk("kind", skil
 
 ## Your own layer: `lib/game`
 
-Put what you change in `lib/game/` and leave the starter's files alone; a newer starter can then be merged in without conflicts.
+Put what you change in `lib/game/` and leave the starter's files alone; a newer starter then goes in by itself (see below).
 `tools/new_game.py` sets a game up this way.
 
 | You write | What happens |
@@ -44,7 +46,19 @@ Put what you change in `lib/game/` and leave the starter's files alone; a newer 
 A row's name is its first field (the first two in `body.txt`, `login.txt`, `help_topics.txt`, `vanity.txt`, `factions.txt`, `skill_words.txt`, `behaviours.txt`, `item_fields.txt` and `web.txt`).
 The files are read when the game starts. The tests leave `lib/game` out: they test what lies under it.
 
-**Updating a game made with an older starter.** `tools/check_data.py` names the settings that moved. The caravans were called tinkers:
+**Updating a game to a newer starter.** Get the newest starter with git, and run its update tool on your game:
+
+```sh
+cd mudforge-starter && git pull
+python3 tools/update_game.py ../my-mud --look    # what it would do
+python3 tools/update_game.py ../my-mud
+```
+
+It replaces the starter's files and leaves alone what is yours: `lib/game`, your areas, the players, and any file of the starter that you changed or took
+out. If the starter has something new for a file that you changed, it puts that in `update-review/` for you to compare. Your game must be under git with
+everything committed, so that you can go back. Merging the starter with git itself does not work: a new game does not share its history.
+
+`tools/check_data.py` then says what no longer fits: a setting or message of yours that the starter calls something else now. The caravans were called tinkers:
 `tinker_wares` is `caravan_wares`, `feature_tinkers` is `feature_caravans`, and their list is `systems/caravans/caravans.txt`. Two of the
 starter's peoples have other ids, `islander` (was `seafolk`) and `marshfolk` (was `tinker`): a game that already has characters of them keeps
 rows with the old ids in its own `game/etc/races.txt`. Rooms the administrator digs go to `<built_dir>/room`; older ones stay where they are.
@@ -294,7 +308,8 @@ what is wrong to `data/log/data.log`; the row is skipped, the game still starts.
 without a server, plus the references between them (a skill's class exists, a room path is a file, a message key is defined...).
 
 `etc/limits.txt` gives the least and the most a number in `game.txt` or `rules.txt` may be. One outside them (a day of 0 hours) is brought back to the
-nearest when the game starts and reported, and `check_data.py` finds it before. The formulas are tried at level 1 and at the top.
+nearest when the game starts and reported, and `check_data.py` finds it before. `etc/choices.txt` does the same for settings that are a word
+(`quit_drop` is `all`, `carried` or `none`): with any other word the usual one is used. `check_data.py` also names a setting that nothing asks for. The formulas are tried at level 1 and at the top.
 
 ## Settings that name the world
 

@@ -1,0 +1,13 @@
+# The settings of game.txt and rules.txt that are a word: setting|the words it may be. Any other word is reported when the game starts (data.log)
+# and by tools/check_data.py, and the usual one is used. A switch of game.txt (feature_...) is on or off. A system's own are in the
+# choices.txt of its folder.
+skill_ranks|on,off
+password_twice|0,1
+quit_drop|all,carried,none
+quit_in_fight|on,off
+quit_warning|on,off
+death_drop|all,carried,none
+permadeath|on,off
+combat_mode|rounds,turns
+dual_wield|on,off
+aggro|threat,first,weakest,random,off

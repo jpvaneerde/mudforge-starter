@@ -13,6 +13,7 @@ mapping schema = ([ ]);      // file : ({ separator, minimum fields, types, fiel
 mapping checked = ([ ]);     // file : the positions of the fields that have something to check (not s, l or r)
 string *problems = ({ });
 mapping limits;              // a setting of game.txt or rules.txt : ({ least, most }), from /etc/limits.txt
+mapping choices;             // one that is a word : ({ the words it may be }), from /etc/choices.txt
 
 private void problem(string file, int line, string what) {
     string text;
@@ -194,13 +195,23 @@ string *lines(string file) {
     return out + (file_lines(file) || ({ })) + (file_lines("/game" + file) || ({ }));
 }
 
-// A number of game.txt or rules.txt that would break the game is brought back between its limits, and reported.
+// A number of game.txt or rules.txt that would break the game is brought back between its limits, and reported; so is a word that means nothing.
 string within(string file, string key, string value) {
     int n;
     if (!limits) {
         limits = ([ ]);
         foreach (string *f in table("/etc/limits.txt"))
             limits[f[0]] = ({ to_int(f[1]), to_int(f[2]) });
+        choices = ([ ]);
+        foreach (string *f in table("/etc/choices.txt"))
+            choices[f[0]] = explode(f[1], ",");
+    }
+    if (value != "" && (choices[key] || strsrch(key, "feature_") == 0)) {
+        string *may = choices[key] || ({ "on", "off", "1", "0", "yes", "no", "true", "false" });
+        if (member(may, trim(value)) >= 0)
+            return trim(value);
+        problem(file, 0, key + ": '" + value + "' is not one of " + implode(may, ", ") + "; the usual one is used");
+        return "";
     }
     if (!limits[key] || value == "")
         return value;

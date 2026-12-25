@@ -36,6 +36,7 @@ internet, give the game a certificate (`MUD_TLS_CERT`, `MUD_TLS_KEY`; it then li
 | You want to change | Look here |
 |---|---|
 | **Anything, without editing the starter's files** | `lib/game/` (see `docs/making-your-game.md`) |
+| A newer starter under your game | `tools/update_game.py` |
 | The game's name, start and tutorial rooms, the raid boss | `lib/etc/game.txt` |
 | Classes, peoples (races), skills and their perks (cheaper, quicker, stronger, more experience) | `lib/etc/classes.txt`, `races.txt`, `skills.txt` |
 | What a skill does when used | `lib/etc/skill_effects.txt`, and new words for it in `skill_words.txt` |
