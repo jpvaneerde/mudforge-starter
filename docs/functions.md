@@ -9,7 +9,7 @@ the file inherits, the file is named too: `(/std/monster.c line 240)`. Errors ar
 
 ## The language
 
-- **Types** are for the reader; they are not checked: `int`, `float`, `string`, `object`, `mapping`, `mixed`, `closure`, `function`, `void`, a `*`
+- **Types** are for the reader; they are not checked (but for a wizard's code that calls one of the game's own functions: a text where a number belongs is an error there): `int`, `float`, `string`, `object`, `mapping`, `mixed`, `closure`, `function`, `void`, a `*`
   for an array (`int *n`) and `class Name { int a; }` with `new(class Name, a: 1)`. A number is 64 bits. 0 is "nothing": of an unknown key, of a
   function without `return`, of an object that is gone, and of a call to a function that the other object does not have.
 - **Arrays** `({ 1, 2 })`: `a[0]`, `a[<1]` (the last), `a[1..]`, `a[1..<2]`, `+`, `-` (without these), `&` (only these), `+=`.
@@ -23,7 +23,7 @@ the file inherits, the file is named too: `(/std/monster.c line 240)`. Errors ar
 - **Small functions**: `(: $1 * 2 :)`, `function(int x) { return x * 2; }`, `(: name, first :)`; run one with `evaluate(f, 5)` or `(*f)(5)`. They
   keep the values that the variables around them had when they were made.
 - **Other files**: `inherit "std/room";` (more than one may be), `::create()` and `room::create()` for the inherited one, `ob->name(1)` or
-  `"/daemon/time_d"->hour()` for another object's.
+  `"/daemon/time_d"->query_hour()` for another object's.
 - **When it goes wrong**: `string err = catch(something());` gives 0 or the error; `error("text")` and `throw(value)` make one. Running
   out of time or memory cannot be caught.
 - **Before it is read**: `#include`, `#define` (with parts too), `#undef`, `#ifdef`, `#ifndef`, `#else`, `#endif`.

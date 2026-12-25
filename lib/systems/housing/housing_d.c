@@ -160,7 +160,7 @@ string guest_command(object who, string verb, string arg) {
         if (sizeof(keys(invited[key])) >= "/obj/rules"->tune("guests_most", 20))
             return "/daemon/message_d"->text("housing_that_is_enough_invitations_for", ({  })) + "\n";
         guest = find_player(who_name);
-        if (!guest)
+        if (!guest || guest->unseen_by(who))
             return "/daemon/message_d"->text("housing_no_one_by_that_name", ({  })) + "\n";
         minutes = "/obj/rules"->tune("guest_minutes", 120);
         invited[key][who_name] = time() + 60 * minutes;

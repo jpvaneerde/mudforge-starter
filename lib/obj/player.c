@@ -59,6 +59,31 @@ void remove_prop(string prop) {
 
 void load_save(mapping data) { }
 
+// ----- who a player is -----
+// A player is a thing in the world as well, but the name, the looks and the save are no business of a wizard's code, wherever it runs
+private int is_mine() {
+    if (!trusted())
+        error("a wizard's code cannot change who a player is");
+    return 1;
+}
+void set_short(string s) { if (is_mine()) ::set_short(s); }
+void set_long(string s) { if (is_mine()) ::set_long(s); }
+void set_ids(string *a) { if (is_mine()) ::set_ids(a); }
+void set_placed(string path) { is_mine(); }
+void set_unique() { is_mine(); }
+void set_belongs(string room) { is_mine(); }
+void set_rent(int n) { is_mine(); }
+void set_use(string words, string what) { is_mine(); }
+void lie(int seconds) { is_mine(); }
+void rot() { is_mine(); }
+// all that is kept about a player, the password's hash included
+mapping query_save() { return trusted() ? ::query_save() : ([ ]); }
+
+// staff who go unseen: is this one hidden from who?
+int unseen_by(object who) { return this_object()->query_invisible() && who != this_object() && !"/daemon/message_d"->sees_unseen(who); }
+// so nobody can look at them, fight, follow or bow to them by name either
+int id(string s) { return this_player() && this_player()->is_player() && unseen_by(this_player()) ? 0 : ::id(s); }
+
 void create() {
     ::create();
     hp = 50;
@@ -239,7 +264,7 @@ string left_at;                  // the room we were in
 private mapping not_over(mapping times) {
     mapping out = ([ ]);
     foreach (string what in keys(times))
-        if (times[what] > time())
+        if (intp(times[what]) && times[what] > time())
             out[what] = times[what];
     return out;
 }
@@ -607,6 +632,7 @@ private int say_cmd(string arg) {
     return 1;
 }
 
+nosave private int answering;
 private int tell_cmd(string arg) {
     string who, text;
     object target;
@@ -614,7 +640,8 @@ private int tell_cmd(string arg) {
         return 1;
     if (arg && sscanf(arg, "%s %s", who, text) == 2)
         target = find_player(lower_case(who));
-    if (target && target->query_invisible() && !is_wizard() && !"/daemon/mod_d"->is_staff(name))
+    // (an answer reaches staff who spoke to us, seen or not)
+    if (target && target->unseen_by(this_object()) && !answering)
         target = 0;
     if (!target)
         return notify_fail("/daemon/message_d"->text("player_tell_which_player_what", ({  })) + "\n");
@@ -708,6 +735,7 @@ private object *left_behind() {
 int leaves_things() { return sizeof(left_behind()) > 0; }
 
 // "keep" is for a session being taken over by a new login, which carries on with the same things.
+nosave private int at_any_cost;
 private void log_out(int keep) {
     object *behind = keep ? filter_array(all_inventory(this_object()), (: $1->query_unique() :)) : left_behind();
     "/obj/party"->leave_party();
@@ -715,7 +743,13 @@ private void log_out(int keep) {
     "/daemon/event_d"->emit("quit", environment(), this_object());
     foreach (object ob in behind)
         set_down(ob, "/obj/rules"->query_litter_minutes());
-    save_me();
+    // "quit anyway" goes also when it cannot be saved
+    if (at_any_cost) {
+        string err = catch(save_me());
+        if (err)
+            "/daemon/admin_d"->caught("data.log", name + " left without being saved: " + err);
+    } else
+        save_me();
     foreach (object ob in all_inventory(this_object()))
         scrap(ob);
     destruct(this_object());
@@ -755,6 +789,7 @@ private int quit(string arg) {
         return 1;
     }
     write("/daemon/message_d"->text("player_goodbye", ({  })) + "\n");
+    at_any_cost = arg == "anyway";
     leave();
     return 1;
 }

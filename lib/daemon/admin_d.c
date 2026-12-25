@@ -160,6 +160,7 @@ private string setgold(object who, string arg) {
         p->receive_gold(diff);
     else if (diff < 0)
         p->pay(-diff);
+    p->passed_on();         // saved when the command is over
     "/daemon/mod_d"->audit(who->query_name(), "setgold", t + " " + n);
     "/daemon/message_d"->send(p, "admin_your_purse_has_been", ({ }));
     return "/daemon/message_d"->text("admin_now_has_gold", ({ capitalize(t), p->query_gold() })) + "\n";
@@ -185,6 +186,7 @@ private string giveitem(object who, string arg) {
         return "/daemon/message_d"->text("admin_that_is_not_an_item", ({  })) + "\n";
     }
     p->receive(item);
+    p->passed_on();
     "/daemon/mod_d"->audit(who->query_name(), "giveitem", t + " " + path);
     "/daemon/message_d"->send(p, "admin_the_staff_give_you", ({ item->short() }));
     return "/daemon/message_d"->text("admin_gave_to", ({ item->short(), capitalize(t) })) + "\n";
@@ -210,6 +212,7 @@ private string takeitem(object who, string arg) {
         if (ob->id(thing)) {
             "/daemon/mod_d"->audit(who->query_name(), "takeitem", t + " " + s);
             destroy(ob);
+            p->passed_on();
             "/daemon/message_d"->send(p, "admin_the_staff_take_from", ({ s }));
             return "/daemon/message_d"->text("admin_removed_from", ({ s, capitalize(t) })) + "\n";
         }
