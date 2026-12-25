@@ -3,10 +3,10 @@
 
 // the daemons that run on their own
 void boot() {
-    foreach (string daemon in ({ "event_d", "schedule_d", "time_d", "shutdown_d", "mod_d", "social_d", "admin_d", "world_event_d" })) {
+    foreach (string daemon in ({ "event_d", "schedule_d", "time_d", "shutdown_d", "mod_d", "social_d", "admin_d", "world_event_d", "idle_d" })) {
         string err = catch(load_object("/daemon/" + daemon));
         if (err)
-            log_file("boot.log", daemon + ": " + err);
+            "/daemon/admin_d"->caught("boot.log", daemon + ": " + err);
     }
     "/daemon/system_d"->boot();
 }

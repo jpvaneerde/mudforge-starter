@@ -47,6 +47,9 @@ revive_rounds|0|100
 litter_minutes|0|100000
 death_minutes|0|100000
 link_dead_minutes|0|1440
+idle_minutes|0|100000
+idle_warning_minutes|0|1000
+staff_places|0|10000
 potion_cooldown|0|86400
 potion_bonus_percent|0|10000
 sell_percent|0|80|more, and buying cheap and selling again makes money from nothing

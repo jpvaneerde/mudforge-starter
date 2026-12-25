@@ -14,7 +14,7 @@ private void load_area(string folder) {
             continue;
         err = catch(q = load_object(folder + name));
         if (err)
-            log_file("quests.log", "cannot load " + folder + file + ": " + err);
+            "/daemon/admin_d"->caught("quests.log", "cannot load " + folder + file + ": " + err);
         else if (q && q->query_id())
             quests[q->query_id()] = q;
     }
@@ -55,7 +55,7 @@ private void load_wizards() {
         object q;
         string err = catch(q = load_object(path));
         if (err)
-            log_file("quests.log", "cannot load " + path + ": " + err);
+            "/daemon/admin_d"->caught("quests.log", "cannot load " + path + ": " + err);
         else if (q && q->query_id() == all[path] && !quests[all[path]])
             quests[all[path]] = q;
     }

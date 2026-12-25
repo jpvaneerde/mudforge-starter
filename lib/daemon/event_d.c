@@ -98,7 +98,7 @@ varargs string may(string event, object who, mixed a, mixed b) {
         mixed no = 0;
         string err = catch(no = call_other(ob, fn, who, a, b));
         if (err)
-            log_file("events.log", fn + " in " + file_name(ob) + ": " + err);
+            "/daemon/admin_d"->caught("events.log", fn + " in " + file_name(ob) + ": " + err);
         if (no)
             return stringp(no) ? no + "\n" : "";
     }
@@ -115,7 +115,7 @@ varargs int adjust(string event, int value, object who, mixed a, mixed b) {
         mixed now = value;
         string err = catch(now = call_other(ob, fn, value, who, a, b));
         if (err)
-            log_file("events.log", fn + " in " + file_name(ob) + ": " + err);
+            "/daemon/admin_d"->caught("events.log", fn + " in " + file_name(ob) + ": " + err);
         else if (intp(now))
             value = now;
     }
@@ -146,7 +146,7 @@ varargs void emit(string event, object where, mixed a, mixed b, mixed c) {
             continue;
         err = catch(call_other(ob, fn, a, b, c));
         if (err)
-            log_file("events.log", fn + " in " + file_name(ob) + ": " + err);
+            "/daemon/admin_d"->caught("events.log", fn + " in " + file_name(ob) + ": " + err);
     }
     depth--;
 }

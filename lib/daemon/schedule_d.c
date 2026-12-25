@@ -89,7 +89,7 @@ void run_job(string file, string fn, mixed arg) {
         return;
     err = catch(call_other(file, fn, arg));
     if (err)
-        log_file("schedule.log", file + "->" + fn + ": " + err);
+        "/daemon/admin_d"->caught("schedule.log", file + "->" + fn + ": " + err);
 }
 
 void tick() {

@@ -107,7 +107,7 @@ private void note_clashes() {
                 mine[explode(line, "|")[0]] = 2;
         foreach (string verb in keys(mine)) {
             if (owner[verb] && (owner[verb] != "/etc/" || mine[verb] == 2))
-                log_file("boot.log", "command " + verb + " is in " + dir + " and in " + owner[verb]
+                "/daemon/admin_d"->caught("boot.log", "command " + verb + " is in " + dir + " and in " + owner[verb]
                     + (owner[verb] == "/etc/" ? ": the core's counts (write yours in /game/etc/commands.txt to replace it)" : ": the last one counts"));
             owner[verb] = dir;
         }
@@ -137,7 +137,7 @@ void boot() {
         string name = dir[9..<2];
         if (query_lacks(name) == "")
             continue;
-        log_file("boot.log", "system " + name + " stays off: it needs " + query_lacks(name));
+        "/daemon/admin_d"->caught("boot.log", "system " + name + " stays off: it needs " + query_lacks(name));
         foreach (string id in keys(paths))
             if (strsrch(paths[id], dir) == 0)
                 m_delete(paths, id);
@@ -145,7 +145,7 @@ void boot() {
     foreach (string name in sort_array(keys(paths), 1)) {
         string err = catch(load_object(paths[name]));
         if (err)
-            log_file("boot.log", name + ": " + err);
+            "/daemon/admin_d"->caught("boot.log", name + ": " + err);
     }
     note_clashes();
 }
@@ -184,7 +184,7 @@ mixed *collect(string func, mixed *args) {
         mixed got = 0;
         string err = catch(got = apply(load_object(path), func, args));
         if (err)
-            log_file("events.log", func + " in " + path + ": " + err);
+            "/daemon/admin_d"->caught("events.log", func + " in " + path + ": " + err);
         if (got)
             out += ({ got });
     }

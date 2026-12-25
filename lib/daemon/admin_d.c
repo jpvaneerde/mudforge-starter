@@ -266,6 +266,15 @@ private string saveall(object who) {
     return "/daemon/message_d"->text("admin_saved_players_and_the_daemons", ({ n })) + "\n";
 }
 
+// An error in something that runs on its own (a job, a handler, a system that starts) was caught: into its log, and into the list of
+// 'errors', since nobody was there to see it.
+void caught(string log, string text) {
+    if (strsrch(file_name(previous_object()), "/wizards/") == 0)
+        return;
+    log_file(log, text);
+    note_error(text);
+}
+
 private string errors() {
     string *lines = recent_errors();
     string out = "";

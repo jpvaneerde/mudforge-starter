@@ -76,6 +76,7 @@ void set_password(string hash) {
 nosave object asking;
 int colour_off;
 int tutorial;                // 0 never offered, 1 in it, 2 done or skipped
+string wrap_own;             // long lines: "on", "off", a width, or 0 for what the game does (wrap_text in rules.txt)
 int reader_mode;             // screen reader: no colour, no drawings, everything said in words
 int reader_set;              // the player chose it themselves (otherwise the client's MTTS flag decides)
 
@@ -603,6 +604,8 @@ private object *left_behind() {
             out += ({ ob });
     return out;
 }
+
+int leaves_things() { return sizeof(left_behind()) > 0; }
 
 // "keep" is for a session being taken over by a new login, which carries on with the same things.
 private void log_out(int keep) {

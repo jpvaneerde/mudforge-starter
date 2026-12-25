@@ -149,6 +149,9 @@ private int update_cmd(string arg) {
     // a system that writes at the autosave writes now: what it knew is read back by the new one
     "/daemon/system_d"->write_now(path);
     err = catch(update(path));
+    // a place or a thing of the world that nobody has visited yet is tried at once: a mistake in its create() shows here, not to a player
+    if (!err && !find_object(path) && ("/daemon/config_d"->is_content(path) || strsrch(path, "/wizards/") == 0))
+        err = catch(load_object(path));
     "/daemon/system_d"->forget();
     write(err ? err + "\n" : "/daemon/message_d"->text("wizard_updated", ({ path })) + "\n");
     return 1;
@@ -164,6 +167,7 @@ private int wizhall_cmd(string arg) {
 }
 
 private int goto_cmd(string path) {
+    mixed err;
     if (!is_wizard())
         return 0;
     if (!path)
@@ -184,8 +188,10 @@ private int goto_cmd(string path) {
     }
     if (strsrch(path, "/") != 0)
         return notify_fail("/daemon/message_d"->text("wizard_give_a_room_s", ({ "/obj/rules"->query_start_room(), (is_admin() ? "/daemon/message_d"->text("wizard_or_a_player_s", ({ })) : "") })) + "\n");
-    if (catch(move_object(path))) {
-        write("/daemon/message_d"->text("wizard_there_is_no_room", ({ path })) + "\n");
+    err = catch(move_object(path));
+    if (err) {
+        // there, but with a mistake in it: say which
+        write((file_exists(path + ".c") ? "/daemon/message_d"->text("wizard_room_broken", ({ path, err[0..0] == "*" ? err[1..] : err })) : "/daemon/message_d"->text("wizard_there_is_no_room", ({ path }))) + "\n");
         return 1;
     }
     command_look();

@@ -39,7 +39,7 @@ const MAX_PER_EVENT: usize = 1_000;
 const MAX_PER_WIZARD: usize = 2_000;
 
 pub enum Event {
-    Connect { id: u64, out: tokio::sync::mpsc::Sender<Vec<u8>>, ip: IpAddr },
+    Connect { id: u64, out: tokio::sync::mpsc::Sender<Vec<u8>>, ip: IpAddr, place: Arc<crate::Place> },
     /// a finished password job: the hash made, or whether the password matched
     Password { id: u64, ob: u64, func: String, result: Result<String, bool> },
     Line { id: u64, line: String },
@@ -70,6 +70,11 @@ struct Conn {
     busy: bool,
     queued: VecDeque<String>,
     buffer: String,
+    /// how wide the text may be: 0 not wrapped, -1 as wide as the window of a plain telnet client, -2 as that of any, else so many letters
+    wrap: i64,
+    /// where on its line the reader's cursor is, for text that comes behind a prompt
+    column: usize,
+    place: Arc<crate::Place>,
     /// send ANSI styles, or strip them
     colour: bool,
     /// this player's own colours: number of a colour name (style_names) to its codes, empty for plain text
@@ -180,6 +185,8 @@ pub struct Driver {
     timed_out: bool,
     /// longest one execution may take, and the length that gets logged as slow (milliseconds)
     time_limit: u128,
+    /// the work one command may do (MUD_COMMAND_WORK)
+    most_cost: u64,
     slow_limit: u128,
     /// the last problems, for the administrator's `errors` command (unix seconds, text)
     recent_errors: std::collections::VecDeque<(u64, String)>,
@@ -303,7 +310,7 @@ impl Driver {
             programs: HashMap::new(), loading: HashSet::new(), master: None, conns: BTreeMap::new(),
             callouts: vec![], hearts: BTreeMap::new(), sockets: HashMap::new(), databases: HashMap::new(), kv: kv::Kv::from_env(), store: None,
             started: Instant::now(), next_id: 0, style_names: vec![], next_heart: HEART_MS, heart_ms: HEART_MS, content_dirs: vec![], free_at: HashMap::new(), met: vec![], wizard_share: crate::number("MUD_WIZARD_SHARE", WIZARD_SHARE).clamp(1, 100), kept: HashMap::new(), next_cleanup: 0, stop: false,
-            now: 0, cost: 0, began: Instant::now(), clock_ticks: 0, timed_out: false, time_limit: crate::number("MUD_LPC_MS", 1000) as u128, slow_limit: crate::number("MUD_SLOW_MS", 100) as u128, recent_errors: Default::default(), boot_unix: std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs()), inherited: Default::default(), thrown: None, auth: None, mail: None,
+            now: 0, cost: 0, began: Instant::now(), clock_ticks: 0, timed_out: false, most_cost: crate::number("MUD_COMMAND_WORK", eval::MAX_COST).clamp(100_000, 1_000_000_000), time_limit: crate::number("MUD_LPC_MS", 1000) as u128, slow_limit: crate::number("MUD_SLOW_MS", 100) as u128, recent_errors: Default::default(), boot_unix: std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs()), inherited: Default::default(), thrown: None, auth: None, mail: None,
             content: None, hashers: Arc::new(tokio::sync::Semaphore::new(2)), memory_limit,
             max_objects: crate::number("MUD_MAX_OBJECTS", MAX_OBJECTS).clamp(2_000, 10_000_000) as usize,
             wizard_memory: crate::number("MUD_WIZARD_MEMORY_MB", (memory_limit as u64 / 8 >> 20).max(4)).max(1) as usize * 1024 * 1024,
@@ -400,7 +407,7 @@ impl Driver {
     fn handle(&mut self, event: Event) -> bool {
         {
             match event {
-                Event::Connect { id, out, ip } => self.connect(id, out, ip),
+                Event::Connect { id, out, ip, place } => self.connect(id, out, ip, place),
                 Event::Password { id, ob, func, result } => self.password_done(id, ob, &func, result),
                 Event::Line { id, line } => self.line(id, &line),
                 Event::Gone { id } => self.gone(id),
@@ -540,7 +547,7 @@ impl Driver {
         }
     }
 
-    fn note_error(&mut self, text: String) {
+    pub(crate) fn note_error(&mut self, text: String) {
         let at = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
         self.recent_errors.push_back((at, text.chars().take(300).collect()));
         while self.recent_errors.len() > 50 {
@@ -916,7 +923,14 @@ impl Driver {
             } else {
                 let inside = ob.inv.borrow().clone();
                 self.names.remove(&path);
-                let new = self.load_object(&path)?;
+                // one that does not start leaves the old one where it is, too
+                let new = match self.load_object(&path) {
+                    Ok(new) => new,
+                    Err(e) => {
+                        self.names.insert(path, ob);
+                        return Err(e);
+                    }
+                };
                 for item in inside {
                     self.move_object(&item, &new)?;
                 }
@@ -1160,7 +1174,7 @@ impl Driver {
         }
     }
 
-    fn connect(&mut self, id: u64, out: tokio::sync::mpsc::Sender<Vec<u8>>, ip: IpAddr) {
+    fn connect(&mut self, id: u64, out: tokio::sync::mpsc::Sender<Vec<u8>>, ip: IpAddr, place: Arc<crate::Place>) {
         if crate::memory::used() > self.memory_limit {
             out.try_send(format!("{}\r\n", crate::words::say("engine_full", &[])).into_bytes()).ok();
             return;
@@ -1168,7 +1182,7 @@ impl Driver {
         let Some(master) = self.master.clone() else { return };
         let Some(Value::Object(ob)) = self.start(&master, "connect", vec![], None) else { return };
         ob.conn.set(Some(id));
-        let conn = Conn { heard: self.now, ob: ob.clone(), out, input: None, buffer: String::new(), ip, busy: false, queued: VecDeque::new(), colour: true, own_colours: HashMap::new(), gmcp: false, custom_prompt: false, sent: HashMap::new(), client: BTreeMap::new() };
+        let conn = Conn { heard: self.now, ob: ob.clone(), out, input: None, buffer: String::new(), ip, busy: false, queued: VecDeque::new(), wrap: 0, column: 0, place, colour: true, own_colours: HashMap::new(), gmcp: false, custom_prompt: false, sent: HashMap::new(), client: BTreeMap::new() };
         let mut conn = conn;
         conn.out.try_send(vec![255, 251, GMCP]).ok();
         flush_conn(&mut conn);
@@ -1190,6 +1204,8 @@ impl Driver {
         }
         let Some(conn) = self.conns.get_mut(&id) else { return false };
         conn.ob = to.clone();
+        // a place that is played on is not given to anyone else
+        conn.place.signed_in.store(!to.name.starts_with("/obj/login#"), std::sync::atomic::Ordering::Relaxed);
         from.conn.set(None);
         to.conn.set(Some(id));
         if self.player.as_ref().is_some_and(|p| p.id == from.id) {
@@ -1215,6 +1231,8 @@ impl Driver {
         let line = if hidden { line } else { seen.as_str() };
         let Some(c) = self.conns.get_mut(&id) else { return };
         c.heard = self.now;
+        // Enter was typed, so the next text starts on a line of its own
+        c.column = 0;
         if c.busy {
             if c.queued.len() < 10 {
                 c.queued.push_back(line.to_string());
@@ -1352,9 +1370,19 @@ impl Driver {
             .map(|c| c.ob.clone())
             .collect();
         for ob in idle {
-            self.tell(&ob, "\nTimed out.\n").ok();
+            self.tell(&ob, &format!("\n{}\n", crate::words::say("engine_timed_out", &[]))).ok();
             self.destruct(&ob);
         }
+    }
+
+    /// Ends a connection; whoever was on it stays in the world as when the line drops.
+    pub fn cut(&mut self, ob: &Ob) -> bool {
+        let Some(id) = ob.conn.get() else { return false };
+        if let Some(c) = self.conns.get_mut(&id) {
+            flush_conn(c);
+        }
+        self.gone(id);
+        true
     }
 
     fn gone(&mut self, id: u64) {
@@ -1706,7 +1734,117 @@ fn near(living: &Ob, owner: &Ob) -> bool {
 
 fn flush_conn(c: &mut Conn) {
     if !c.buffer.is_empty() {
-        let text = std::mem::take(&mut c.buffer).replace('\n', "\r\n");
+        let text = std::mem::take(&mut c.buffer);
+        let number = |k: &str| c.client.get(k).and_then(|v| v.parse::<usize>().ok()).unwrap_or(0);
+        let width = match c.wrap {
+            // a client with GMCP (Mudlet, the web page) folds lines itself, and its triggers want them whole
+            -1 if c.gmcp => 0,
+            -1 | -2 => number("width"),
+            n => n.max(0) as usize,
+        };
+        let text = fold(&text, width, &mut c.column).replace('\n', "\r\n");
         c.out.try_send(text.into_bytes()).ok();
+    }
+}
+
+/// how many places a letter takes on a line: none for a mark on the one before, two for Chinese, Japanese, Korean and pictures
+fn places(c: char) -> usize {
+    match c as u32 {
+        _ if c.is_control() || crate::words::is_mark(c) => 0,
+        0x200b..=0x200f | 0xfe00..=0xfe0f => 0,
+        0x1100..=0x115f | 0x2e80..=0x303e | 0x3041..=0xa4cf | 0xac00..=0xd7a3 | 0xf900..=0xfaff | 0xfe30..=0xfe6f | 0xff00..=0xff60 | 0xffe0..=0xffe6
+        | 0x1f300..=0x1f64f | 0x1f900..=0x1f9ff | 0x20000..=0x3fffd => 2,
+        _ => 1,
+    }
+}
+
+/// Breaks lines that are too long for the window between two words. What follows keeps the line's own indent. A word that is longer
+/// than a line (an address of a web page) stays whole. Colours (ESC [ ... m) take no room. `column` is where the cursor is, before and after.
+fn fold(text: &str, width: usize, column: &mut usize) -> String {
+    if width < 20 {
+        return text.to_string();
+    }
+    let mut out = String::with_capacity(text.len() + text.len() / 40);
+    for (n, line) in text.split('\n').enumerate() {
+        if n > 0 {
+            out.push('\n');
+            *column = 0;
+        }
+        let indent = if *column == 0 { line.chars().take_while(|c| *c == ' ').count().min(width / 2) } else { 0 };
+        // a word and the spaces before it, with the room each takes
+        let (mut gap, mut word, mut gap_wide, mut wide) = (String::new(), String::new(), 0, 0);
+        let mut at = *column;
+        let mut started = false;
+        let mut put = |gap: &mut String, word: &mut String, gap_wide: &mut usize, wide: &mut usize| {
+            if started && *wide > 0 && at + *gap_wide + *wide > width && at > indent {
+                out.push('\n');
+                out.push_str(&" ".repeat(indent));
+                at = indent;
+                // a colour that begins between the two words still counts
+                gap.retain(|c| c != ' ');
+            } else {
+                at += *gap_wide;
+            }
+            started = started || *wide > 0 || at > 0;
+            out.push_str(gap);
+            out.push_str(word);
+            at += *wide;
+            gap.clear();
+            word.clear();
+            (*gap_wide, *wide) = (0, 0);
+        };
+        let mut escape = false;
+        for c in line.chars() {
+            if escape || c == '\x1b' {
+                escape = c == '\x1b' || !c.is_ascii_alphabetic();
+                if wide > 0 { word.push(c) } else { gap.push(c) }
+            } else if c == ' ' {
+                if wide > 0 {
+                    put(&mut gap, &mut word, &mut gap_wide, &mut wide);
+                }
+                gap.push(c);
+                gap_wide += 1;
+            } else {
+                word.push(c);
+                wide += places(c);
+            }
+        }
+        put(&mut gap, &mut word, &mut gap_wide, &mut wide);
+        *column = at;
+    }
+    out
+}
+
+#[cfg(test)]
+mod fold_tests {
+    use super::fold;
+
+    fn at(text: &str, width: usize, column: usize) -> String {
+        let mut c = column;
+        fold(text, width, &mut c)
+    }
+
+    #[test]
+    fn lines() {
+        assert_eq!(at("one two three four five six", 20, 0), "one two three four\nfive six");
+        assert_eq!(at("one two three four five six", 0, 0), "one two three four five six");
+        assert_eq!(at("short\nlines\n", 20, 0), "short\nlines\n");
+        // the indent stays, spaces inside a line too
+        assert_eq!(at("  1. one two three four five", 20, 0), "  1. one two three\n  four five");
+        assert_eq!(at("name     gold    level", 24, 0), "name     gold    level");
+        // exactly as wide as the window
+        assert_eq!(at("12345678901234567890\nx", 20, 0), "12345678901234567890\nx");
+        assert_eq!(at("1234567890 123456789 x", 20, 0), "1234567890 123456789\nx");
+        // one long word is left whole
+        assert_eq!(at("go https://example.com/a/very/long/address now", 20, 0), "go\nhttps://example.com/a/very/long/address\nnow");
+        // colours take no room, wide letters two places
+        assert_eq!(at("\x1b[1;31mone two\x1b[0m three four", 20, 0), "\x1b[1;31mone two\x1b[0m three four");
+        assert_eq!(at("\x1b[1mone two three four\x1b[0m five", 20, 0), "\x1b[1mone two three four\x1b[0m\nfive");
+        assert_eq!(at("\u{4e00}\u{4e00}\u{4e00}\u{4e00}\u{4e00} \u{4e00}\u{4e00}\u{4e00}\u{4e00}\u{4e00}", 20, 0), "\u{4e00}\u{4e00}\u{4e00}\u{4e00}\u{4e00}\n\u{4e00}\u{4e00}\u{4e00}\u{4e00}\u{4e00}");
+        // behind a prompt
+        assert_eq!(at("one two three four", 20, 5), "one two three\nfour");
+        let mut c = 0;
+        fold("text\n> ", 40, &mut c);
+        assert_eq!(c, 2);
     }
 }

@@ -397,7 +397,7 @@ try:
     held = [socket.create_connection(("127.0.0.1", 5230)) for _ in range(3)]
     for h in held: assert h.recv(100)
     extra = socket.create_connection(("127.0.0.1", 5230)); extra.settimeout(3)
-    assert extra.recv(100) == b""; ok("connections per address are limited")
+    assert b"Too many connections" in extra.recv(100); ok("connections per address are limited")
     for h in held: h.close()
     server.kill(); server.wait()
     r = subprocess.run(["target/release/mudforge"], env=dict(env, MUD_BIND="0.0.0.0:5230"), capture_output=True, text=True, timeout=10)

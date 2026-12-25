@@ -191,6 +191,8 @@ private int go(string arg) {
         write("/daemon/message_d"->text("player_you_are_still_on", ({  })) + "\n");
         return 1;
     }
+    // a room with a mistake in it: the error comes now, before anyone hears that they left
+    load_object(path);
     attacker = 0;
     travel(dir, path);
     next_step = time() + step_pause(path);

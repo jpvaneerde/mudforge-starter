@@ -46,13 +46,29 @@ A renewed certificate is taken up by itself within a minute (`MUD_TLS_CHECK`, se
 | MUD_GC             | 60             | Seconds between leak checks              |
 | MUD_MAX_OBJECTS    | 20000          | Rooms, monsters and things the game may have loaded at once |
 | MUD_CLEANUP        | 900            | Seconds of idleness before clean_up()    |
+| MUD_CONNECTIONS    | 100            | Connections the game takes at once (see "A full game" below) |
+| MUD_COMMANDS_PER_SECOND | 20        | The most commands one player can give in a second; the rest wait |
+| MUD_LINE_LENGTH    | 1000           | The most letters of one typed line (80 to 10000) |
+| MUD_COMMAND_WORK   | 1000000        | The work one command or timer may do before it is stopped ("evaluation cost exceeded") |
+| MUD_LOGIN_IDLE     | 120            | Seconds someone may sit at the login screen |
+| MUD_MAIL_PER_DAY   | 400            | Codes the game mails in a day (a free Gmail account allows 500) |
+| MUD_MAIL_PER_ADDRESS | 5            | Codes to one mail address in an hour     |
+| MUD_MAIL_PER_PLAYER | 10            | Codes asked for from one connection address in an hour |
 | MUD_IP_CONNECTIONS | 5              | Open connections per address             |
 | MUD_IP_PER_MINUTE  | 20             | New connections per address per minute   |
+
+**A full game.** When all `MUD_CONNECTIONS` places are taken, someone who has not signed in yet makes way for the next: first of the address that
+holds the most such places, so a crowd that only knocks does not keep players out. The last places (`staff_places` in `rules.txt`, 5) are only for
+the administrator, helpers, wizards and builders, so with 100 connections 95 others can play. Everyone who is turned away is told why. For more than about 1000
+connections the server also needs a higher limit of open files (`ulimit -n`).
+
+**Who sits still.** After `idle_minutes` (30) without typing, a player's connection is closed, with a warning `idle_warning_minutes` (5) before. Their character
+then waits `link_dead_minutes` (10), as after a lost connection, and leaves as `quit_drop` says. All of these are in `rules.txt`; `idle_minutes|0` lets everyone sit.
 
 ## Saving
 
 Players, and the systems that have a `sync()` (achievements, crafting, standing, pets), are saved every MUD_AUTOSAVE seconds and on shutdown
-(including SIGTERM); players on quit too. A typed line may be 1000 letters long; of a longer one the first 1000 are taken, and the player is told.
+(including SIGTERM); players on quit too. A typed line may be 1000 letters long (`MUD_LINE_LENGTH`); of a longer one the first 1000 are taken, and the player is told.
 The save holds what they carry, the contents of containers, and each item's variables.
 Object references inside saved variables come back as 0. Things left on the floor are not saved.
 
@@ -371,7 +387,7 @@ admin sees anyone's with `lockerof <player>`, online or not.
 `on_buy`/`on_sell(who, item, price)`, `on_gather(who, material)`, `on_craft(who, item)`, `on_login(who)` and `on_quit(who)`.
 `skill`, `attack`, `buy` and the other player events come from players only. A room and everything in it hear
 the room's events. `"/daemon/event_d"->listen("phase", this_object())` hears an event anywhere (the
-clock sends `phase` and `weather`). A handler that fails is logged to `data/log/events.log` and
+clock sends `phase` and `weather`). A handler that fails is logged to `data/log/events.log`, shown by `errors`, and
 nothing else is affected. Functions `may_<what>` and `adjust_<what>` can refuse what is about to happen or change a number; they are listed at the top of
 `event_d.c`, and only the game's own code is asked, never a wizard's. `give <thing> to <someone>` is the new command behind `on_give`.
 
@@ -389,7 +405,7 @@ capped (`quest_xp_most`, `quest_gold_most`), so a wizard's script cannot hand th
 
 `/daemon/schedule_d` runs a function at a time and survives restarts:
 `schedule(file, fn, delay_seconds, arg)`, `schedule_every(file, fn, seconds, arg)`, `cancel(id)`.
-A wizard's jobs may only call that wizard's own files, 20 at a time.
+A wizard's jobs may only call that wizard's own files, 20 at a time. A job that fails is in `schedule.log` and among the `errors`.
 `/daemon/time_d` is the game clock: a game hour is 2 real minutes. The parts of the day, the seasons and the weather are
 tables (`phases.txt`, `seasons.txt`, `weather.txt`). `time` shows it. Players in rooms with `set_prop("outdoors", 1)` are
 told when the phase or weather changes.
@@ -432,6 +448,10 @@ For lists of everyone: `top_by(board, "gold", 10)` gives the ten names with the 
 mapping holds 200,000 things in the game's own code and 10,000 in a wizard's.
 
 ## Colour and emphasis
+**Long lines** are broken between words to fit the window of a plain telnet program (`wrap_text|auto` in `rules.txt`; `off`: never). Clients with GMCP (Mudlet, the
+web page) fold them themselves, and a screen reader gets them whole. Players choose with `wrap on`, `wrap off`, `wrap 80` or `wrap usual`. So write a room's text as one long
+line, without breaks of your own.
+
 Rooms, monsters, combat and chat are coloured; players can type `colour off`. In world files use
 `style(text, styles)`, with any of `bold italic underline red green yellow blue magenta cyan white grey`:
 
@@ -466,7 +486,7 @@ The language and every function the engine gives to LPC code are in [functions.m
 ### Wizards and the editor
 
 The admin runs `promote <player>`. A wizard gets `ls`, `cat`, `mkdir`, `rm`, `ed <file>`,
-`clone`, `update` and `goto`, limited to `/wizards/<name>/` (the admin can use any path).
+`clone`, `update` and `goto` (the last two say what is wrong with a file that does not work), limited to `/wizards/<name>/` (the admin can use any path).
 In `ed`, type `h` for help.
 
 ### Limits to know about

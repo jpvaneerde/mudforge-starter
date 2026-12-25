@@ -10,6 +10,7 @@ string score_layout;            // a name of /etc/score.txt, "own", or 0
 string score_own;
 mapping colour_own = ([ ]);     // a colour of colours.txt or a channel : their style for it, "" for plain
 int colour_off;
+string wrap_own;
 int reader_mode;
 string description;
 string language;                // a folder of /lang, or 0 for the game's own
@@ -246,6 +247,31 @@ private int score_cmd(string arg) {
 void use_colours() {
     set_colour(!colour_off && !reader_mode);
     own_colours(colour_own);
+    // and how wide the lines are: -1 is the window of a plain telnet program, -2 the window of any
+    if (!wrap_own)
+        set_wrap(reader_mode || "/obj/rules"->tune_text("wrap_text", "auto") == "off" ? 0 : -1);
+    else
+        set_wrap(wrap_own == "off" ? 0 : wrap_own == "on" ? -2 : to_int(wrap_own));
+}
+
+private int wrap_cmd(string arg) {
+    int n = arg ? to_int(arg) : 0;
+    if (arg) {
+        arg = low_first(trim(arg));
+        if (member(({ "on", "off", "usual" }), arg) < 0 && (n < 20 || n > 500 || arg != "" + n))
+            return notify_fail(say_it("wrap_help", ({ })));
+        wrap_own = arg == "usual" ? 0 : arg;
+        use_colours();
+    }
+    if (!wrap_own)
+        write(say_it("wrap_usual", ({ })));
+    else if (wrap_own == "on")
+        write(say_it("wrap_on", ({ query_client(this_object())["width"] })));
+    else
+        write(say_it(wrap_own == "off" ? "wrap_off" : "wrap_at", ({ wrap_own })));
+    if (!arg)
+        write(say_it("wrap_help", ({ })));
+    return 1;
 }
 
 private int colour_cmd(string arg) {

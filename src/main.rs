@@ -23,8 +23,6 @@ use tokio_rustls::{rustls, TlsAcceptor};
 #[global_allocator]
 static ALLOCATOR: memory::Counting = memory::Counting;
 
-const MAX_LINE: u64 = 1000;
-const MAX_CONNECTIONS: usize = 100;
 
 fn env(name: &str, default: &str) -> String {
     std::env::var(name).unwrap_or_else(|_| default.to_string())
@@ -42,33 +40,81 @@ fn address_block(ip: IpAddr) -> IpAddr {
     }
 }
 
+/// The connections the game takes (MUD_CONNECTIONS). The mudlib keeps some of them for its staff (staff_places in rules.txt).
+pub(crate) fn most_connections() -> usize {
+    static MOST: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *MOST.get_or_init(|| number("MUD_CONNECTIONS", 100).clamp(1, 100_000) as usize)
+}
+
+/// How long a typed line may be, in letters (MUD_LINE_LENGTH).
+pub(crate) fn line_length() -> usize {
+    static LONG: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *LONG.get_or_init(|| number("MUD_LINE_LENGTH", 1000).clamp(80, 10_000) as usize)
+}
+
+/// The least time between two commands of one player (MUD_COMMANDS_PER_SECOND).
+fn command_pause() -> Duration {
+    Duration::from_millis(1000 / number("MUD_COMMANDS_PER_SECOND", 20).clamp(1, 1000))
+}
+
+/// One connection's place in the game.
+pub(crate) struct Place {
+    ip: IpAddr,
+    /// a character plays on it; until then the place can be given to someone else
+    pub(crate) signed_in: std::sync::atomic::AtomicBool,
+    leave: tokio::sync::Notify,
+}
+
 /// Limits how many connections one address can hold, and how fast it can open new ones.
 #[derive(Default)]
 struct Gate {
-    open: HashMap<IpAddr, usize>,
+    places: Vec<Arc<Place>>,
     recent: HashMap<IpAddr, VecDeque<Instant>>,
-    total: usize,
+}
+
+impl Gate {
+    /// The game is full: whoever has not signed in makes way, first from the address that holds the most such places, so that a
+    /// crowd that only knocks cannot keep out someone who is typing a password. false when every place is played on.
+    fn make_way(&mut self) -> bool {
+        let waits = |p: &Arc<Place>| !p.signed_in.load(std::sync::atomic::Ordering::Relaxed);
+        let mut held: HashMap<IpAddr, usize> = HashMap::new();
+        for p in self.places.iter().filter(|p| waits(p)) {
+            *held.entry(p.ip).or_default() += 1;
+        }
+        // (the places are in the order they were taken: of equals the oldest goes)
+        let Some(most) = held.values().max().copied() else { return false };
+        let Some(at) = self.places.iter().position(|p| waits(p) && held[&p.ip] == most) else { return false };
+        self.places.remove(at).leave.notify_one();
+        true
+    }
 }
 
 struct Pass {
     gate: Arc<Mutex<Gate>>,
-    ip: IpAddr,
+    place: Arc<Place>,
 }
 
 impl Drop for Pass {
     fn drop(&mut self) {
-        let mut g = self.gate.lock().unwrap();
-        g.total -= 1;
-        if let Some(n) = g.open.get_mut(&self.ip) {
-            *n -= 1;
-            if *n == 0 {
-                g.open.remove(&self.ip);
-            }
-        }
+        self.gate.lock().unwrap().places.retain(|p| !Arc::ptr_eq(p, &self.place));
     }
 }
 
-fn admit(gate: &Arc<Mutex<Gate>>, ip: IpAddr, per_ip: usize, per_minute: usize) -> Option<Pass> {
+enum Refused {
+    /// this address opens them faster than it may
+    TooFast,
+    /// this address has as many as it may
+    TooMany,
+    Full,
+}
+
+impl Refused {
+    fn words(&self) -> String {
+        words::say(if matches!(self, Refused::Full) { "engine_full" } else { "engine_too_many" }, &[])
+    }
+}
+
+fn admit(gate: &Arc<Mutex<Gate>>, ip: IpAddr, per_ip: usize, per_minute: usize) -> Result<Pass, Refused> {
     let mut g = gate.lock().unwrap();
     let now = Instant::now();
     let fresh = |t: &Instant| now.duration_since(*t) < Duration::from_secs(60);
@@ -80,18 +126,30 @@ fn admit(gate: &Arc<Mutex<Gate>>, ip: IpAddr, per_ip: usize, per_minute: usize) 
         times.pop_front();
     }
     if times.len() >= per_minute {
-        return None;
+        return Err(Refused::TooFast);
     }
     times.push_back(now);
-    if g.total >= MAX_CONNECTIONS || g.open.get(&ip).copied().unwrap_or(0) >= per_ip {
-        return None;
+    if g.places.iter().filter(|p| p.ip == ip).count() >= per_ip {
+        return Err(Refused::TooMany);
     }
-    g.total += 1;
-    *g.open.entry(ip).or_default() += 1;
-    Some(Pass { gate: gate.clone(), ip })
+    if g.places.len() >= most_connections() && !g.make_way() {
+        return Err(Refused::Full);
+    }
+    let place = Arc::new(Place { ip, signed_in: Default::default(), leave: Default::default() });
+    g.places.push(place.clone());
+    Ok(Pass { gate: gate.clone(), place })
 }
 
-async fn connection<S>(stream: S, id: u64, ip: IpAddr, game: std::sync::mpsc::Sender<driver::Event>)
+/// Someone who cannot come in is told why, if that costs no more than a moment.
+async fn turn_away<S: AsyncWrite + Unpin>(mut stream: S, why: Refused) {
+    let text = format!("{}\r\n", why.words());
+    tokio::time::timeout(Duration::from_secs(5), async {
+        stream.write_all(text.as_bytes()).await.ok();
+        stream.shutdown().await.ok();
+    }).await.ok();
+}
+
+async fn connection<S>(stream: S, id: u64, place: Arc<Place>, game: std::sync::mpsc::Sender<driver::Event>)
 where
     S: AsyncRead + AsyncWrite + Send + 'static,
 {
@@ -123,20 +181,21 @@ where
     });
     let replies = out.downgrade();
     out.try_send(telnet::OFFER.to_vec()).ok();
-    if game.send(driver::Event::Connect { id, out, ip }).is_err() {
+    if game.send(driver::Event::Connect { id, out, ip: place.ip, place: place.clone() }).is_err() {
         return;
     }
     let mut reader = BufReader::new(read);
     let mut tn = telnet::Telnet::default();
+    let pause = command_pause();
+    // (who sits still for long is the mudlib's business: idle_minutes in rules.txt)
     loop {
         tokio::select! {
-            input = tokio::time::timeout(Duration::from_secs(1800), tn.next(&mut reader, &replies, MAX_LINE as usize)) => match input {
-                Ok(Some(telnet::Input::Line(line))) => {
+            input = tn.next(&mut reader, &replies, line_length()) => match input {
+                Some(telnet::Input::Line(line)) => {
                     if game.send(driver::Event::Line { id, line }).is_err() { break; }
-                    // at most 20 commands a second
-                    tokio::time::sleep(Duration::from_millis(50)).await;
+                    tokio::time::sleep(pause).await;
                 }
-                Ok(Some(info)) => {
+                Some(info) => {
                     let event = match info {
                         telnet::Input::Gmcp => driver::Event::Gmcp { id },
                         telnet::Input::Mssp => driver::Event::Mssp { id },
@@ -148,8 +207,14 @@ where
                     };
                     if game.send(event).is_err() { break; }
                 }
-                _ => break,
+                None => break,
             },
+            _ = place.leave.notified() => {
+                if let Some(o) = replies.upgrade() {
+                    o.try_send(format!("\r\n{}\r\n", words::say("engine_made_way", &[])).into_bytes()).ok();
+                }
+                break;
+            }
             // the game dropped the connection
             _ = &mut writer => break,
         }
@@ -283,33 +348,56 @@ async fn play_ws(
         return axum::http::StatusCode::FORBIDDEN.into_response();
     }
     let ip = web_ip(&play, peer, &headers);
-    let Some(pass) = admit(&play.gate, ip, play.per_ip, play.per_minute) else {
-        return (axum::http::StatusCode::TOO_MANY_REQUESTS, words::say("engine_too_many", &[])).into_response();
+    let pass = match admit(&play.gate, ip, play.per_ip, play.per_minute) {
+        Ok(pass) => pass,
+        // a page never sees the answer to a refused socket, so a full game says it over one
+        Err(Refused::Full) => return ws.on_upgrade(|mut socket| async move {
+            let text = format!("{}\r\n", Refused::Full.words());
+            tokio::time::timeout(Duration::from_secs(5), async {
+                socket.send(axum::extract::ws::Message::Binary(text.into_bytes().into())).await.ok();
+                socket.send(axum::extract::ws::Message::Close(None)).await.ok();
+            }).await.ok();
+        }),
+        Err(why) => return (axum::http::StatusCode::TOO_MANY_REQUESTS, why.words()).into_response(),
     };
     let id = play.ids.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
     let game = play.game.clone();
-    ws.max_message_size(16 * 1024).on_upgrade(move |socket| async move {
-        let _pass = pass;
-        web_connection(socket, id, ip, game).await;
+    ws.max_message_size(telnet::most_bytes(line_length())).on_upgrade(move |socket| async move {
+        web_connection(socket, id, pass.place.clone(), game).await;
+        drop(pass);
     })
 }
 
-async fn web_connection(mut socket: axum::extract::ws::WebSocket, id: u64, ip: IpAddr, game: std::sync::mpsc::Sender<driver::Event>) {
+async fn web_connection(mut socket: axum::extract::ws::WebSocket, id: u64, place: Arc<Place>, game: std::sync::mpsc::Sender<driver::Event>) {
     use axum::extract::ws::Message;
     let (out, mut outbox) = mpsc::channel::<Vec<u8>>(256);
-    if game.send(driver::Event::Connect { id, out, ip }).is_err() {
+    if game.send(driver::Event::Connect { id, out, ip: place.ip, place: place.clone() }).is_err() {
         return;
     }
     // a browser takes GMCP, colour in full and UTF-8 (MTTS 1 + 4 + 8 + 256)
     game.send(driver::Event::Gmcp { id }).ok();
     game.send(driver::Event::Client { id, info: vec![("terminal".into(), "MUDFORGE-WEB".into()), ("mtts".into(), "269".into())] }).ok();
-    let mut last = Instant::now() - Duration::from_secs(1);
+    let pause = command_pause();
+    let mut last = Instant::now().checked_sub(pause).unwrap_or_else(Instant::now);
+    // A ping now and then: it keeps a proxy from closing a quiet connection, and a browser that no longer answers is gone.
+    let mut ping = tokio::time::interval_at(tokio::time::Instant::now() + Duration::from_secs(45), Duration::from_secs(45));
+    let mut unanswered = 0;
     loop {
         tokio::select! {
-            incoming = tokio::time::timeout(Duration::from_secs(1800), socket.recv()) => {
+            _ = place.leave.notified() => {
+                socket.send(Message::Binary(format!("\r\n{}\r\n", words::say("engine_made_way", &[])).into_bytes().into())).await.ok();
+                break;
+            }
+            _ = ping.tick() => {
+                unanswered += 1;
+                if unanswered > 3 { break; }
+                if !matches!(tokio::time::timeout(Duration::from_secs(30), socket.send(Message::Ping(Default::default()))).await, Ok(Ok(()))) { break; }
+            }
+            incoming = socket.recv() => {
+                unanswered = 0;
                 let text = match incoming {
-                    Ok(Some(Ok(Message::Text(t)))) => t.to_string(),
-                    Ok(Some(Ok(Message::Ping(_) | Message::Pong(_)))) => continue,
+                    Some(Ok(Message::Text(t))) => t.to_string(),
+                    Some(Ok(Message::Ping(_) | Message::Pong(_))) => continue,
                     _ => break,
                 };
                 if let Some(control) = text.strip_prefix('\x01') {
@@ -325,14 +413,14 @@ async fn web_connection(mut socket: axum::extract::ws::WebSocket, id: u64, ip: I
                 // an empty message is an empty line (Enter on nothing), which the game needs too
                 let lines: Vec<&str> = if text.is_empty() { vec![""] } else { text.lines().take(5).collect() };
                 for line in lines {
-                    // at most 20 commands a second, as for telnet
-                    let wait = Duration::from_millis(50).saturating_sub(last.elapsed());
+                    // no faster than over telnet
+                    let wait = pause.saturating_sub(last.elapsed());
                     tokio::time::sleep(wait).await;
                     last = Instant::now();
                     let mut line: String = line.chars().filter(|c| !c.is_control()).collect();
-                    if let Some((end, _)) = line.char_indices().nth(MAX_LINE as usize) {
+                    if let Some((end, _)) = line.char_indices().nth(line_length()) {
                         line.truncate(end);
-                        let cut = format!("{}\r\n", words::say("engine_line_cut", &[&MAX_LINE.to_string()]));
+                        let cut = format!("{}\r\n", words::say("engine_line_cut", &[&line_length().to_string()]));
                         socket.send(Message::Binary(cut.into_bytes().into())).await.ok();
                     }
                     if game.send(driver::Event::Line { id, line: line.trim_end().to_string() }).is_err() { break; }
@@ -481,6 +569,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         format!(" and, with TLS, {}", s.local_addr().map_or_else(|_| "?".into(), |a| a.to_string()))
     }));
     let gate = Arc::new(Mutex::new(Gate::default()));
+    // so many at a time are told why they cannot come in; the others just are not let in
+    let told = Arc::new(tokio::sync::Semaphore::new(20));
     let ids = Arc::new(std::sync::atomic::AtomicU64::new(0));
 
     // The web side: the sign-in page (if configured) and the web client, on MUD_WEB_BIND.
@@ -535,22 +625,43 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             continue;
         };
         let ip = address_block(peer.ip());
-        let Some(pass) = admit(&gate, ip, per_ip, per_minute) else { continue };
+        // someone whose line is cut without a goodbye is noticed, even when the game has nothing to say to them
+        let alive = socket2::TcpKeepalive::new().with_time(Duration::from_secs(120)).with_interval(Duration::from_secs(30));
+        socket2::SockRef::from(&stream).set_tcp_keepalive(&alive).ok();
+        // whichever certificate counts now
+        let acceptor = tls.as_ref().filter(|_| encrypted).and_then(|t| t.read().ok().map(|a| a.clone()));
+        let pass = match admit(&gate, ip, per_ip, per_minute) {
+            Ok(pass) => pass,
+            Err(Refused::TooFast) => continue,
+            Err(why) => {
+                if let Ok(turn) = told.clone().try_acquire_owned() {
+                    tokio::spawn(async move {
+                        let _turn = turn;
+                        match acceptor {
+                            Some(a) => if let Ok(Ok(stream)) = tokio::time::timeout(Duration::from_secs(5), a.accept(stream)).await {
+                                turn_away(stream, why).await;
+                            },
+                            None => turn_away(stream, why).await,
+                        }
+                    });
+                }
+                continue;
+            }
+        };
         let id = ids.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
-        let (tx, tls) = (tx.clone(), tls.clone());
+        let tx = tx.clone();
         tokio::spawn(async move {
-            let _pass = pass;
-            // whichever certificate counts now
-            let acceptor = tls.filter(|_| encrypted).and_then(|t| t.read().ok().map(|a| a.clone()));
+            let place = pass.place.clone();
             match acceptor {
                 Some(acceptor) => {
                     let handshake = tokio::time::timeout(Duration::from_secs(10), acceptor.accept(stream));
                     if let Ok(Ok(stream)) = handshake.await {
-                        connection(stream, id, ip, tx).await;
+                        connection(stream, id, place, tx).await;
                     }
                 }
-                None => connection(stream, id, ip, tx).await,
+                None => connection(stream, id, place, tx).await,
             }
+            drop(pass);
         });
     }
     println!("Saving and shutting down.");

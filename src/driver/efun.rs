@@ -361,6 +361,15 @@ impl Driver {
                 Value::Int(1)
             }
             // the latest problems the engine noted, newest last, each "<seconds ago>s <text>"
+            // puts a line among those of recent_errors(): for the game's own code, about an error that it caught
+            "note_error" => {
+                if this.uid != "root" {
+                    return Err("permission denied: note_error is for the game's own code".into());
+                }
+                let text = string(a, 0)?;
+                self.note_error(text.trim_end().to_string());
+                Value::Int(1)
+            }
             "recent_errors" => {
                 self.check("errors", "", "recent_errors")?;
                 let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
@@ -466,6 +475,15 @@ impl Driver {
                 }
                 Value::Int(1)
             }
+            // set_wrap(n): lines longer than n letters are broken between words; 0 not; -1 as wide as the window of a plain telnet
+            // client, -2 as the window of any
+            "set_wrap" => {
+                let n = number(a, 0)?.clamp(-2, 500);
+                if let Some(c) = this.conn.get().and_then(|id| self.conns.get_mut(&id)) {
+                    c.wrap = if (1..20).contains(&n) { 20 } else { n };
+                }
+                Value::Int(1)
+            }
             "set_colour" => {
                 let on = arg(a, 0).truthy();
                 if let Some(c) = this.conn.get().and_then(|id| self.conns.get_mut(&id)) {
@@ -529,6 +547,22 @@ impl Driver {
                 self.input_to(&player, &this, &string(a, 0)?, noecho)?;
                 Value::Int(1)
             }
+            // seconds since a player last typed something; -1 for whoever has no connection
+            "query_idle" => {
+                let idle = object(a, 0)?.conn.get().and_then(|id| self.conns.get(&id)).map(|c| self.now.saturating_sub(c.heard) / 1000);
+                Value::Int(idle.map_or(-1, |s| s as i64))
+            }
+            // the places that are left, of all the connections the game takes (MUD_CONNECTIONS); who has not signed in yet does not count
+            "free_places" => {
+                let played = self.conns.values().filter(|c| c.place.signed_in.load(std::sync::atomic::Ordering::Relaxed)).count();
+                Value::Int(crate::most_connections() as i64 - played as i64)
+            }
+            // cuts a connection off; the character stays as when the line drops (net_dead is called in it)
+            "remove_interactive" => {
+                let ob = object(a, 0)?;
+                self.check("exec", &ob.name.clone(), "remove_interactive")?;
+                return flag(self.cut(&ob));
+            }
             "exec" => {
                 // exec(new_object, old_object) hands a connection from one object to another.
                 let (to, from) = (object(a, 0)?, object(a, 1)?);
@@ -570,7 +604,7 @@ impl Driver {
                 let r = std::hash::BuildHasher::hash_one(&std::hash::RandomState::new(), self.now);
                 Value::Int(if n > 0 { (r % n as u64) as i64 } else { 0 })
             }
-            "eval_cost" => Value::Int(super::eval::MAX_COST.saturating_sub(self.cost) as i64),
+            "eval_cost" => Value::Int(self.most_cost.saturating_sub(self.cost) as i64),
 
             // ----- data -----
             "sizeof" | "strlen" => Value::Int(match arg(a, 0) {

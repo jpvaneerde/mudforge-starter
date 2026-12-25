@@ -60,7 +60,7 @@ sound = run(sys.executable, "tools/check_data.py", game + "/lib"); check("the ga
 for file, line, want in (("etc/rules.txt", "quit_dorp|none", "nothing asks for a setting 'quit_dorp' (is it quit_drop?)"), ("etc/rules.txt", "quit_drop|nothing", "quit_drop: 'nothing' is not one of all, carried, none"),
                          ("etc/game.txt", "tutorial_rom|/x", "nothing asks for a setting 'tutorial_rom' (is it tutorial_room?)"), ("etc/game.txt", "feature_bank|of", "feature_bank: 'of' is not one of on, off"),
                          ("etc/messages.txt", "player_quit_leave|x", "nothing says a message 'player_quit_leave' (is it player_quit_leaves?)"), ("systems/clans/messages.txt", "clan_wrod|x", "nothing says a message 'clan_wrod'"),
-                         ("etc/rules.txt", "zzz_unknown|3", "note: /etc/rules.txt: nothing asks for a setting 'zzz_unknown'"), ("etc/names.txt", "bob|hole", "bob: 'hole' is not whole, part or free"), ("etc/messages.txt", "word_from|{place:bnk}", "there is no place_bnk in game.txt")):
+                         ("etc/rules.txt", "zzz_unknown|3", "note: /game/etc/rules.txt:2: nothing asks for a setting 'zzz_unknown'"), ("etc/names.txt", "bob|hole", "bob: 'hole' is not whole, part or free"), ("etc/messages.txt", "word_from|{place:bnk}", "there is no place_bnk in game.txt")):
     out = says(file, line); check(f"{file}: {line}", want in out, out)
 for file, line in (("etc/rules.txt", "quit_drop|none"), ("etc/game.txt", "feature_bank|no"), ("etc/game.txt", "place_moon|on the moon")):
     out = says(file, line); check(f"{file}: {line} is fine", "nothing asks" not in out and "is not one of" not in out, out)
