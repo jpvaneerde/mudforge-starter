@@ -752,6 +752,27 @@ for base in MAPS if HAS_MAP else []:
                 if f[3] not in kinds: problem(path, n, f"kind '{f[3]}' is not in place_kinds.txt")
             elif not exists_c(f[2]) and not f[2].startswith("/world/"): problem(path, n, f"room {f[2]} is not a file")
 
+# ---- what has another name now
+def first(table, col=0, only=None, system=None):
+    data = table_of(system, table) if system else rows("/etc/" + table)
+    return {f[col] for _, f in data if len(f) > col and (only is None or f[0] == only)}
+IDS = {"class": lambda: first("classes.txt"), "race": lambda: first("races.txt"), "skill": lambda: set(skills), "discipline": lambda: first("disciplines.txt"),
+       "attribute": lambda: first("body.txt", 1, "attribute"), "pool": lambda: first("pools.txt"), "faction": lambda: first("factions.txt", 1, "group", "factions"),
+       "achievement": lambda: first("achievements.txt", system="achievements"), "profession": lambda: first("professions.txt", system="crafting"),
+       "title": lambda: first("vanity.txt", 1, "title", "vanity") | first("achievements.txt", 4, system="achievements"), "colour": lambda: first("vanity.txt", 1, "colour", "vanity"), "pet": lambda: first("kinds.txt", system="pets"),
+       "quest": lambda: set(re.findall(r'set_id\("([^"]+)"\)', CODE))}
+renamed = rows("/etc/renamed.txt")
+for n, f in renamed:
+    kind, old, new = f[:3]
+    if kind == "file":
+        there = os.path.isdir(LIB + new) if new.endswith("/") else exists_c(new)
+        if old.endswith("/") != new.endswith("/"): problem("/etc/renamed.txt", n, f"'{old}' and '{new}': a folder has a / at its end, and then both have one"); continue
+        if not old.startswith("/") or old.endswith(".c") or new.endswith(".c"): problem("/etc/renamed.txt", n, f"'{old}' and '{new}' are paths from the top (/area/...), without .c"); continue
+    elif kind in IDS: there = new in IDS[kind]()
+    else: problem("/etc/renamed.txt", n, f"'{kind}' is not one of file, {', '.join(IDS)}"); continue
+    if not there and not any(g[0] == kind and (g[1] == new or kind == "file" and g[1].endswith("/") and new.startswith(g[1])) for _, g in renamed):
+        problem("/etc/renamed.txt", n, f"{kind} '{new}' is not there")
+
 # ---- a word that two commands answer to
 words = {}
 for n, f in rows("/etc/commands.txt"):

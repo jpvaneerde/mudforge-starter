@@ -27,6 +27,8 @@ void create() {
         order += ({ f[0] });
     }
     load_all();
+    foreach (string who in keys(pet_of))
+        pet_of[who]["kind"] = "/daemon/renamed_d"->now("pet", pet_of[who]["kind"]);
 }
 void sync() { if (trusted()) save(); }
 

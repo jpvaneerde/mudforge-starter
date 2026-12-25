@@ -46,7 +46,7 @@ void create() {
 void audit(string who, string verb, string arg) {
     if (!trusted())
         return;
-    log_file("admin.log", sprintf("%d %s %s %s\n", time(), who, verb, arg || ""));
+    log_file("admin.log", sprintf("%d %s: %s %s\n", time(), who, verb, arg || ""));
 }
 
 // the login object asks before letting a character in

@@ -114,6 +114,7 @@ void set_start(string people, string path) {
 string query_name() { return name; }
 string query_fell() { return fell_at; }
 
+private void follow_names();
 int load(string who) {
     if (!from_login())
         return 0;
@@ -125,7 +126,42 @@ int load(string who) {
         previous_object()->save_damaged(who);
         error("the save of " + who + " is damaged");
     }
+    if (found)
+        follow_names();
     return found;
+}
+
+// a name that this game has changed (see /daemon/renamed_d): the save takes the new one
+private void follow_names() {
+    object by = load_object("/daemon/renamed_d");
+    profession = by->now("class", profession);
+    race = by->now("race", race);
+    discipline = by->now("discipline", discipline);
+    also = by->listed("class", also);
+    by->keyed("skill", ranks);
+    by->keyed("attribute", trained);
+    by->keyed("pool", pool);
+    by->keyed("quest", props["story"]);
+    foreach (mixed *kept in ({ carried, locker }))
+        foreach (mapping entry in kept)
+            by->thing(entry);
+}
+
+// what this character has or is that is not in the game any more: the staff hears of it, and so does the player
+private void tell_missing() {
+    string *lost = map(broken, (: ($1["data"] || ([ ]))["short_desc"] || $1["path"] :));
+    foreach (mapping entry in broken)
+        "/daemon/renamed_d"->missing(name, entry["path"]);
+    if (sizeof(lost))
+        "/daemon/message_d"->send(this_object(), "player_things_missing", ({ implode(lost, ", ") }));
+    if (profession && has_classes() && !query_professions()[profession]) {
+        "/daemon/renamed_d"->missing(name, "the class " + profession);
+        "/daemon/message_d"->send(this_object(), "player_class_missing", ({ }));
+    }
+    if (race && has_races() && !query_races()[race]) {
+        "/daemon/renamed_d"->missing(name, "the race " + race);
+        "/daemon/message_d"->send(this_object(), "player_race_missing", ({ }));
+    }
 }
 
 // What is carried is saved with its state, including what is inside containers.
@@ -231,6 +267,7 @@ void enter_game() {
     "/daemon/message_d"->say("player_arrives", ({ capitalize(name) }));
     write("/daemon/message_d"->text("player_type_help_for_commands", ({  })) + "\n");
     look(0);
+    tell_missing();
     "/daemon/event_d"->emit("login", environment(), this_object());
     hint("welcome", "/daemon/message_d"->text("player_walk_with_n_s", ({ })));
 }
@@ -848,6 +885,19 @@ int set_profession(string id) {
     effects = ([ ]);
     set_stats();
     "/daemon/message_d"->send(this_object(), "player_you_are_now", ({ a_class(id) }));
+    return 1;
+}
+// and their people
+int set_people(string id) {
+    object boss = find_player(query_admin());
+    if (previous_object() != boss && !(called_by_driver() && this_object() == boss))
+        return 0;
+    id = class_id(id);
+    if (!query_races()[id])
+        return 0;
+    race = id;
+    set_stats();
+    "/daemon/message_d"->send(this_object(), "player_your_people_are", ({ race_name() }));
     return 1;
 }
 

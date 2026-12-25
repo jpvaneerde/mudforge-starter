@@ -132,6 +132,7 @@ undig||self|undig_cmd|||
 title||self|title_cmd|||
 advance||self|advance_cmd|||
 setclass||self|setclass_cmd|||
+setrace||self|setrace_cmd|||
 threat||self|threat_cmd|||
 aggro||self|aggro_cmd|||
 mute||self|mute_cmd|||

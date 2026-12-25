@@ -140,6 +140,7 @@ int unpack_item(mapping entry) {
     object where;
     if (!trusted() || !mapp(entry) || !stringp(entry["path"]))
         return 0;
+    "/daemon/renamed_d"->thing(entry);
     where = room_for(load_object(entry["path"]));
     if (!where)
         return 0;

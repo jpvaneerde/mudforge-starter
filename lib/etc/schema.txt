@@ -46,6 +46,7 @@
 /lang/commands.txt|pipe|2|xl
 /etc/score.txt|pipe|2|xr
 /etc/names.txt|pipe|2|xx
+/etc/renamed.txt|pipe|3|xxx|2
 /etc/choices.txt|pipe|2|xl
 /etc/limits.txt|pipe|3|xiis
 /etc/subcommands.txt|pipe|2|xl

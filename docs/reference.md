@@ -57,9 +57,13 @@ A renewed certificate is taken up by itself within a minute (`MUD_TLS_CHECK`, se
 | MUD_IP_CONNECTIONS | 5              | Open connections per address             |
 | MUD_IP_PER_MINUTE  | 20             | New connections per address per minute   |
 
+**A setting that does nothing.** A `MUD_` name that the server does not know, or a number that is none, is named in the server's log when it starts, and among the
+`errors` in the game.
+
 **A full game.** When all `MUD_CONNECTIONS` places are taken, someone who has not signed in yet makes way for the next: first of the address that
 holds the most such places, so a crowd that only knocks does not keep players out. The last places (`staff_places` in `rules.txt`, 5) are only for
-the administrator, helpers, wizards and builders, so with 100 connections 95 others can play. Everyone who is turned away is told why. For more than about 1000
+the administrator, helpers, wizards and builders, so with 100 connections 95 others can play; of a small server it is at most a quarter.
+Everyone who is turned away is told why, and someone new hears that the game is full before choosing a name. For more than about 1000
 connections the server also needs a higher limit of open files (`ulimit -n`).
 
 **Who sits still.** After `idle_minutes` (30) without typing, a player's connection is closed, with a warning `idle_warning_minutes` (5) before. Their character
@@ -253,7 +257,7 @@ and survive restarts.
 Members in the same room as a kill share its experience and gold, and it counts for their quests,
 even if they did not land a blow. Parties end when members log out.
 
-The admin also has `advance <player> <level>` and `setclass <player> <class>` (a level only goes up).
+The admin also has `advance <player> <level>` (a level only goes up), `setclass <player> <class>` and `setrace <player> <race>`.
 
 ## Aggro
 
@@ -287,8 +291,7 @@ It does not use taunt, charge, sneak, backstab, revive or flee (use `flee_below`
 `disarm` knocks its weapon to the floor, where you can `get` it before it does.
 The goblin has a club, the goblin shaman is a Mage, and the old monk at the stream is a Guardian.
 
-To make your own content, copy `area/demo/mob/grey_wolf.c` (monster), `area/demo/room/wolf_den.c` (room with monsters),
-`std/shop.c` + `area/demo/room/market_stall.c` (shop) or `area/demo/item/notice_board.c` (quests). Dug rooms are remembered in
+How to write rooms, things, monsters and quests, with an example from start to finish and every function they can use: [world.md](world.md). Dug rooms are remembered in
 `lib/data/built.o`, so include `lib/data` and `lib/area/built` (the folder `built_dir` names; rooms dug by an older version are in `lib/room/built`) in backups.
 
 ## Death

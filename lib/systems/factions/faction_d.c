@@ -49,6 +49,8 @@ private void read_config() {
 void create() {
     read_config();
     load_all();
+    foreach (string who in keys(standing))
+        "/daemon/renamed_d"->keyed("faction", standing[who]);
     "/daemon/event_d"->listen("death", this_object());
 }
 

@@ -52,7 +52,7 @@ with Game(5701) as g:
     each = [threading.Thread(target=c.sign_up, args=(n,)) for n, c in zip(names, rest)]; [t.start() for t in each]; [t.join() for t in each]
     g.check("the game fills up", all("Exits" in c.send("look", 1, "Exits") for c in rest))
     late = Line(g.port, "127.0.0.50"); got = late.sign_up("gerda")
-    g.check("the last places are for the staff", "last places are kept" in got, got[-300:])
+    g.check("the last places are for the staff", "The game is full at the moment" in got and "password" not in got.lower(), got[-300:])
     boss = Line(g.port, "127.0.0.1"); got = boss.sign_up("boss"); g.check("the administrator can still come in", "Exits" in got, got[-300:])
     # a long line, and hasty typing
     g.check("the length of a line is a setting", "first 100 letters" in boss.send("say " + "x" * 200, .6))

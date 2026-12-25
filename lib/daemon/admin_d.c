@@ -101,10 +101,19 @@ private string announce(object who, string text) {
     return "";
 }
 
+// the last lines of a log that keeps the time in front ("[date] file: seconds words"), as how long ago it was; 0 when it is empty
+string last_of(string log, int lines) {
+    string *rows = trusted() ? (file_lines("/data/log/" + log) || ({ })) - ({ "" }) : ({ });
+    string out = "";
+    foreach (string row in sizeof(rows) > lines ? rows[sizeof(rows) - lines..] : rows) {
+        string stamp, by, rest;
+        int at;
+        out += (sscanf(row, "[%s] %s: %d %s", stamp, by, at, rest) == 4 ? "/daemon/message_d"->text("admin_ago", ({ age(time() - at), rest })) : row) + "\n";
+    }
+    return sizeof(rows) ? out : 0;
+}
+
 private string reports(object who, string arg) {
-    string text, out = "";
-    string *rows;
-    int i, first;
     if (arg == "clear") {
         if (!admin_only(who))
             return "/daemon/message_d"->text("admin_only_the_administrator_can_clear", ({  })) + "\n";
@@ -112,20 +121,7 @@ private string reports(object who, string arg) {
         "/daemon/mod_d"->audit(who->query_name(), "reports clear", "");
         return "/daemon/message_d"->text("admin_the_report_log_is_empty", ({  })) + "\n";
     }
-    text = read_file("/data/log/reports.log");
-    if (!text || text == "")
-        return "/daemon/message_d"->text("admin_no_reports", ({  })) + "\n";
-    rows = explode(text, "\n") - ({ "" });
-    first = sizeof(rows) > 20 ? sizeof(rows) - 20 : 0;
-    for (i = first; i < sizeof(rows); i++) {
-        int at;
-        string rest;
-        if (sscanf(rows[i], "%d %s", at, rest) == 2)
-            out += "/daemon/message_d"->text("admin_ago", ({ age(time() - at), rest })) + "\n";
-        else
-            out += rows[i] + "\n";
-    }
-    return out;
+    return last_of("reports.log", 20) || "/daemon/message_d"->text("admin_no_reports", ({  })) + "\n";
 }
 
 private string summon(object who, string arg) {

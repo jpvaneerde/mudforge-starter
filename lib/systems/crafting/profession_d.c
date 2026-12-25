@@ -27,6 +27,8 @@ private void read_kinds();
 void create() {
     read_kinds();
     load_all();
+    foreach (string who in keys(points))
+        "/daemon/renamed_d"->keyed("profession", points[who]);
 }
 // at every autosave, and when the game stops
 void sync() { if (trusted()) save(); }

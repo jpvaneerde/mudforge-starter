@@ -1,0 +1,7 @@
+# What has another name now, so that the saves of players follow: kind|the old name|the new name
+# Write a row when you change a name that players may already have; it can stay for good. A game's own rows go in game/etc/renamed.txt.
+#   file         the file of a thing or a room, without .c:  file|/area/village/item/dagger|/area/village/item/knife
+#                or a whole folder, with a / behind both:    file|/area/village/|/area/harbour/
+#   class  race  skill  discipline  attribute  pool  quest   the ids of those tables (of a quest: its set_id)
+#   faction  achievement  profession  title  colour  pet     and of the tables of the systems
+# What is gone without a row stays in the save as it is, and is named under 'errors' when its owner signs in.
