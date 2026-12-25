@@ -5,7 +5,7 @@ mapping texts = ([ ]);
 mapping stock = ([ ]);      // room path : ({ ({ "mob" or "item", path }) })
 mapping titles = ([ ]);     // room path : its new name
 mapping shops = ([ ]);      // room path : ({ item paths }): rooms a wizard made into shops
-mapping behaviours = ([ ]); // room path : ([ "dark": 0|1, "no_combat": ..., "no_magic": ..., "details": ([ word : text ]), "doors": ([ dir : ({ state, key }) ]), "ambient": ({ ({ seconds, text }) }) ])
+mapping behaviours = ([ ]); // room path : ([ "dark": 0|1, "no_combat": ..., "no_magic": ..., "details": ([ word : text ]), "doors": ([ dir : ({ state, key }) ]), "hidden": ([ dir : words that show it ]), "ambient": ({ ({ seconds, text }) }) ])
 
 void create() { restore_object("/data/built"); }
 
@@ -234,7 +234,7 @@ string shop(string arg) {
 
 // ---------- room behaviours ----------
 // redit dark on|off | nocombat on|off | nomagic on|off | detail <word> = <text> | detail remove <word> |
-// door <dir> open|closed|locked [key id] | door <dir> remove | ambient <seconds> <text> | ambient clear | info
+// door <dir> open|closed|locked [key id] | door <dir> remove | hide <dir> = <word> | hide <dir> remove | ambient <seconds> <text> | ambient clear | info
 private string clean_text(string text, int most) { return "/daemon/text_d"->safe(text, most); }
 
 string behaviour(string arg) {
@@ -257,6 +257,8 @@ string behaviour(string arg) {
             out += "/daemon/message_d"->text("builder_detail", ({ w, b["details"][w] })) + "\n";
         foreach (string d in sort_array(keys(b["doors"]), 1))
             out += "/daemon/message_d"->text("builder_door", ({ d, b["doors"][d][0], (b["doors"][d][1] ? "/daemon/message_d"->text("builder_key", ({ b["doors"][d][1] })) : "") })) + "\n";
+        foreach (string hid in sort_array(keys(b["hidden"] || ([ ])), 1))
+            out += "/daemon/message_d"->text("builder_hidden", ({ hid, b["hidden"][hid] })) + "\n";
         foreach (mixed line in b["ambient"])
             out += "/daemon/message_d"->text("builder_every_s", ({ line[0], line[1] })) + "\n";
         return out;
@@ -312,6 +314,25 @@ string behaviour(string arg) {
             return "/daemon/message_d"->text("builder_a_locked_door_needs_a", ({ dir })) + "\n";
         b["doors"][dir] = ({ state, key ? clean_text(key, 24) : 0 });
         break;
+    case "hide": {
+        // "crack = panel": looking at the panel shows it; the word may be left out, then a wizard's code has to
+        string way = text || "", words = 0;
+        sscanf(text || "", "%s = %s", way, words);
+        if (sscanf(way, "%s remove", way) == 1) {
+            way = environment(who)->way_called(way) || way;
+            if (b["hidden"])
+                m_delete(b["hidden"], way);
+            environment(who)->show_exit(way);
+            break;
+        }
+        way = environment(who)->way_called(way);
+        if (!way || !words)
+            return "/daemon/message_d"->text("builder_hide", ({ })) + "\n";
+        if (!b["hidden"])
+            b["hidden"] = ([ ]);
+        b["hidden"][way] = clean_text(words, 60);
+        break;
+    }
     case "ambient":
         if (text && lower_case(text) == "clear") {
             b["ambient"] = ({ });

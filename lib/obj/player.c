@@ -140,6 +140,11 @@ private void follow_names() {
     also = by->listed("class", also);
     by->keyed("skill", ranks);
     by->keyed("skill", kept_waits);
+    foreach (string room in keys(found_ways))
+        if (by->place(room) != room) {
+            found_ways[by->place(room)] = found_ways[room];
+            m_delete(found_ways, room);
+        }
     if (left_at)
         left_at = by->place(left_at);
     by->keyed("attribute", trained);
@@ -782,7 +787,7 @@ void gmcp_report() {
         "cooldown_health": potion_wait("health"), "cooldown_mana": potion_wait("mana") ]));
     if (fell_at)
         return;
-    out = room->query_exits();
+    out = room->exits_for(this_object());
     if (!out)
         return;
     foreach (string dir in keys(out))

@@ -6,6 +6,7 @@ Room behaviour: redit
   redit nocombat on|off, nomagic on|off
   {cmd:redit} detail <word> = <text>        something to '{cmd:look}' at in the room; detail remove <word>
   {cmd:redit} door <dir> open|closed|locked [key id]     a door on an exit that already exists; door <dir> remove
+  {cmd:redit} hide <dir> = <word>           a secret way: a player finds it by looking at that word (a detail, say); hide <dir> remove
   {cmd:redit} ambient <seconds> <text>      now and then the room tells those in it something (30 to 3600 s); ambient clear
   Changes show at once for what you add; what you switch off shows when the room reloads ('{cmd:update} <room>').
   A key is a file that inherits "std/key" and calls set_key_id("iron key"); give a locked door the same id.

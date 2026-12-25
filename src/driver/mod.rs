@@ -1108,6 +1108,13 @@ impl Driver {
             if action.owner.dead.get() || !near(player, &action.owner) {
                 continue;
             }
+            // a wizard's thing does not come between a player and the game's own commands outside the wizards' rooms (say, tell, north...)
+            if !action.auth.is_empty()
+                && player.program.funcs.contains_key("lets_command")
+                && !self.call(player, "lets_command", vec![Value::str(action.verb.as_str())])?.truthy()
+            {
+                continue;
+            }
             if self.waits(&action.auth) > COMMANDS_WAIT_MS {
                 let text = format!("{}\n", crate::words::say("engine_wait", &[]));
                 return self.tell(player, &text);

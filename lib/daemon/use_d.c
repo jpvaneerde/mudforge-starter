@@ -36,8 +36,10 @@ int use(object who, string verb, string arg, int first) {
     if (!thing)
         return 0;
     use = thing->query_use();
-    if (who->query_hp() <= 0) {
-        fail(who, "/daemon/message_d"->text("skill_you_can_t_do", ({ })) + "\n");
+    // asleep, stunned or down: whatever the thing does
+    no = who->query_hp() <= 0 ? "skill_you_can_t_do" : who->query_position() == "sleeping" ? "skill_you_are_asleep_wake" : who->has_effect_kind("skip") ? "skill_you_are_stunned" : 0;
+    if (no) {
+        fail(who, "/daemon/message_d"->text(no, ({ })) + "\n");
         return 1;
     }
     if (who->is_toy(thing)) {
@@ -76,8 +78,11 @@ int use(object who, string verb, string arg, int first) {
             fail(who, no);
             return 1;
         }
+        // an effect without a word of its own
+        if (!"/daemon/class_d"->item_effect_tells(use[1]))
+            "/daemon/message_d"->send(who, "use_you", ({ verb, objectp(thing) ? thing->short() : words }));
         if (environment(who))
-            "/daemon/message_d"->send_room(environment(who), "use_seen", ({ capitalize(who->short()), objectp(thing) ? thing->short() : words }), who);
+            "/daemon/message_d"->say_of(who, "use_seen", ({ capitalize(who->short()), objectp(thing) ? thing->short() : words }));
     }
     if (!objectp(who))
         return 1;

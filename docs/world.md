@@ -191,6 +191,8 @@ Call these in `create()`. The fields (`loot = ...`) are set there too. Begin wit
 | `add_unique(path)` | the same for the only one there is |
 | `add_door(way, state, key)` | `"open"`, `"closed"` or `"locked"`; the key is the `set_key_id` of the thing that opens it. Write it in both rooms |
 | `set_door(way, state)` | later, from your own code: both sides move |
+| `hide_exit(way, "panel\|wall")` | a secret way: each player finds it by looking at one of these words. Without words your code shows it: `reveal_exit(who, way)`; `show_exit(way)` ends the secret |
+| `remove_exit(way)` `remove_door(way)` `remove_gate(way)` `remove_detail(words)` | a boat that leaves, a bridge that falls |
 | `add_gate(way, faction, points, text)` | only for those with so much standing with the faction; the text is for the others |
 | `add_ambient(seconds, text)` | now and then, about that often, everyone here sees the text |
 | `set_prop("dark", 1)` | nobody sees anything without a light |
@@ -209,7 +211,7 @@ A shop inherits `std/shop` and has `add_stock(path)` for each thing it sells. Mo
 |---|---|
 | `std/weapon` | `set_damage(n)` (for a game of 25 levels; it scales), `set_hands(2)`, `set_damage_type("fire")` |
 | `std/armour` | `slot = "head"` (the places are in `body.txt`), `points = n`, `set_resist(type, percent)` |
-| `std/container` | `set_capacity(n)`: how many things fit (0: any number). With `is_fixed()` returning 1 nobody can take it along |
+| `std/container` | `set_capacity(n)`: how many things fit (0: any number). With `is_fixed()` returning 1 nobody can take it along. `set_lid("closed")` or `set_lid("locked", "brass key")`: players open and unlock it like a door, and while it is shut nobody sees what is in it |
 | `std/food` | `set_food(health, health a round, seconds)` |
 | `std/potion` | `set_potion(health, mana)`, `set_restore(pool, n)` for another pool, `set_effect("strength")` for anything else (also for food) |
 | `std/torch` | `set_fuel(seconds)`; it burns while it is lit, and what is burnt stays burnt |

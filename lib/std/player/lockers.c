@@ -11,12 +11,12 @@ void enter_home(object room, string visiting) {
         return;
     "/daemon/event_d"->emit("leave", from, this_object(), file_name(room));
     if (visiting)
-        "/daemon/message_d"->say("lockers_goes_to_visit", ({ capitalize(name), visiting }));
+        "/daemon/message_d"->say_of(this_object(), "lockers_goes_to_visit", ({ capitalize(name), visiting }));
     else
-        "/daemon/message_d"->say("lockers_goes_home", ({ capitalize(name) }));
+        "/daemon/message_d"->say_of(this_object(), "lockers_goes_home", ({ capitalize(name) }));
     move_object(room);
-    "/daemon/message_d"->say("lockers_arrives", ({ capitalize(name) }));
-    look(0);
+    "/daemon/message_d"->say_of(this_object(), "lockers_arrives", ({ capitalize(name) }));
+    see_room();
     "/daemon/event_d"->emit("enter", room, this_object(), from);
 }
 

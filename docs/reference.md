@@ -391,12 +391,13 @@ admin sees anyone's with `lockerof <player>`, online or not.
 `on_hit(attacker, victim, damage)`, `on_give(giver, taker, item)`, `on_attack(attacker, victim)`, `on_skill(who, skill, target)`,
 `on_level(who, level)`, `on_quest_done(who, id)`, `on_get`/`on_drop`/`on_wear`/`on_wield(who, item)`,
 `on_buy`/`on_sell(who, item, price)`, `on_gather(who, material)`, `on_craft(who, item)`, `on_login(who)` and `on_quit(who)`.
-Everyday things too: `on_say(who, text)`, `on_emote`, `on_social(who, word, target)`, `on_ask(who, monster, topic)`, `on_look(who, thing, words)`, `on_open`/`on_close`/`on_lock`/`on_unlock(who, direction)`,
+Everyday things too: `on_say(who, text)`, `on_emote`, `on_social(who, word, target)`, `on_ask(who, monster, topic)`, `on_look(who, thing, words)`, `on_open`/`on_close`/`on_lock`/`on_unlock(who, direction or box)`,
 `on_light`/`on_douse`/`on_eat`/`on_drink`/`on_remove(who, item)`, `on_put(who, item, container)`, `on_use(who, thing, target)`, `on_rest`/`on_stand`/`on_sleep`/`on_wake(who)`. The thing that it is about hears it as well.
 `skill`, `attack`, `buy` and the other player events come from players only. A room and everything in it hear
 the room's events. `"/daemon/event_d"->listen("phase", this_object())` hears an event anywhere (the
 clock sends `phase` and `weather`). A handler that fails is logged to `data/log/events.log`, shown by `errors`, and
-nothing else is affected. Functions `may_<what>` and `adjust_<what>` can refuse what is about to happen or change a number; they are listed at the top of
+nothing else is affected. What a wizard made hears the events of the wizards' own rooms, and `phase`, `weather`, `world_event` and `chat`; never what is said or done elsewhere, nor mail.
+Functions `may_<what>` and `adjust_<what>` can refuse what is about to happen or change a number; they are listed at the top of
 `event_d.c`, and only the game's own code is asked, never a wizard's. `give <thing> to <someone>` is the new command behind `on_give`.
 
 ## Story quests
@@ -528,6 +529,9 @@ In `ed`, type `h` for help.
 
 **Doors and keys.** `add_door("north", "closed")` or `add_door("north", "locked", "iron key")` in a room's `create()`; the room beyond is kept in step. Players `open`, `close`, `lock` and `unlock <direction>`; a key is a `std/key` with `set_key_id("iron key")`. Monsters wander only through open doors. Whoever flees, player or monster, takes a way that is open to them: not through a shut door (`flee_through_doors|on` in `rules.txt` allows it), a gate that keeps them out, or where a `may_move` refuses.
 
+**Secret ways.** `hide_exit("crack", "panel")`: the exit is there for monsters and staff, and for each player once they have looked at the panel, or followed a friend through it. They keep it (`found_ways` in the save).
+In the game: `redit hide crack = panel`.
+
 **Holding on to people.** A prison, a maze: a room with `may_move` and `may_recall` lets nobody out before it wants to, not by walking, fleeing, `recall`, `home`, `visit`
 or a skill that recalls or teleports, and who signs out there comes back there. `may_rest`, `may_sleep`, `may_store` and `may_quit` refuse those commands. Each returns the text to show, or 0:
 `string may_recall(object who, string path) { return who->query_prop("pardoned") ? 0 : "The bars hold."; }`. Falling in a fight and the staff's `summon` still get someone out,
@@ -549,7 +553,7 @@ and who closes the window instead of typing `quit` leaves after `link_dead_minut
 
 **Standing.** `/systems/factions/faction_d`: a group's own creatures do not attack someone it holds dear (`friendly`); `add_gate(dir, faction, points, why)` closes an exit to those it doesn't; a quest can ask for standing (`set_requires`); the village's shops refuse the Hated.
 
-**Staff.** Ranks: helper, builder (the online editors), wizard (files and code too), administrator (`promote <player> [builder|wizard]`). Each has the tools of the ranks before it. A new builder or wizard gets a first room, `/wizards/<name>/rooms/home`; `goto home` goes there. `invis` and `vis` hide staff from players in rooms, `who` and `tell`.
+**Staff.** Ranks: helper, builder (the online editors), wizard (files and code too), administrator (`promote <player> [builder|wizard]`). Each has the tools of the ranks before it. A new builder or wizard gets a first room, `/wizards/<name>/rooms/home`; `goto home` goes there. `invis` and `vis` hide staff from players in rooms, `scan`, `who` and `tell`: what they do is not seen, and what they say or act out comes from "Someone". A `tell` and the channels keep their name.
 
 **Builder tools without LPC** (`lib/obj/builder.c`, `lib/systems/quests/qedit.c`): `redit` sets darkness, no-combat, no-magic, details, doors and ambient lines on the room you stand in; `shedit` makes it a shop; `qedit` writes quests (a wizard's pay nothing; the administrator's pay as written) and `medit <monster> quest <id>` has a monster give one. Help: `help wizard`, `help builders`, `help world`, `help attributes`. Tests: `test_world_mechanics.py`, `test_attributes.py`, `test_effects.py`, `test_staff.py`, `test_builders.py`.
 

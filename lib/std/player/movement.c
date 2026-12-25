@@ -2,6 +2,13 @@
 
 string name;
 int brief;                  // 'brief': moving shows only the room name
+mapping found_ways = ([ ]); // room : ({ secret ways that we found there })
+int knows_way(string room, string dir) { return found_ways[room] && member(found_ways[room], dir) >= 0; }
+void learn_way(string room, string dir) {
+    if (!trusted() || knows_way(room, dir))
+        return;
+    found_ways[room] = (found_ways[room] || ({ })) + ({ dir });
+}
 nosave int next_step;      // time of the next step across open country
 
 void command_look() { look(0); }
@@ -11,10 +18,10 @@ void recall_to(string path) {
     if (!trusted())
         return;
     "/daemon/event_d"->emit("leave", environment(), this_object(), path);
-    "/daemon/message_d"->say("movement_vanishes_in_a_flash", ({ capitalize(name) }));
+    "/daemon/message_d"->say_of(this_object(), "movement_vanishes_in_a_flash", ({ capitalize(name) }));
     attacker = 0;
     move_object(path);
-    "/daemon/message_d"->say("movement_appears_in_a_flash", ({ capitalize(name) }));
+    "/daemon/message_d"->say_of(this_object(), "movement_appears_in_a_flash", ({ capitalize(name) }));
     see_room();
     "/daemon/event_d"->emit("enter", environment(), this_object(), 0);
 }
@@ -25,10 +32,10 @@ void summoned_to(object room, string by) {
         return;
     "/daemon/message_d"->send(this_object(), "player_calls_you", ({ by }));
     "/daemon/event_d"->emit("leave", environment(), this_object(), file_name(room));
-    "/daemon/message_d"->say("movement_vanishes_in_a_flash", ({ capitalize(name) }));
+    "/daemon/message_d"->say_of(this_object(), "movement_vanishes_in_a_flash", ({ capitalize(name) }));
     attacker = 0;
     move_object(room);
-    "/daemon/message_d"->say("movement_appears_in_a_flash", ({ capitalize(name) }));
+    "/daemon/message_d"->say_of(this_object(), "movement_appears_in_a_flash", ({ capitalize(name) }));
     see_room();
     "/daemon/event_d"->emit("enter", environment(), this_object(), 0);
 }
@@ -78,13 +85,18 @@ private int look(string arg) {
         rest = room->query_detail(lower_case(arg)) || room->query_detail(simplify(arg));
         if (!ob && rest) {
             write(rest + "\n");
+            room->looked_at(this_object(), arg);
             "/daemon/event_d"->emit("look", room, this_object(), 0, arg);
             return 1;
         }
         if (!ob)
             return notify_fail("/daemon/message_d"->text("player_you_don_t_see", ({  })) + "\n");
         write(ob->long());
-        if (ob->is_container())
+        if (environment(ob) == room)
+            room->looked_at(this_object(), arg);
+        if (ob->is_shut())
+            write("/daemon/message_d"->text("lid_shut", ({ })) + "\n");
+        else if (ob->is_container())
             foreach (object item in all_inventory(ob))
                 write("  " + item->short() + "\n");
         "/daemon/event_d"->emit("look", room, this_object(), ob, arg);
@@ -134,7 +146,7 @@ private string way_words(string key, string dir) { return "/daemon/direction_d"-
 // open, close, lock and unlock <direction>
 private int door_cmd(string arg) {
     string verb = query_verb(), dir, state, key, was, no;
-    object room = environment();
+    object room = environment(), box;
     dir = arg;
     foreach (string word in "/daemon/message_d"->words_for("word_door"))
         if (arg)
@@ -143,11 +155,18 @@ private int door_cmd(string arg) {
         return notify_fail("/daemon/message_d"->text("player_which_way_north", ({ capitalize(verb), verb })) + "\n");
     dir = lower_case(dir);
     dir = "/daemon/direction_d"->full(dir);
-    dir = room->way_called(dir) || dir;
-    state = room->query_door(dir);
-    if (!state)
-        return notify_fail("/daemon/message_d"->text("player_there_is_no_door", ({ dir })) + "\n");
-    key = room->query_door_key(dir);
+    dir = room->way_called(dir, this_object()) || dir;
+    state = room->is_hidden_from(dir, this_object()) ? 0 : room->query_door(dir);
+    // no door: a chest or a box with a lid (set_lid in /std/container)?
+    if (!state) {
+        box = present(arg, this_object());
+        if (!box || !box->query_lid())
+            box = present(arg, room);
+        if (!box || !box->query_lid())
+            return notify_fail("/daemon/message_d"->text("player_there_is_no_door", ({ dir })) + "\n");
+        state = box->query_lid();
+    }
+    key = box ? box->query_lid_key() : room->query_door_key(dir);
     was = state;
     switch (verb) {
     case "open":
@@ -164,7 +183,7 @@ private int door_cmd(string arg) {
         break;
     case "lock":
         if (!key)
-            return notify_fail("/daemon/message_d"->text("player_this_door_has_no", ({  })) + "\n");
+            return notify_fail("/daemon/message_d"->text(box ? "lid_no_lock" : "player_this_door_has_no", ({  })) + "\n");
         if (state == "open")
             return notify_fail("/daemon/message_d"->text("player_close_it_first", ({  })) + "\n");
         if (state == "locked")
@@ -180,8 +199,15 @@ private int door_cmd(string arg) {
             return notify_fail("/daemon/message_d"->text("player_you_have_no_key", ({  })) + "\n");
         state = "closed";
     }
-    if ((no = "/daemon/event_d"->may(verb, this_object(), dir)))
+    if ((no = "/daemon/event_d"->may(verb, this_object(), box || dir)))
         return notify_fail(no);
+    if (box) {
+        box->set_lid(state, key);
+        write("/daemon/message_d"->text("lid_you", ({ verb, box->short() })) + "\n");
+        "/daemon/message_d"->say("lid_they", ({ capitalize(name), verb, box->short() }));
+        "/daemon/event_d"->emit(verb, room, this_object(), box);
+        return 1;
+    }
     room->set_door(dir, state);
     write("/daemon/message_d"->text(door_words("player_you_the_door", dir), ({ verb, dir })) + "\n");
     "/daemon/message_d"->say(door_words("movement_s_the_door", dir), ({ capitalize(name), verb, dir }));
@@ -193,7 +219,7 @@ private int door_cmd(string arg) {
 // Or a way with a name of its own, "mill" or "through the hole", that is no word of directions.txt.
 private int go_way(string dir);
 private int go_cmd(string arg) {
-    string dir = arg && environment() ? environment()->way_called("/daemon/direction_d"->full(this_object()->command_word(lower_case(arg)))) : 0;
+    string dir = arg && environment() ? environment()->way_called("/daemon/direction_d"->full(this_object()->command_word(lower_case(arg))), this_object()) : 0;
     if (dir)
         return go_way(dir);
     return notify_fail("/daemon/message_d"->text(arg ? "player_you_can_t_go" : "player_go_where", ({ })) + "\n");
@@ -211,7 +237,7 @@ private int go_way(string dir) {
         write("/daemon/message_d"->text("player_you_get_up", ({  })) + "\n");
     }
     dir = "/daemon/direction_d"->full(dir);
-    path = environment()->query_exit(dir);
+    path = environment()->is_hidden_from(dir, this_object()) ? 0 : environment()->query_exit(dir);
     if (!path)
         return notify_fail("/daemon/message_d"->text("player_you_can_t_go", ({  })) + "\n");
     if (environment()->gate_block(dir, this_object()))
@@ -310,5 +336,7 @@ void follow_move(string dir, string path) {
         return;
     }
     "/daemon/message_d"->send(this_object(), way_words("player_you_follow", dir), ({ capitalize(lead->query_name()), dir }));
+    // a secret way that a friend shows
+    environment()->reveal_exit(this_object(), dir);
     travel_as_follower(dir, path);
 }

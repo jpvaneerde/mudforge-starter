@@ -16,7 +16,7 @@
 //   on_say(who, text)   on_emote(who, text)   on_social(who, word, target)   (bow, wave...; target may be 0)
 //   on_ask(who, monster, topic)     a player asked about something, or chose something in a conversation
 //   on_look(who, thing, words)      a player looked at a thing or a person, or at scenery (then thing is 0): the words they typed
-//   on_open, on_close, on_lock, on_unlock(who, direction)
+//   on_open, on_close, on_lock, on_unlock(who, what)     what is a direction, or the chest or box (an object)
 //   on_rest(who)   on_stand(who)   on_sleep(who)   on_wake(who)
 //   on_buy(who, item, price)        on_sell(who, item, price)
 //   on_gather(who, material)        on_craft(who, item)
@@ -37,7 +37,7 @@
 //     may_craft(who, recipe, path)     may_party(who, leader)  may_chat(who, channel, text)
 //     may_recall(who, path)            may_rest(who)           may_sleep(who)            may_store(who, item)   may_quit(who)
 //     may_say(who, text)               may_emote(who, text)    may_social(who, word, target)                    may_put(who, item, container)
-//     may_open, may_close, may_lock, may_unlock(who, direction)                          may_remove(who, item)  may_light(who, item)
+//     may_open, may_close, may_lock, may_unlock(who, what)                               may_remove(who, item)  may_light(who, item)
 //     may_eat(who, item)               may_drink(who, item)    may_use(who, thing)
 //   may_move is asked too of the ways that one who flees could take; there who can also be a monster.
 //   may_recall is for every way to be whisked off: recall, home, hall, visit, and skills with recall or teleport. It is asked at sign-in
@@ -53,6 +53,7 @@
 //
 // The room and everything in it hear room events, and so does the thing it is about (the ring that is put on). An object can also listen("event", this_object())
 // to hear an event wherever it happens; "phase" and "weather" (from /daemon/time_d) have no room.
+// What a wizard made hears only the wizards' own rooms, "phase", "weather", "world_event" and "chat".
 // A handler that fails is logged to events.log and nothing else is disturbed.
 
 mapping listeners = ([ ]);
@@ -139,6 +140,14 @@ varargs int adjust(string event, int value, object who, mixed a, mixed b) {
     return value;
 }
 
+// What a wizard made hears what happens in the rooms of wizards, and what is no secret: the hour, the weather, the open channels. Not what
+// people say and do in the game's own places, wherever it lies and whatever it signed up for, and never their mail
+private int may_hear(object ob, string event, object where) {
+    if (!is_wizards(ob))
+        return 1;
+    return objectp(where) ? is_wizards(where) : member(({ "phase", "weather", "world_event", "chat" }), event) >= 0;
+}
+
 varargs void emit(string event, object where, mixed a, mixed b, mixed c) {
     string fn = "on_" + event;
     string err;
@@ -158,6 +167,7 @@ varargs void emit(string event, object where, mixed a, mixed b, mixed c) {
             if (member(targets, ob) < 0)
                 targets += ({ ob });
     }
+    targets = filter(targets, (: may_hear($1, $2, $3) :), event, where);
     foreach (string path in "/daemon/system_d"->with(fn))
         if (member(targets, load_object(path)) < 0)
             targets += ({ load_object(path) });

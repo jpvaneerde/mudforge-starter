@@ -9,15 +9,15 @@ private mapping step() { return "/daemon/direction_d"->query_steps(); }
 
 // the map in words, for screen readers: each way out and what lies a step and two beyond
 private string map_words(object who) {
-    mapping exits = environment(who)->query_exits();
+    mapping exits = environment(who)->exits_for(who);
     string out = "/daemon/message_d"->text("qol_you_are_in", ({ environment(who)->short() })) + "\n";
     foreach (string dir in sort_array(keys(exits), 1)) {
         object room = load_object(exits[dir]);
         string beyond = "";
         if (!room)
             continue;
-        foreach (string d2 in sort_array(keys(room->query_exits()), 1)) {
-            object r2 = load_object(room->query_exits()[d2]);
+        foreach (string d2 in sort_array(keys(room->exits_for(who)), 1)) {
+            object r2 = load_object(room->query_exit(d2));
             if (r2 && r2 != environment(who))
                 beyond += "/daemon/message_d"->text("qol_to", ({ (beyond == "" ? "" : ", ") + d2, r2->short() }));
         }
@@ -162,7 +162,7 @@ string map(object who) {
         if (!room)
             continue;
         foreach (string dir in keys(step_by)) {
-            string path = room->query_exit(dir);
+            string path = room->exits_for(who)[dir];
             string nk;
             if (!path)
                 continue;
@@ -185,8 +185,8 @@ string map(object who) {
             string cell = !room ? "   " : (i == r && j == r) ? "[@]" : "[ ]";
             row += cell;
             if (i < w - 1)
-                row += room && right && room->query_exit(right) && at[(i + 1) + "," + j] ? "-" : " ";
-            link += !room || !below || !room->query_exit(below) || !at[i + "," + (j + 1)] ? "    " : " |  ";
+                row += room && right && room->exits_for(who)[right] && at[(i + 1) + "," + j] ? "-" : " ";
+            link += !room || !below || !room->exits_for(who)[below] || !at[i + "," + (j + 1)] ? "    " : " |  ";
         }
         out += row + "\n";
         if (j < w - 1)
@@ -200,9 +200,9 @@ string map(object who) {
     foreach (string line in lines)
         out += line + "\n";
     foreach (string dir in "/daemon/direction_d"->query_names())     // the ways that are not on the flat of the map
-        if (!step_by[dir] && environment(who)->query_exit(dir))
+        if (!step_by[dir] && environment(who)->exits_for(who)[dir])
             extra += (extra == "" ? "" : ", ") + dir;
-    foreach (string dir in sort_array(keys(environment(who)->query_exits()), 1))     // and those with a name of their own
+    foreach (string dir in sort_array(keys(environment(who)->exits_for(who)), 1))     // and those with a name of their own
         if (!step_by[dir] && !"/daemon/direction_d"->opposite(dir))
             extra += (extra == "" ? "" : ", ") + dir;
     return "/daemon/message_d"->text("qol_is_you", ({ out, (extra != "" ? "/daemon/message_d"->text("qol_also", ({ extra })) + "\n" : ""), environment(who)->short() })) + "\n";
@@ -215,14 +215,14 @@ string scan(object who) {
         return 0;
     if (environment(who)->query_prop("outdoors") && "/daemon/time_d"->weather_is("hides"))
         return "/daemon/message_d"->text("qol_fog_hides_whatever_lies_nearby", ({  })) + "\n";
-    exits = environment(who)->query_exits();
+    exits = environment(who)->exits_for(who);
     foreach (string dir in sort_array(keys(exits), 1)) {
         object room = load_object(exits[dir]);
         string here = "";
         if (!room)
             continue;
         foreach (object ob in all_inventory(room))
-            if (living(ob) && ob->short() && !ob->has_effect_kind("hidden"))
+            if (living(ob) && ob->short() && !ob->has_effect_kind("hidden") && !(ob->query_invisible() && !"/daemon/message_d"->sees_unseen(who)))
                 here += (here == "" ? "" : ", ") + ob->short();
         if (here != "")
             out += sprintf("%-6s %s\n", dir + ":", here);

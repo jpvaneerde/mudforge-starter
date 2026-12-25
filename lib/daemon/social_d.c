@@ -58,7 +58,7 @@ string ignore(object who, string arg) {
 string *query_socials() { return sort_array(keys(socials), 1); }
 int is_social(string verb) { return socials[verb] ? 1 : 0; }
 
-private string called(object ob) { return ob->is_player() ? capitalize(ob->query_name()) : ob->short(); }
+private string called(object ob) { return ob->query_invisible() ? "/daemon/message_d"->text("word_someone", ({ })) : ob->is_player() ? capitalize(ob->query_name()) : ob->short(); }
 
 private string fill(string text, object who, object target) {
     text = replace_string(text, "%n", called(who));
@@ -78,7 +78,7 @@ string perform(object who, string verb, string arg) {
         return 0;
     if (arg && arg != "") {
         target = present(lower_case(arg), room);
-        if (!target || !living(target))
+        if (!target || !living(target) || target != who && target->query_invisible() && !"/daemon/message_d"->sees_unseen(who))
             return "/daemon/message_d"->text("social_there_is_no_here", ({ arg })) + "\n";
         if (target->is_player() && target->ignores(who->query_name()))
             return "/daemon/message_d"->text("social_is_not_listening_to_you", ({ capitalize(target->short()) })) + "\n";
@@ -111,7 +111,7 @@ string emote(object who, string text) {
     if (no)
         return no;
     tell_room(environment(who), called(who) + " " + text + "\n", ({ who }));
-    tell_object(who, "/daemon/message_d"->text("social_you_emote", ({ called(who), text })) + "\n");
+    tell_object(who, "/daemon/message_d"->text("social_you_emote", ({ capitalize(who->query_name()), text })) + "\n");
     "/daemon/event_d"->emit("emote", environment(who), who, text);
     return "";
 }

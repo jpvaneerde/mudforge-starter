@@ -264,6 +264,7 @@ string page(string topic) {
 
 // everything made until reading(0) is for this one: for text that is put together by someone else, such as a room's
 // (gives who it was for before, to go back to)
+object query_reader() { return reader; }
 object reading(object who) {
     object before = reader;
     reader = who;
@@ -436,10 +437,22 @@ varargs void send_room(object room, string key, mixed *args, mixed except) {
             send(ob, key, args);
 }
 
+// can this one see staff who go unseen?
+int sees_unseen(object ob) { return ob->is_player() && (ob->is_wizard() || "/daemon/mod_d"->is_staff(ob->query_name())); }
+// the name that others know someone by who may go unseen: "Someone" for whoever cannot see them (args begins with the name)
+private mixed *nameless(mixed *args) { return ({ text("word_someone", ({ })) }) + args[1..]; }
+
 // to everyone in the room but the player whose command this is
-void say(string key, mixed *args) {
-    object who = this_player() || previous_object();
-    if (environment(who))
+void say(string key, mixed *args) { say_of(this_player() || previous_object(), key, args); }
+
+// the same about someone else, who may be moved or woken by another's command. The first of args is their name. What staff who go unseen do
+// is only seen by who can see them; what they say is heard, from "Someone"
+void say_of(object who, string key, mixed *args) {
+    if (environment(who) && who->query_invisible()) {
+        foreach (object ob in all_inventory(environment(who)))
+            if (ob != who && living(ob) && (sees_unseen(ob) || key == "player_says"))
+                send(ob, key, sees_unseen(ob) ? args : nameless(args));
+    } else if (environment(who))
         send_room(environment(who), key, args, who);
     // and what the speaker carries, if it can hear (a talking sword)
     foreach (object ob in all_inventory(who))

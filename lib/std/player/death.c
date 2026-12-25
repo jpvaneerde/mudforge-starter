@@ -111,7 +111,7 @@ private void get_up(string where, int health) {
     fell_at = 0;
     hp = health;
     move_object(where);
-    "/daemon/message_d"->say("death_gets_up", ({ capitalize(name) }));
+    "/daemon/message_d"->say_of(this_object(), "death_gets_up", ({ capitalize(name) }));
     set_heart_beat(1);
 }
 

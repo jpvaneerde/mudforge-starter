@@ -19,7 +19,7 @@ int query_durability() { return durability; }
 string short() {
     return short_desc + (plus ? " +" + plus : "") + (durability <= 0 ? "/daemon/message_d"->text("weapon_broken", ({ })) : durability < 25 ? "/daemon/message_d"->text("weapon_worn", ({ })) : "");
 }
-int query_value() { return value * durability / 100; }
+int query_value() { return value * durability / 100 * query_left() / 100; }
 
 // the owner swung: now and then it wears
 void wear_out() {
