@@ -26,7 +26,7 @@ void wear_out() {
     if (durability > 0 && "/obj/rules"->one_in("weapon_wear_one_in", 4)) {
         durability--;
         if (durability == 0 && environment())
-            "/daemon/message_d"->send(environment(), "weapon_breaks", ({ short_desc }));
+            "/daemon/message_d"->send(environment(), "weapon_breaks", ({ capitalize(short_desc) }));
     }
 }
 // the game's smithy only

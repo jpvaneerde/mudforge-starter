@@ -9,4 +9,6 @@ Playing: clients, the web, accessibility
   Mudlet: the MudForge package adds a map, a chat window and a status bar.
   Screen readers: '{cmd:screenreader} on' turns off colour and drawings and describes the map in words. It turns
   on by itself when your client reports a screen reader. '{cmd:client}' shows what your client told the game.
+  Long lines: a plain telnet program breaks them in the middle of a word, so the game breaks them between words to fit your
+  window. '{cmd:wrap} on' does that for any client, '{cmd:wrap} 80' at a width of your own, '{cmd:wrap} off' not at all.
   Other settings: '{cmd:colour} off', '{cmd:brief}', '{cmd:prompt} on', '{cmd:hints} off'.

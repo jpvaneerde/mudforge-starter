@@ -33,7 +33,7 @@ impl Driver {
 
     pub fn charge(&mut self, n: usize) -> Result<(), String> {
         self.cost += n as u64;
-        if self.cost > self.most(MAX_COST) {
+        if self.cost > self.most(self.most_cost) {
             return Err("evaluation cost exceeded".into());
         }
         // The clock is read now and then: cost does not count slow efuns, such as big sorts or file reads.
@@ -460,7 +460,7 @@ impl Driver {
         self.stack.truncate(stack);
         match result {
             Ok(()) => Ok(Value::Int(0)),
-            Err(e) if self.cost > self.most(MAX_COST) || self.timed_out => Err(e),
+            Err(e) if self.cost > self.most(self.most_cost) || self.timed_out => Err(e),
             Err(e) if e.starts_with("memory limit") => Err(e),
             Err(e) => Ok(self.thrown.take().unwrap_or_else(|| Value::str(format!("*{e}")))),
         }

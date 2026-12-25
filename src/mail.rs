@@ -13,9 +13,6 @@ const HOUR: Duration = Duration::from_secs(3600);
 const DAY: Duration = Duration::from_secs(86400);
 /// limits, so the game cannot be used to flood someone or get the mail account blocked
 const PAUSE: Duration = Duration::from_secs(60);
-const PER_ADDRESS: usize = 5; // an hour
-const PER_PLAYER_IP: usize = 10; // an hour
-const PER_DAY: usize = 400; // a free Gmail account allows 500
 
 struct Code {
     code: String,
@@ -41,6 +38,10 @@ pub struct Mailer {
     transport: AsyncSmtpTransport<Tokio1Executor>,
     from: Mailbox,
     state: Mutex<State>,
+    /// letters to one address in an hour, for one player's address in an hour, and in a day (a free Gmail account allows 500)
+    per_address: usize,
+    per_player: usize,
+    per_day: usize,
     pub server: String,
 }
 
@@ -86,7 +87,9 @@ impl Mailer {
         if !user.is_empty() {
             builder = builder.credentials(Credentials::new(user, password));
         }
-        Ok(Some(Mailer { transport: builder.build(), from, state: Default::default(), server: format!("{host}:{port}") }))
+        Ok(Some(Mailer { transport: builder.build(), from, state: Default::default(),
+            per_address: crate::number("MUD_MAIL_PER_ADDRESS", 5) as usize, per_player: crate::number("MUD_MAIL_PER_PLAYER", 10) as usize,
+            per_day: crate::number("MUD_MAIL_PER_DAY", 400) as usize, server: format!("{host}:{port}") }))
     }
 
     /// Makes a code and returns the message to send, or None if a limit says no.
@@ -100,9 +103,9 @@ impl Mailer {
             state.sent.iter().filter(|s| s.0.elapsed() < age && f(s)).count()
         };
         if recent(&|s| s.1 == address, PAUSE) > 0
-            || recent(&|s| s.1 == address, HOUR) >= PER_ADDRESS
-            || recent(&|s| s.2 == ip, HOUR) >= PER_PLAYER_IP
-            || state.sent.len() >= PER_DAY
+            || recent(&|s| s.1 == address, HOUR) >= self.per_address
+            || recent(&|s| s.2 == ip, HOUR) >= self.per_player
+            || state.sent.len() >= self.per_day
         {
             return None;
         }

@@ -253,7 +253,7 @@ and does (start a quest, give or take a thing, call a function). Players use `ta
 
 ## What players shape for themselves
 
-`alias k kill $*` (shortcuts), `prompt %h/%H >`, `score short` or `score own ...`, `colour danger bold blue`, `description <text>` and `language <code>`.
+`alias k kill $*` (shortcuts), `prompt %h/%H >`, `score short` or `score own ...`, `colour danger bold blue`, `wrap 80`, `description <text>` and `language <code>`.
 The game decides the starting point: the first row of `score.txt` and the message `prompt_default` are what a new player has, `colours.txt` the usual colours,
 and `alias_most`, `alias_commands`, `prompt_length` and `description_length` in `rules.txt` the limits. `description clear <player>` lets the staff take one away.
 The code is `std/player/personal.c`.

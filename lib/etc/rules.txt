@@ -18,6 +18,10 @@ death_minutes|60    # gear lying where its owner fell
 potion_cooldown|50    # seconds before the next potion of the same kind: 25 rounds (a round is 2 seconds)
 locker_slots|50    # how many things the inn keeps for one player (one locker, the same at every inn)
 link_dead_minutes|10    # a character stays in the world this long after its connection drops
+idle_minutes|30    # who types nothing for so long is cut off, and then has the minutes above to come back (0: never)
+idle_warning_minutes|5    # so long before that they are warned (0: not)
+staff_places|5    # of the connections the server takes (MUD_CONNECTIONS), so many are kept for the administrator and the staff
+wrap_text|auto    # long lines are broken between words to fit the window of a plain telnet program (off: not). Players choose with 'wrap'
 max_level|25
 design_max_level|25    # the top level the shipped monsters and items were written for; they scale to max_level
 hours_to_max|730    # 2 hours a day for a year

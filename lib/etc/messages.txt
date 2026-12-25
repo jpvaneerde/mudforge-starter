@@ -255,13 +255,13 @@ skills_your_rises_to|Your %1 rises to %2.
 skills_you_flee_to|You flee %1 to %2.
 
 # ----- torch -----
-torch_your_sputters_and_goes|Your %1 sputters and goes out for good.
+torch_your_sputters_and_goes|%1 sputters and goes out for good.
 torch_light_what|Light what?
 torch_it_is_already_lit|It is already lit.
-torch_you_light_the|You light the %1.
+torch_you_light_the|You light %1.
 torch_douse_what|Douse what?
 torch_it_is_not_lit|It is not lit.
-torch_you_put_out_the|You put out the %1.
+torch_you_put_out_the|You put out %1.
 
 # ----- weapon -----
 weapon_wield_what|Wield what?
@@ -344,8 +344,8 @@ living_critical|{crit}Critical hit!{/}
 living_you_hit|{hit}You hit %1 for %2.{/}
 living_wears_off|{italic}The %1 wears off.{/}
 living_stunned|{italic red}You are stunned.{/}
-weapon_breaks|{danger}Your %1 breaks!{/} A smithy can mend it.
-armour_falls_apart|{danger}Your %1 falls apart!{/} A smithy can mend it.
+weapon_breaks|{danger}%1 breaks!{/} A smithy can mend it.
+armour_falls_apart|{danger}%1 falls apart!{/} A smithy can mend it.
 monster_attacks_you|{danger}%1 attacks you!{/}
 skill_refuse_to_fall|{bold}You refuse to fall.{/}
 skill_panic_run|{reward}You panic and run!{/}
@@ -943,8 +943,8 @@ skills_rank|, rank %1
 skills_you_sense_nothing|You sense nothing.
 skills_flees|%1 flees %2.
 torch_lit| (lit)
-torch_a_sputters_and_goes|A %1 sputters and goes out for good.
-torch_lights_a|%1 lights a %2.
+torch_a_sputters_and_goes|%1 sputters and goes out for good.
+torch_lights_a|%1 lights %2.
 wayfarer_they_shrug_ask_me|They shrug. "Ask me about work, if you are looking for some."
 wayfarer_i_have_work_but|I have work, but not for someone I don't trust yet. Earn the goodwill of my people first.
 wayfarer_since_you_ask_yes|Since you ask: yes. Your quest log has the details.
@@ -953,6 +953,7 @@ wayfarer_you_have_done_all|You have done all I asked, and I thank you. Come back
 weapon_broken| (broken)
 weapon_worn| (worn)
 wizard_you_can_t_do|You can't do that.
+wizard_room_broken|%1 is there, but does not work: %2
 wizard_updated|Updated %1
 wizard_or_a_player_s|, or a player's name
 wizard_give_a_room_s|Give a room's path, such as %1%2.
@@ -1051,6 +1052,8 @@ wizard_bad_path|A path has letters, digits, _ - and . in it, and no spaces.
 # What the engine itself says (read when the game starts; plain words, no {tags})
 engine_went_wrong|Something went wrong.
 engine_full|The server is full. Try again later.
+engine_made_way|The game is full, and you had not signed in yet: your place went to someone else. Try again in a moment.
+engine_timed_out|Timed out.
 engine_restarts|*** The game restarts for an update in %1 seconds. ***
 engine_line_cut|That line was too long: only the first %1 letters were taken.
 engine_wait|The magic here is worn out. Try again in a moment.
@@ -1100,6 +1103,15 @@ waiting_long|Something in the world is being mended, and the place where you sho
 waiting_over|The way is open again, and you walk on: %1.
 login_name_not_allowed|%1 cannot be taken as a name here. Choose another: 
 login_save_damaged|What the game keeps of %1 cannot be read just now. Nothing was changed. Please tell the administrator, who can put back an earlier copy.
+idle_warning|{danger}You have typed nothing for %1 minute{%1||s}.{/} Press Enter to stay; otherwise your connection is closed in %2 minute{%2||s}.
+idle_things|Your character then waits %1 minute{%1||s} for you. After that, what you carry is left lying here.
+idle_goodbye|You typed nothing for %1 minute{%1||s}, so your connection is closed. Your character waits %2 minute{%2||s} for you to come back.
+login_full|The game is full: the last places are kept for the people who look after it. Try again later.
+wrap_on|Long lines are broken between words, to fit your window ({%1?%1 letters wide|it did not say how wide it is: '{cmd:wrap} 80' sets it}).
+wrap_at|Long lines are broken between words, at %1 letters.
+wrap_off|Long lines are sent as they are.
+wrap_usual|Long lines are as the game sets them: broken to fit your window in a plain telnet program, and left to a client that folds them itself.
+wrap_help|{cmd:wrap} on | {cmd:wrap} off | {cmd:wrap} <20-500> | {cmd:wrap} usual
 player_quit_leaves|You would leave behind: %1. It lies on the floor and is gone after %2 minutes.%3 Type '{cmd:quit}' again to leave anyway.
 player_quit_store| At an inn, '{cmd:store} all' keeps it safe.
 player_quit_fighting|Not in the middle of a fight. Win it, get away, or fall.

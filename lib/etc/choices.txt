@@ -10,4 +10,5 @@ death_drop|all,carried,none
 permadeath|on,off
 combat_mode|rounds,turns
 dual_wield|on,off
+wrap_text|auto,off
 aggro|threat,first,weakest,random,off

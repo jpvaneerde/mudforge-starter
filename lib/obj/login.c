@@ -33,6 +33,7 @@ private void ask_name() {
 }
 
 private void logon() {
+    set_wrap("/obj/rules"->tune_text("wrap_text", "auto") == "off" ? 0 : -1);
     call_out("expire", 120);
     write("/daemon/message_d"->text("login_welcome_to", ({ "/obj/rules"->query_game_name() })) + "\n");
     ask_name();
@@ -1063,6 +1064,12 @@ private void enter() {
             old->set_language(language);
         old->reconnect();
         destruct(this_object());
+        return;
+    }
+    // the last places are for the staff, so that they can always come in
+    if (free_places() <= "/obj/rules"->tune("staff_places", 5) && !"/daemon/mod_d"->is_staff(name) && !player->is_wizard()) {
+        write("/daemon/message_d"->text("login_full", ({ })) + "\n");
+        give_up();
         return;
     }
     // a new character is only saved once it enters the game

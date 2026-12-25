@@ -91,25 +91,33 @@ int count_of(string who) {
     return n;
 }
 
-void sweep() {
-    if (!trusted())
-        return;
-    call_out("sweep", 3600);
+// what has stood its time goes back: every hour, and whenever someone looks
+private void clear_old() {
+    int any;
     foreach (int id in keys(listings))
-        if (listings[id]["until"] < time()) {
+        if (listings[id]["until"] <= time()) {
             string who = listings[id]["seller"];
             if (!returned[who])
                 returned[who] = ({ });
             returned[who] += ({ listings[id]["entry"] });
-            "/daemon/system_d"->ask("mail_d", "post", ({ who, "/daemon/message_d"->text("auction_auction_house", ({ })), "/daemon/message_d"->text("auction_your_did_not_sell", ({ listings[id]["entry"]["name"] })) }));
+            "/daemon/system_d"->ask("mail_d", "post", ({ who, "/daemon/message_d"->text("auction_auction_house", ({ })), "/daemon/message_d"->text("auction_your_did_not_sell", ({ capitalize(listings[id]["entry"]["name"]) })) }));
             map_delete(listings, id);
+            any = 1;
         }
-    save();
+    if (any)
+        save();
+}
+
+void sweep() {
+    if (!trusted())
+        return;
+    call_out("sweep", 3600);
+    clear_old();
 }
 
 private string line(int id) {
     mapping l = listings[id];
-    return "/daemon/message_d"->text("auction_days_left", ({ id, l["entry"]["name"], "/daemon/money_d"->text(l["price"]), capitalize(l["seller"]), (l["until"] - time()) / 86400 + 1 })) + "\n";
+    return "/daemon/message_d"->text("auction_days_left", ({ id, l["entry"]["name"], "/daemon/money_d"->text(l["price"]), capitalize(l["seller"]), (l["until"] - time() + 86399) / 86400 })) + "\n";
 }
 
 string command(object who, string arg) {
@@ -131,6 +139,7 @@ string command(object who, string arg) {
         verb = arg;
         rest = 0;
     }
+    clear_old();
     switch (verb) {
     case "":
     case "list":

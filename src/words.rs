@@ -9,6 +9,8 @@ static WORDS: OnceLock<HashMap<String, String>> = OnceLock::new();
 const BUILT_IN: &[(&str, &str)] = &[
     ("engine_went_wrong", "Something went wrong."),
     ("engine_full", "The server is full. Try again later."),
+    ("engine_made_way", "The game is full, and you had not signed in yet: your place went to someone else. Try again in a moment."),
+    ("engine_timed_out", "Timed out."),
     ("engine_restarts", "*** The game restarts for an update in %1 seconds. ***"),
     ("engine_line_cut", "That line was too long: only the first %1 letters were taken."),
     ("engine_wait", "The magic here is worn out. Try again in a moment."),

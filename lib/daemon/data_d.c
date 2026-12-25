@@ -195,6 +195,21 @@ string *lines(string file) {
     return out + (file_lines(file) || ({ })) + (file_lines("/game" + file) || ({ }));
 }
 
+// which of those places the setting that counts is written in, with its line: "/game/systems/moons/rules.txt:3"
+private string set_in(string file, string key) {
+    string *places = ({ });
+    foreach (string dir in "/daemon/system_d"->folders())
+        places += ({ dir + file[5..], "/game" + dir + file[5..] });
+    places += ({ file, "/game" + file });
+    for (int i = sizeof(places) - 1; i >= 0; i -= 1) {
+        string *text = file_lines(places[i]) || ({ });
+        for (int at = sizeof(text) - 1; at >= 0; at -= 1)
+            if (strsrch(text[at], key + "|") == 0)
+                return places[i] + ":" + (at + 1);
+    }
+    return file;
+}
+
 // A number of game.txt or rules.txt that would break the game is brought back between its limits, and reported; so is a word that means nothing.
 string within(string file, string key, string value) {
     int n;
@@ -208,21 +223,23 @@ string within(string file, string key, string value) {
     }
     if (value != "" && (choices[key] || strsrch(key, "feature_") == 0)) {
         string *may = choices[key] || ({ "on", "off", "1", "0", "yes", "no", "true", "false" });
-        if (member(may, trim(value)) >= 0)
-            return trim(value);
-        problem(file, 0, key + ": '" + value + "' is not one of " + implode(may, ", ") + "; the usual one is used");
+        // (capitals do not matter: On is on)
+        foreach (string word in may)
+            if (lower_case(word) == lower_case(trim(value)))
+                return word;
+        problem(set_in(file, key), 0, key + ": '" + value + "' is not one of " + implode(may, ", ") + "; the usual one is used");
         return "";
     }
     if (!limits[key] || value == "")
         return value;
     if (!whole(value)) {
-        problem(file, 0, key + ": '" + value + "' is not a whole number; the usual one is used");
+        problem(set_in(file, key), 0, key + ": '" + value + "' is not a whole number; the usual one is used");
         return "";
     }
     n = to_int(value);
     if (n >= limits[key][0] && n <= limits[key][1])
         return value;
     n = n < limits[key][0] ? limits[key][0] : limits[key][1];
-    problem(file, 0, key + ": " + value + " is not between " + limits[key][0] + " and " + limits[key][1] + "; " + n + " is used");
+    problem(set_in(file, key), 0, key + ": " + value + " is not between " + limits[key][0] + " and " + limits[key][1] + "; " + n + " is used");
     return "" + n;
 }

@@ -114,12 +114,15 @@ def table_of(system, name):
 def exists_c(path):
     return os.path.isfile(LIB + own(path + ".c"))
 
+SET_IN = {}     # (game.txt or rules.txt, setting): the file and the line that count
 def settings(path):
     out = {}
-    for line in "\n".join(read(p) or "" for p in [p + d + path[4:] for d in SYSTEMS for p in ("", "/game")] + [path, "/game" + path]).split("\n"):
-        if line and line[0] != "#" and "|" in line:
-            k, v = line.split("|", 1)
-            out[k] = re.sub(r"\s{2,}#.*$", "", v).strip() if path.endswith("rules.txt") else v
+    for p in [p + d + path[4:] for d in SYSTEMS for p in ("", "/game")] + [path, "/game" + path]:
+        for n, line in enumerate((read(p) or "").split("\n"), 1):
+            if line and line[0] != "#" and "|" in line:
+                k, v = line.split("|", 1)
+                out[k] = v.split("#")[0].strip() if path.endswith("rules.txt") else v
+                SET_IN[path, k] = (p, n)
     return out
 
 # a game may do without the overland map
@@ -249,16 +252,17 @@ for where, its in (("/etc/game.txt", game), ("/etc/rules.txt", rules)):
     for _, f in rows("/etc/limits.txt"):
         v = its.get(f[0], "")
         if v == "": continue
-        if not re.fullmatch(r"-?\d+", v): problem(where, 0, f"{f[0]}: '{v}' is not a whole number")
-        elif not int(f[1]) <= int(v) <= int(f[2]): problem(where, 0, f"{f[0]}: {v} is not between {f[1]} and {f[2]}" + (f" ({f[3]})" if len(f) > 3 and f[3] else ""))
+        at = SET_IN[where, f[0]]
+        if not re.fullmatch(r"-?\d+", v): problem(*at, f"{f[0]}: '{v}' is not a whole number")
+        elif not int(f[1]) <= int(v) <= int(f[2]): problem(*at, f"{f[0]}: {v} is not between {f[1]} and {f[2]}" + (f" ({f[3]})" if len(f) > 3 and f[3] else ""))
     words = {f[0]: f[1].split(",") for _, f in rows("/etc/choices.txt")}
     for k, v in its.items():
         may = words.get(k) or (["on", "off", "1", "0", "yes", "no", "true", "false"] if k.startswith("feature_") else None)
-        if may and v.strip() and v.strip() not in may: problem(where, 0, f"{k}: '{v}' is not one of {', '.join(may)}")
+        if may and v.strip() and v.strip().lower() not in [m.lower() for m in may]: problem(*SET_IN[where, k], f"{k}: '{v}' is not one of {', '.join(may)}")
     # a setting that nothing asks for: a slip of the pen, or one that has another name now
     for k in its:
         if f'"{k}"' not in CODE and "{rule:" + k + "}" not in CODE + TABLES + MESSAGES and not k.startswith(("feature_", "place_")) and k not in MOVED:
-            unasked(where, 0, "nothing asks for a setting", k, [x for x in set(its) | set(words) | {f[0] for _, f in rows("/etc/limits.txt")} if x != k and f'"{x}"' in CODE])
+            unasked(*SET_IN[where, k], "nothing asks for a setting", k, [x for x in set(its) | set(words) | {f[0] for _, f in rows("/etc/limits.txt")} if x != k and f'"{x}"' in CODE])
 for n, f in rows("/etc/names.txt"):
     if f[1] not in ("whole", "part", "free"): problem("/etc/names.txt", n, f"{f[0]}: '{f[1]}' is not whole, part or free")
 for n, f in rows("/etc/limits.txt"):
@@ -754,6 +758,11 @@ for n, f in rows("/etc/commands.txt"):
     for x in (f[1] or f[0]).split(",") if f[1] != "-" else []:
         if x in words: problem("/etc/commands.txt", n, f"the word '{x}' is typed for {words[x]} and for {f[0]}")
         words[x] = f[0]
+# (a direction, a skill or a social that is typed like a command never gets its turn)
+TYPED_BY = {x: f[0] for n, f in rows("/etc/directions.txt") for x in [f[0]] + f[2:3] if x}
+for n, f in rows("/etc/skills.txt"):
+    if f[0] in words: problem("/etc/skills.txt", n, f"the skill '{f[0]}' can never be used: that word is the command '{words[f[0]]}'")
+    elif f[0] in TYPED_BY: problem("/etc/skills.txt", n, f"the skill '{f[0]}' can never be used: that word is a direction")
 
 for note in notes: print("note:", note)
 if problems:

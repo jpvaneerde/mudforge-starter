@@ -151,7 +151,7 @@ void client_ready() {
         return;
     if (!reader_set && c["screen_reader"] && !reader_mode) {
         reader_mode = 1;
-        set_colour(0);
+        this_object()->use_colours();
         write("/daemon/message_d"->text("player_your_client_reports_a", ({  })) + "\n");
     }
 }

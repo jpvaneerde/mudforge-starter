@@ -91,6 +91,7 @@ leave||self|party_leave||parties|
 psay|psay,p|self|party_say||parties|
 # settings, account and help
 colour|colour,color|self|colour_cmd|||
+wrap||self|wrap_cmd|||
 screenreader||self|screenreader_cmd|||
 alias||self|alias_cmd|||
 unalias||self|unalias_cmd|||

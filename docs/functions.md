@@ -57,6 +57,8 @@ Not there: `#'name`, `#if`, references (`&x`), `...` in a call, mappings with se
 | `query_verb()` `notify_fail(text)` | the word that was typed; what is said when nothing took the command |
 | `input_to("function", hidden)` | the next line this player types goes to that function; 1 hides it |
 | `query_client(ob)` `query_ip(ob)` | what the player's program told us (width, terminal, screen reader); their address |
+| `query_idle(ob)` | seconds since they last typed something; -1 when nobody is connected |
+| `free_places()` | how many more players the server takes (`MUD_CONNECTIONS`) |
 | `exec(to, from)` | hands a connection to another object |
 | `save_soon()` | in a player: save when this command is over |
 
@@ -71,6 +73,7 @@ Use `/daemon/message_d` for what the game says, so that it can be changed and tr
 | `style(text, "bold red", "danger")` | a colour; with a name, players may change it for themselves |
 | `gmcp("Char.Vitals", mapping)` `room_id(path)` | for programs that show it: data, and a number for a room |
 | `custom_prompt(1)` `set_colour(1)` `own_colours(mapping)` | in a player: what `query_prompt()` gives is the prompt; colours on; their own colours |
+| `set_wrap(n)` | in a player: break lines longer than n letters between words; 0 not, -1 as wide as the window of a plain telnet program, -2 as the window of any |
 
 ## Time
 
@@ -143,5 +146,5 @@ function that gives something away starts with `if (!trusted()) return 0;`. `tra
 ## Only for the game's own code
 
 `admin_code`, `auth_confirm`, `auth_providers`, `auth_start`, `check_password`, `engine_panic`, `erase_from_logs`, `hash_password`, `legacy_login`, `mail_check`, `mail_code`,
-`mail_enabled`, `memory_report`, `query_admin`, `recent_errors`, `redis_cmd`, `redis_enabled`, `shutdown`, `socket_connect`, `socket_listen`, `socket_udp`,
+`mail_enabled`, `memory_report`, `note_error`, `query_admin`, `recent_errors`, `redis_cmd`, `remove_interactive`, `redis_enabled`, `shutdown`, `socket_connect`, `socket_listen`, `socket_udp`,
 `socket_write`, `socket_sendto`, `socket_close` (this machine only), `db_open`, `db_exec`, `db_close` (SQLite). The notes beside each in `src/driver/efun.rs` say what it does.

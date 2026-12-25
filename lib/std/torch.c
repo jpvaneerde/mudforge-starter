@@ -24,9 +24,9 @@ void burn_out() {
     object holder = environment();
     lit = 0;
     if (holder && living(holder))
-        "/daemon/message_d"->send(holder, "torch_your_sputters_and_goes", ({ short_desc }));
+        "/daemon/message_d"->send(holder, "torch_your_sputters_and_goes", ({ capitalize(short_desc) }));
     else if (holder)
-        "/daemon/message_d"->send_room(holder, "torch_a_sputters_and_goes", ({ short_desc }));
+        "/daemon/message_d"->send_room(holder, "torch_a_sputters_and_goes", ({ capitalize(short_desc) }));
     destruct(this_object());
 }
 

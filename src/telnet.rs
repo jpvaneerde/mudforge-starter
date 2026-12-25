@@ -53,6 +53,11 @@ pub struct Telnet {
 
 const MAX_SUB: usize = 1024;
 
+/// The most bytes one line may take: the letters of the longest line, and what a client says about itself in between.
+pub fn most_bytes(max_line: usize) -> usize {
+    (max_line * 4).max(12 * 1024) + 4 * 1024
+}
+
 /// Our answers go out on the connection's own channel. The handle is weak: when the game lets the
 /// connection go, nothing here keeps it open.
 fn reply(out: &WeakSender<Vec<u8>>, bytes: Vec<u8>) {
@@ -70,7 +75,7 @@ impl Telnet {
         loop {
             let byte = r.read_u8().await.ok()?;
             self.taken += 1;
-            if self.taken > 16 * 1024 {
+            if self.taken > most_bytes(max_line) {
                 return None; // nothing but telnet chatter
             }
             // Enter is CR LF, but older programs send CR NUL, or CR alone: the line ends at the CR, and what belongs to it is passed over
@@ -97,7 +102,7 @@ impl Telnet {
                                 } else if data.len() < MAX_SUB {
                                     data.push(b);
                                 }
-                                if self.taken > 16 * 1024 {
+                                if self.taken > most_bytes(max_line) {
                                     return None;
                                 }
                             }
