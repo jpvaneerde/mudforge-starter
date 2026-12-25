@@ -298,7 +298,6 @@ wizard_usage_dig_direction_room|Usage: dig <direction> <room name>
 wizard_describe_this_room_as|Describe this room as what?
 wizard_usage_advance_player_level|Usage: advance <player> <level>
 wizard_level_between|A level is from 1 to %1 (max_level in rules.txt).
-wizard_done|Done.
 wizard_already_level|%1 is level %2 already. A level only goes up.
 wizard_is_now_level|%1 is now level %2.
 wizard_no_such_class|There is no class %1. There are: %2.

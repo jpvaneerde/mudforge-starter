@@ -3,7 +3,7 @@ import glob,os,re,shutil,socket,subprocess,sys,tempfile,time
 import testworld
 tmp=tempfile.mkdtemp(); shutil.copytree("lib",tmp+"/lib",ignore=shutil.ignore_patterns("data"))
 testworld.install(tmp+"/lib")
-_rp=tmp+"/lib/obj/rules.c"; _t=open(_rp).read(); open(_rp,"w").write(_t.replace('string query_tutorial_room() { return "/daemon/config_d"->get("tutorial_room"); }','string query_tutorial_room() { return 0; }'))
+_gp=tmp+"/lib/etc/game.txt"; _t=open(_gp).read(); open(_gp,"w").write(re.sub(r"(?m)^tutorial_room\|.*","tutorial_room|",_t))
 L=tmp+"/lib"
 def words(name,w):
     for f in [L+"/etc/commands.txt"]+glob.glob(L+"/systems/*/commands.txt"):

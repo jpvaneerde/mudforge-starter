@@ -6,11 +6,12 @@
 The new folder gets the engine, the mudlib, the systems, the tests and a world of one square with a room for each
 service around it, all yours to rename and rewrite. The play tests keep working there, because they bring their own
 world (testworld/). Nothing in the folder you run this from is changed."""
-import argparse, glob, os, re, shutil, subprocess, sys
+import argparse, glob, hashlib, json, os, re, shutil, subprocess, sys
 
 SOURCE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 AREA = "/area/start"
-LEAVE = {".git", "target", "__pycache__", ".claude"}
+LEAVE = {".git", "target", "__pycache__", ".claude", "update-review", ".starter.json"}
+RECORD = ".starter.json"     # in a game: which files came from the starter, and what they were then (for tools/update_game.py)
 
 # file name: (base class, short, long, props, exits, stock)
 ROOMS = {
@@ -43,8 +44,8 @@ NOTES = """# Your starting area
 (lockers, potions), the shop, the market hall, the bank, the smithy, the estate office and the boutique. A room
 offers a service through a property (`set_prop("bank", 1)`), so rename and move them as you like.
 
-Not made for you: monsters, quests, places to gather crafting materials, a raid boss. `docs/building.md` shows how
-to add them. The settings that point into this area are in `lib/game/etc/game.txt`.
+Not made for you: monsters, quests, places to gather crafting materials, a raid boss. `help building` in the game shows how
+to make them there; `docs/making-your-game.md` tells about the files, and the starter has a demo area with an example of each. The settings that point into this area are in `lib/game/etc/game.txt`.
 """
 
 
@@ -68,7 +69,7 @@ Open <http://localhost:8080/play>. The character with the name in `MUD_ADMIN` is
 | `lib/game/` | your settings, lists, messages, help pages, map and plugins; they stand in front of the starter's |
 | `lib/area/` | your rooms, monsters, things and quests; `lib/area/start` is where everyone begins |
 
-Everything else came with the starter. Leave it as it is, so that a newer starter can be merged in.
+Everything else came with the starter. Leave it as it is: then a newer starter goes in by itself, with its `tools/update_game.py`.
 `docs/making-your-game.md` shows how to change each part, `docs/reference.md` lists every setting.
 
 ## Check it
@@ -79,7 +80,8 @@ Everything else came with the starter. Leave it as it is, so that a newer starte
 
 LAYER = """# What this game changes
 
-Files here stand in front of the starter's, so the starter's own files stay untouched and a newer version can be merged in.
+Files here stand in front of the starter's, so the starter's own files stay untouched and a newer starter can take their place
+(`tools/update_game.py`, see docs/making-your-game.md).
 
 - `game/etc/<table>.txt`: rows added to a table, or in place of the row with the same name. `-name` takes a row away; a first
   line `!replace` starts the table from nothing. The same for a system's own tables: `game/systems/<name>/<table>.txt`.
@@ -89,6 +91,64 @@ Files here stand in front of the starter's, so the starter's own files stay unto
 
 See docs/making-your-game.md.
 """
+
+
+def moved(text):
+    """a text of the starter that names the demo area, for a game that has its own area instead"""
+    return text.replace("/area/demo/", AREA + "/").replace(AREA + "/room/village_square", AREA + "/room/square")
+
+
+def moved_back(text):
+    return text.replace(AREA + "/room/square", "/area/demo/room/village_square").replace(AREA + "/", "/area/demo/")
+
+
+def demo_rows(lib):
+    """the rows of the starter's tables that point into the demo area, pointed at the game's own: file (/etc/game.txt) : rows"""
+    out = {}
+    for path in sorted(glob.glob(lib + "/etc/*.txt") + glob.glob(lib + "/systems/*/*.txt")):
+        rows = [moved(l) for l in open(path, encoding="utf-8").read().split("\n") if "/area/demo/" in l and not l.startswith("#")]
+        if rows:
+            out[path[len(lib):].replace(os.sep, "/")] = rows
+    return out
+
+
+def bring_items(target):
+    """the things that the rooms, the settings, the recipes and the tutorial name"""
+    lib, brought = os.path.join(target, "lib"), []
+    wanted = set()
+    for path in glob.glob(lib + "/**/*", recursive=True):
+        if os.path.isfile(path) and path.endswith((".c", ".txt")) and not path.startswith(os.path.join(lib, "data")):
+            wanted |= set(re.findall(AREA + r"/item/([a-z0-9_]+)", open(path, encoding="utf-8", errors="replace").read()))
+    for item in sorted(wanted):
+        source, to = os.path.join(SOURCE, "testworld", "area", "testworld", "item", item + ".c"), f"{lib}{AREA}/item/{item}.c"
+        if os.path.exists(source) and not os.path.exists(to):
+            os.makedirs(os.path.dirname(to), exist_ok=True)
+            shutil.copy(source, to)
+            brought.append(item)
+    return brought
+
+
+def blob(data):
+    """the name git gives to a file with this in it, whatever line ends it has on this computer"""
+    data = data.replace(b"\r\n", b"\n")
+    return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
+
+
+def starter_files(root, demo=False):
+    """the files of a starter that a game gets, and that stay the starter's: not the demo, nor what a game writes itself"""
+    apart = ["README.md", "lib/game/", "lib/data/", "lib/wizards/", "lib/area/built/", "lib/room/built/"] + ([] if demo else ["lib/area/demo/"])
+    if os.path.isdir(os.path.join(root, ".git")) or os.path.isfile(os.path.join(root, ".git")):
+        names = subprocess.run(["git", "ls-files", "-z", "-c", "-o", "--exclude-standard"], cwd=root, capture_output=True, check=True).stdout.decode().split("\0")
+    else:
+        names = [os.path.relpath(os.path.join(d, f), root).replace(os.sep, "/") for d, _, fs in os.walk(root) for f in fs]
+    return sorted(n for n in names if n and not LEAVE & set(n.split("/")) and not any(n == a or a.endswith("/") and n.startswith(a) for a in apart)
+                  and os.path.isfile(os.path.join(root, n)))
+
+
+def record(target, demo=False):
+    """writes down what the starter's files were, so that a later update knows which of them the game has changed"""
+    files = {n: blob(open(os.path.join(SOURCE, n), "rb").read()) for n in starter_files(SOURCE, demo)}
+    write(os.path.join(target, RECORD), json.dumps({"about": "The starter's files as this game got them. tools/update_game.py reads and writes this; keep it.", "files": files}, indent=0) + "\n")
 
 
 def write(path, text):
@@ -128,19 +188,12 @@ def make(target, name):
     lib = os.path.join(target, "lib")
     area = lib + AREA
 
-    # What this game changes goes in lib/game, and the starter's own tables stay as they are, so that a newer starter can be
-    # merged in later. Rows that pointed at the demo point at the new area.
-    def moved(text):
-        return text.replace("/area/demo/", AREA + "/").replace(AREA + "/room/village_square", AREA + "/room/square")
-
+    # What this game changes goes in lib/game, and the starter's own tables stay as they are, so that a newer starter can take
+    # their place later. Rows that pointed at the demo point at the new area.
     for path in glob.glob(lib + "/area/**/*", recursive=True):
         if os.path.isfile(path) and path.endswith((".c", ".txt")) and "/area/demo/" in open(path).read():
             write(path, moved(open(path).read()))
-    own = {}
-    for path in glob.glob(lib + "/etc/*.txt") + glob.glob(lib + "/systems/*/*.txt"):
-        rows = [moved(l) for l in open(path).read().split("\n") if "/area/demo/" in l and not l.startswith("#")]
-        if rows:
-            own[path[len(lib):]] = rows
+    own = demo_rows(lib)
 
     for file, spec in ROOMS.items():
         write(f"{area}/room/{file}.c", room(*spec))
@@ -165,17 +218,8 @@ def make(target, name):
     write(lib + "/game/map/entries.txt", "# x|y|room: the room a place's square leads into (its exit 'in'); the room's exit 'out' leads back\n"
           f"8|11|{AREA}/room/square\n")
 
-    # bring over the things the rooms, the settings, the recipes and the tutorial name
-    wanted = set()
-    for path in glob.glob(lib + "/**/*", recursive=True):
-        if os.path.isfile(path) and path.endswith((".c", ".txt")):
-            wanted |= set(re.findall(AREA + r"/item/([a-z0-9_]+)", open(path).read()))
-    wanted.discard("")
-    for item in sorted(wanted):
-        source = os.path.join(SOURCE, "testworld", "area", "testworld", "item", item + ".c")
-        if os.path.exists(source):
-            os.makedirs(area + "/item", exist_ok=True)
-            shutil.copy(source, f"{area}/item/{item}.c")
+    bring_items(target)
+    record(target)
     # the Mudlet package carries the new game's name
     subprocess.run([sys.executable, os.path.join(target, "tools", "make_mudlet_package.py")], check=True)
 

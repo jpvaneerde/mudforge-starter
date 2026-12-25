@@ -45,6 +45,8 @@ pub struct Telnet {
     asked_type: u8,
     last_type: String,
     compressing: bool,
+    /// the last byte was the CR that ended a line
+    after_cr: bool,
     /// Commands still to hand out from one line of several arrow keys.
     queued: Vec<String>,
 }
@@ -70,6 +72,11 @@ impl Telnet {
             self.taken += 1;
             if self.taken > 16 * 1024 {
                 return None; // nothing but telnet chatter
+            }
+            // Enter is CR LF, but older programs send CR NUL, or CR alone: the line ends at the CR, and what belongs to it is passed over
+            let after = std::mem::replace(&mut self.after_cr, byte == b'\r');
+            if after && (byte == b'\n' || byte == 0) {
+                continue;
             }
             match byte {
                 IAC => {
@@ -121,7 +128,7 @@ impl Telnet {
                         _ => {}
                     }
                 }
-                b'\n' => {
+                b'\n' | b'\r' => {
                     // arrow keys sent as a line (a client without key bindings): up, down, right, left walk
                     if let Some(mut walk) = arrows(&self.line) {
                         self.line.clear();

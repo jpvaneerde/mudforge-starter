@@ -2,7 +2,7 @@
 """Checks the game's data files without starting the server: every table against /etc/schema.txt, and the references between
 files (a skill's classes exist, a room path exists, a message key is defined, a command's daemon has its function...).
 Exit code 1 means problems."""
-import glob, os, re, sys
+import difflib, glob, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LIB = sys.argv[1] if len(sys.argv) > 1 else ROOT + "/lib"   # a path to another lib can be given
@@ -234,13 +234,33 @@ def formula_error(text, names):
     if not e and pos[0] < len(toks): e = f"unexpected '{peek()}'"
     return e
 
-# ---- numbers that would break the game, and formulas that would
+# ---- numbers and words that would break the game, and formulas that would
+MOVED = {"tinker_wares": "caravan_wares", "feature_tinkers": "feature_caravans", "pet_kinds": "a kinds.txt in /game/systems/pets"}     # settings of older starters
+SOURCES = [p for p in glob.glob(LIB + "/**/*.c", recursive=True) if not p.startswith((LIB + "/data/", LIB + "/wizards/"))]
+CODE = "\n".join(open(p, encoding="utf-8", errors="replace").read() for p in SOURCES + glob.glob(ROOT + "/src/**/*.rs", recursive=True))
+TABLES = "\n".join(open(p, encoding="utf-8", errors="replace").read() for p in glob.glob(LIB + "/**/*.txt", recursive=True) if os.path.basename(p) != "messages.txt" and not p.startswith((LIB + "/data/", LIB + "/lang/", LIB + "/game/lang/")))
+MESSAGES = "\n".join(open(p, encoding="utf-8", errors="replace").read() for p in glob.glob(LIB + "/**/messages.txt", recursive=True) if not p.startswith(LIB + "/data/"))
+def unasked(where, line, text, word, among):
+    """something of this game that nothing uses: a mistake when it looks like a name there is, else a remark (of a system that was taken out, say)"""
+    close = difflib.get_close_matches(word, sorted(among), 1, 0.75)
+    if close: problem(where, line, f"{text} '{word}' (is it {close[0]}?)")
+    else: notes.append(f"{where}{':' + str(line) if line else ''}: {text} '{word}'")
 for where, its in (("/etc/game.txt", game), ("/etc/rules.txt", rules)):
     for _, f in rows("/etc/limits.txt"):
         v = its.get(f[0], "")
         if v == "": continue
         if not re.fullmatch(r"-?\d+", v): problem(where, 0, f"{f[0]}: '{v}' is not a whole number")
         elif not int(f[1]) <= int(v) <= int(f[2]): problem(where, 0, f"{f[0]}: {v} is not between {f[1]} and {f[2]}" + (f" ({f[3]})" if len(f) > 3 and f[3] else ""))
+    words = {f[0]: f[1].split(",") for _, f in rows("/etc/choices.txt")}
+    for k, v in its.items():
+        may = words.get(k) or (["on", "off", "1", "0", "yes", "no", "true", "false"] if k.startswith("feature_") else None)
+        if may and v.strip() and v.strip() not in may: problem(where, 0, f"{k}: '{v}' is not one of {', '.join(may)}")
+    # a setting that nothing asks for: a slip of the pen, or one that has another name now
+    for k in its:
+        if f'"{k}"' not in CODE and "{rule:" + k + "}" not in CODE + TABLES + MESSAGES and not k.startswith(("feature_", "place_")) and k not in MOVED:
+            unasked(where, 0, "nothing asks for a setting", k, [x for x in set(its) | set(words) | {f[0] for _, f in rows("/etc/limits.txt")} if x != k and f'"{x}"' in CODE])
+for n, f in rows("/etc/names.txt"):
+    if f[1] not in ("whole", "part", "free"): problem("/etc/names.txt", n, f"{f[0]}: '{f[1]}' is not whole, part or free")
 for n, f in rows("/etc/limits.txt"):
     if int(f[1]) > int(f[2]): problem("/etc/limits.txt", n, f"{f[0]}: the least is more than the most")
 
@@ -255,7 +275,7 @@ def figure(text, **names):
     except ZeroDivisionError: return 0
 
 # ---- game.txt
-for old, new in {"tinker_wares": "caravan_wares", "feature_tinkers": "feature_caravans", "pet_kinds": "a kinds.txt in /game/systems/pets"}.items():
+for old, new in MOVED.items():
     if old in game: problem("/etc/game.txt", 0, f"{old} is now {new}")
 for k in game:
     if k.startswith("feature_") and k[8:] not in FEATURES and k != "feature_tinkers":
@@ -575,7 +595,7 @@ for where, n, f in [("/etc/messages.txt", n, f) for n, f in rows("/etc/messages.
             depth -= 1
             if depth < 0: problem(where, n, f"{key}: {{/}} closes nothing"); depth = 0
         elif inside.startswith("cmd:") or re.fullmatch(r"place:[a-z_]+", inside):
-            pass
+            if inside[:6] == "place:" and "place_" + inside[6:] not in game: problem(where, n, f"{key}: there is no place_{inside[6:]} in game.txt")
         elif inside.startswith("rule:"):
             if inside[5:] not in rules: problem(where, n, f"{key}: there is no rule '{inside[5:]}' in rules.txt")
         elif inside in ("coin", "Coin") or re.fullmatch(r"\$\d+", inside):
@@ -597,6 +617,11 @@ for where, n, f in [("/etc/messages.txt", n, f) for n, f in rows("/etc/messages.
     elif key not in messages: problem(where, n, f"'{key}' is not a message of messages.txt (any more)")
     elif top > messages[key]: problem(where, n, f"'{key}' uses %{top}, but the message has only {messages[key]} part(s)")
 defined = set(messages)
+# a message of this game's own that nothing says: misspelled, or the starter has given it another name
+starters = {f[0] for p in ["/etc/messages.txt"] + [d + "/messages.txt" for d in SYSTEMS] if read(p) is not None for _, f in _rows(p, "/etc/messages.txt")}
+for p in ["/game/etc/messages.txt"] + ["/game" + d + "/messages.txt" for d in SYSTEMS]:
+    for n, f in _rows(p, "/etc/messages.txt") if read(p) is not None else []:
+        if f[0] not in starters and not re.search(r"\b" + re.escape(f[0]) + r"\b", CODE + TABLES): unasked(p, n, "nothing says a message", f[0], starters)
 for key, where, line in sorted(MSGKEYS):
     if key not in defined: problem(where, line, f"message key '{key}' is not in messages.txt")
 
