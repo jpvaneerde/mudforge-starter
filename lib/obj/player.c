@@ -139,6 +139,9 @@ private void follow_names() {
     discipline = by->now("discipline", discipline);
     also = by->listed("class", also);
     by->keyed("skill", ranks);
+    by->keyed("skill", kept_waits);
+    if (left_at)
+        left_at = by->place(left_at);
     by->keyed("attribute", trained);
     by->keyed("pool", pool);
     by->keyed("quest", props["story"]);
@@ -222,11 +225,59 @@ private int rebuild(mapping entry, object where) {
     return 1;
 }
 
+// ----- what goes on after signing out, so that it is no way to be rid of it (keep_waits and keep_effects in rules.txt) -----
+mapping kept_waits = ([ ]);      // skill : when it can be used again
+mapping kept_potions = ([ ]);    // kind of potion : when the next may be drunk
+mapping kept_effects = ([ ]);    // effect : ({ rounds left, strength })
+string left_at;                  // the room we were in, when it is one that holds on to people (its may_recall refuses)
+
+private mapping not_over(mapping times) {
+    mapping out = ([ ]);
+    foreach (string what in keys(times))
+        if (times[what] > time())
+            out[what] = times[what];
+    return out;
+}
+
+private string held_here() {
+    object room = environment();
+    if (fell_at || hp <= 0 || strsrch(file_name(room), "#") >= 0)
+        return 0;
+    return "/daemon/event_d"->may("recall", this_object(), "/obj/rules"->query_race_start(query_race())) ? file_name(room) : 0;
+}
+
+private void note_what_lasts() {
+    if (!environment())
+        return;
+    left_at = held_here();
+    kept_waits = not_over(ready);
+    kept_potions = not_over(potion_until);
+    kept_effects = ([ ]);
+    foreach (string what in keys(effects))
+        if (!lent[what])
+            kept_effects[what] = ({ effects[what][0], effects[what][1] });
+}
+
+private void take_up_what_lasts() {
+    if ("/obj/rules"->tune_text("keep_waits", "on") != "off") {
+        ready = not_over(kept_waits);
+        potion_until = not_over(kept_potions);
+    }
+    // an effect goes on where it was: it does not begin again. Where the rule is off it ends here, as it should (see effect_words.txt)
+    foreach (string what in keys(kept_effects))
+        if ("/daemon/effect_d"->is_effect(what))
+            effects[what] = kept_effects[what] + ({ 0 });
+    if ("/obj/rules"->tune_text("keep_effects", "on") == "off")
+        foreach (string gone in keys(effects))
+            remove_effect(gone);
+}
+
 void save_me() {
     if (!trusted())
         return;
     if (!name || !password_hash)
         return;
+    note_what_lasts();
     carried = broken + ({ });
     foreach (object ob in all_inventory(this_object()))
         if (!ob->query_unique())
@@ -238,6 +289,7 @@ void save_me() {
 void enter_game() {
     if (!from_login())
         return;
+    string held = left_at;
     set_living_name(name);
     set_short(capitalize(name));
     set_ids(({ name }));
@@ -248,6 +300,7 @@ void enter_game() {
     if (hp <= 0)
         hp = max_hp;
     fell_at = 0;
+    take_up_what_lasts();
     use_colours();
     call_out("client_ready", 2);
     commands();
@@ -262,7 +315,7 @@ void enter_game() {
     } else {
         if (!tutorial)
             tutorial = 2;      // a character from before the tutorial
-        move_object("/obj/rules"->query_race_start(query_race()));
+        move_object(held && "/obj/rules"->room_loads(held) ? held : "/obj/rules"->query_race_start(query_race()));
     }
     "/daemon/message_d"->say("player_arrives", ({ capitalize(name) }));
     write("/daemon/message_d"->text("player_type_help_for_commands", ({  })) + "\n");
@@ -666,6 +719,7 @@ nosave int warned_at;       // when 'quit' last said what would be left behind
 
 private int quit(string arg) {
     object *behind = left_behind();
+    string no;
     if (arg)
         arg = lower_case(arg);
     // a full disk, say: better to stay than to lose it
@@ -675,6 +729,10 @@ private int quit(string arg) {
     }
     if (in_fight() && "/obj/rules"->tune_text("quit_in_fight", "off") != "on") {
         write("/daemon/message_d"->text("player_quit_fighting", ({ })) + "\n");
+        return 1;
+    }
+    if ((no = "/daemon/event_d"->may("quit", this_object()))) {
+        write(no);
         return 1;
     }
     // first say what it costs (quit_warning in rules.txt); the second time they mean it

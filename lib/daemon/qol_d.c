@@ -231,7 +231,7 @@ string scan(object who) {
 }
 
 string recall(object who) {
-    string name = who->query_name();
+    string name = who->query_name(), home, no;
     int wait;
     if (!trusted())
         return 0;
@@ -242,7 +242,12 @@ string recall(object who) {
     wait = last_recall[name] + 60 * "/obj/rules"->tune("recall_minutes", 5) - time();
     if (wait > 0)
         return "/daemon/message_d"->text("qol_you_must_wait_more_seconds", ({ wait })) + "\n";
+    home = "/obj/rules"->query_race_start(who->query_race());
+    // a prison, a maze: a room may hold on to whoever is in it
+    no = "/daemon/event_d"->may("recall", who, home);
+    if (no)
+        return no;
     last_recall[name] = time();
-    who->recall_to("/obj/rules"->query_race_start(who->query_race()));
+    who->recall_to(home);
     return "";
 }

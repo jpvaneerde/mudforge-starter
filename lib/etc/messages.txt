@@ -902,7 +902,7 @@ resting_sits_down_to_rest|%1 sits down to rest.
 resting_you_lie_down_and|You lie down and fall asleep. You recover %1 times as fast, but anything that finds you catches you off guard. '{cmd:wake}' gets you up.
 resting_lies_down_and_falls|%1 lies down and falls asleep.
 resting_you_flee_on_your|You flee on your own below %1% of your health.
-resting_wimpy_is_off_you|Wimpy is off: you fight to the end. '{cmd:wimpy} <percent>' (up to 50) changes it.
+resting_wimpy_is_off_you|Wimpy is off: you fight to the end. '{cmd:wimpy} <percent>' (up to %1) changes it.
 resting_you_will_flee_on|You will flee on your own below %1% of your health{%2? (once every %2 seconds)|}.
 resting_wimpy_off|Wimpy off.
 shopping_you_already_carry_a|You already carry a bag.

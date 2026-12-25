@@ -132,6 +132,22 @@ string way_called(string word) {
 string query_exit(string dir) { return query_exits()[dir]; }
 // the way, unless a shut door is in it
 string query_open_exit(string dir) { return door_shut(dir) ? 0 : query_exits()[dir]; }
+// a way that this one could take right now, any of them: for whoever runs away. Not through a shut door or a gate that keeps them out,
+// and not where a may_move() refuses it (who may be a monster). 0 when there is none
+string way_out(object who) {
+    mapping all = query_exits();
+    string *ways = keys(all);
+    int through = "/obj/rules"->tune_text("flee_through_doors", "off") == "on";
+    while (sizeof(ways)) {
+        string way = ways[random(sizeof(ways))];
+        ways -= ({ way });
+        // a monster has no standing with anybody: a gate stops it
+        if ((!door_shut(way) || through) && !(who->is_player() ? gate_block(way, who) : gates[way] ? "shut" : 0)
+            && !"/daemon/event_d"->may("move", who, way, all[way]) && "/obj/rules"->room_loads(all[way]))
+            return way;
+    }
+    return 0;
+}
 
 // ---------- doors ----------
 // add_door("north", "closed") or add_door("north", "locked", "brass key"): a door on the exit, which the room on

@@ -263,7 +263,12 @@ string page(string topic) {
 }
 
 // everything made until reading(0) is for this one: for text that is put together by someone else, such as a room's
-void reading(object who) { reader = who; }
+// (gives who it was for before, to go back to)
+object reading(object who) {
+    object before = reader;
+    reader = who;
+    return before;
+}
 
 // the text of a message, with its parts filled in and its colours set
 string text(string key, mixed *args) {

@@ -472,8 +472,7 @@ void wander() {
 }
 
 void hurt(object from) {
-    mapping exits;
-    string *ways;
+    string way;
     if (!environment() || !from || !living(from))
         return;
     if (state == "sleep")
@@ -485,15 +484,14 @@ void hurt(object from) {
                 friend->attack(from);
             }
     if (flee_below && hp <= flee_below) {
-        exits = environment()->query_exits();
-        ways = keys(exits);
-        if (sizeof(ways)) {
+        way = environment()->way_out(this_object());
+        if (way) {
             if (state != "flee") {
                 resume = state;
                 set_state("flee");
             }
             attacker = 0;
-            walk(exits[ways[random(sizeof(ways))]], "/daemon/message_d"->text("monster_flees", ({ })), "/daemon/message_d"->text("monster_limps_in", ({ })));
+            walk(environment()->query_exit(way), "/daemon/message_d"->text("monster_flees", ({ })), "/daemon/message_d"->text("monster_limps_in", ({ })));
         }
     }
 }

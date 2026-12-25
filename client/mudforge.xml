@@ -11,7 +11,10 @@ mudforge = mudforge or {}
 local steps = {
   north = { 0, 2, 0 }, south = { 0, -2, 0 }, east = { 2, 0, 0 }, west = { -2, 0, 0 },
   up = { 0, 0, 1 }, down = { 0, 0, -1 },
+  northeast = { 2, 2, 0 }, northwest = { -2, 2, 0 }, southeast = { 2, -2, 0 }, southwest = { -2, -2, 0 },
 }
+-- these have a mark of their own in Mudlet; any other way out is drawn as a special exit
+local marked = { ["in"] = true, out = true }
 
 local function area_id(name)
   return getAreaTable()[name] or addAreaName(name)
@@ -21,6 +24,17 @@ local function place(id, area, x, y, z)
   addRoom(id)
   setRoomArea(id, area_id(area))
   setRoomCoordinates(id, x, y, z)
+end
+
+-- a free spot near a room, for what lies behind a way that has no direction
+local function spot(area, x, y, z)
+  for ring = 1, 6 do
+    for _, d in ipairs({ { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 }, { 2, 1 }, { 2, -1 }, { -2, 1 }, { -2, -1 } }) do
+      local nx, ny = x + d[1] * (2 * ring - 1), y + d[2] * (2 * ring - 1)
+      if not next(getRoomsByPosition(area_id(area), nx, ny, z) or {}) then return nx, ny, z end
+    end
+  end
+  return x + 1, y + 1, z
 end
 
 function mudforge.room()
@@ -38,12 +52,19 @@ function mudforge.room()
   local x, y, z = getRoomCoordinates(r.num)
   for dir, to in pairs(r.exits or {}) do
     local step = steps[dir]
-    if step then
-      if not roomExists(to) then
+    if not roomExists(to) then
+      if step then
         place(to, r.area, x + step[1], y + step[2], z + step[3])
-        setRoomName(to, "?")
+      else
+        place(to, r.area, spot(r.area, x, y, z))
       end
+      setRoomName(to, "?")
+    end
+    if step or marked[dir] then
       setExit(r.num, to, dir)
+    else
+      -- "old mine", "ship": Mudlet walks there with what you would type
+      addSpecialExit(r.num, to, "go " .. dir)
     end
   end
   mudforge.last = r.num

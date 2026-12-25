@@ -22,8 +22,14 @@ void summon(object user, object subject, string *words, string skill) {
 void teleport(object user, object subject, string *words, string skill) {
     if (!trusted() || !sizeof(words) || !subject || !living(subject))
         return;
-    if (subject->is_player())
-        subject->recall_to(words[0]);
+    if (subject->is_player()) {
+        // the place may hold them: may_recall in /daemon/event_d
+        string no = "/daemon/event_d"->may("recall", subject, words[0]);
+        if (no)
+            tell_object(user, no);
+        else
+            subject->recall_to(words[0]);
+    }
     else
         move_object(subject, words[0]);
 }
