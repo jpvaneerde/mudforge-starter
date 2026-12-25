@@ -212,7 +212,7 @@ A shop inherits `std/shop` and has `add_stock(path)` for each thing it sells. Mo
 | `std/container` | `set_capacity(n)`: how many things fit (0: any number). With `is_fixed()` returning 1 nobody can take it along |
 | `std/food` | `set_food(health, health a round, seconds)` |
 | `std/potion` | `set_potion(health, mana)`, `set_restore(pool, n)` for another pool |
-| `std/torch` | `set_fuel(seconds)`; it burns while it is lit |
+| `std/torch` | `set_fuel(seconds)`; it burns while it is lit, and what is burnt stays burnt |
 | `std/key` | `set_key_id("mill key")` |
 | `std/furniture` | `set_price_pm(n)`: for houses |
 
@@ -258,7 +258,7 @@ A command of its own: `void init() { add_action("ring_it", "ring"); }` and `int 
 | `set_prop(name, value)` | kept in the player's save |
 | `write(text)` `say(text)` `tell_object(who, text)` `tell_room(room, text, but)` | to whoever acts, to the others here, to one, to a room |
 
-What happens in the game can be heard and changed too (`on_enter`, `on_death`, `may_move`, `adjust_damage`...): the list is at the head of `lib/daemon/event_d.c`.
+What happens in the game can be heard and changed too (`on_enter`, `on_death`, `may_move`, `may_recall`, `adjust_damage`...): the list is at the head of `lib/daemon/event_d.c`.
 
 The game itself uses `set_rent`, `set_belongs`, `set_home`, `set_placed`, `set_door_quietly` and `set_camp`; your files need not.
 

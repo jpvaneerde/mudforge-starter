@@ -53,12 +53,15 @@ private void scrap(object ob) {
 private int store_one(object ob) {
     mapping entry;
     int fee;
+    string no;
     if (!ob)
         return notify_fail("/daemon/message_d"->text("player_store_what", ({  })) + "\n");
     if (has_unique(ob))
         return notify_fail("/daemon/message_d"->text("player_the_innkeeper_won_t", ({  })) + "\n");
     if (sizeof(locker) >= "/obj/rules"->query_locker_slots())
         return notify_fail("/daemon/message_d"->text("player_your_locker_is_full", ({ sizeof(locker) })) + "\n");
+    if ((no = "/daemon/event_d"->may("store", this_object(), ob)))
+        return notify_fail(no);
     fee = 0;       // lockers are free
     unequip(ob);
     entry = record(ob, 0);

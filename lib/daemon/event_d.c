@@ -28,6 +28,10 @@
 //     may_wear(who, item)              may_wield(who, item)   may_attack(who, target)   may_skill(who, skill, target)
 //     may_trade(who, room)             may_buy(who, item)     may_sell(who, item)       may_gather(who, material)
 //     may_craft(who, recipe, path)     may_party(who, leader)  may_chat(who, channel, text)
+//     may_recall(who, path)            may_rest(who)           may_sleep(who)            may_store(who, item)   may_quit(who)
+//   may_move is asked too of the ways that one who flees could take; there who can also be a monster.
+//   may_recall is for every way to be whisked off: the command, and skills with recall or teleport. Who may not recall from a room comes
+//   back in that room after signing out, so a room that refuses may_move and may_recall holds on to people: a prison, a maze.
 //   adjust_<what>(number, who, a, b)   the new number:
 //     adjust_damage(n, victim, attacker, type)   adjust_strike(n, who)         what a blow of theirs is worth
 //     adjust_heal(n, who)                        adjust_max_health(n, who)     adjust_max_mana(n, who)

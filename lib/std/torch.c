@@ -2,13 +2,36 @@
 // It lights the room for everyone in it. When the fuel is gone it is used up.
 inherit "std/object";
 
-nosave int fuel = 600;
+nosave int fuel = 600;    // seconds that a full one burns
 nosave int lit;
 nosave int started;
+int burnt;                // seconds of it that are used up. It is saved, so that a locker or signing out does not fill it (keep_fuel in rules.txt)
 
-void set_fuel(int seconds) { fuel = seconds; }
-int query_fuel() { return fuel; }
+// how full: also for filling up a lantern, lit or not
+void set_fuel(int seconds) {
+    fuel = seconds;
+    burnt = 0;
+    if (lit) {
+        started = time();
+        remove_call_out("burn_out");
+        call_out("burn_out", query_fuel());
+    }
+}
+// the seconds that are left (a last flicker at the least)
+int query_fuel() {
+    int left = fuel - burnt - (lit ? time() - started : 0);
+    return left < 5 ? 5 : left;
+}
 int is_lit() { return lit; }
+
+mapping query_save() {
+    int was = burnt;
+    mapping all;
+    burnt = "/obj/rules"->tune_text("keep_fuel", "on") == "off" ? 0 : fuel - query_fuel();
+    all = ::query_save();
+    burnt = was;
+    return all;
+}
 
 void init() {
     if (environment() == this_player()) {
@@ -37,7 +60,7 @@ int light_it(string arg) {
         return notify_fail("/daemon/message_d"->text("torch_it_is_already_lit", ({  })) + "\n");
     lit = 1;
     started = time();
-    call_out("burn_out", fuel);
+    call_out("burn_out", query_fuel());
     write("/daemon/message_d"->text("torch_you_light_the", ({ short_desc })) + "\n");
     "/daemon/message_d"->say("torch_lights_a", ({ capitalize(this_player()->query_name()), short_desc }));
     return 1;
@@ -48,11 +71,9 @@ int douse_it(string arg) {
         return notify_fail("/daemon/message_d"->text("torch_douse_what", ({  })) + "\n");
     if (!lit)
         return notify_fail("/daemon/message_d"->text("torch_it_is_not_lit", ({  })) + "\n");
+    burnt = fuel - query_fuel();
     lit = 0;
     remove_call_out("burn_out");
-    fuel -= time() - started;
-    if (fuel < 5)
-        fuel = 5;
     write("/daemon/message_d"->text("torch_you_put_out_the", ({ short_desc })) + "\n");
     return 1;
 }

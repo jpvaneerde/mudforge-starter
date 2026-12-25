@@ -311,6 +311,9 @@ Anything dropped or looted and left lying also crumbles after 10 minutes (`litte
 after an hour, except in the room that put it there. A server restart or a second login to the same
 character does not count as leaving.
 
+Signing out does not undo things: the wait before a skill or potion can be used again goes on, and poison, blessings and other effects
+are still there with as many rounds left. `keep_waits|off` and `keep_effects|off` in `rules.txt` make every sign-in a fresh start.
+
 Unique things (`set_unique()`, such as the crackling staff) exist once in the world. They cannot be
 stored or shut in a container, are not saved, and return to their home room once lost.
 
@@ -323,7 +326,7 @@ archive changes the same file, or on restart.
 
 ## Mudlet: health bars and map
 In Mudlet open the Package Manager, choose Install, and pick `client/mudforge.mpackage` (built from `mudforge.xml` by `tools/make_mudlet_package.py`, which can name your server and you), then reconnect.
-The map draws itself as you walk; no `start mapping` is needed. Mudlet's own interface shows the health
+The map draws itself as you walk; no `start mapping` is needed. Ways with a name of their own ("old mine") are on it as special exits. Mudlet's own interface shows the health
 and mana bars.
 The server sends `Char.Vitals`, `Room.Info`, `Char.Status` (fighting or not, target health, potion cooldowns, pvp) and `Comm.Channel.Text` (world chat) over GMCP.
 
@@ -521,9 +524,14 @@ In `ed`, type `h` for help.
 
 ## The world's mechanics: doors, light, food, attributes, weather, standing
 
-**Doors and keys.** `add_door("north", "closed")` or `add_door("north", "locked", "iron key")` in a room's `create()`; the room beyond is kept in step. Players `open`, `close`, `lock` and `unlock <direction>`; a key is a `std/key` with `set_key_id("iron key")`. Monsters wander only through open doors. Fleeing ignores them.
+**Doors and keys.** `add_door("north", "closed")` or `add_door("north", "locked", "iron key")` in a room's `create()`; the room beyond is kept in step. Players `open`, `close`, `lock` and `unlock <direction>`; a key is a `std/key` with `set_key_id("iron key")`. Monsters wander only through open doors. Whoever flees, player or monster, takes a way that is open to them: not through a shut door (`flee_through_doors|on` in `rules.txt` allows it), a gate that keeps them out, or where a `may_move` refuses.
 
-**Light.** `set_prop("dark", 1)` makes a room dark: `look` shows nothing and players miss four blows in ten. A lit `std/torch` (torch 10 minutes, lantern an hour; `light`, `douse`) carried or lying in the room, or the `light` effect, lights it for everyone there. The inns sell both.
+**Holding on to people.** A prison, a maze: a room with `may_move` and `may_recall` lets nobody out before it wants to, not by walking, fleeing, `recall`
+or a skill that recalls or teleports, and who signs out there comes back there. `may_rest`, `may_sleep`, `may_store` and `may_quit` refuse those commands. Each returns the text to show, or 0:
+`string may_recall(object who, string path) { return who->query_prop("pardoned") ? 0 : "The bars hold."; }`. Falling in a fight and the staff's `summon` still get someone out,
+and who closes the window instead of typing `quit` leaves after `link_dead_minutes`.
+
+**Light.** `set_prop("dark", 1)` makes a room dark: `look` shows nothing and players miss four blows in ten. A lit `std/torch` (torch 10 minutes, lantern an hour; `light`, `douse`) carried or lying in the room, or the `light` effect, lights it for everyone there. The inns sell both. What is burnt stays burnt, in a locker and after signing out too (`keep_fuel|off` in `rules.txt`: it is full again); `set_fuel(seconds)` on one fills it up.
 
 **Food.** `std/food` (`set_food(health, regen per beat, seconds)`; a `drink` prop for drinks). One meal at a time, no hunger: it is a comfort, not a chore.
 

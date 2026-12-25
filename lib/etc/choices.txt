@@ -6,6 +6,10 @@ password_twice|0,1
 quit_drop|all,carried,none
 quit_in_fight|on,off
 quit_warning|on,off
+flee_through_doors|on,off
+keep_waits|on,off
+keep_effects|on,off
+keep_fuel|on,off
 death_drop|all,carried,none
 permadeath|on,off
 combat_mode|rounds,turns

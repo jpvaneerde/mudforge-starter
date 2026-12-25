@@ -14,6 +14,10 @@ litter_minutes|10    # dropped, looted or left behind at log out, and all unique
 quit_drop|all    # what quitting leaves on the floor: all, carried (not what you wear or wield), none (it is all there when you come back)
 quit_in_fight|off    # on: 'quit' also works in the middle of a fight
 quit_warning|on    # on: 'quit' first says what would be left behind, and wants to be typed again
+flee_through_doors|off    # on: whoever flees gets through a shut or locked door as well
+keep_waits|on    # on: the wait before a skill or potion can be used again goes on when you sign out (off: signing in is a fresh start)
+keep_effects|on    # on: poison, blessings and other effects are still there, with as many rounds left, when you come back (off: gone)
+keep_fuel|on    # on: a torch or lantern stays as far burnt as it was, after signing out or a locker (off: it is full again)
 death_minutes|60    # gear lying where its owner fell
 potion_cooldown|50    # seconds before the next potion of the same kind: 25 rounds (a round is 2 seconds)
 locker_slots|50    # how many things the inn keeps for one player (one locker, the same at every inn)

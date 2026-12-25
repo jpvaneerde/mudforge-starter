@@ -4,7 +4,7 @@ string name;
 
 // ---------- resting and sleeping ----------
 private int rest_cmd(string arg) {
-    string verb = query_verb();
+    string verb = query_verb(), no;
     if (hp <= 0)
         return notify_fail("/daemon/message_d"->text("skill_you_can_t_do", ({  })) + "\n");
     if (verb == "stand" || verb == "wake") {
@@ -20,6 +20,8 @@ private int rest_cmd(string arg) {
     if (verb == "rest") {
         if (position == "resting")
             return notify_fail("/daemon/message_d"->text("player_you_are_already_resting", ({  })) + "\n");
+        if ((no = "/daemon/event_d"->may("rest", this_object())))
+            return notify_fail(no);
         position = "resting";
         write("/daemon/message_d"->text("player_you_sit_down_and", ({  })) + "\n");
         "/daemon/message_d"->say("resting_sits_down_to_rest", ({ capitalize(name) }));
@@ -27,6 +29,8 @@ private int rest_cmd(string arg) {
     }
     if (position == "sleeping")
         return notify_fail("/daemon/message_d"->text("player_you_are_already_asleep", ({  })) + "\n");
+    if ((no = "/daemon/event_d"->may("sleep", this_object())))
+        return notify_fail(no);
     position = "sleeping";
     write("/daemon/message_d"->text("resting_you_lie_down_and", ({ (environment()->query_prop("inn") || environment()->is_home() ? "four" : "three") })) + "\n");
     "/daemon/message_d"->say("resting_lies_down_and_falls", ({ capitalize(name) }));
@@ -37,7 +41,7 @@ private int rest_cmd(string arg) {
 private int wimpy_cmd(string arg) {
     int n;
     if (!arg) {
-        write(wimpy ? "/daemon/message_d"->text("resting_you_flee_on_your", ({ wimpy })) + "\n" : "/daemon/message_d"->text("resting_wimpy_is_off_you", ({ })) + "\n");
+        write(wimpy ? "/daemon/message_d"->text("resting_you_flee_on_your", ({ wimpy })) + "\n" : "/daemon/message_d"->text("resting_wimpy_is_off_you", ({ "/obj/rules"->tune("wimpy_most", 50) })) + "\n");
         return 1;
     }
     if (arg == "off")

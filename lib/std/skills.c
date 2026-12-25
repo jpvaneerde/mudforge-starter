@@ -492,7 +492,7 @@ private string unmet(string *needs, object target) {
                 return "skill_you_need_to_wield";
             break;
         case "exits":
-            if (!sizeof(keys(environment()->query_exits())))
+            if (!environment()->way_out(this_object()))
                 return "skill_there_is_nowhere_to";
             break;
         case "hurt":
@@ -652,7 +652,7 @@ private void run_steps(mixed steps, object who) {
         else if (w == "unfight")
             attacker = 0;
         else if (w == "recall")
-            this_object()->recall_to("/obj/rules"->query_race_start(query_race()));
+            whisked("/obj/rules"->query_race_start(query_race()));
         else if (w == "scan")
             me("/daemon/qol_d"->scan(this_object()) || "/daemon/message_d"->text("skills_you_sense_nothing", ({ })) + "\n");
         else if (w == "note")
@@ -727,21 +727,38 @@ private void calm_down(object target) {
         target->calmed(this_object());
 }
 
+private void whisked(string home);
 private void flee_away() {
-    mapping exits = environment()->query_exits();
-    string *ways = keys(exits);
-    string way = ways[random(sizeof(ways))];
+    object from = environment();
+    string way = from->way_out(this_object()), path;
+    if (!way) {
+        me("/daemon/message_d"->text("skill_there_is_nowhere_to", ({ })) + "\n");
+        return;
+    }
+    path = from->query_exit(way);
     attacker = 0;
+    "/daemon/event_d"->emit("leave", from, this_object(), path);
     "/daemon/message_d"->say("/daemon/direction_d"->opposite(way) ? "skills_flees" : "skills_flees_by", ({ capitalize(query_name()), way }));
-    move_object(exits[way]);
+    move_object(path);
     me("/daemon/message_d"->text("skills_you_flee_to", ({ way, environment()->short() })) + "\n");
+    this_object()->see_room();
+    "/daemon/event_d"->emit("enter", environment(), this_object(), from);
+}
+
+// back home by a skill, unless the place holds on to us
+private void whisked(string home) {
+    string no = "/daemon/event_d"->may("recall", this_object(), home);
+    if (no)
+        me(no);
+    else
+        this_object()->recall_to(home);
 }
 
 // wimpy: the living object asks this when health falls too low
 void wimpy_flee() {
     if (!trusted() && previous_object() != this_object() || hp <= 0 || ready["flee"] > time() || !environment())
         return;
-    if (!sizeof(keys(environment()->query_exits())) || peaceful())
+    if (peaceful() || !environment()->way_out(this_object()))
         return;
     ready["flee"] = time() + skill_table()["flee"][3];
     me("/daemon/message_d"->text("skill_panic_run", ({ })) + "\n");

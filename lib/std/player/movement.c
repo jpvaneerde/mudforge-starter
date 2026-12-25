@@ -10,11 +10,12 @@ void command_look() { look(0); }
 void recall_to(string path) {
     if (!trusted())
         return;
+    "/daemon/event_d"->emit("leave", environment(), this_object(), path);
     "/daemon/message_d"->say("movement_vanishes_in_a_flash", ({ capitalize(name) }));
     attacker = 0;
     move_object(path);
     "/daemon/message_d"->say("movement_appears_in_a_flash", ({ capitalize(name) }));
-    look(0);
+    see_room();
     "/daemon/event_d"->emit("enter", environment(), this_object(), 0);
 }
 
@@ -23,11 +24,12 @@ void summoned_to(object room, string by) {
     if (!trusted() || !objectp(room))
         return;
     "/daemon/message_d"->send(this_object(), "player_calls_you", ({ by }));
+    "/daemon/event_d"->emit("leave", environment(), this_object(), file_name(room));
     "/daemon/message_d"->say("movement_vanishes_in_a_flash", ({ capitalize(name) }));
     attacker = 0;
     move_object(room);
     "/daemon/message_d"->say("movement_appears_in_a_flash", ({ capitalize(name) }));
-    look(0);
+    see_room();
     "/daemon/event_d"->emit("enter", environment(), this_object(), 0);
 }
 
@@ -58,6 +60,7 @@ private int qol(string arg) {
     return 1;
 }
 
+private void show_room(object room, int full);
 private int look(string arg) {
     object room = environment();
     object ob;
@@ -85,15 +88,32 @@ private int look(string arg) {
                 write("  " + item->short() + "\n");
         return 1;
     }
+    show_room(room, !brief || query_verb() == "look" || query_verb() == "l");
+    return 1;
+}
+
+private void show_room(object room, int full) {
     if (room->dark_for(this_object())) {
         "/daemon/message_d"->send(this_object(), "player_darkness", ({  }));
-        return 1;
+        return;
     }
-    write("/daemon/message_d"->tint(room->short(), "notice") + "\n" + (brief && query_verb() != "look" && query_verb() != "l" ? "" : room->long()));
-    foreach (ob in all_inventory(room))
+    tell_object(this_object(), "/daemon/message_d"->tint(room->short(), "notice") + "\n" + (full ? room->long() : ""));
+    foreach (object ob in all_inventory(room))
         if (ob != this_object() && ob->short() && !ob->has_effect_kind("hidden") && !(ob->query_invisible() && !is_wizard() && !"/daemon/mod_d"->is_staff(name)))
-            write("  " + "/daemon/message_d"->tint(capitalize(ob->short()), ob->query_kind() ? "monster" : ob->query_name() ? "person" : "thing") + "\n");
-    return 1;
+            tell_object(this_object(), "  " + "/daemon/message_d"->tint(capitalize(ob->short()), ob->query_kind() ? "monster" : ob->query_name() ? "person" : "thing") + "\n");
+}
+
+// the room we have just come into, whoever's doing it was: a leader's, a spell's, the staff's. The text is made for us, not for them
+void see_room() {
+    object before;
+    mixed err;
+    if (!environment())
+        return;
+    before = "/daemon/message_d"->reading(this_object());
+    err = catch(show_room(environment(), !brief));
+    "/daemon/message_d"->reading(before);
+    if (err)
+        error(err);
 }
 
 // a key for this door: something carried whose key id matches
@@ -229,7 +249,7 @@ private void travel(string dir, string path) {
     move_object(path);
     if (!has_effect_kind("hidden") && !query_invisible())
         "/daemon/message_d"->say("movement_arrives", ({ capitalize(name) }));
-    look(0);
+    see_room();
     "/daemon/event_d"->emit("enter", environment(), this_object(), from);
     foreach (object ob in group)
         if (objectp(ob) && ob != this_object() && interactive(ob) && ob->query_following() == this_object())
@@ -242,25 +262,22 @@ object query_following() { return following; }
 
 // what is put together below is for this player, though it is the leader's command
 private void travel_as_follower(string dir, string path) {
-    "/daemon/message_d"->reading(this_object());
+    object before = "/daemon/message_d"->reading(this_object());
     catch(follow_along(dir, path));
-    "/daemon/message_d"->reading(0);
+    "/daemon/message_d"->reading(before);
 }
 private void follow_along(string dir, string path) {
     object *group = all_inventory(environment());
     object room;
     object from = environment();
     "/daemon/event_d"->emit("leave", from, this_object(), path);
-    if (!has_effect_kind("hidden"))
+    if (!has_effect_kind("hidden") && !query_invisible())
         "/daemon/message_d"->send_room(environment(), way_words("movement_leaves", dir), ({ capitalize(name), dir }), this_object());
     move_object(path);
     room = environment();
-    if (!has_effect_kind("hidden"))
+    if (!has_effect_kind("hidden") && !query_invisible())
         "/daemon/message_d"->send_room(room, "movement_arrives", ({ capitalize(name) }), this_object());
-    tell_object(this_object(), room->short() + "\n" + room->long());
-    foreach (object ob in all_inventory(room))
-        if (ob != this_object() && ob->short() && !ob->has_effect_kind("hidden"))
-            tell_object(this_object(), "  " + capitalize(ob->short()) + "\n");
+    see_room();
     "/daemon/event_d"->emit("enter", room, this_object(), from);
     foreach (object ob in group)
         if (objectp(ob) && ob != this_object() && interactive(ob) && ob->query_following() == this_object())
