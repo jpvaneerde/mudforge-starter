@@ -11,6 +11,8 @@ The page itself is tools/map_editor.html."""
 import argparse, hashlib, json, os, re, secrets, subprocess, sys, tempfile, threading, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+from textfile import decode
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 FILES = ["terrain.txt", "zonemap.txt", "ground.txt", "terrain_text.txt", "zones.txt", "places.csv", "place_kinds.txt", "entries.txt",
@@ -61,10 +63,8 @@ class Maps:
             data = open(self.lib + path, "rb").read()
         except OSError:
             return None, ""
-        try:
-            return data.decode("utf-8").replace("\r\n", "\n"), hashlib.sha256(data).hexdigest()
-        except UnicodeDecodeError:
-            raise Refused(f"lib{path} is not UTF-8 text.")
+        # (a file that is not UTF-8 is read as well, and is UTF-8 once something in it is changed)
+        return decode(data)[0].replace("\r\n", "\n"), hashlib.sha256(data).hexdigest()
 
     def file(self, name, file):
         """where a map's file is read from and where a change to it goes"""
@@ -190,7 +190,7 @@ class Maps:
             raise Refused("Checking the rooms needs the built game: cargo build --release.")
         command = [sys.executable, HERE + ("/check_rooms.py" if rooms else "/check_data.py")] + ([] if rooms else [self.lib])
         try:
-            r = subprocess.run(command, capture_output=True, text=True, timeout=300, cwd=ROOT)
+            r = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300, cwd=ROOT)
         except subprocess.TimeoutExpired:
             return {"ok": False, "text": "The check took longer than five minutes and was stopped."}
         return {"ok": r.returncode == 0, "text": (r.stdout + r.stderr).strip()}

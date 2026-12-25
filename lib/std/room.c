@@ -118,6 +118,17 @@ mapping query_exits() {
         all[dir] = dug[dir];
     return all;
 }
+// the way out that a player means: as it is written, or with other capitals ("big hole" is "Big Hole"); 0 when there is none
+string way_called(string word) {
+    mapping all = query_exits();
+    if (!stringp(word) || all[word])
+        return stringp(word) ? word : 0;
+    word = lower_case(word);
+    foreach (string way in keys(all))
+        if (lower_case(way) == word)
+            return way;
+    return 0;
+}
 string query_exit(string dir) { return query_exits()[dir]; }
 // the way, unless a shut door is in it
 string query_open_exit(string dir) { return door_shut(dir) ? 0 : query_exits()[dir]; }

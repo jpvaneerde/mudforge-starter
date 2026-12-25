@@ -202,6 +202,9 @@ string map(object who) {
     foreach (string dir in "/daemon/direction_d"->query_names())     // the ways that are not on the flat of the map
         if (!step_by[dir] && environment(who)->query_exit(dir))
             extra += (extra == "" ? "" : ", ") + dir;
+    foreach (string dir in sort_array(keys(environment(who)->query_exits()), 1))     // and those with a name of their own
+        if (!step_by[dir] && !"/daemon/direction_d"->opposite(dir))
+            extra += (extra == "" ? "" : ", ") + dir;
     return "/daemon/message_d"->text("qol_is_you", ({ out, (extra != "" ? "/daemon/message_d"->text("qol_also", ({ extra })) + "\n" : ""), environment(who)->short() })) + "\n";
 }
 

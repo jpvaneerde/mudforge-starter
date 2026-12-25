@@ -732,7 +732,7 @@ private void flee_away() {
     string *ways = keys(exits);
     string way = ways[random(sizeof(ways))];
     attacker = 0;
-    "/daemon/message_d"->say("skills_flees", ({ capitalize(query_name()), way }));
+    "/daemon/message_d"->say("/daemon/direction_d"->opposite(way) ? "skills_flees" : "skills_flees_by", ({ capitalize(query_name()), way }));
     move_object(exits[way]);
     me("/daemon/message_d"->text("skills_you_flee_to", ({ way, environment()->short() })) + "\n");
 }

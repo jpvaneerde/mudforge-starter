@@ -866,7 +866,7 @@ impl Driver {
                 if std::fs::metadata(&path).is_ok_and(|m| m.len() > MAX_STR as u64) {
                     return Err("file too large".into());
                 }
-                match std::fs::read_to_string(path) {
+                match crate::words::read_text(&path) {
                     Ok(s) => self.new_string(s)?,
                     Err(_) => Value::Int(0),
                 }
@@ -891,7 +891,7 @@ impl Driver {
                 if std::fs::metadata(&path).is_ok_and(|m| m.len() > 4 * 1024 * 1024) {
                     return Err("file too large".into());
                 }
-                match std::fs::read_to_string(path) {
+                match crate::words::read_text(&path) {
                     Ok(s) => self.new_array(s.lines().map(Value::str).collect())?,
                     Err(_) => Value::Int(0),
                 }

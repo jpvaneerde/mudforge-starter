@@ -8,7 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 def run(name):
     start = time.time()
     try:
-        r = subprocess.run([sys.executable, name], capture_output=True, text=True, timeout=600)
+        r = subprocess.run([sys.executable, name], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600)
         code, out = r.returncode, r.stdout + r.stderr
     except subprocess.TimeoutExpired as e:
         code, out = 124, "TIMED OUT\n" + (e.stdout or b"").decode(errors="replace") if isinstance(e.stdout, bytes) else "TIMED OUT\n"

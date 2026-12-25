@@ -6,13 +6,15 @@
 Without --author the game's own name (game.txt) stands there. Run it again after a change to client/mudforge.xml."""
 import argparse, pathlib, zipfile
 
+from textfile import read_text
+
 root = pathlib.Path(__file__).resolve().parent.parent
 
 
 def game_name():
     for path in ("lib/game/etc/game.txt", "lib/etc/game.txt"):
         if (root / path).is_file():
-            for line in (root / path).read_text().split("\n"):
+            for line in read_text(root / path).split("\n"):
                 if line.startswith("name|"): return line[5:].split(" #")[0].strip()
     return "MudForge"
 

@@ -51,6 +51,12 @@ private int digits(string s, int at) {
 
 // a message as parts: a string is text; ({ 1, n, width, right }) a part; ({ 2, n, many?, one, other }) a choice;
 // ({ 3, style }) opens a colour; ({ 4 }) closes it
+// what is wrong in the files: in data.log, and among the 'errors'
+private void wrong(string text) {
+    log_file("data.log", text);
+    note_error(text);
+}
+
 private mixed *parse(string key, string text) {
     mixed *parts = ({ });
     mixed *seen;
@@ -117,7 +123,7 @@ private mixed *parse(string key, string text) {
                     i += close + 1;
                     continue;
                 }
-                log_file("data.log", "/etc/messages.txt: " + key + ": '{" + inside + "}' is not a colour or a choice\n");
+                wrong("/etc/messages.txt: " + key + ": '{" + inside + "}' is not a colour or a choice");
             }
         }
         lit += text[i..i];
@@ -143,7 +149,7 @@ void create() {
         if (known_style(f[1]))
             colours[f[0]] = f[1];
         else
-            log_file("data.log", "/etc/colours.txt: '" + f[1] + "' is not a style\n");
+            wrong("/etc/colours.txt: '" + f[1] + "' is not a style");
     }
     foreach (string *f in "/daemon/data_d"->table("/etc/messages.txt"))
         texts[f[0]] = implode(explode(f[1], "\\n"), "\n");

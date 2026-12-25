@@ -183,7 +183,7 @@ Call these in `create()`. The fields (`loot = ...`) are set there too. Begin wit
 
 | | |
 |---|---|
-| `add_exit(way, path)` | a way out: a word of `directions.txt` (they have short words and opposites), or a name of its own, like "mill" (players type `mill` or `go mill`; when a command has that name too, only `go`) |
+| `add_exit(way, path)` | a way out: a word of `directions.txt` (they have short words and opposites), or a name of its own, like "mill" (players type `mill` or `go mill`, with any capitals; when a command has that name too, only `go`). In the game: `dig mill / village = Mill Yard` |
 | `add_detail(word, text)` | something to look at that is no thing; several words with `\|` between |
 | `add_spawn(path, number)` | so many of this monster live here; new ones come |
 | `set_respawn(seconds)` | so long after one died (60) |

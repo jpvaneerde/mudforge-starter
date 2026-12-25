@@ -11,13 +11,15 @@ Keep %1, %2 and the {tags}; tools/check_data.py checks them. Two more files are 
   help/<page>.txt                                       a help page in that language"""
 import argparse, glob, os, re, sys
 
+from textfile import read_text
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def rows(path):
     if not os.path.exists(path):
         return {}
-    return dict(l.split("|", 1) for l in open(path, encoding="utf-8").read().split("\n") if "|" in l and l[0] not in "#-")
+    return dict(l.split("|", 1) for l in read_text(path).split("\n") if "|" in l and l[0] not in "#-")
 
 
 def main():
@@ -42,7 +44,7 @@ def main():
     gone = [k for k in mine if k not in said]
     todo = [k for k in said if k not in mine]
     os.makedirs(folder, exist_ok=True)
-    with open(path, "w", encoding="utf-8") as f:
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
         f.write("# key|text. Lines behind a # are not translated yet; see tools/translate.py\n")
         f.writelines(f"{k}|{v}\n" for k, v in mine.items() if k not in gone)
         f.writelines(f"# {k}|{said[k]}\n" for k in todo)

@@ -319,10 +319,6 @@ impl Driver {
             next_autosave: autosave_every, gc_every, next_gc: gc_every, login_idle: crate::number("MUD_LOGIN_IDLE", 120) * 1000, stack: vec![], own_since: 0, save_later: vec![], made: vec![], player: None, verb: String::new(), notify_fail: None,
         };
         d.content = content::Content::from_env(&d.lib);
-        // mistakes in the settings of the server are among the errors of the game
-        for what in crate::TROUBLE.lock().map(|mut t| std::mem::take(&mut *t)).unwrap_or_default() {
-            d.note_error(format!("setting {what}"));
-        }
         d.content_at_start();
         d.content_dirs = Self::content_dirs(&d.lib);
         d.heart_ms = Self::setting(&d.lib, "round_ms").and_then(|v| v.trim().parse().ok()).unwrap_or(HEART_MS).clamp(100, 60_000);
@@ -444,6 +440,10 @@ impl Driver {
                 Event::Socket(id, e) => self.socket_event(id, e),
                 Event::Tick => {
                     let t = Instant::now();
+                    // a mistake in the settings of the server, or a file that is not UTF-8
+                    for what in crate::TROUBLE.lock().map(|mut t| std::mem::take(&mut *t)).unwrap_or_default() {
+                        self.note_error(what);
+                    }
                     self.tick();
                     self.publish_metrics(t.elapsed().as_millis() as u64);
                 }
@@ -752,7 +752,7 @@ impl Driver {
     /// The value of a key in a key|value file; the game's own version of the file comes first. A note after # is left out.
     fn value_in(lib: &std::path::Path, file: &str, key: &str) -> Option<String> {
         ["game/etc", "etc"].iter().find_map(|dir| {
-            let text = std::fs::read_to_string(lib.join(dir).join(file)).ok()?;
+            let text = crate::words::read_text(&lib.join(dir).join(file)).ok()?;
             let line = text.lines().filter_map(|l| l.split_once('|')).filter(|(k, _)| *k == key).last()?.1;
             Some(line.split(" #").next().unwrap_or("").trim().to_string()).filter(|v| !v.is_empty())
         })
@@ -764,10 +764,9 @@ impl Driver {
             Some(rest) => self.resolve(&format!("/{rest}.c"))?,
             None => self.resolve(&self.own(&format!("{path}.c")))?,
         };
-        let src = std::fs::read_to_string(file).map_err(|_| format!("cannot load {path}"))?;
-        // some editors begin a file with a mark that nobody sees
+        let src = crate::words::read_text(&file).map_err(|_| format!("cannot load {path}"))?;
         let before = crate::memory::used();
-        let program = compile::compile(src.trim_start_matches('\u{feff}'), path, self).map_err(|e| format!("{path}: {e}"))?;
+        let program = compile::compile(&src, path, self).map_err(|e| format!("{path}: {e}"))?;
         program.bytes.set(crate::memory::used().saturating_sub(before));
         Ok(program)
     }
@@ -1283,7 +1282,7 @@ impl Driver {
         // what a listing says about the game: the environment first, then game.txt
         let game = |k: &str, d: &str| Self::setting(&self.lib, k).unwrap_or_else(|| d.to_string());
         let rows = |file: &str| -> usize {
-            [format!("game/etc/{file}"), format!("etc/{file}")].iter().find_map(|f| std::fs::read_to_string(self.lib.join(f)).ok())
+            [format!("game/etc/{file}"), format!("etc/{file}")].iter().find_map(|f| crate::words::read_text(&self.lib.join(f)).ok())
                 .map_or(0, |t| t.lines().filter(|l| !l.is_empty() && !l.starts_with(['#', '-', '!'])).count())
         };
         let has = |system: &str| {
@@ -1723,7 +1722,7 @@ impl compile::Source for Driver {
         let ext = if path.ends_with(".h") { ".h" } else { ".c" };
         let stem = path.strip_suffix(ext).ok_or("#include takes a .h or .c file")?;
         let file = self.resolve(&format!("{}{ext}", normalize(stem)?))?;
-        std::fs::read_to_string(file).map_err(|_| format!("cannot include {path}"))
+        crate::words::read_text(&file).map_err(|_| format!("cannot include {path}"))
     }
 }
 

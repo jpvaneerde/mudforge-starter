@@ -196,7 +196,7 @@ string usable_room(string path) {
     foreach (string each in ({ path, query_start_room(), "/daemon/config_d"->get("waiting_room"), "/room/waiting", "/daemon/config_d"->get("limbo_room"), "/room/limbo" }))
         if (room_loads(each)) {
             if (each != path)
-                log_file("data.log", "start room " + path + " does not load; using " + each + " (run tools/check_rooms.py)");
+                "/daemon/admin_d"->caught("data.log", "start room " + path + " does not load; using " + each + " (run tools/check_rooms.py)");
             return each;
         }
     return path;

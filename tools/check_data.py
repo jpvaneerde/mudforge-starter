@@ -3,6 +3,7 @@
 files (a skill's classes exist, a room path exists, a message key is defined, a command's daemon has its function...).
 Exit code 1 means problems."""
 import difflib, glob, os, re, sys
+from textfile import is_utf8, read_text
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LIB = sys.argv[1] if len(sys.argv) > 1 else ROOT + "/lib"   # a path to another lib can be given
@@ -17,7 +18,7 @@ def own(path):
 
 def read(path):
     try:
-        return open(LIB + path, encoding="utf-8").read()
+        return read_text(LIB + path)
     except OSError:
         return None
 
@@ -180,7 +181,7 @@ for d in SYSTEMS:
         elif not is_on(x): problem(path, 0, f"needs '{x}', which this game has not: {d[9:]} will stay off")
     for g in ("", "/game"):
         for p in glob.glob(LIB + g + d + "/*.c"):
-            for name in re.findall(r'system_d"->(?:ask|daemon)\("(\w+)"', open(p, encoding="utf-8").read()):
+            for name in re.findall(r'system_d"->(?:ask|daemon)\("(\w+)"', read_text(p)):
                 other = daemons.get(name)
                 if other and other != d[9:] and other not in needs + uses: problem(path, 0, f"{os.path.basename(p)} calls {name}: name {other} under needs or uses")
 
@@ -240,9 +241,9 @@ def formula_error(text, names):
 # ---- numbers and words that would break the game, and formulas that would
 MOVED = {"tinker_wares": "caravan_wares", "feature_tinkers": "feature_caravans", "pet_kinds": "a kinds.txt in /game/systems/pets"}     # settings of older starters
 SOURCES = [p for p in glob.glob(LIB + "/**/*.c", recursive=True) if not p.startswith((LIB + "/data/", LIB + "/wizards/"))]
-CODE = "\n".join(open(p, encoding="utf-8", errors="replace").read() for p in SOURCES + glob.glob(ROOT + "/src/**/*.rs", recursive=True))
-TABLES = "\n".join(open(p, encoding="utf-8", errors="replace").read() for p in glob.glob(LIB + "/**/*.txt", recursive=True) if os.path.basename(p) != "messages.txt" and not p.startswith((LIB + "/data/", LIB + "/lang/", LIB + "/game/lang/")))
-MESSAGES = "\n".join(open(p, encoding="utf-8", errors="replace").read() for p in glob.glob(LIB + "/**/messages.txt", recursive=True) if not p.startswith(LIB + "/data/"))
+CODE = "\n".join(read_text(p) for p in SOURCES + glob.glob(ROOT + "/src/**/*.rs", recursive=True))
+TABLES = "\n".join(read_text(p) for p in glob.glob(LIB + "/**/*.txt", recursive=True) if os.path.basename(p) != "messages.txt" and not p.startswith((LIB + "/data/", LIB + "/lang/", LIB + "/game/lang/")))
+MESSAGES = "\n".join(read_text(p) for p in glob.glob(LIB + "/**/messages.txt", recursive=True) if not p.startswith(LIB + "/data/"))
 def unasked(where, line, text, word, among):
     """something of this game that nothing uses: a mistake when it looks like a name there is, else a remark (of a system that was taken out, say)"""
     close = difflib.get_close_matches(word, sorted(among), 1, 0.75)
@@ -369,7 +370,7 @@ if rules.get("xp_needed"):
     low = next((i + 2 for i, x in enumerate(steps) if x <= (steps[i - 1] if i else 0)), 0)
     if low: problem("/etc/rules.txt", 0, f"xp_needed: level {low} needs no more than the one before it")
 for path in glob.glob(LIB + "/**/*.c", recursive=True):
-    for i, line in enumerate(open(path, errors="replace"), 1):
+    for i, line in enumerate(read_text(path).split("\n"), 1):
         m = re.match(r'\s*slot\s*=\s*"([^"]*)"', line)
         if m and m.group(1) not in slots:
             problem(path[len(LIB):], i, f"slot '{m.group(1)}' is not in /etc/body.txt")
@@ -564,7 +565,7 @@ for n, f in LAST.values():
 # a page of the core that explains a system's command would still be there when the system is not
 SYSTEM_COMMANDS = {l.split("|")[0]: d[9:] for d in SYSTEMS for l in (read(d + "/commands.txt") or "").split("\n") if "|" in l and l[0] not in "#-"}
 for path in sorted(glob.glob(LIB + "/help/*.txt")):
-    for n, line in enumerate(open(path, encoding="utf-8"), 1):
+    for n, line in enumerate(read_text(path).split("\n"), 1):
         for c in re.findall(r"\{cmd:(\w+)\}", line):
             if c in SYSTEM_COMMANDS: problem("/help/" + os.path.basename(path), n, f"explains '{c}', a command of the system {SYSTEM_COMMANDS[c]}: that belongs in its own help folder")
 for n, f in rows("/etc/help_topics.txt"):
@@ -636,7 +637,7 @@ def names_command(where, line, text):
     for m in re.finditer(r"(?<![A-Za-z>}\\])'([a-z]+)(?=[ '])(?=[^'\n]*')", text):
         if m.group(1) in LAST: problem(where, line, f"names the command '{m.group(1)}': write '{{cmd:{m.group(1)}}}, so that it follows a rename")
 # a command a game has taken out may still be named; one that never was is a slip of the pen
-HELPED = {f[0] for _, f in rows("/etc/help_commands.txt")} | {w for f in glob.glob(ROOT + "/lib/etc/commands.txt") + glob.glob(ROOT + "/lib/systems/*/commands.txt") for w in re.findall(r"(?m)^([a-z]+)\|", open(f).read())}
+HELPED = {f[0] for _, f in rows("/etc/help_commands.txt")} | {w for f in glob.glob(ROOT + "/lib/etc/commands.txt") + glob.glob(ROOT + "/lib/systems/*/commands.txt") for w in re.findall(r"(?m)^([a-z]+)\|", read_text(f))}
 for n, f in rows("/etc/messages.txt"):
     if not f[0].startswith("login_"): names_command("/etc/messages.txt", n, f"{f[1]}")
 for n, f in rows("/etc/subcommands.txt"):
@@ -650,7 +651,7 @@ for n, f in rows("/etc/score.txt") + [(n, ["prompt", f[1]]) for n, f in rows("/e
         if len(t) == 1 and t not in TOKENS: problem("/etc/score.txt", n, f"{f[0]}: '%{t}' means nothing (see the head of the file)")
 for n, f in rows("/etc/help_commands.txt"): names_command("/etc/help_commands.txt", n, f[3])
 for path in glob.glob(LIB + "/help/*.txt") + glob.glob(LIB + "/systems/*/help/*.txt") + glob.glob(LIB + "/game/**/help/*.txt", recursive=True):
-    for i, line in enumerate(open(path, errors="replace"), 1):
+    for i, line in enumerate(read_text(path).split("\n"), 1):
         names_command(path[len(LIB):], i, line)
         for m in re.finditer(r"\{(?:on|off):([^}]*)\}", line):
             for f in m.group(1).split(","):
@@ -698,7 +699,7 @@ for dp, _, fs in os.walk(LIB):
     for fn in fs:
         if not fn.endswith(".c"): continue
         where = os.path.relpath(dp + "/" + fn, LIB)
-        src = open(dp + "/" + fn, encoding="utf-8", errors="replace").read()
+        src = read_text(dp + "/" + fn)
         for m in re.finditer(r'message_d"->(text_for|text|later|say|send_room|send_tinted|send)\(', src):
             inner = balanced(src, m.end() - 1)
             if inner is None: continue
@@ -772,6 +773,11 @@ for n, f in renamed:
     else: problem("/etc/renamed.txt", n, f"'{kind}' is not one of file, {', '.join(IDS)}"); continue
     if not there and not any(g[0] == kind and (g[1] == new or kind == "file" and g[1].endswith("/") and new.startswith(g[1])) for _, g in renamed):
         problem("/etc/renamed.txt", n, f"{kind} '{new}' is not there")
+
+# ---- files that an editor saved in another way: the game reads them, but letters may be wrong, and other tools stumble
+for path in glob.glob(LIB + "/**/*", recursive=True):
+    if path.endswith((".c", ".txt", ".csv", ".h")) and os.path.isfile(path) and not path.startswith(LIB + "/data/") and not is_utf8(path):
+        problem(path[len(LIB):].replace(os.sep, "/"), 0, "is not saved as UTF-8: open it in your editor and save it as UTF-8")
 
 # ---- a word that two commands answer to
 words = {}

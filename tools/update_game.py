@@ -13,6 +13,7 @@ The game has to be under git with everything committed, so that you can always g
 import argparse, os, shutil, subprocess, sys
 
 import new_game as new
+from textfile import read_text, write_text
 from new_game import RECORD, SOURCE, blob
 
 REVIEW = "update-review"
@@ -21,7 +22,7 @@ MADE = {"client/mudforge.mpackage"}
 
 
 def git(folder, *words):
-    return subprocess.run(["git", *words], cwd=folder, capture_output=True, text=True)
+    return subprocess.run(["git", *words], cwd=folder, capture_output=True, text=True, encoding="utf-8", errors="replace")
 
 
 def seen(path, data):
@@ -75,7 +76,7 @@ def main():
     record = os.path.join(target, RECORD)
     if os.path.isfile(record):
         import json
-        base = json.load(open(record, encoding="utf-8"))["files"]
+        base = json.loads(read_text(record))["files"]
     else:
         base = older(target)
     now = [n for n in new.starter_files(SOURCE, demo) if n not in MADE]
@@ -106,19 +107,19 @@ def main():
         os.makedirs(os.path.dirname(to), exist_ok=True)
         shutil.copy(os.path.join(SOURCE, path), to)
         if path.startswith("lib/area/") and path.endswith((".c", ".txt")) and not demo:
-            text = open(to, encoding="utf-8").read()
-            if "/area/demo/" in text: open(to, "w", encoding="utf-8").write(new.moved(text))
+            text = read_text(to)
+            if "/area/demo/" in text: write_text(to, new.moved(text))
 
     # rows of the starter's tables that point into the demo: the game has its own in lib/game, and gets those that are new
     rows, tables = [], []
     if not demo:
         many = {}
-        for line in open(os.path.join(SOURCE, "lib/etc/schema.txt"), encoding="utf-8"):
+        for line in read_text(os.path.join(SOURCE, "lib/etc/schema.txt")).split("\n"):
             f = line.strip().split("|")
             if len(f) > 4 and f[4].isdigit(): many[f[0]] = int(f[4])
         for path, lines in new.demo_rows(os.path.join(SOURCE, "lib")).items():
             mine = os.path.join(target, "lib", "game") + path
-            had = open(mine, encoding="utf-8").read().split("\n") if os.path.isfile(mine) else []
+            had = read_text(mine).split("\n") if os.path.isfile(mine) else []
             if "!replace" in had: continue
             count = many.get("/etc/" + os.path.basename(path), many.get(path, 1))
             key = lambda l: "|".join(l.split("|")[:count])

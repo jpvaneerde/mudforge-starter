@@ -465,9 +465,14 @@ private void ed_text(string line) {
 }
 
 private int dig_cmd(string arg) {
-    string dir, title;
+    string dir, title, home;
     if (!is_wizard())
         return 0;
+    // dig old mine / daylight = Deep Shaft: ways with names of their own, there and back
+    if (arg && sscanf(arg, "%s/%s=%s", dir, home, title) == 3) {
+        write("/obj/builder"->dig(trim(dir), trim(title), trim(home)));
+        return 1;
+    }
     if (!arg || sscanf(arg, "%s %s", dir, title) != 2)
         return notify_fail("/daemon/message_d"->text("wizard_usage_dig_direction_room", ({  })) + "\n");
     write("/obj/builder"->dig(dir, title));

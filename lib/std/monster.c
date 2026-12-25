@@ -493,7 +493,7 @@ void hurt(object from) {
                 set_state("flee");
             }
             attacker = 0;
-            walk(exits[ways[random(sizeof(ways))]], "flees", "/daemon/message_d"->text("monster_limps_in", ({ })));
+            walk(exits[ways[random(sizeof(ways))]], "/daemon/message_d"->text("monster_flees", ({ })), "/daemon/message_d"->text("monster_limps_in", ({ })));
         }
     }
 }
