@@ -66,6 +66,7 @@ void lose_wizard() {
         return;
     wizard = 0;
     builder = 0;
+    this_object()->save_me();
     "/daemon/message_d"->send(this_object(), "wizard_you_are_no_longer_a", ({ }));
     "/daemon/message_d"->send(previous_object(), "wizard_is_no_longer_a_wizard", ({ capitalize(name) }));
 }
@@ -92,6 +93,7 @@ void make_wizard(string rank) {
     wizard = 1;
     builder = rank == "builder";
     make_home();
+    this_object()->save_me();
     write("/daemon/message_d"->text("wizard_promoted_to", ({ capitalize(name), (builder ? "builder" : "wizard") })) + "\n");
     "/daemon/message_d"->send(this_object(), "wizard_you_are_now_a_your", ({ (builder ? "builder" : "wizard"), OWN }));
 }
@@ -539,6 +541,7 @@ private int advance_cmd(string arg) {
     if (n <= target->query_level())
         return notify_fail("/daemon/message_d"->text("wizard_already_level", ({ capitalize(target->query_name()), target->query_level() })) + "\n");
     target->set_level(n);
+    target->passed_on();
     write("/daemon/message_d"->text("wizard_is_now_level", ({ capitalize(target->query_name()), target->query_level() })) + "\n");
     return 1;
 }
@@ -555,6 +558,7 @@ private int setclass_cmd(string arg) {
         return notify_fail("/daemon/message_d"->text("wizard_there_is_no_player", ({ who })) + "\n");
     if (!target->set_profession(lower_case(id)))
         return notify_fail("/daemon/message_d"->text("wizard_no_such_class", ({ id, implode(sort_array(keys("/daemon/class_d"->query_professions()), 1), ", ") })) + "\n");
+    target->passed_on();
     write("/daemon/message_d"->text("wizard_class_is_now", ({ capitalize(target->query_name()), target->class_shown() })) + "\n");
     return 1;
 }
@@ -571,6 +575,7 @@ private int setrace_cmd(string arg) {
         return notify_fail("/daemon/message_d"->text("wizard_there_is_no_player", ({ who })) + "\n");
     if (!target->set_people(lower_case(id)))
         return notify_fail("/daemon/message_d"->text("wizard_no_such_race", ({ id, implode(sort_array(keys("/daemon/class_d"->query_races()), 1), ", ") })) + "\n");
+    target->passed_on();
     write("/daemon/message_d"->text("wizard_race_is_now", ({ capitalize(target->query_name()), target->race_name() })) + "\n");
     return 1;
 }

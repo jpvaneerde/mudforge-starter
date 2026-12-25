@@ -34,7 +34,7 @@ string invite(string other) {
     string name = caller();
     if (!name)
         return 0;
-    if (other == name || !find_player(other))
+    if (other == name || !find_player(other) || find_player(other)->unseen_by(find_player(name)))
         return "/daemon/message_d"->text("party_there_is_no_such_player", ({  })) + "\n";
     if (leader_of[name] && leader_of[name] != name)
         return "/daemon/message_d"->text("party_only_the_party_leader_can", ({  })) + "\n";

@@ -199,7 +199,7 @@ string command(object who, string arg) {
         if (!id || clans[id]["leader"] != name)
             return "/daemon/message_d"->text("clan_only_a_clan_leader_can", ({  })) + "\n";
         other = rest ? find_player(lower_case(rest)) : 0;
-        if (!other)
+        if (!other || other->unseen_by(who))
             return "/daemon/message_d"->text("clan_invite_whom_they_must_be", ({  })) + "\n";
         if (member_of[other->query_name()])
             return "/daemon/message_d"->text("clan_they_are_in_a_clan", ({  })) + "\n";

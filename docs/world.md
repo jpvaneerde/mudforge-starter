@@ -195,7 +195,7 @@ Call these in `create()`. The fields (`loot = ...`) are set there too. Begin wit
 | `remove_exit(way)` `remove_door(way)` `remove_gate(way)` `remove_detail(words)` | a boat that leaves, a bridge that falls |
 | `add_gate(way, faction, points, text)` | only for those with so much standing with the faction; the text is for the others |
 | `add_ambient(seconds, text)` | now and then, about that often, everyone here sees the text |
-| `set_prop("dark", 1)` | nobody sees anything without a light |
+| `set_prop("dark", 1)` | nobody sees or reads anything without a light |
 | `set_prop("no_combat", 1)` `set_prop("no_magic", 1)` | no fights, no magic |
 | `set_prop("outdoors", 1)` | the weather and the time of day are told here |
 | `set_prop("town", 1)` | `home` and `hall` work here |

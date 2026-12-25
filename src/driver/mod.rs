@@ -560,6 +560,9 @@ impl Driver {
     }
 
     fn report(&mut self, error: &str, player: Option<Ob>) {
+        // whose code was at work, when the place itself does not say it
+        let whose: Vec<&str> = self.met.iter().map(|m| &**m).filter(|m| !error.contains(&format!("/wizards/{m}/"))).collect();
+        let error = &if whose.is_empty() { error.to_string() } else { format!("{} (code of the wizard {} was at work)", error.lines().next().unwrap_or(""), whose.join(", ")) };
         eprintln!("LPC error: {error}");
         self.note_error(format!("LPC error: {}", error.lines().next().unwrap_or("")));
         if let Some(p) = player {

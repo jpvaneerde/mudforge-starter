@@ -1,4 +1,5 @@
 //! Parser for the driver's LPC: turns source files into programs, resolving inheritance.
+use super::value::Value;
 use super::pre::preprocess;
 use super::lex::Tok;
 use std::collections::HashMap;
@@ -58,9 +59,47 @@ pub enum Stmt {
     Continue,
 }
 
+/// What a parameter is declared as, as far as it can be checked.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Kind {
+    Any,
+    Number,
+    Text,
+    Object,
+    Mapping,
+    Array,
+}
+
+impl Kind {
+    /// Would this value do? Nothing (0) does for everything.
+    pub fn fits(self, v: &Value) -> bool {
+        matches!(v, Value::Int(0))
+            || match self {
+                Kind::Any => true,
+                Kind::Number => matches!(v, Value::Int(_) | Value::Float(_)),
+                Kind::Text => matches!(v, Value::Str(_)),
+                Kind::Object => matches!(v, Value::Object(_)),
+                Kind::Mapping => matches!(v, Value::Map(_)),
+                Kind::Array => matches!(v, Value::Array(_)),
+            }
+    }
+    pub fn called(self) -> &'static str {
+        match self {
+            Kind::Any => "anything",
+            Kind::Number => "a number",
+            Kind::Text => "a text",
+            Kind::Object => "an object",
+            Kind::Mapping => "a mapping",
+            Kind::Array => "an array",
+        }
+    }
+}
+
 #[derive(Debug)]
 pub struct Func {
     pub params: Vec<String>,
+    /// their declared types: checked when a wizard's code calls one of the game's own functions (empty for closures)
+    pub kinds: Vec<Kind>,
     /// values for parameters left out of a call
     pub defaults: Vec<Option<Expr>>,
     /// collects the arguments beyond the named ones: `mixed ...rest`
@@ -153,13 +192,30 @@ impl Parser<'_> {
         matches!(self.peek(), Tok::Name(n) if TYPES.contains(&n.as_str()))
     }
     fn skip_type(&mut self) {
+        self.read_type();
+    }
+    fn read_type(&mut self) -> Kind {
+        let mut kind = Kind::Any;
         if self.at_type() {
+            let word = self.next();
             // "class Item x" has two words
-            if self.next() == Tok::Name("class".into()) {
+            if word == Tok::Name("class".into()) {
                 self.next();
             }
+            if let Tok::Name(n) = word {
+                kind = match &*n {
+                    "int" | "float" | "status" => Kind::Number,
+                    "string" => Kind::Text,
+                    "object" => Kind::Object,
+                    "mapping" => Kind::Mapping,
+                    _ => Kind::Any,
+                };
+            }
         }
-        while self.eat("*") {}
+        while self.eat("*") {
+            kind = Kind::Array;
+        }
+        kind
     }
     fn deeper<T>(&mut self, f: fn(&mut Self) -> Result<T, String>) -> Result<T, String> {
         self.depth += 1;
@@ -174,7 +230,7 @@ impl Parser<'_> {
     fn program(&mut self) -> Result<Program, String> {
         let mut out = Program::default();
         let mut parents: Vec<(String, Rc<Program>)> = vec![];
-        let mut own: Vec<(String, Vec<String>, Vec<Option<Expr>>, Option<String>, Vec<Stmt>, bool)> = vec![];
+        let mut own: Vec<(String, Vec<String>, Vec<Kind>, Vec<Option<Expr>>, Option<String>, Vec<Stmt>, bool)> = vec![];
         while *self.peek() != Tok::End {
             let mut nosave = false;
             let mut private = false;
@@ -229,14 +285,16 @@ impl Parser<'_> {
             let name = self.name()?;
             if self.eat("(") {
                 let mut params = vec![];
+                let mut kinds = vec![];
                 let mut defaults = vec![];
                 let mut rest = None;
                 while !self.eat(")") {
-                    self.skip_type();
+                    let kind = self.read_type();
                     if self.eat("...") {
                         rest = Some(self.name()?);
                     } else {
                         params.push(self.name()?);
+                        kinds.push(kind);
                         defaults.push(if self.eat("=") { Some(self.expr()?) } else { None });
                     }
                     self.eat(",");
@@ -245,7 +303,7 @@ impl Parser<'_> {
                     continue; // prototype
                 }
                 self.expect("{")?;
-                own.push((name, params, defaults, rest, self.block()?, private));
+                own.push((name, params, kinds, defaults, rest, self.block()?, private));
             } else {
                 for (name, init) in self.declarators(name)? {
                     out.globals.retain(|g| g.name != name);
@@ -254,8 +312,8 @@ impl Parser<'_> {
             }
         }
         let parents = Rc::new(parents);
-        for (name, params, defaults, rest, body, private) in own {
-            out.funcs.insert(name, Rc::new(Func { params, defaults, rest, body, parents: parents.clone(), private, file: self.file.clone() }));
+        for (name, params, kinds, defaults, rest, body, private) in own {
+            out.funcs.insert(name, Rc::new(Func { params, kinds, defaults, rest, body, parents: parents.clone(), private, file: self.file.clone() }));
         }
         Ok(out)
     }
@@ -534,7 +592,7 @@ impl Parser<'_> {
         }
         self.expect("{")?;
         let body = self.block()?;
-        Ok(Expr::Lambda(Rc::new(Func { params, defaults: vec![], rest: None, body, parents: Default::default(), private: false, file: self.file.clone() })))
+        Ok(Expr::Lambda(Rc::new(Func { params, kinds: vec![], defaults: vec![], rest: None, body, parents: Default::default(), private: false, file: self.file.clone() })))
     }
 
     fn closure(&mut self) -> Result<Expr, String> {
@@ -559,7 +617,7 @@ impl Parser<'_> {
         self.expect(")")?;
         let params = (1..=9).map(|i| format!("${i}")).collect();
         let body = vec![Stmt::Return(Some(e), line)];
-        Ok(Expr::Lambda(Rc::new(Func { params, defaults: vec![], rest: None, body, parents: Default::default(), private: false, file: self.file.clone() })))
+        Ok(Expr::Lambda(Rc::new(Func { params, kinds: vec![], defaults: vec![], rest: None, body, parents: Default::default(), private: false, file: self.file.clone() })))
     }
 
     /// new(class Name, field: value, ...)

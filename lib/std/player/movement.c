@@ -81,6 +81,11 @@ private int look(string arg) {
         ob = present(arg, this_object());
         if (!ob)
             ob = present(arg, room);
+        // in the dark there is only what you carry
+        if (room->dark_for(this_object()) && !(ob && environment(ob) == this_object())) {
+            "/daemon/message_d"->send(this_object(), "player_darkness", ({  }));
+            return 1;
+        }
         // scenery the room describes but that is no object: a sign, a well
         rest = room->query_detail(lower_case(arg)) || room->query_detail(simplify(arg));
         if (!ob && rest) {

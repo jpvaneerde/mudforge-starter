@@ -553,7 +553,7 @@ and who closes the window instead of typing `quit` leaves after `link_dead_minut
 
 **Standing.** `/systems/factions/faction_d`: a group's own creatures do not attack someone it holds dear (`friendly`); `add_gate(dir, faction, points, why)` closes an exit to those it doesn't; a quest can ask for standing (`set_requires`); the village's shops refuse the Hated.
 
-**Staff.** Ranks: helper, builder (the online editors), wizard (files and code too), administrator (`promote <player> [builder|wizard]`). Each has the tools of the ranks before it. A new builder or wizard gets a first room, `/wizards/<name>/rooms/home`; `goto home` goes there. `invis` and `vis` hide staff from players in rooms, `scan`, `who` and `tell`: what they do is not seen, and what they say or act out comes from "Someone". A `tell` and the channels keep their name.
+**Staff.** Ranks: helper, builder (the online editors), wizard (files and code too), administrator (`promote <player> [builder|wizard]`). Each has the tools of the ranks before it. A new builder or wizard gets a first room, `/wizards/<name>/rooms/home`; `goto home` goes there. `invis` and `vis` hide staff from players in rooms, `scan`, `who` and `tell`: what they do is not seen, and what they say or act out comes from "Someone". A `tell` and the channels keep their name, and whoever gets a `tell` can `reply`. By name nobody finds them: `look`, `finger`, `invite`, `trade` and the rest answer as if they were away.
 
 **Builder tools without LPC** (`lib/obj/builder.c`, `lib/systems/quests/qedit.c`): `redit` sets darkness, no-combat, no-magic, details, doors and ambient lines on the room you stand in; `shedit` makes it a shop; `qedit` writes quests (a wizard's pay nothing; the administrator's pay as written) and `medit <monster> quest <id>` has a monster give one. Help: `help wizard`, `help builders`, `help world`, `help attributes`. Tests: `test_world_mechanics.py`, `test_attributes.py`, `test_effects.py`, `test_staff.py`, `test_builders.py`.
 
@@ -623,7 +623,9 @@ The administrator is the character named in `MUD_ADMIN`. Everything below is in 
 - A system that turns one thing into another asks `/daemon/event_d->maker_of(ob)` of what goes in: a wizard's toy may not come out as a real thing.
 - It may not copy the game's services (daemons, `/obj/...`); it may copy world things in the folders of `content_dirs` and in `/room/`.
 - `input_to` from wizard code works only on that wizard, so no false password prompts.
-- `query_ip` and `recent_errors` are for the game's own code.
+- `query_ip` and `recent_errors` are for the game's own code, and so is a player's save (`query_save()` gives nothing).
+- Who a player is (name, words, looks) cannot be changed by a wizard's code anywhere, its own rooms included.
+- When it calls one of the game's own functions with a wrong kind of value, the call fails there, and the error names the wizard's file and line. When its code was behind an error elsewhere, `errors` adds whose it was.
 - That holds for the wizard's own character too. In a wizard's rooms its code may give effects, heal and arm players as it likes. Outside them (`meddled()` and `is_toy()` in `/std/living.c`) such effects end, a weapon or armour a wizard made counts as bare hands or bare skin, and its food and potions can't be used.
 - On a player, a wizard's code can only keep props that begin with its own name, such as `mallory_found_key`. Where someone is in a quest, their settings and their bans are the game's. A plugin's daemon may write there for a wizard's code, so it has to look at `trusted()` itself: the quest daemon only starts and moves on wizards' own quests then.
 - What a wizard made (a monster killed, a thing found, someone spoken to) counts for that wizard's own quests only, and not for achievements or standing (`/daemon/event_d->is_wizards(ob)`).

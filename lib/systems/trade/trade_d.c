@@ -196,7 +196,7 @@ string command(object who, string arg) {
     if (d)
         return "/daemon/message_d"->text("trade_you_are_already_trading_trade", ({  })) + "\n";
     target = find_player(lower_case(verb));
-    if (!target || target == who || environment(target) != environment(who))
+    if (!target || target == who || environment(target) != environment(who) || target->unseen_by(who))
         return "/daemon/message_d"->text("trade_there_is_no_one_like", ({  })) + "\n";
     if (deal_of(target->query_name()))
         return "/daemon/message_d"->text("trade_is_already_in_a_trade", ({ capitalize(target->query_name()) })) + "\n";

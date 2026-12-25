@@ -88,11 +88,17 @@ nosave string reply_to;
 void set_reply_to(string who) { if (trusted()) reply_to = who; }
 
 private int reply_cmd(string arg) {
+    int done;
     if (!reply_to)
         return notify_fail("/daemon/message_d"->text("player_nobody_has_told_you", ({  })) + "\n");
     if (!arg)
         return notify_fail("/daemon/message_d"->text("player_reply_what", ({  })) + "\n");
-    return tell_cmd(reply_to + " " + arg);
+    answering = 1;
+    string err = catch(done = tell_cmd(reply_to + " " + arg));
+    answering = 0;
+    if (err)
+        error(err);
+    return done;
 }
 
 private int channel_cmd(string text) {
@@ -202,6 +208,8 @@ private int finger_cmd(string arg) {
     if (!who || !"/daemon/social_d"->exists(who))
         return notify_fail("/daemon/message_d"->text("player_finger_whom_there_is", ({  })) + "\n");
     p = find_player(who);
+    if (p && p->unseen_by(this_object()))
+        p = 0;
     b = "/daemon/system_d"->first("record_of", ({ who }));
     out = capitalize(who);
     if (p && interactive(p))

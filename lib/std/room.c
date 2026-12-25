@@ -65,6 +65,7 @@ void ambient_tick() {
         tell_room(this_object(), ambient_lines[random(sizeof(ambient_lines))] + "\n");
     call_out("ambient_tick", ambient_every / 2 + random(ambient_every));
 }
+void remove_ambient(string text) { ambient_lines -= ({ text }); }
 void apply_built() {
     mapping b = "/obj/builder"->behaviour_of(file_name(this_object()));
     if (!b)
