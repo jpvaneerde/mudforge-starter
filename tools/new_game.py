@@ -45,7 +45,7 @@ NOTES = """# Your starting area
 offers a service through a property (`set_prop("bank", 1)`), so rename and move them as you like.
 
 Not made for you: monsters, quests, places to gather crafting materials, a raid boss. `help building` in the game shows how
-to make them there; `docs/making-your-game.md` tells about the files, and the starter's `lib/area/demo` has an example of each. The settings that point into this area are in `lib/game/etc/game.txt`.
+to make them there; `docs/making-your-game.md` tells about the files, and the starter has a demo area with an example of each. The settings that point into this area are in `lib/game/etc/game.txt`.
 """
 
 

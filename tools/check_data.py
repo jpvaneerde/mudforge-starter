@@ -240,9 +240,11 @@ SOURCES = [p for p in glob.glob(LIB + "/**/*.c", recursive=True) if not p.starts
 CODE = "\n".join(open(p, encoding="utf-8", errors="replace").read() for p in SOURCES + glob.glob(ROOT + "/src/**/*.rs", recursive=True))
 TABLES = "\n".join(open(p, encoding="utf-8", errors="replace").read() for p in glob.glob(LIB + "/**/*.txt", recursive=True) if os.path.basename(p) != "messages.txt" and not p.startswith((LIB + "/data/", LIB + "/lang/", LIB + "/game/lang/")))
 MESSAGES = "\n".join(open(p, encoding="utf-8", errors="replace").read() for p in glob.glob(LIB + "/**/messages.txt", recursive=True) if not p.startswith(LIB + "/data/"))
-def nearest(word, among):
+def unasked(where, line, text, word, among):
+    """something of this game that nothing uses: a mistake when it looks like a name there is, else a remark (of a system that was taken out, say)"""
     close = difflib.get_close_matches(word, sorted(among), 1, 0.75)
-    return f" (is it {close[0]}?)" if close else ""
+    if close: problem(where, line, f"{text} '{word}' (is it {close[0]}?)")
+    else: notes.append(f"{where}{':' + str(line) if line else ''}: {text} '{word}'")
 for where, its in (("/etc/game.txt", game), ("/etc/rules.txt", rules)):
     for _, f in rows("/etc/limits.txt"):
         v = its.get(f[0], "")
@@ -256,7 +258,7 @@ for where, its in (("/etc/game.txt", game), ("/etc/rules.txt", rules)):
     # a setting that nothing asks for: a slip of the pen, or one that has another name now
     for k in its:
         if f'"{k}"' not in CODE and "{rule:" + k + "}" not in CODE + TABLES + MESSAGES and not k.startswith(("feature_", "place_")) and k not in MOVED:
-            problem(where, 0, f"nothing asks for a setting '{k}'" + nearest(k, [x for x in set(its) | set(words) | {f[0] for _, f in rows("/etc/limits.txt")} if x != k and f'"{x}"' in CODE]))
+            unasked(where, 0, "nothing asks for a setting", k, [x for x in set(its) | set(words) | {f[0] for _, f in rows("/etc/limits.txt")} if x != k and f'"{x}"' in CODE])
 for n, f in rows("/etc/names.txt"):
     if f[1] not in ("whole", "part", "free"): problem("/etc/names.txt", n, f"{f[0]}: '{f[1]}' is not whole, part or free")
 for n, f in rows("/etc/limits.txt"):
@@ -619,7 +621,7 @@ defined = set(messages)
 starters = {f[0] for p in ["/etc/messages.txt"] + [d + "/messages.txt" for d in SYSTEMS] if read(p) is not None for _, f in _rows(p, "/etc/messages.txt")}
 for p in ["/game/etc/messages.txt"] + ["/game" + d + "/messages.txt" for d in SYSTEMS]:
     for n, f in _rows(p, "/etc/messages.txt") if read(p) is not None else []:
-        if f[0] not in starters and not re.search(r"\b" + re.escape(f[0]) + r"\b", CODE + TABLES): problem(p, n, f"nothing says a message '{f[0]}'" + nearest(f[0], starters))
+        if f[0] not in starters and not re.search(r"\b" + re.escape(f[0]) + r"\b", CODE + TABLES): unasked(p, n, "nothing says a message", f[0], starters)
 for key, where, line in sorted(MSGKEYS):
     if key not in defined: problem(where, line, f"message key '{key}' is not in messages.txt")
 
