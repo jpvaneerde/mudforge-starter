@@ -37,7 +37,11 @@ private void link(string from, string dir, string to) {
     links[from][dir] = to;
 }
 
-string dig(string dir, string title) {
+// a way with a name of its own: small letters, in one or a few words
+private int is_way(string s) { return sizeof(regexp(({ s }), "^[^ 0-9\"{}|=/%<>]+( [^ 0-9\"{}|=/%<>]+){0,3}$")) && "/daemon/text_d"->is_name(s, 2, 24); }
+
+// dig("north", "Hall"): the way back is the opposite of directions.txt. dig("old mine", "Shaft", "daylight"): with names of their own.
+varargs string dig(string dir, string title, string home) {
     mapping back = "/daemon/direction_d"->query_opposites();     // the ways of directions.txt
     object who = previous_object();
     string name = builder_of(who);
@@ -45,7 +49,11 @@ string dig(string dir, string title) {
     if (!name)
         return "/daemon/message_d"->text("builder_you_can_t_build_here", ({  })) + "\n";
     dir = "/daemon/direction_d"->full(lower_case(dir || ""));
-    if (!back[dir])
+    if (home) {
+        home = "/daemon/direction_d"->full(lower_case(trim(home)));
+        if (!back[dir] && !is_way(dir) || !back[home] && !is_way(home))
+            return "/daemon/message_d"->text("builder_own_way", ({ })) + "\n";
+    } else if (!back[dir])
         return "/daemon/message_d"->text("builder_dig_which_way", ({ implode("/daemon/direction_d"->query_names(), ", ") })) + "\n";
     if (!"/daemon/text_d"->is_name(title, 1, 40))
         return "/daemon/message_d"->text("builder_give_the_room_a_name", ({  })) + "\n";
@@ -63,9 +71,10 @@ string dig(string dir, string title) {
         return "/daemon/message_d"->text("builder_a_room_with_that_name", ({  })) + "\n";
     write_file(path + ".c", sprintf("inherit \"std/room\";\n\nvoid create() {\n    set_short(\"%s\");\n    set_long(\"A newly dug room.\");\n}\n", title), 1);
     link(here, dir, path);
-    link(path, back[dir], here);
+    link(path, home || back[dir], here);
     save_object("/data/built");
-    return "/daemon/message_d"->text("builder_you_dig_and_make", ({ dir, title })) + "\n";
+    return "/daemon/message_d"->text(back[dir] ? "builder_you_dig_and_make" : "builder_you_dig_and_make_by", ({ dir, title, home || back[dir] })) + "\n"
+        + (!back[dir] && member("/daemon/command_d"->verbs(), dir) >= 0 ? "/daemon/message_d"->text("builder_way_is_command", ({ dir })) + "\n" : "");
 }
 
 string describe(string text) {
@@ -144,6 +153,7 @@ string unlink_exit(string dir) {
         return "/daemon/message_d"->text("builder_you_can_t_build_here", ({  })) + "\n";
     here = file_name(environment(who));
     dir = dir ? "/daemon/direction_d"->full(lower_case(dir)) : "";
+    dir = environment(who)->way_called(dir) || dir;
     if (!links[here] || !links[here][dir])
         return "/daemon/message_d"->text("builder_that_is_not_a_dug", ({  })) + "\n";
     map_delete(links[here], dir);
@@ -274,11 +284,24 @@ string behaviour(string arg) {
         b["details"][lower_case(clean_text(word, 24))] = clean_text(text, 300);
         break;
     case "door":
-        if (sscanf(text, "%s remove", dir) == 1) {
+        // (a way may have more words than one)
+        foreach (string way in keys(environment(who)->query_exits()))
+            if (strsrch(text || "", lower_case(way) + " ") == 0 && strlen(way) > strlen(dir || ""))
+                dir = way;
+        if (dir) {
+            text = text[strlen(dir) + 1..];
+            if (text == "remove") {
+                map_delete(b["doors"], dir);
+                break;
+            }
+            if (sscanf(text, "%s %s", state, key) != 2) {
+                state = text;
+                key = 0;
+            }
+        } else if (sscanf(text, "%s remove", dir) == 1) {
             map_delete(b["doors"], dir);
             break;
-        }
-        if (sscanf(text, "%s %s %s", dir, state, key) != 3) {
+        } else if (sscanf(text, "%s %s %s", dir, state, key) != 3) {
             if (sscanf(text, "%s %s", dir, state) != 2)
                 return "/daemon/message_d"->text("builder_door_direction_open_closed", ({ })) + "\n";
             key = 0;

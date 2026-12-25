@@ -23,6 +23,9 @@ private void problem(string file, int line, string what) {
     text = (file + (line ? ":" + line : "") + ": " + what)[0..299];
     problems += ({ text });
     log_file("data.log", text + "\n");
+    // the staff finds the first of them under 'errors'
+    if (sizeof(problems) <= 20)
+        note_error(sizeof(problems) < 20 ? text : "more is wrong in the data files: see data.log, or run tools/check_data.py");
 }
 
 void create() {

@@ -8,6 +8,8 @@ service around it, all yours to rename and rewrite. The play tests keep working 
 world (testworld/). Nothing in the folder you run this from is changed."""
 import argparse, glob, hashlib, json, os, re, shutil, subprocess, sys
 
+from textfile import read_text, write_text
+
 SOURCE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 AREA = "/area/start"
 LEAVE = {".git", "target", "__pycache__", ".claude", "update-review", ".starter.json"}
@@ -106,7 +108,7 @@ def demo_rows(lib):
     """the rows of the starter's tables that point into the demo area, pointed at the game's own: file (/etc/game.txt) : rows"""
     out = {}
     for path in sorted(glob.glob(lib + "/etc/*.txt") + glob.glob(lib + "/systems/*/*.txt")):
-        rows = [moved(l) for l in open(path, encoding="utf-8").read().split("\n") if "/area/demo/" in l and not l.startswith("#")]
+        rows = [moved(l) for l in read_text(path).split("\n") if "/area/demo/" in l and not l.startswith("#")]
         if rows:
             out[path[len(lib):].replace(os.sep, "/")] = rows
     return out
@@ -118,7 +120,7 @@ def bring_items(target):
     wanted = set()
     for path in glob.glob(lib + "/**/*", recursive=True):
         if os.path.isfile(path) and path.endswith((".c", ".txt")) and not path.startswith(os.path.join(lib, "data")):
-            wanted |= set(re.findall(AREA + r"/item/([a-z0-9_]+)", open(path, encoding="utf-8", errors="replace").read()))
+            wanted |= set(re.findall(AREA + r"/item/([a-z0-9_]+)", read_text(path)))
     for item in sorted(wanted):
         source, to = os.path.join(SOURCE, "testworld", "area", "testworld", "item", item + ".c"), f"{lib}{AREA}/item/{item}.c"
         if os.path.exists(source) and not os.path.exists(to):
@@ -153,8 +155,7 @@ def record(target, demo=False):
 
 def write(path, text):
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w") as f:
-        f.write(text)
+    write_text(path, text)
 
 
 def room(base, short, long, props, exits, stock):
@@ -191,8 +192,8 @@ def make(target, name):
     # What this game changes goes in lib/game, and the starter's own tables stay as they are, so that a newer starter can take
     # their place later. Rows that pointed at the demo point at the new area.
     for path in glob.glob(lib + "/area/**/*", recursive=True):
-        if os.path.isfile(path) and path.endswith((".c", ".txt")) and "/area/demo/" in open(path).read():
-            write(path, moved(open(path).read()))
+        if os.path.isfile(path) and path.endswith((".c", ".txt")) and "/area/demo/" in read_text(path):
+            write(path, moved(read_text(path)))
     own = demo_rows(lib)
 
     for file, spec in ROOMS.items():

@@ -119,7 +119,7 @@ counts and clones that look forgotten.
 | Shops    | `list`, `buy`, `sell` (half price, `sell_percent`); the stall is east of the square |
 | Quests   | `quests`, `accept`, `abandon`; rewards are paid automatically                 |
 | Monsters | aggressive, wandering, fleeing, pack assist, loot drops, respawn              |
-| Building | `dig <direction> <name>`, `describe <text>`; wizards only in their own rooms  |
+| Building | `dig <direction> <name>`, `dig <way> / <way back> = <name>`, `describe <text>`; wizards only in their own rooms  |
 
 Skills are used by name, for example `bash goblin` or `heal ann`. The number is the level needed.
 

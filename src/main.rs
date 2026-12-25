@@ -37,13 +37,22 @@ fn number(name: &str, default: u64) -> u64 {
         return default;
     }
     text.trim().parse().unwrap_or_else(|_| {
-        let what = format!("{name}: '{text}' is not a whole number; {default} is used");
-        if let Ok(mut t) = TROUBLE.lock() && !t.contains(&what) {
-            eprintln!("setting {what}");
-            t.push(what);
-        }
+        trouble(format!("setting {name}: '{text}' is not a whole number; {default} is used"));
         default
     })
+}
+
+/// Something that is wrong outside the game's own code, once each: in the server's log, and among the errors of the game.
+pub(crate) fn trouble(what: String) {
+    static TOLD: Mutex<Vec<String>> = Mutex::new(Vec::new());
+    if let (Ok(mut told), Ok(mut t)) = (TOLD.lock(), TROUBLE.lock())
+        && told.len() < 200
+        && !told.contains(&what)
+    {
+        eprintln!("{what}");
+        told.push(what.clone());
+        t.push(what);
+    }
 }
 
 /// Every setting there is.
@@ -84,11 +93,7 @@ fn check_settings() {
     for (name, value) in std::env::vars_os().filter_map(|(k, v)| Some((k.into_string().ok()?, v.to_string_lossy().into_owned()))) {
         if name.starts_with("MUD_") && !SETTINGS.contains(&name.as_str()) && !is_service(&name, &value) {
             let near = SETTINGS.iter().filter(|s| apart(s, &name) <= 3).min_by_key(|s| apart(s, &name));
-            let what = format!("{name} is not a setting of this server{}", near.map_or(String::new(), |s| format!(" (is it {s}?)")));
-            eprintln!("setting {what}");
-            if let Ok(mut t) = TROUBLE.lock() {
-                t.push(what);
-            }
+            trouble(format!("setting {name} is not a setting of this server{}", near.map_or(String::new(), |s| format!(" (is it {s}?)"))));
         }
     }
 }
@@ -312,7 +317,7 @@ const PLAY_PAGE: &str = include_str!("../web/client.html");
 async fn play_page(axum::extract::State(play): axum::extract::State<Arc<WebPlay>>) -> axum::response::Response {
     use axum::response::IntoResponse;
     let name = play.name.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
-    let own = std::fs::read_to_string(play.files.join("client.html")).ok();
+    let own = words::read_text(&play.files.join("client.html")).ok();
     let page = own.as_deref().unwrap_or(PLAY_PAGE).replace("<title>MudForge</title>", &format!("<title>{name}</title>"));
     // no other site may show the page inside its own, unless MUD_WEB_ALLOW names it
     let frames = format!("frame-ancestors 'self' {}", play.allow.join(" "));

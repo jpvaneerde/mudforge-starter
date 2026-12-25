@@ -56,7 +56,7 @@ void save_damaged(string who) {
     if (previous_object() != player)
         return;
     write("/daemon/message_d"->text("login_save_damaged", ({ capitalize(who) })) + "\n");
-    log_file("data.log", "the save of " + who + " is damaged: put back /data/players/" + who + ".o from /data/backup");
+    "/daemon/admin_d"->caught("data.log", "the save of " + who + " is damaged: put back /data/players/" + who + ".o from /data/backup");
     call_out("give_up", 1);
 }
 

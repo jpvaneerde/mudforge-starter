@@ -44,7 +44,7 @@ pub fn load(lib: &Path) {
     }
     let mut words = HashMap::new();
     for file in files {
-        for line in std::fs::read_to_string(file).unwrap_or_default().lines() {
+        for line in read_text(&file).unwrap_or_default().lines() {
             if let Some((key, text)) = line.split_once('|')
                 && BUILT_IN.iter().any(|(k, _)| *k == key)
             {
@@ -53,6 +53,32 @@ pub fn load(lib: &Path) {
         }
     }
     WORDS.set(words).ok();
+}
+
+/// A text file as people save them: UTF-8, with or without the mark that some editors put in front, or what Windows calls Unicode (UTF-16).
+/// Anything else is read as Windows-1252, the old way of saving there, and named among the errors: its letters may come out wrong.
+pub fn read_text(path: &Path) -> std::io::Result<String> {
+    let bytes = std::fs::read(path)?;
+    let wide = |unit: fn([u8; 2]) -> u16| char::decode_utf16(bytes[2..].chunks_exact(2).map(|b| unit([b[0], b[1]]))).map(|c| c.unwrap_or('\u{fffd}')).collect();
+    let (text, sure): (String, bool) = match bytes.as_slice() {
+        [0xef, 0xbb, 0xbf, ..] => return Ok(String::from_utf8_lossy(&bytes[3..]).into_owned()),
+        [0xff, 0xfe, ..] => (wide(u16::from_le_bytes), true),
+        [0xfe, 0xff, ..] => (wide(u16::from_be_bytes), true),
+        _ => match String::from_utf8(bytes) {
+            Ok(text) => return Ok(text),
+            Err(e) => (e.as_bytes().iter().map(|b| windows(*b)).collect(), false),
+        },
+    };
+    let name = path.display().to_string();
+    let name = name.rsplit_once("/lib/").map_or(name.clone(), |(_, rest)| format!("lib/{rest}"));
+    crate::trouble(format!("{name}: is not saved as UTF-8{}: open it in your editor and save it as UTF-8", if sure { "" } else { ", so letters like \u{e9} may be wrong" }));
+    Ok(text)
+}
+
+/// a letter of Windows-1252
+fn windows(b: u8) -> char {
+    const FROM_80: &str = "\u{20ac}\u{81}\u{201a}\u{192}\u{201e}\u{2026}\u{2020}\u{2021}\u{2c6}\u{2030}\u{160}\u{2039}\u{152}\u{8d}\u{17d}\u{8f}\u{90}\u{2018}\u{2019}\u{201c}\u{201d}\u{2022}\u{2013}\u{2014}\u{2dc}\u{2122}\u{161}\u{203a}\u{153}\u{9d}\u{17e}\u{178}";
+    if (0x80..0xa0).contains(&b) { FROM_80.chars().nth(b as usize - 0x80).unwrap_or('?') } else { b as char }
 }
 
 /// a mark that goes on the letter before it: accents, and the vowel signs above and below Thai letters
@@ -128,6 +154,21 @@ pub fn html(key: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::looks;
+
+    #[test]
+    fn files_of_any_editor() {
+        let path = std::env::temp_dir().join(format!("mudforge-text-{}", std::process::id()));
+        let read = |bytes: &[u8]| {
+            std::fs::write(&path, bytes).unwrap();
+            super::read_text(&path).unwrap()
+        };
+        assert_eq!(read("name|\u{c4}lvor".as_bytes()), "name|\u{c4}lvor");
+        assert_eq!(read(b"\xef\xbb\xbfname|x"), "name|x");
+        assert_eq!(read(b"\xff\xfen\0|\0\xc4\0"), "n|\u{c4}");
+        assert_eq!(read(b"\xfe\xff\0n\0|\0\xc4"), "n|\u{c4}");
+        assert_eq!(read(b"n|\xc4 \x80\r\n"), "n|\u{c4} \u{20ac}\r\n");
+        std::fs::remove_file(&path).ok();
+    }
 
     #[test]
     fn names_that_look_alike() {

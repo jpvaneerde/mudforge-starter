@@ -9,6 +9,8 @@ swings. Reports, per class and level, how many fights in a row a player wins bef
 under a quarter), how much health a kill costs, how long it takes, and how often the player dies. A simulated player has middling gear and trained no attributes."""
 import glob, os, random, re, statistics, sys
 
+from textfile import read_text
+
 LIB = os.environ.get("MUD_LIB") or os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + "/lib"
 WEAPON = 7                                                # the damage number of everyone's weapon
 def armour_at(level): return 1 + level // 3               # what is worn at a level
@@ -22,7 +24,7 @@ def table(name, keys=1):
     for path in [f"{g}/systems/{d}/{name}.txt" for d in systems for g in ("", "/game")] + [f"/etc/{name}.txt", f"/game/etc/{name}.txt"]:
         if not os.path.isfile(LIB + path):
             continue
-        for line in open(LIB + path, encoding="utf-8").read().split("\n"):
+        for line in read_text(LIB + path).split("\n"):
             if line == "!replace":
                 out = {}
             elif line.startswith("-") and line[1:2] != "|":

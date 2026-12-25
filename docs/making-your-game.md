@@ -303,6 +303,9 @@ may not be in a longer one either, `-word` to allow one again. It counts for new
 
 ## Data files are checked
 
+Save your files as UTF-8 (in Notepad: *Save as*, *Encoding*). The game also reads "UTF-8 with BOM", and "Unicode" (UTF-16) and "ANSI", but of the last
+two `errors` and `tools/check_data.py` name the file, since letters like é may come out wrong.
+
 `etc/schema.txt` lists, for each table file, the separator, the fewest fields a row needs and a letter per field (x non-empty, s any text,
 i whole number, n number or empty, p key=number pairs, l list, r rest of line). `/daemon/data_d` checks every row it loads and writes
 what is wrong to `data/log/data.log`; the row is skipped, the game still starts. `python3 tools/check_data.py` checks the same files

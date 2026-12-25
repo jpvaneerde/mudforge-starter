@@ -10,8 +10,8 @@ with socket.socket() as s:
     port = s.getsockname()[1]
 env = dict(os.environ, MUD_BIND=f"127.0.0.1:{port}", MUD_LIB=tmp + "/lib", MUD_LEGACY_LOGIN="1", MUD_ADMIN="checker",
            MUD_TLS_CERT="", MUD_TLS_KEY="")
-log = open(tmp + "/server.log", "w+")
-server = subprocess.Popen([root + "/target/release/mudforge"], env=env, stdout=subprocess.PIPE, stderr=log, text=True)
+log = open(tmp + "/server.log", "w+", encoding="utf-8", errors="replace")
+server = subprocess.Popen([root + "/target/release/mudforge"], env=env, stdout=subprocess.PIPE, stderr=log, text=True, encoding="utf-8", errors="replace")
 
 def plain(text): return re.sub("\x1b\\[[0-9;]*m", "", text)
 

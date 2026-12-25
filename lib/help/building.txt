@@ -1,6 +1,7 @@
 Building (builders and wizards)
 Rooms
   {cmd:dig} <direction> <room name>   a new room next to this one, linked both ways
+  {cmd:dig} <way> / <way back> = <room name>   the same, with ways that have a name of their own: dig old mine / daylight = Deep Shaft
   describe <text>, title <name> this room's description and name
   {cmd:undig} <direction>             remove an exit you dug
 Monsters: medit

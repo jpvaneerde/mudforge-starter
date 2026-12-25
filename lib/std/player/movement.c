@@ -104,6 +104,11 @@ private int has_key(string id) {
     return 0;
 }
 
+// "the north door", but "the door (up)" and "the door (old mine)": the second words for a door are in the message with _by behind its name
+private string door_words(string key, string dir) { return "/daemon/direction_d"->query_steps()[dir] ? key : key + "_by"; }
+// "leaves north", but "leaves (old mine)"
+private string way_words(string key, string dir) { return "/daemon/direction_d"->opposite(dir) ? key : key + "_by"; }
+
 // open, close, lock and unlock <direction>
 private int door_cmd(string arg) {
     string verb = query_verb(), dir, state, key, was;
@@ -116,6 +121,7 @@ private int door_cmd(string arg) {
         return notify_fail("/daemon/message_d"->text("player_which_way_north", ({ capitalize(verb), verb })) + "\n");
     dir = lower_case(dir);
     dir = "/daemon/direction_d"->full(dir);
+    dir = room->way_called(dir) || dir;
     state = room->query_door(dir);
     if (!state)
         return notify_fail("/daemon/message_d"->text("player_there_is_no_door", ({ dir })) + "\n");
@@ -153,8 +159,8 @@ private int door_cmd(string arg) {
         state = "closed";
     }
     room->set_door(dir, state);
-    write("/daemon/message_d"->text("player_you_the_door", ({ verb, dir })) + "\n");
-    "/daemon/message_d"->say("movement_s_the_door", ({ capitalize(name), verb, dir }));
+    write("/daemon/message_d"->text(door_words("player_you_the_door", dir), ({ verb, dir })) + "\n");
+    "/daemon/message_d"->say(door_words("movement_s_the_door", dir), ({ capitalize(name), verb, dir }));
     return 1;
 }
 
@@ -162,8 +168,8 @@ private int door_cmd(string arg) {
 // Or a way with a name of its own, "mill" or "through the hole", that is no word of directions.txt.
 private int go_way(string dir);
 private int go_cmd(string arg) {
-    string dir = arg ? "/daemon/direction_d"->full(this_object()->command_word(lower_case(arg))) : 0;
-    if (dir && environment() && environment()->query_exit(dir))
+    string dir = arg && environment() ? environment()->way_called("/daemon/direction_d"->full(this_object()->command_word(lower_case(arg)))) : 0;
+    if (dir)
         return go_way(dir);
     return notify_fail("/daemon/message_d"->text(arg ? "player_you_can_t_go" : "player_go_where", ({ })) + "\n");
 }
@@ -186,7 +192,7 @@ private int go_way(string dir) {
     if (environment()->gate_block(dir, this_object()))
         return notify_fail(environment()->gate_block(dir, this_object()) + "\n");
     if (environment()->door_shut(dir))
-        return notify_fail("/daemon/message_d"->text("player_the_door_is", ({ dir, environment()->query_door(dir) })) + "\n");
+        return notify_fail("/daemon/message_d"->text(door_words("player_the_door_is", dir), ({ dir, environment()->query_door(dir) })) + "\n");
     if ((no = "/daemon/event_d"->may("move", this_object(), dir, path)))
         return notify_fail(no);
     // (someone just revived always gets away)
@@ -219,7 +225,7 @@ private void travel(string dir, string path) {
     object from = environment();
     "/daemon/event_d"->emit("leave", from, this_object(), path);
     if (!has_effect_kind("hidden") && !query_invisible())
-        "/daemon/message_d"->say("movement_leaves", ({ capitalize(name), dir }));
+        "/daemon/message_d"->say(way_words("movement_leaves", dir), ({ capitalize(name), dir }));
     move_object(path);
     if (!has_effect_kind("hidden") && !query_invisible())
         "/daemon/message_d"->say("movement_arrives", ({ capitalize(name) }));
@@ -246,7 +252,7 @@ private void follow_along(string dir, string path) {
     object from = environment();
     "/daemon/event_d"->emit("leave", from, this_object(), path);
     if (!has_effect_kind("hidden"))
-        "/daemon/message_d"->send_room(environment(), "movement_leaves", ({ capitalize(name), dir }), this_object());
+        "/daemon/message_d"->send_room(environment(), way_words("movement_leaves", dir), ({ capitalize(name), dir }), this_object());
     move_object(path);
     room = environment();
     if (!has_effect_kind("hidden"))
@@ -280,6 +286,6 @@ void follow_move(string dir, string path) {
         tell_object(this_object(), no);
         return;
     }
-    "/daemon/message_d"->send(this_object(), "player_you_follow", ({ capitalize(lead->query_name()), dir }));
+    "/daemon/message_d"->send(this_object(), way_words("player_you_follow", dir), ({ capitalize(lead->query_name()), dir }));
     travel_as_follower(dir, path);
 }
