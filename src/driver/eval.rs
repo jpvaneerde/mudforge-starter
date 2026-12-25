@@ -12,6 +12,8 @@ pub struct Frame {
     pub previous: Option<Ob>,
     pub parents: Rc<Vec<(String, Rc<Program>)>>,
     locals: Vec<(String, Value)>,
+    /// where an error happened (0: nowhere yet)
+    line: u32,
 }
 
 enum Flow {
@@ -26,7 +28,7 @@ type R = Result<Value, String>;
 impl Driver {
     /// For evaluating a variable initialiser outside any function.
     pub fn frame_for(&self, ob: &Ob) -> Frame {
-        Frame { this: ob.clone(), previous: None, parents: Default::default(), locals: vec![] }
+        Frame { this: ob.clone(), previous: None, parents: Default::default(), locals: vec![], line: 0 }
     }
 
     pub fn charge(&mut self, n: usize) -> Result<(), String> {
@@ -183,6 +185,7 @@ impl Driver {
             previous: previous.clone(),
             parents,
             locals: captured.to_vec(),
+            line: 0,
         };
         for (i, p) in f.params.iter().enumerate() {
             let value = match args.next() {
@@ -213,8 +216,14 @@ impl Driver {
                 }
                 Ok(_) => {}
                 Err(e) => {
-                    // Name the innermost function only.
-                    result = Err(if e.contains(" in ") { e } else { format!("{e} in {}->{name}()", this.name) });
+                    // Name the innermost function only, with the line, and the file when that is one it inherits.
+                    result = Err(if e.contains(" in /") {
+                        e
+                    } else {
+                        let own = this.name.split('#').next() == Some(&*f.file);
+                        let file = if own { String::new() } else { format!("{}.c ", f.file) };
+                        format!("{e} in {}->{name}() ({file}line {})", this.name, frame.line)
+                    });
                     break;
                 }
             }
@@ -224,17 +233,27 @@ impl Driver {
         result
     }
 
+    /// eval, noting the line when it fails (the innermost statement knows best)
+    #[inline]
+    fn eval_at(&mut self, e: &Expr, f: &mut Frame, line: u32) -> R {
+        let r = self.eval(e, f);
+        if r.is_err() && f.line == 0 {
+            f.line = line;
+        }
+        r
+    }
+
     fn exec(&mut self, s: &Stmt, f: &mut Frame) -> Result<Flow, String> {
         self.charge(1)?;
         Ok(match s {
-            Stmt::Expr(e) => {
-                self.eval(e, f)?;
+            Stmt::Expr(e, line) => {
+                self.eval_at(e, f, *line)?;
                 Flow::Normal
             }
-            Stmt::Declare(vars) => {
+            Stmt::Declare(vars, line) => {
                 for (name, init) in vars {
                     let v = match init {
-                        Some(e) => self.eval(e, f)?,
+                        Some(e) => self.eval_at(e, f, *line)?,
                         None => Value::Int(0),
                     };
                     f.locals.push((name.clone(), v));
@@ -253,8 +272,8 @@ impl Driver {
                 f.locals.truncate(mark);
                 flow
             }
-            Stmt::If(c, then, other) => {
-                if self.eval(c, f)?.truthy() {
+            Stmt::If(c, then, other, line) => {
+                if self.eval_at(c, f, *line)?.truthy() {
                     self.exec(then, f)?
                 } else if let Some(o) = other {
                     self.exec(o, f)?
@@ -269,7 +288,7 @@ impl Driver {
                 f.locals.truncate(mark);
                 flow
             }
-            Stmt::DoWhile(body, cond) => loop {
+            Stmt::DoWhile(body, cond, line) => loop {
                 self.charge(1)?;
                 let mark = f.locals.len();
                 let flow = self.exec(body, f)?;
@@ -279,14 +298,14 @@ impl Driver {
                     Flow::Return(v) => break Flow::Return(v),
                     _ => {}
                 }
-                if !self.eval(cond, f)?.truthy() {
+                if !self.eval_at(cond, f, *line)?.truthy() {
                     break Flow::Normal;
                 }
             },
-            Stmt::Loop(cond, step, body) => loop {
+            Stmt::Loop(cond, step, body, line) => loop {
                 self.charge(1)?;
                 if let Some(c) = cond {
-                    if !self.eval(c, f)?.truthy() {
+                    if !self.eval_at(c, f, *line)?.truthy() {
                         break Flow::Normal;
                     }
                 }
@@ -299,16 +318,21 @@ impl Driver {
                     _ => {}
                 }
                 if let Some(e) = step {
-                    self.eval(e, f)?;
+                    self.eval_at(e, f, *line)?;
                 }
             },
-            Stmt::Foreach(vars, list, body) => {
+            Stmt::Foreach(vars, list, body, line) => {
                 // A snapshot, so the loop body may change the original.
-                let items: Vec<(Value, Value)> = match self.eval(list, f)? {
+                let items: Vec<(Value, Value)> = match self.eval_at(list, f, *line)? {
+                    // with two names: the place and the thing
+                    Value::Array(a) if vars.len() > 1 => a.borrow().iter().enumerate().map(|(i, v)| (Value::Int(i as i64), v.clone())).collect(),
                     Value::Array(a) => a.borrow().iter().map(|v| (v.clone(), Value::Int(0))).collect(),
                     Value::Map(m) => m.borrow().values().cloned().collect(),
                     Value::Int(0) => vec![],
-                    _ => return Err("foreach needs an array or mapping".into()),
+                    _ => {
+                        f.line = *line;
+                        return Err("foreach needs an array or mapping".into());
+                    }
                 };
                 self.charge(items.len())?;
                 let mut out = Flow::Normal;
@@ -332,12 +356,12 @@ impl Driver {
                 }
                 out
             }
-            Stmt::Return(e) => Flow::Return(match e {
-                Some(e) => self.eval(e, f)?,
+            Stmt::Return(e, line) => Flow::Return(match e {
+                Some(e) => self.eval_at(e, f, *line)?,
                 None => Value::Int(0),
             }),
-            Stmt::Switch(value, labels, body) => {
-                let v = self.eval(value, f)?;
+            Stmt::Switch(value, labels, body, line) => {
+                let v = self.eval_at(value, f, *line)?;
                 let mut start = None;
                 for (label, at) in labels {
                     let Some((from, to)) = label else { continue };
@@ -431,6 +455,7 @@ impl Driver {
         let (locals, stack) = (f.locals.len(), self.stack.len());
         self.thrown = None;
         let result = body(self, f);
+        f.line = 0;
         f.locals.truncate(locals);
         self.stack.truncate(stack);
         match result {

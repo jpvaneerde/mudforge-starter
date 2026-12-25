@@ -1,5 +1,7 @@
 Attributes
-  Everyone starts at the same base, plus what their people and their class give.
-  Each level after the first earns one point. '{cmd:attributes}' shows yours; '{cmd:train} <name>' spends a point.
+{on:races,classes}  Everyone starts at the same base, plus what their people and their class give.
+{off:races,classes}  Everyone starts at the same base.
+{on:levels}  Each level after the first earns one point. '{cmd:attributes}' shows yours; '{cmd:train} <name>' spends a point.
 {attributes}
-  A point is for good: choose with your class in mind.
+{on:levels,classes}  A point is for good: choose with your class in mind.
+{on:levels}{off:classes}  A point is for good.

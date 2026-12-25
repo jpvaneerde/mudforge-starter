@@ -1,6 +1,6 @@
 house||/systems/housing/housing_d|command|ws|housing|settle
-home||/systems/housing/housing_d|home_command|wh|housing|settle
-hall||/systems/housing/housing_d|home_command|wh|housing|settle
+home||/systems/housing/housing_d|home_command|whl|housing|settle
+hall||/systems/housing/housing_d|home_command|whl|housing|settle
 visit||/systems/housing/housing_d|guest_command|wvl|housing|
 allow||/systems/housing/housing_d|guest_command|wvl|housing|
 disallow||/systems/housing/housing_d|guest_command|wvl|housing|

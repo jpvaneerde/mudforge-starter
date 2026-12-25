@@ -1,4 +1,4 @@
 Parties and chat
   invite X, join X, leave, kick X, party, follow X, psay <text> (or p)
-  {cmd:chat} <text>, {cmd:chat} off, {cmd:chat} on, {cmd:history} [n]     the world channel
+{on:channels}  {cmd:chat} <text>, {cmd:chat} off, {cmd:chat} on, {cmd:history} [n]     the world channel
   say <text>, tell X <text>

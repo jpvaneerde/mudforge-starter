@@ -756,7 +756,7 @@ impl Driver {
         let src = std::fs::read_to_string(file).map_err(|_| format!("cannot load {path}"))?;
         // some editors begin a file with a mark that nobody sees
         let before = crate::memory::used();
-        let program = compile::compile(src.trim_start_matches('\u{feff}'), self).map_err(|e| format!("{path}: {e}"))?;
+        let program = compile::compile(src.trim_start_matches('\u{feff}'), path, self).map_err(|e| format!("{path}: {e}"))?;
         program.bytes.set(crate::memory::used().saturating_sub(before));
         Ok(program)
     }

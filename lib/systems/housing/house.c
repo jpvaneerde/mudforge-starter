@@ -25,12 +25,12 @@ void setup(string k, string what, string who) {
 }
 
 string short() {
-    return kind == "hall" ? "/daemon/message_d"->text("house_clan_hall", ({ "/daemon/system_d"->first("group_title", ({ owner })) || capitalize(owner) })) : "/daemon/message_d"->text("house_s_house", ({ capitalize(owner) }));
+    return kind == "hall" ? capitalize("/daemon/system_d"->first("group_hall", ({ owner })) || "/daemon/message_d"->text("house_hall", ({ "/daemon/system_d"->first("group_title", ({ owner })) || capitalize(owner) }))) : "/daemon/message_d"->text("house_s_house", ({ capitalize(owner) }));
 }
 
 string long() {
     string text = kind == "hall"
-        ? "/daemon/message_d"->text("house_a_long_hall_with", ({ }))
+        ? "/daemon/message_d"->text("house_a_long_hall_with", ({ "/daemon/system_d"->ask("housing_d", "kind_of", ({ owner })) }))
         : "/daemon/message_d"->text("house_a_small_private_house", ({ }));
     string *names = ({ });
     foreach (object ob in things)

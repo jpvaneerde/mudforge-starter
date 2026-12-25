@@ -39,20 +39,21 @@ pub enum Expr {
     Sscanf(Box<Expr>, Box<Expr>, Vec<Expr>),
 }
 
+/// The u32 is the line it stands on, for error messages.
 #[derive(Debug)]
 pub enum Stmt {
-    Expr(Expr),
-    Declare(Vec<(String, Option<Expr>)>),
+    Expr(Expr, u32),
+    Declare(Vec<(String, Option<Expr>)>, u32),
     Block(Vec<Stmt>),
-    If(Expr, Box<Stmt>, Option<Box<Stmt>>),
-    Loop(Option<Expr>, Option<Expr>, Box<Stmt>),
+    If(Expr, Box<Stmt>, Option<Box<Stmt>>, u32),
+    Loop(Option<Expr>, Option<Expr>, Box<Stmt>, u32),
     /// body first, condition afterwards
-    DoWhile(Box<Stmt>, Expr),
+    DoWhile(Box<Stmt>, Expr, u32),
     For(Box<Stmt>, Box<Stmt>),
-    Foreach(Vec<String>, Expr, Box<Stmt>),
-    Return(Option<Expr>),
+    Foreach(Vec<String>, Expr, Box<Stmt>, u32),
+    Return(Option<Expr>, u32),
     /// value, (label and optional range end, or None for default; first statement), statements
-    Switch(Expr, Vec<(Option<(Expr, Option<Expr>)>, usize)>, Vec<Stmt>),
+    Switch(Expr, Vec<(Option<(Expr, Option<Expr>)>, usize)>, Vec<Stmt>, u32),
     Break,
     Continue,
 }
@@ -69,6 +70,8 @@ pub struct Func {
     pub parents: Rc<Vec<(String, Rc<Program>)>>,
     /// cannot be called from another object
     pub private: bool,
+    /// the file it is written in
+    pub file: Rc<str>,
 }
 
 #[derive(Debug)]
@@ -104,11 +107,12 @@ struct Parser<'a> {
     depth: u32,
     source: &'a mut dyn Source,
     classes: Vec<String>,
+    file: Rc<str>,
 }
 
-pub fn compile(src: &str, source: &mut dyn Source) -> Result<Program, String> {
+pub fn compile(src: &str, path: &str, source: &mut dyn Source) -> Result<Program, String> {
     let toks = preprocess(src, source)?;
-    Parser { toks, pos: 0, depth: 0, source, classes: vec![] }.program()
+    Parser { toks, pos: 0, depth: 0, source, classes: vec![], file: path.into() }.program()
 }
 
 impl Parser<'_> {
@@ -251,7 +255,7 @@ impl Parser<'_> {
         }
         let parents = Rc::new(parents);
         for (name, params, defaults, rest, body, private) in own {
-            out.funcs.insert(name, Rc::new(Func { params, defaults, rest, body, parents: parents.clone(), private }));
+            out.funcs.insert(name, Rc::new(Func { params, defaults, rest, body, parents: parents.clone(), private, file: self.file.clone() }));
         }
         Ok(out)
     }
@@ -292,6 +296,7 @@ impl Parser<'_> {
     }
 
     fn stmt_inner(&mut self) -> Result<Stmt, String> {
+        let line = self.toks[self.pos].1;
         if self.eat(";") {
             return Ok(Stmt::Block(vec![]));
         }
@@ -301,17 +306,17 @@ impl Parser<'_> {
         if self.at_type() {
             self.skip_type();
             let name = self.name()?;
-            return Ok(Stmt::Declare(self.declarators(name)?));
+            return Ok(Stmt::Declare(self.declarators(name)?, line));
         }
         if self.eat("if") {
             let c = self.paren()?;
             let then = Box::new(self.stmt()?);
             let other = if self.eat("else") { Some(Box::new(self.stmt()?)) } else { None };
-            return Ok(Stmt::If(c, then, other));
+            return Ok(Stmt::If(c, then, other, line));
         }
         if self.eat("while") {
             let c = self.paren()?;
-            return Ok(Stmt::Loop(Some(c), None, Box::new(self.stmt()?)));
+            return Ok(Stmt::Loop(Some(c), None, Box::new(self.stmt()?), line));
         }
         if self.eat("do") {
             let body = Box::new(self.stmt()?);
@@ -320,7 +325,7 @@ impl Parser<'_> {
             }
             let c = self.paren()?;
             self.expect(";")?;
-            return Ok(Stmt::DoWhile(body, c));
+            return Ok(Stmt::DoWhile(body, c, line));
         }
         if self.eat("for") {
             self.expect("(")?;
@@ -331,14 +336,14 @@ impl Parser<'_> {
             } else {
                 let e = self.comma()?;
                 self.expect(";")?;
-                Stmt::Expr(e)
+                Stmt::Expr(e, line)
             };
             let cond = if self.is(";") { None } else { Some(self.expr()?) };
             self.expect(";")?;
             let step = if self.is(")") { None } else { Some(self.comma()?) };
             self.expect(")")?;
             let body = Box::new(self.stmt()?);
-            return Ok(Stmt::For(Box::new(init), Box::new(Stmt::Loop(cond, step, body))));
+            return Ok(Stmt::For(Box::new(init), Box::new(Stmt::Loop(cond, step, body, line))));
         }
         if self.eat("foreach") {
             self.expect("(")?;
@@ -359,15 +364,15 @@ impl Parser<'_> {
                 list = Expr::Call("range".into(), vec![list, self.expr()?]);
             }
             self.expect(")")?;
-            return Ok(Stmt::Foreach(vars, list, Box::new(self.stmt()?)));
+            return Ok(Stmt::Foreach(vars, list, Box::new(self.stmt()?), line));
         }
         if self.eat("return") {
             if self.eat(";") {
-                return Ok(Stmt::Return(None));
+                return Ok(Stmt::Return(None, line));
             }
             let e = self.expr()?;
             self.expect(";")?;
-            return Ok(Stmt::Return(Some(e)));
+            return Ok(Stmt::Return(Some(e), line));
         }
         if self.eat("switch") {
             let value = self.paren()?;
@@ -386,7 +391,7 @@ impl Parser<'_> {
                     body.push(self.stmt()?);
                 }
             }
-            return Ok(Stmt::Switch(value, labels, body));
+            return Ok(Stmt::Switch(value, labels, body, line));
         }
         if self.eat("break") {
             self.expect(";")?;
@@ -398,7 +403,7 @@ impl Parser<'_> {
         }
         let e = self.expr()?;
         self.expect(";")?;
-        Ok(Stmt::Expr(e))
+        Ok(Stmt::Expr(e, line))
     }
 
     fn comma(&mut self) -> Result<Expr, String> {
@@ -529,7 +534,7 @@ impl Parser<'_> {
         }
         self.expect("{")?;
         let body = self.block()?;
-        Ok(Expr::Lambda(Rc::new(Func { params, defaults: vec![], rest: None, body, parents: Default::default(), private: false })))
+        Ok(Expr::Lambda(Rc::new(Func { params, defaults: vec![], rest: None, body, parents: Default::default(), private: false, file: self.file.clone() })))
     }
 
     fn closure(&mut self) -> Result<Expr, String> {
@@ -548,12 +553,13 @@ impl Parser<'_> {
             }
             self.pos = start;
         }
+        let line = self.toks[self.pos].1;
         let e = self.expr()?;
         self.expect(":")?;
         self.expect(")")?;
         let params = (1..=9).map(|i| format!("${i}")).collect();
-        let body = vec![Stmt::Return(Some(e))];
-        Ok(Expr::Lambda(Rc::new(Func { params, defaults: vec![], rest: None, body, parents: Default::default(), private: false })))
+        let body = vec![Stmt::Return(Some(e), line)];
+        Ok(Expr::Lambda(Rc::new(Func { params, defaults: vec![], rest: None, body, parents: Default::default(), private: false, file: self.file.clone() })))
     }
 
     /// new(class Name, field: value, ...)

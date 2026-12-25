@@ -99,11 +99,38 @@ private string filled(string text) {
     text = replace_string(text, "{race}", sizeof(folk) ? sort_array(folk, 1)[0] : "<name>");
     if (strsrch(text, "{quitting}") >= 0) {
         string rule = "/obj/rules"->tune_text("quit_drop", "all");
-        text = replace_string(text, "{quitting}", "/daemon/message_d"->text(member(({ "none", "carried" }), rule) < 0 ? "help_quit_all" : "help_quit_" + rule, ({ })));
+        text = replace_string(text, "{quitting}", "/daemon/message_d"->text(member(({ "none", "carried" }), rule) < 0 ? "help_quit_all" : "help_quit_" + rule, ({ "/daemon/config_d"->feature("lockers") ? "/daemon/message_d"->text("help_quit_store", ({ })) : "" })));
     }
     text = replace_string(text, "{directions}", implode(ways, " "));
     text = replace_string(text, "{attributes}\n", list);
     return replace_string(text, "{hands}", "" + "/daemon/body_d"->query_hands());
+}
+
+// Lines that only some games need. "{on:lockers}" before a line shows it when that switch of game.txt is on, "{off:lockers}" when it is
+// off; several names (with commas) must all be so. A line about a command that is not in this game goes by itself. "{#}" numbers what is left.
+private string fitting(string text) {
+    string *out = ({ });
+    int n;
+    foreach (string line in explode(text, "\n")) {
+        string names, rest, verb;
+        int keep = 1;
+        while (keep && (sscanf(line, "{on:%s}%s", names, rest) == 2 || sscanf(line, "{off:%s}%s", names, rest) == 2)) {
+            int want = strsrch(line, "{on:") == 0;
+            foreach (string f in explode(names, ","))
+                if (("/daemon/config_d"->feature(trim(f)) ? 1 : 0) != want)
+                    keep = 0;
+            line = rest;
+        }
+        if (keep && sscanf(trim(line), "{cmd:%s}", verb) >= 1 && strsrch(trim(line), "{cmd:") == 0 && (is_command(verb) || "/daemon/command_d"->row(verb)) && off(verb))
+            keep = 0;
+        if (keep && strsrch(line, "{#}") >= 0) {
+            n += 1;
+            line = replace_string(line, "{#}", "" + n);
+        }
+        if (keep)
+            out += ({ line });
+    }
+    return implode(out, "\n");
 }
 
 // a page as it is written, or 0
@@ -114,7 +141,7 @@ private string raw_topic(string topic) {
     text = "/daemon/message_d"->page(topic) || read_file("/help/" + topic + ".txt");
     foreach (string dir in "/daemon/system_d"->folders())
         text = text || read_file(dir + "help/" + topic + ".txt");
-    return text;
+    return text ? fitting(text) : 0;
 }
 private string topic_file(string topic) {
     string text = raw_topic(topic);

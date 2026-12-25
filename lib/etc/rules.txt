@@ -12,6 +12,7 @@ taunt_bonus|20    # percent above the leader that a taunt puts you
 taunt_rounds|3    # rounds a taunted monster cannot change target
 litter_minutes|10    # dropped, looted or left behind at log out, and all unique things
 quit_drop|all    # what quitting leaves on the floor: all, carried (not what you wear or wield), none (it is all there when you come back)
+quit_in_fight|off    # on: 'quit' also works in the middle of a fight
 quit_warning|on    # on: 'quit' first says what would be left behind, and wants to be typed again
 death_minutes|60    # gear lying where its owner fell
 potion_cooldown|50    # seconds before the next potion of the same kind: 25 rounds (a round is 2 seconds)

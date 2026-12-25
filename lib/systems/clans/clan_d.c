@@ -54,6 +54,8 @@ int treasury_of(string id) { return clans[id] ? clans[id]["treasury"] : 0; }
 string group_of(string who) { return clan_of(who); }
 string group_title(string id) { return clan_title(id); }
 string group_leader(string id) { return leader_of(id); }
+string group_kind(string id) { return clans[id] ? "/daemon/message_d"->text("clan_word", ({ })) : 0; }
+string group_hall(string id) { return clans[id] ? "/daemon/message_d"->text("clan_hall_name", ({ clan_title(id) })) : 0; }
 int group_treasury(string id) { return treasury_of(id); }
 int group_charge(string id, int amount) { return charge(id, amount); }
 void group_notify(string id, string text) { notify(id, text); }
@@ -290,7 +292,7 @@ string command(object who, string arg) {
                 return "/daemon/message_d"->text("clan_the_hall_is_rented_at", ({  })) + "\n";
             return "/daemon/system_d"->first("buy_hall", ({ who, id }));
         }
-        return "/daemon/system_d"->first("hall_info", ({ id }));
+        return "/daemon/system_d"->first("hall_info", ({ id, "/daemon/message_d"->text("clan_hall_buy", ({ })) }));
     case "disband":
         if (!id || clans[id]["leader"] != name)
             return "/daemon/message_d"->text("clan_only_the_leader_can_disband", ({  })) + "\n";

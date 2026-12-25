@@ -8,6 +8,9 @@ def check(what, ok, seen=""):
 r=subprocess.run([sys.executable,"tools/new_game.py",game,"--name","Fresh Mud"],capture_output=True,text=True)
 check("the game is made", r.returncode==0, r.stdout+r.stderr)
 lib=game+"/lib"
+import zipfile
+package=zipfile.ZipFile(game+"/client/mudforge.mpackage").read("config.lua").decode()
+check("the Mudlet package has its name, and nobody else's address", "Fresh Mud" in package and "Starter" not in package and "jplay" not in package, package)
 check("the demo is left out", not os.path.exists(lib+"/area/demo"))
 left=[p for part in ("area","game") for d,_,fs in os.walk(lib+"/"+part) for f in fs for p in [os.path.join(d,f)] if "/area/demo" in open(p,errors="replace").read()]
 check("nothing of its own points at the demo", not left, str(left))

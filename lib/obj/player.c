@@ -633,13 +633,17 @@ private int quit(string arg) {
         write("/daemon/message_d"->text("player_quit_not_saved", ({ })) + "\n");
         return 1;
     }
+    if (in_fight() && "/obj/rules"->tune_text("quit_in_fight", "off") != "on") {
+        write("/daemon/message_d"->text("player_quit_fighting", ({ })) + "\n");
+        return 1;
+    }
     // first say what it costs (quit_warning in rules.txt); the second time they mean it
     if (sizeof(behind) && arg != "anyway" && time() - warned_at > 60 && "/obj/rules"->tune_text("quit_warning", "on") != "off") {
         string *names = map(behind, (: $1->short() :));
         if (sizeof(names) > 5)
             names = names[0..4] + ({ "/daemon/message_d"->text("player_quit_and_more", ({ sizeof(behind) - 5 })) });
         warned_at = time();
-        write("/daemon/message_d"->text("player_quit_leaves", ({ implode(names, ", "), "/obj/rules"->query_litter_minutes() })) + "\n");
+        write("/daemon/message_d"->text("player_quit_leaves", ({ implode(names, ", "), "/obj/rules"->query_litter_minutes(), "/daemon/config_d"->feature("lockers") ? "/daemon/message_d"->text("player_quit_store", ({ })) : "" })) + "\n");
         return 1;
     }
     write("/daemon/message_d"->text("player_goodbye", ({  })) + "\n");
