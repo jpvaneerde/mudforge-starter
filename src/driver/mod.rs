@@ -617,6 +617,24 @@ impl Driver {
         Ok(())
     }
 
+    /// Would this take something real out of a player's hands or bags? Not even in a wizard's own rooms: what visitors bring stays theirs.
+    pub fn takes_from_player(&self, ob: &Ob) -> bool {
+        let auth = self.authority();
+        let real = |uid: &String| *ob.maker.borrow() != *uid && ob.uid != *uid;
+        if !auth.iter().any(real) {
+            return false;
+        }
+        let mut at = ob.env.borrow().clone();
+        for _ in 0..50 {
+            let Some(holder) = at else { break };
+            if let Some((name, _)) = self.living_names.iter().find(|(_, p)| p.id == holder.id) {
+                return auth.iter().any(|uid| real(uid) && uid != name);
+            }
+            at = holder.env.borrow().clone();
+        }
+        false
+    }
+
     /// The room an object is finally in (itself when it is in nothing).
     fn outermost(ob: &Ob) -> Ob {
         let mut at = ob.clone();

@@ -615,7 +615,7 @@ The administrator is the character named in `MUD_ADMIN`. Everything below is in 
 **Wizard code** (anything under `/wizards/<name>/`) is held in by the engine, not by each function remembering a guard:
 
 - It may change a game object only if the object is the wizard's own (by program, or because the wizard's code made it), is the wizard's own character, or is in one of the wizard's own rooms. Elsewhere it may only call functions that look (`query_*`, `is_*`, `id`, `short`, `long`). So a wizard's monster can fight players in the wizard's arena, but nothing a wizard writes can hurt, move, rob or change players in the game's own rooms.
-- `move_object` follows the same rule for both the thing moved and where it goes.
+- `move_object` follows the same rule for both the thing moved and where it goes. What a visitor carries stays with them: a wizard's code cannot take it, not in its own rooms either.
 - A thing of the game's stays as it is, also in a wizard's own room or in someone's hands: a wizard's code can look at it, not change it. Rooms, map squares and houses are protected wherever their files are.
 - What a player is given in a wizard's room (gathered, bought, dropped by a monster) counts as made by that wizard, so outside it is a toy.
 - Falling in a wizard's room costs no gear, gold or experience. A wizard's monster outside its maker's rooms leaves nothing when it dies.
