@@ -66,7 +66,7 @@ addmob	Building	addmob <path> | additem <path> | unstock <path>	what this room p
 undig	Building	undig <direction>	remove an exit you dug	staff
 update	Building	update <file> | clone <file> | ed <file> | ls | cat | rm | mkdir	work with your files	staff
 shedit	Building	shedit open|close|list|add <path>|remove <path>	turn this room into a shop and stock it	staff
-redit	Building	redit info|dark|nocombat|nomagic|detail|door|ambient	set what this room is like, without LPC	staff
+redit	Building	redit info|dark|nocombat|nomagic|detail|door|hide|ambient	set what this room is like, without LPC	staff
 invis	Staff	invis | vis	go unseen, or show yourself again	staff
 where	Movement	where <place>	which way a city, village or other named place lies and how far; people you meet will tell you too if you ask them about it	staff
 wizhall	Staff	wizhall	go to the Hall of Wizards; the stair up to the office is the administrator's	staff

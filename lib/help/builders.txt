@@ -8,7 +8,7 @@ Room behaviour: redit
   {cmd:redit} door <dir> open|closed|locked [key id]     a door on an exit that already exists; door <dir> remove
   {cmd:redit} hide <dir> = <word>           a secret way: a player finds it by looking at that word (a detail, say); hide <dir> remove
   {cmd:redit} ambient <seconds> <text>      now and then the room tells those in it something (30 to 3600 s); ambient clear
-  Changes show at once for what you add; what you switch off shows when the room reloads ('{cmd:update} <room>').
+  Changes show at once.
   A key is a file that inherits "std/key" and calls set_key_id("iron key"); give a locked door the same id.
 Shops: shedit
   shedit open | close | list
