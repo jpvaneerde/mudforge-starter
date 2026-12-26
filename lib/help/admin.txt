@@ -5,9 +5,11 @@ Helpers, builders, wizards and the administrator all have:
   {cmd:disconnect} <player> [why]             end a connection
   {cmd:mute} <player> <hours>, {cmd:unmute}, {cmd:mutes}  silence someone on channels, socials and mail
   {cmd:reports} [clear]                       what players reported
-  {cmd:invis}, {cmd:vis}                            go unseen or show yourself (wizards and helpers)
-  {cmd:threat} <monster>                      who a monster in this room is angry at (wizards)
-  {cmd:aggro} <monster> threat|first|weakest|random|off|default   how it picks targets, until it dies (wizards)
+  {cmd:invis}, {cmd:vis}                            go unseen or show yourself
+Builders and wizards also have (besides building, see '{cmd:help} building'):
+  {cmd:threat} <monster>                      who a monster in this room is angry at
+  {cmd:aggro} <monster> threat|first|weakest|random|off|default   how it picks targets, until it dies
+  {cmd:errors}                                what went wrong lately in their own code (the administrator: in all of it)
   {cmd:wizhall}                               the Hall of Wizards
 Administrator only
   {cmd:goto} <player>, {cmd:summon} <player>        move to someone, or call them to you

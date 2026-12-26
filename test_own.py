@@ -83,6 +83,14 @@ def main():
         says(anna, "but what you carry", "look torch", but=("pitch dark",))
         anna.send("light torch")
         says(anna, "with a light there is", "look sign", "Keep out.", "You find a way: crack.")
+        # ---------- a wizard sees what went wrong in their own code, and only that ----------
+        # (eve's probe has failed above; carl is no wizard)
+        saw = eve.send("errors")
+        g.check("a wizard sees the errors of their own code", "/wizards/eve/" in saw or "wizard eve was at work" in saw, saw)
+        boss.send("promote anna wizard"), anna.read(0.4)
+        saw = anna.send("errors")
+        g.check("and not those of another", "eve" not in saw and "No problems" in saw, saw)
+        says(carl, "a player has no such command", "errors", "What?")
         errors = [l for l in g.errors().split("\n") if l and "/wizards/eve/probe" not in l]
         g.check("no other errors", not errors, "\n".join(errors))
         print("FAILED:" if g.failed else "ALL PASSED", g.failed or "")

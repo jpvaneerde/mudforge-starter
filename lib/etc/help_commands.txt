@@ -79,7 +79,8 @@ worldevent	Staff	worldevent <name>|stop	start or end a world event (administrato
 helper	Staff	helper add|remove|list <player>	name staff who can look, mute and disconnect (administrator)	staff
 systems	Staff	systems	the systems of this game, which are on, and what they wait for	staff
 erase	Staff	erase <player or account>	take someone and all that the game keeps about them away, for good (administrator)	staff
-saveall	Staff	saveall | errors | shutdown	save everything, read the error log, stop the game (administrator)	staff
+saveall	Staff	saveall | shutdown [seconds] [why] | shutdown cancel	save everything, stop the game (administrator)	staff
+errors	Staff	errors	what went wrong lately in your own code (the administrator sees all of it)	staff
 stat	Staff	stat <player>	everything about a player	staff
 summon	Staff	summon <player>	call a player to you (administrator)	staff
 announce	Staff	announce <text>	a message to everyone	staff
