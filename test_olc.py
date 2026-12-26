@@ -66,7 +66,12 @@ try:
     check("unstock takes it away at once", "Removed" in w.send("unstock imp") and "imp" not in w.send("look"))
     check("the new one is as it was changed", "Added" in w.send("addmob imp") and "Since you ask" in w.send("ask imp about work"))
     check("halfway it tells you to go on", "Finish what I asked" in w.send("ask imp about work"))
+    w.send("qedit errand title A small errand")
+    check("a quest that is changed goes on for who is at it", "A small errand: Wear a cap." in w.send("quests"))
     w.send("oedit new cap armour"); w.send("oedit cap slot head"); w.send("additem cap"); w.send("get cap"); w.send("wear cap")
+    w.send("qedit errand step remove 2")
+    check("also when the step someone was at is gone", "A small errand: Wear a cap." in w.send("quests"))
+    w.send("qedit errand step talk imp Show the imp."); w.send("remove cap"); w.send("wear cap")
     out=w.send("ask imp about work")
     check("the answer at the end of a quest is that of the end", "Quest complete" in out and "Finish what I asked" not in out and "You have done all I asked" in out)
     # what a wizard's monster does by itself, it does in the workshop too, and nowhere else
