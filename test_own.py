@@ -6,7 +6,8 @@ from testworld.play import Game, Player
 P, PORT = "/area/testworld/", 4397
 CALLS = [("hash", 'write("GOT " + dump_value(p->query_save()) + "\\n")'), ("name", 'p->set_short("Boss")'), ("ids", 'p->set_ids(({ "boss" }))'), ("looks", 'p->set_long("The administrator.")'),
          ("use", 'p->set_use("say", "@x")'), ("rot", "p->lie(1)"), ("potion", 'p->potion_used("x", "y")'), ("effect", 'p->add_effect("wall", "x", 3, 0)'), ("weapon", 'p->set_weapon("a sword")'),
-         ("number", "p->set_short(5)"), ("bless", 'p->add_effect("wall", 50, 3, 0)'), ("heal", "p->restore_health(5)"), ("list", 'p->set_ids("boss")'), ("room", '"/daemon/message_d"->send_room("/wizards/eve/rooms/home", "use_seen", ({ "Eve", "a bell" }), 0)'), ("chat", '"/obj/chat"->query_channels()')]
+         ("number", "p->set_short(5)"), ("bless", 'p->add_effect("wall", 50, 3, 0)'), ("heal", "p->restore_health(5)"), ("list", 'p->set_ids("boss")'), ("room", '"/daemon/message_d"->send_room("/wizards/eve/rooms/home", "use_seen", ({ "Eve", "a bell" }), 0)'), ("chat", '"/obj/chat"->query_channels()'),
+         ("gift", 'p->receive(clone_object("/wizards/eve/gift"))'), ("steal", 'this_player()->receive(present("torch", p))')]
 
 
 def back(name, port):
@@ -23,6 +24,7 @@ def main():
         g.setting("quit_drop", "none", "/etc/rules.txt")
         g.put("/wizards/eve/probe.c", 'inherit "std/object";\nvoid create() { set_short("a probe"); set_ids(({ "probe" })); }\nvoid init() { add_action("go", "probe"); }\nint go(string a) {\n    object p = find_player("anna");\n'
               '    string e;\n    switch (a) {\n' + "".join(f'    case "{n}": e = catch({c}); break;\n' for n, c in CALLS) + '    case "loud": p->potion_used("x", "y"); break;\n    }\n    write((e || "done") + "\\n");\n    return 1;\n}\n')
+        g.put("/wizards/eve/gift.c", 'inherit "std/object";\nvoid create() { set_short("a pebble"); set_ids(({ "pebble" })); }\n')
         g.put(P + "room/murk.c", f'inherit "std/room";\nvoid create() {{ set_short("Murk"); set_prop("dark", 1); add_detail("sign", "Keep out."); add_exit("up", "{P}room/inn"); add_exit("crack", "{P}room/inn"); hide_exit("crack", "sign"); }}\n')
         g.start(MUD_IP_PER_MINUTE="900")
         boss, anna, carl, eve = g.player("boss"), g.player("anna"), g.player("carl"), g.player("eve")
@@ -54,10 +56,15 @@ def main():
         says(eve, "and healing", "probe heal", "done")
         says(eve, "a room can be given by its path", "probe room", "Eve uses a bell.", "done")
         says(eve, "the channels do not mind who is first", "probe chat", "done")
+        says(eve, "a thing of the wizard's own is handed over", "probe gift", "done")
+        says(anna, "and arrives", "inventory", "a pebble", "torch")
+        says(eve, "a thing of a player's is not", "probe steal", but=("done",))
+        says(anna, "it is where it was", "inventory", "torch")
         eve.send("probe loud")
         saw = boss.send("errors")
         g.check("the staff read whose code it was, and the line", "/wizards/eve/probe" in saw and "potion_used" in saw, saw)
         boss.send(f"goto {P}room/village_square"), boss.send("summon anna"), boss.send("summon carl"), carl.read(0.3)
+        says(eve, "outside the wizard's rooms nothing is handed over", "probe gift", but=("done",))
         says(carl, "she is still herself", "look", "Anna")
         saw = anna.send("quit", 1)
         g.check("and can be saved", "Goodbye" in saw, saw)

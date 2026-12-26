@@ -87,7 +87,8 @@ private object room_for(object sample) {
 // the game hands a finished thing over: hands, then bag, then the floor
 void receive(object item) {
     object where;
-    if (!trusted() || !objectp(item))
+    // (what a wizard's code hands over, the engine allows in that wizard's own rooms, and only things of the wizard's own)
+    if (!objectp(item))
         return;
     where = room_for(item);
     if (where) {
