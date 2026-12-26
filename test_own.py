@@ -6,7 +6,8 @@ from testworld.play import Game, Player
 P, PORT = "/area/testworld/", 4397
 CALLS = [("hash", 'write("GOT " + dump_value(p->query_save()) + "\\n")'), ("name", 'p->set_short("Boss")'), ("ids", 'p->set_ids(({ "boss" }))'), ("looks", 'p->set_long("The administrator.")'),
          ("use", 'p->set_use("say", "@x")'), ("rot", "p->lie(1)"), ("potion", 'p->potion_used("x", "y")'), ("effect", 'p->add_effect("wall", "x", 3, 0)'), ("weapon", 'p->set_weapon("a sword")'),
-         ("number", "p->set_short(5)"), ("bless", 'p->add_effect("wall", 50, 3, 0)'), ("heal", "p->restore_health(5)"), ("list", 'p->set_ids("boss")')]
+         ("number", "p->set_short(5)"), ("bless", 'p->add_effect("wall", 50, 3, 0)'), ("heal", "p->restore_health(5)"), ("list", 'p->set_ids("boss")'), ("room", '"/daemon/message_d"->send_room("/wizards/eve/rooms/home", "use_seen", ({ "Eve", "a bell" }), 0)'), ("chat", '"/obj/chat"->query_channels()'),
+         ("gift", 'p->receive(clone_object("/wizards/eve/gift"))'), ("steal", 'this_player()->receive(present("torch", p))')]
 
 
 def back(name, port):
@@ -23,6 +24,7 @@ def main():
         g.setting("quit_drop", "none", "/etc/rules.txt")
         g.put("/wizards/eve/probe.c", 'inherit "std/object";\nvoid create() { set_short("a probe"); set_ids(({ "probe" })); }\nvoid init() { add_action("go", "probe"); }\nint go(string a) {\n    object p = find_player("anna");\n'
               '    string e;\n    switch (a) {\n' + "".join(f'    case "{n}": e = catch({c}); break;\n' for n, c in CALLS) + '    case "loud": p->potion_used("x", "y"); break;\n    }\n    write((e || "done") + "\\n");\n    return 1;\n}\n')
+        g.put("/wizards/eve/gift.c", 'inherit "std/object";\nvoid create() { set_short("a pebble"); set_ids(({ "pebble" })); }\n')
         g.put(P + "room/murk.c", f'inherit "std/room";\nvoid create() {{ set_short("Murk"); set_prop("dark", 1); add_detail("sign", "Keep out."); add_exit("up", "{P}room/inn"); add_exit("crack", "{P}room/inn"); hide_exit("crack", "sign"); }}\n')
         g.start(MUD_IP_PER_MINUTE="900")
         boss, anna, carl, eve = g.player("boss"), g.player("anna"), g.player("carl"), g.player("eve")
@@ -52,10 +54,17 @@ def main():
             says(eve, f"a wrong kind of value is refused ({name})", "probe " + name, words)
         says(eve, "what is allowed still works", "probe bless", "done")
         says(eve, "and healing", "probe heal", "done")
+        says(eve, "a room can be given by its path", "probe room", "Eve uses a bell.", "done")
+        says(eve, "the channels do not mind who is first", "probe chat", "done")
+        says(eve, "a thing of the wizard's own is handed over", "probe gift", "done")
+        says(anna, "and arrives", "inventory", "a pebble", "torch")
+        says(eve, "a thing of a player's is not", "probe steal", but=("done",))
+        says(anna, "it is where it was", "inventory", "torch")
         eve.send("probe loud")
         saw = boss.send("errors")
         g.check("the staff read whose code it was, and the line", "/wizards/eve/probe" in saw and "potion_used" in saw, saw)
         boss.send(f"goto {P}room/village_square"), boss.send("summon anna"), boss.send("summon carl"), carl.read(0.3)
+        says(eve, "outside the wizard's rooms nothing is handed over", "probe gift", but=("done",))
         says(carl, "she is still herself", "look", "Anna")
         saw = anna.send("quit", 1)
         g.check("and can be saved", "Goodbye" in saw, saw)
@@ -81,6 +90,14 @@ def main():
         says(anna, "but what you carry", "look torch", but=("pitch dark",))
         anna.send("light torch")
         says(anna, "with a light there is", "look sign", "Keep out.", "You find a way: crack.")
+        # ---------- a wizard sees what went wrong in their own code, and only that ----------
+        # (eve's probe has failed above; carl is no wizard)
+        saw = eve.send("errors")
+        g.check("a wizard sees the errors of their own code", "/wizards/eve/" in saw or "wizard eve was at work" in saw, saw)
+        boss.send("promote anna wizard"), anna.read(0.4)
+        saw = anna.send("errors")
+        g.check("and not those of another", "eve" not in saw and "No problems" in saw, saw)
+        says(carl, "a player has no such command", "errors", "What?")
         errors = [l for l in g.errors().split("\n") if l and "/wizards/eve/probe" not in l]
         g.check("no other errors", not errors, "\n".join(errors))
         print("FAILED:" if g.failed else "ALL PASSED", g.failed or "")

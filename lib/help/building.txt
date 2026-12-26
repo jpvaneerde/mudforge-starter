@@ -13,10 +13,12 @@ Monsters: medit
 Items: oedit
   {cmd:oedit} new <id> {kinds}
   {cmd:oedit} <id> <field> <value>    short, long, ids, value; weapon: damage, hands; armour: slot, armour,
-                                resist <type> <percent>; potion: heal, mana; container: capacity;
+                                resist <type> <percent>; potion: heal, mana; container: capacity,
+                                lock (the key id: it has a lid and starts locked); usable: word, effect, charges, wait;
                                 food: heal, regen, seconds; light: fuel; key: opens
 Damage types: physical, fire, cold, lightning, poison, shadow, holy.
 Put them in a room: addmob miller, additem sack, unstock sack (what you made, by its id, or any path of yours). They come back whenever the room loads.
+After a change with {cmd:medit} or {cmd:oedit}, {cmd:unstock} and {cmd:addmob} (or {cmd:additem}) it again: what stands there already stays as it was.
 Your files are under /wizards/<you>/ (the administrator's under the folder built_dir of game.txt names, /area/built).
 The editors write the whole file again on every change: copy a file before changing it by hand.
 Your own code may only change things you made or that are in your own rooms (the wizard sandbox).

@@ -66,7 +66,7 @@ addmob	Building	addmob <path> | additem <path> | unstock <path>	what this room p
 undig	Building	undig <direction>	remove an exit you dug	staff
 update	Building	update <file> | clone <file> | ed <file> | ls | cat | rm | mkdir	work with your files	staff
 shedit	Building	shedit open|close|list|add <path>|remove <path>	turn this room into a shop and stock it	staff
-redit	Building	redit info|dark|nocombat|nomagic|detail|door|ambient	set what this room is like, without LPC	staff
+redit	Building	redit info|dark|nocombat|nomagic|detail|door|hide|ambient	set what this room is like, without LPC	staff
 invis	Staff	invis | vis	go unseen, or show yourself again	staff
 where	Movement	where <place>	which way a city, village or other named place lies and how far; people you meet will tell you too if you ask them about it	staff
 wizhall	Staff	wizhall	go to the Hall of Wizards; the stair up to the office is the administrator's	staff
@@ -79,7 +79,8 @@ worldevent	Staff	worldevent <name>|stop	start or end a world event (administrato
 helper	Staff	helper add|remove|list <player>	name staff who can look, mute and disconnect (administrator)	staff
 systems	Staff	systems	the systems of this game, which are on, and what they wait for	staff
 erase	Staff	erase <player or account>	take someone and all that the game keeps about them away, for good (administrator)	staff
-saveall	Staff	saveall | errors | shutdown	save everything, read the error log, stop the game (administrator)	staff
+saveall	Staff	saveall | shutdown [seconds] [why] | shutdown cancel	save everything, stop the game (administrator)	staff
+errors	Staff	errors	what went wrong lately in your own code (the administrator sees all of it)	staff
 stat	Staff	stat <player>	everything about a player	staff
 summon	Staff	summon <player>	call a player to you (administrator)	staff
 announce	Staff	announce <text>	a message to everyone	staff

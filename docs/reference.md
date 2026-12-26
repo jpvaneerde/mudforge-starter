@@ -82,7 +82,9 @@ pod would wait for the old one, and the old one for the new.
 
 **A copy every day** goes to `lib/data/backup/<date>/`: `data` (without the logs), `wizards` and what was built in the game. The first start of a day makes
 it before anything is touched, so an update that goes wrong can be undone. Seven are kept (`MUD_BACKUPS`). To put one back, stop the game and copy the files
-over the ones in `lib`; for one player that is `data/players/<name>.o`. They are on the same disk, so keep a copy elsewhere too.
+over the ones in `lib` (first take away what is in `lib/data` but `backup` and `log`); for one player that is `data/players/<name>.o`. With Redis on, take its copy away
+as well, since the newer of the two counts: the key `mud:save:/data/players/<name>.o`, or for everything all keys that begin with `mud:save:` or `mud:store:`. The copies are on
+the same disk, so keep one elsewhere too.
 
 **When saving fails** (a full disk) everyone hears it, the administrator with the reason, and `quit` warns before anything is lost. A save that cannot be read is
 left as it is; its player and `data.log` say so.
@@ -600,7 +602,7 @@ Prices are counted in **play days**: the gold an average day of play earns over 
 The administrator is the character named in `MUD_ADMIN`. Everything below is in `lib/daemon/admin_d.c` and `mod_d.c`, is refused to anyone else, and is written to the administrators' log (`audit`).
 
 - **Moving:** `goto <player>` (the admin; a path still works for wizards), `summon <player>` calls a player to your room.
-- **Looking:** `stat <player>` (online or not: level, class, gold, room, clan, home, standing, bans, mutes; the address for the admin only), `economy` (gold in purses, treasuries and the auction house, the richest players), `houses`, `clanadmin list`, `auctionadmin list`, `reports`, `errors` (the engine's latest problems and slow scripts), `ipbans`.
+- **Looking:** `stat <player>` (online or not: level, class, gold, room, clan, home, standing, bans, mutes; the address for the admin only), `economy` (gold in purses, treasuries and the auction house, the richest players), `houses`, `clanadmin list`, `auctionadmin list`, `reports`, `errors` (the engine's latest problems and slow scripts; builders and wizards see those of their own code), `ipbans`.
 - **Fixing:** `setgold <player> <gold>`, `giveitem <player> <path under /area/>`, `takeitem <player> <thing>`, `evicthouse <player|clan>`, `clanadmin disband <clan>` / `treasury <clan> <gold>` / `leader <clan> <member>`, `auctionadmin cancel <id>`, `mailpurge <player>`, `reports clear`, `saveall`.
 - **People:** `disconnect <player> [why]`, `announce <text>`, `mute`/`unmute`/`mutes`, `ban`/`unban`/`bans`, `banip <online player> [days] [why]` / `unbanip <address>`, `promote` and `demote`, `helper add|remove|list`.
 - **Helpers** (named with `helper add`) get only `stat`, `disconnect`, `announce`, `reports`, `mute`, `unmute` and `mutes`, and can never act on the administrator. They need not be wizards; builders and wizards have these tools as well.
@@ -613,7 +615,7 @@ The administrator is the character named in `MUD_ADMIN`. Everything below is in 
 **Wizard code** (anything under `/wizards/<name>/`) is held in by the engine, not by each function remembering a guard:
 
 - It may change a game object only if the object is the wizard's own (by program, or because the wizard's code made it), is the wizard's own character, or is in one of the wizard's own rooms. Elsewhere it may only call functions that look (`query_*`, `is_*`, `id`, `short`, `long`). So a wizard's monster can fight players in the wizard's arena, but nothing a wizard writes can hurt, move, rob or change players in the game's own rooms.
-- `move_object` follows the same rule for both the thing moved and where it goes.
+- `move_object` follows the same rule for both the thing moved and where it goes. What a visitor carries stays with them: a wizard's code cannot take it, not in its own rooms either.
 - A thing of the game's stays as it is, also in a wizard's own room or in someone's hands: a wizard's code can look at it, not change it. Rooms, map squares and houses are protected wherever their files are.
 - What a player is given in a wizard's room (gathered, bought, dropped by a monster) counts as made by that wizard, so outside it is a toy.
 - Falling in a wizard's room costs no gear, gold or experience. A wizard's monster outside its maker's rooms leaves nothing when it dies.

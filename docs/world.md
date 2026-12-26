@@ -309,5 +309,5 @@ in `lib/game/etc/renamed.txt`, and the saves follow at the next sign-in or start
     quest|mill_moths|moths
 
 The head of `lib/etc/renamed.txt` lists the kinds. What is taken out without a row stays in the save untouched. Its owner is told at the next sign-in,
-the staff finds it under `errors`, and it comes back when the file does. Who loses a class or a race that way may choose again (`class`, `race`), or the
+the administrator finds it under `errors`, and it comes back when the file does. Who loses a class or a race that way may choose again (`class`, `race`), or the
 administrator chooses (`setclass`, `setrace`).

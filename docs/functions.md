@@ -5,7 +5,7 @@ What rooms, things, monsters and quests offer is in [world.md](world.md), with a
 `lib/daemon/system_d.c`, and in [making-your-game.md](making-your-game.md).
 
 An error names the function and the line: `cannot index that in /area/village/mob/miller->create() (line 12)`. When that function is one
-the file inherits, the file is named too: `(/std/monster.c line 240)`. Errors are in `lib/data/log/`, and `errors` shows the last ones to the staff.
+the file inherits, the file is named too: `(/std/monster.c line 240)`. Errors are in `lib/data/log/`, and `errors` shows the last ones: to the administrator all of them, to a wizard those of their own code.
 
 ## The language
 

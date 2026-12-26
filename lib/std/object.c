@@ -73,8 +73,9 @@ void lie(int seconds) {
     stop_rot();
     if (!holder || belongs == file_name(holder))
         return;
+    // (a wizard's thing may not tell a room of the game to wait for it: there it is a toy, and goes when the room does)
     if (holder->is_room())
-        holder->keep_for(seconds + 5);
+        catch(holder->keep_for(seconds + 5));
     call_out("rot", seconds);
 }
 

@@ -15,5 +15,5 @@ Moving and looking
 Rules of the road
   Your code runs in a sandbox with a cost and a time limit. It may change only what you made or what is in your own rooms.
   Things made by wizards can't be sold, traded or auctioned, and your quests pay nothing and are given and done in your own rooms; the administrator promotes work to /area.
-  Everything you change is written to the log ('{cmd:audit}').
+  What went wrong while your code ran is in '{cmd:errors}'; '{cmd:update} <file>' says what is wrong with a file.
 Where to go next: '{cmd:help} building' (rooms, monsters, items), '{cmd:help} builders' (shops, room behaviour), '{cmd:help} modifiers'.

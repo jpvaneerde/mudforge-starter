@@ -140,6 +140,8 @@ string remove_stock(string path) {
             left += ({ entry });
     if (sizeof(left) == sizeof(stock[here] || ({ })))
         return "/daemon/message_d"->text("builder_that_isn_t_stocked_here", ({  })) + "\n";
+    foreach (mixed entry in stock[here] - left)
+        environment(who)->unbuild_stock(entry[1]);
     stock[here] = left;
     save_object("/data/built");
     return "/daemon/message_d"->text("builder_removed_it_goes_away_the", ({  })) + "\n";

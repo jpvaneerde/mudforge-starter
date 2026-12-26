@@ -108,7 +108,7 @@ private void think() {
 
 // for the states of /etc/behaviours.txt: walk to a neighbouring room, with the words for it
 void go_to(string path) {
-    if (trusted() && environment() && !attacker)
+    if (environment() && !attacker && (trusted() || "/daemon/behaviour_d"->at_home(this_object()) && strsrch(path, "/wizards/") == 0))
         walk(path, "/daemon/message_d"->text("monster_wanders_off", ({ })), "/daemon/message_d"->text("monster_wanders_in", ({ })));
 }
 
@@ -282,6 +282,8 @@ void set_quest(string id) {
     quest_id = id;
     add_topic("work|job|jobs|quest|quests|help|task|trouble", "@quest_talk");
 }
+// the quests it gives
+string *query_work() { return quest_id ? ({ quest_id }) : ({ }); }
 string quest_talk(object who) {
     string state = "/daemon/system_d"->first("query_state", ({ who, quest_id }));
     if (state == "active")
@@ -381,6 +383,7 @@ string *query_topics() {
 // what the monster says to someone who asks about a thing
 string answer(object who, string topic) {
     string reply;
+    int busy;
     topic = topic ? simplify(topic) : "";
     reply = topics[topic];
     if (!reply)
@@ -397,9 +400,16 @@ string answer(object who, string topic) {
         reply = topic_default;
     if (!reply)
         return "/daemon/message_d"->text("monster_has_nothing_to_say", ({ capitalize(short()) }));
+    // someone who comes back about work: that may be the last step of it, and then the answer is another one
+    foreach (string id in query_work())
+        if ("/daemon/system_d"->first("query_state", ({ who, id })) == "active")
+            busy = 1;
+    if (busy)
+        "/daemon/event_d"->emit("ask", environment(), who, this_object(), topic);
     if (reply[0] == '@')
         reply = call_other(this_object(), reply[1..], who);
-    "/daemon/event_d"->emit("ask", environment(), who, this_object(), topic);
+    if (!busy)
+        "/daemon/event_d"->emit("ask", environment(), who, this_object(), topic);
     return reply;
 }
 

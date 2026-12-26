@@ -7,10 +7,13 @@ void create() {
         known[f[0] + " " + f[1]] = ({ f[2], f[3] });
 }
 int has(string kind, string name) { return member(known, kind + " " + name); }
+// (a wizard's monster does all this in the wizards' own rooms; what that may touch, the engine guards)
+int at_home(object monster);
 int run(string kind, string name, object monster, int value) {
     mixed f = known[kind + " " + name];
-    return f && trusted() ? call_other(f[0], f[1], monster, value) : 0;
+    return f && (trusted() || at_home(monster)) ? call_other(f[0], f[1], monster, value) : 0;
 }
+int at_home(object monster) { return "/daemon/event_d"->is_wizards(monster) && "/daemon/event_d"->is_wizards(environment(monster)); }
 
 private object *players_in(object room) { return filter(all_inventory(room), (: $1->is_player() && interactive($1) && !$1->query_invisible() :)); }
 

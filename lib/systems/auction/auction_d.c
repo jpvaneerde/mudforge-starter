@@ -172,6 +172,9 @@ string command(object who, string arg) {
         ob = who->find_item(word);
         if (!ob)
             return "/daemon/message_d"->text("auction_you_aren_t_carrying_that", ({  })) + "\n";
+        // a listing is a name and a price: nobody would know of what is still in it
+        if (sizeof(all_inventory(ob)))
+            return "/daemon/message_d"->text("auction_empty_it_first", ({ capitalize(ob->short()) })) + "\n";
         fee = price * FEE_PERCENT / 100;
         if (fee < 1 && FEE_PERCENT > 0)
             fee = 1;

@@ -12,6 +12,7 @@ void configure(string title, string word, string text, string *quests, int level
     set_topic_default("/daemon/message_d"->text("wayfarer_they_shrug_ask_me", ({ })));
 }
 
+string *query_work() { return jobs; }
 string work_talk(object who) {
     string state;
     int open;

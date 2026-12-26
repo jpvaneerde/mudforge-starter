@@ -274,13 +274,21 @@ void caught(string log, string text) {
     note_error(text);
 }
 
-private string errors() {
+// is this problem in the code of that wizard, or was that code at work when it happened?
+private int is_of(string line, string wizard) {
+    string before, names;
+    return strsrch(line, "/wizards/" + wizard + "/") >= 0
+        || sscanf(line, "%s(code of the wizard %s was at work)", before, names) == 2 && member(explode(names, ", "), wizard) >= 0;
+}
+
+// all of them for the administrator; for a wizard those of the wizard's own code
+private string errors(string wizard) {
     string *lines = recent_errors();
     string out = "";
     foreach (string line in lines) {
         int secs;
         string rest;
-        if (sscanf(line, "%d %s", secs, rest) == 2)
+        if (sscanf(line, "%d %s", secs, rest) == 2 && (!wizard || is_of(rest, wizard)))
             out += "/daemon/message_d"->text("admin_ago", ({ age(secs), rest })) + "\n";
     }
     return out == "" ? "/daemon/message_d"->text("admin_no_problems_noted_since", ({ })) + "\n" : out;
@@ -357,6 +365,7 @@ string command(object who, string verb, string arg) {
         case "disconnect": return disconnect(who, arg);
         case "announce": return announce(who, arg);
         case "reports": return reports(who, arg);
+        case "errors": return is_admin(who) ? errors(0) : who->is_wizard() ? errors(who->query_name()) : 0;
     }
     if (!admin_only(who))
         return 0;
@@ -368,7 +377,6 @@ string command(object who, string verb, string arg) {
         case "economy": return economy();
         case "saveall": return saveall(who);
         case "erase": return erase(who, arg);
-        case "errors": return errors();
         case "helper": return "/daemon/mod_d"->helper(who, arg);
         case "banip": return "/daemon/mod_d"->ban_ip(who, arg);
         case "unbanip": return "/daemon/mod_d"->unban_ip(who, arg);

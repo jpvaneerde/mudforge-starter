@@ -54,7 +54,7 @@ private string entry(string name, mixed *e) {
                 parts[i] = word;
         usage = implode(parts, " ");
     }
-    return usage + "\n    " + money_words(e[2]) + (sizeof(also) ? "/daemon/message_d"->text("help_also", ({ implode(also, ", ") })) : "") + "\n";
+    return money_words(usage) + "\n    " + money_words(e[2]) + (sizeof(also) ? "/daemon/message_d"->text("help_also", ({ implode(also, ", ") })) : "") + "\n";
 }
 
 // the skill table and classes live in /std/skills; a copy of it is asked

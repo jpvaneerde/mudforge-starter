@@ -195,6 +195,9 @@ impl Driver {
                 if !self.may_touch(&ob) || !self.may_touch(&dest) {
                     return Err(format!("permission denied: wizard code may not move {} into {}", ob.name, dest.name));
                 }
+                if self.takes_from_player(&ob) {
+                    return Err(format!("permission denied: wizard code may not take {} from a player", ob.name));
+                }
                 self.move_object(&ob, &dest)?;
                 Value::Int(1)
             }
