@@ -82,7 +82,9 @@ pod would wait for the old one, and the old one for the new.
 
 **A copy every day** goes to `lib/data/backup/<date>/`: `data` (without the logs), `wizards` and what was built in the game. The first start of a day makes
 it before anything is touched, so an update that goes wrong can be undone. Seven are kept (`MUD_BACKUPS`). To put one back, stop the game and copy the files
-over the ones in `lib`; for one player that is `data/players/<name>.o`. They are on the same disk, so keep a copy elsewhere too.
+over the ones in `lib` (first take away what is in `lib/data` but `backup` and `log`); for one player that is `data/players/<name>.o`. With Redis on, take its copy away
+as well, since the newer of the two counts: the key `mud:save:/data/players/<name>.o`, or for everything all keys that begin with `mud:save:` or `mud:store:`. The copies are on
+the same disk, so keep one elsewhere too.
 
 **When saving fails** (a full disk) everyone hears it, the administrator with the reason, and `quit` warns before anything is lost. A save that cannot be read is
 left as it is; its player and `data.log` say so.

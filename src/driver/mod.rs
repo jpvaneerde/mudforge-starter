@@ -534,6 +534,7 @@ impl Driver {
     }
 
     fn finish(&mut self, result: Result<Value, String>, player: Option<Ob>) -> Option<Value> {
+        let whose = self.at_work();
         self.record(result.is_err());
         self.inherited = Default::default();
         match result {
@@ -545,7 +546,7 @@ impl Driver {
                         self.destruct(&ob);
                     }
                 }
-                self.report(&e, player);
+                self.report(&e, &whose, player);
                 None
             }
         }
@@ -559,9 +560,14 @@ impl Driver {
         }
     }
 
-    fn report(&mut self, error: &str, player: Option<Ob>) {
-        // whose code was at work, when the place itself does not say it
-        let whose: Vec<&str> = self.met.iter().map(|m| &**m).filter(|m| !error.contains(&format!("/wizards/{m}/"))).collect();
+    /// The wizards whose code was in this run. To be asked before record(), which closes the books on them.
+    fn at_work(&self) -> BTreeSet<String> {
+        self.inherited.iter().chain(&self.met).cloned().collect()
+    }
+
+    fn report(&mut self, error: &str, whose: &BTreeSet<String>, player: Option<Ob>) {
+        // named when the place itself does not say it
+        let whose: Vec<&str> = whose.iter().map(|m| &**m).filter(|m| !error.contains(&format!("/wizards/{m}/"))).collect();
         let error = &if whose.is_empty() { error.to_string() } else { format!("{} (code of the wizard {} was at work)", error.lines().next().unwrap_or(""), whose.join(", ")) };
         eprintln!("LPC error: {error}");
         self.note_error(format!("LPC error: {}", error.lines().next().unwrap_or("")));
@@ -1275,9 +1281,10 @@ impl Driver {
                 for line in self.expand(&ob, line.trim()) {
                     self.begin(Some(ob.clone()), Default::default());
                     let result = self.command(&ob, line.trim());
+                    let whose = self.at_work();
                     self.record(result.is_err());
                     if let Err(e) = result {
-                        self.report(&e, Some(ob.clone()));
+                        self.report(&e, &whose, Some(ob.clone()));
                     }
                     // a command that asks something, or ends the visit, takes the rest of an alias with it
                     let waiting = self.conns.get(&id).is_none_or(|c| c.input.is_some() || c.busy || c.ob.id != ob.id);

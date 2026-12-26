@@ -45,6 +45,17 @@ void build_stock() {
             add_item(path);
     }
 }
+// a builder has taken it out with unstock: what still lies or stands here goes too, unless it is in a fight
+void unbuild_stock(string path) {
+    object *living_ones = spawned[path] || ({ });
+    m_delete(placed, path);
+    m_delete(spawns, path);
+    m_delete(spawned, path);
+    foreach (object ob in all_inventory(this_object()))
+        if (explode(file_name(ob), "#")[0] == path && !ob->query_attacker()
+            && (member(living_ones, ob) >= 0 || ob->query_belongs() == file_name(this_object())))
+            destruct(ob);
+}
 // what a builder has set with redit: flags, details, doors and ambient lines
 nosave string *ambient_lines = ({ });
 nosave int ambient_every;
