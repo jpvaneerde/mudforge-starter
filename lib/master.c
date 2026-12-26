@@ -8,6 +8,8 @@ void boot() {
         if (err)
             "/daemon/admin_d"->caught("boot.log", daemon + ": " + err);
     }
+    // the channels remember what was said, which only the game's own code may read: so they do not wait for whoever is first to use them
+    catch(load_object("/obj/chat"));
     "/daemon/system_d"->boot();
 }
 

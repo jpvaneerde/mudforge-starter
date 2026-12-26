@@ -421,7 +421,7 @@ void send_tinted(object who, string key, mixed *args, string colour) {
 }
 
 // to everyone in a room, except the one or the ones named
-varargs void send_room(object room, string key, mixed *args, mixed except) {
+varargs void send_room(mixed room, string key, mixed *args, mixed except) {     // the room, or its path
     object *not_these = pointerp(except) ? except : objectp(except) ? ({ except }) : ({ });
     if (stringp(room))
         room = load_object(room);

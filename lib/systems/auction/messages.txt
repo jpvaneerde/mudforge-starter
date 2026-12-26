@@ -10,6 +10,7 @@ auction_withdrawn_the_fee_is_not|Withdrawn. The fee is not refunded. Take it bac
 auction_listing_withdrawn_the_item_waits|Listing %1 withdrawn; the item waits for %2 ('{cmd:auction} collect').
 auction_waiting_for_you_gold_returned|%1Waiting for you: {$2}, %3 returned things.
 auction_you_may_have_listings_at|You may have %1 listings at once.
+auction_empty_it_first|%1 still has something in it. Empty it first.
 auction_listed_for_gold_fee_it|Listed %1 for {$2} (fee %3). It stays up %4 days.
 auction_that_is_your_own_listing|That is your own listing: auction cancel %1.
 auction_it_costs_gold|It costs {$1}.

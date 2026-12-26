@@ -6,7 +6,7 @@ from testworld.play import Game, Player
 P, PORT = "/area/testworld/", 4397
 CALLS = [("hash", 'write("GOT " + dump_value(p->query_save()) + "\\n")'), ("name", 'p->set_short("Boss")'), ("ids", 'p->set_ids(({ "boss" }))'), ("looks", 'p->set_long("The administrator.")'),
          ("use", 'p->set_use("say", "@x")'), ("rot", "p->lie(1)"), ("potion", 'p->potion_used("x", "y")'), ("effect", 'p->add_effect("wall", "x", 3, 0)'), ("weapon", 'p->set_weapon("a sword")'),
-         ("number", "p->set_short(5)"), ("bless", 'p->add_effect("wall", 50, 3, 0)'), ("heal", "p->restore_health(5)"), ("list", 'p->set_ids("boss")')]
+         ("number", "p->set_short(5)"), ("bless", 'p->add_effect("wall", 50, 3, 0)'), ("heal", "p->restore_health(5)"), ("list", 'p->set_ids("boss")'), ("room", '"/daemon/message_d"->send_room("/wizards/eve/rooms/home", "use_seen", ({ "Eve", "a bell" }), 0)'), ("chat", '"/obj/chat"->query_channels()')]
 
 
 def back(name, port):
@@ -52,6 +52,8 @@ def main():
             says(eve, f"a wrong kind of value is refused ({name})", "probe " + name, words)
         says(eve, "what is allowed still works", "probe bless", "done")
         says(eve, "and healing", "probe heal", "done")
+        says(eve, "a room can be given by its path", "probe room", "Eve uses a bell.", "done")
+        says(eve, "the channels do not mind who is first", "probe chat", "done")
         eve.send("probe loud")
         saw = boss.send("errors")
         g.check("the staff read whose code it was, and the line", "/wizards/eve/probe" in saw and "potion_used" in saw, saw)

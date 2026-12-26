@@ -126,6 +126,9 @@ string command(object who, string arg) {
         rest = 0;
     }
     d = deal_of(name);
+    // "trade credits 5", where the money is called that
+    if (verb == lower_case("/daemon/money_d"->word()))
+        verb = "gold";
     switch (verb) {
     case "":
         return d ? show(d, name) : "/daemon/message_d"->text("trade_trade_with_whom_trade", ({ })) + "\n";
@@ -142,8 +145,11 @@ string command(object who, string arg) {
         ob = rest ? who->find_item(rest) : 0;
         if (!ob)
             return "/daemon/message_d"->text("trade_add_what_it_must_be", ({  })) + "\n";
-        if (ob->query_unique() || ob->query_capacity() > 0)
+        if (ob->query_unique() || ob->query_capacity() > 0 && !ob->query_lid())
             return "/daemon/message_d"->text("trade_that_can_t_be_traded", ({  })) + "\n";
+        // the other one sees a name: not what is still in it
+        if (sizeof(all_inventory(ob)))
+            return "/daemon/message_d"->text("trade_empty_it_first", ({ capitalize(ob->short()) })) + "\n";
         if (member_array(ob, d["items"][name]) >= 0)
             return "/daemon/message_d"->text("trade_it_is_already_in_the", ({  })) + "\n";
         if (sizeof(d["items"][name]) >= 6)

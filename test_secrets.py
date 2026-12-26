@@ -49,6 +49,7 @@ int sail(string arg) {{
     g.put(P + "item/salve.c", thing("object", "a salve", 'set_use("rub", "mend");', "set_charges(4);", "value = 100;"))
     g.put(P + "item/syrup.c", thing("potion", "a syrup", 'set_effect("doze");'))
     g.put(P + "item/puff.c", thing("food", "a puff", code="void on_eat(object who, object it) { destruct(this_object()); }\n"))
+    g.put(P + "room/hall_of_trade.c", f'inherit "std/room";\nvoid create() {{ set_short("Trade hall"); set_prop("auction", 1); add_exit("out", "{P}room/inn"); }}\n')
     g.put(P + "room/stall.c", f'inherit "std/shop";\nvoid create() {{ set_short("Stall"); add_exit("out", "{P}room/inn"); }}\n')
     g.put("/wizards/eve/pebble.c", '''inherit "std/object";
 void create() { set_short("a pebble"); set_ids(({ "pebble" })); foreach (string e in ({ "mail", "say", "login", "phase", "chat" })) "/daemon/event_d"->listen(e, this_object()); }
@@ -152,6 +153,19 @@ def main():
         says(anna, "with all in it", "open tin", "You open a tin.")
         says(anna, "still there", "look tin", "a pitch torch")
         says(anna, "a way without a door has none", "open up", "no door")
+
+        to("hall_of_trade", ("anna", anna), ("carl", carl))
+        boss.send("setgold anna 100"), anna.send("close tin")
+        says(anna, "a box that is not empty is not auctioned", "auction sell tin 5", "A tin still has something in it.")
+        anna.send("trade carl"), carl.send("trade anna"), anna.read(0.3)
+        says(anna, "nor traded", "trade add tin", "A tin still has something in it.")
+        anna.send("open tin"), anna.send("get torch from tin")
+        says(anna, "an empty one is", "trade add tin", "Anna offers: a tin")
+        says(anna, "money by the game's own word", "trade gold 5", "5 gold")
+        anna.send("trade cancel"), carl.read(0.2)
+        says(anna, "and at the auction", "auction sell tin 5", "Listed a tin")
+        says(anna, "help says it with that word", "help trade", "add/remove/gold/show", but=("{",))
+        boss.send(f"giveitem anna {P}item/torch"), anna.read(0.3)
 
         # ---------- things to use ----------
         to("cellar", ("anna", anna), things=("needle", "salve", "syrup", "puff"))
