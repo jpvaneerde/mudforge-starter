@@ -9,7 +9,15 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LIB = sys.argv[1] if len(sys.argv) > 1 else ROOT + "/lib"   # a path to another lib can be given
 problems = []
 
+SET_IN = {}     # (game.txt or rules.txt, setting): the file and the line that count
+class Line(int):
+    """the number of a line that knows which file it is in: a table is laid together from several"""
+    file = None
+
 def problem(file, line, text):
+    file = getattr(line, "file", None) or file
+    # a setting is named first in what is wrong with it: where is it written?
+    if not line: file, line = SET_IN.get((file, re.match(r"\w*", text)[0]), (own(file) if file.startswith("/map/") else file, 0))
     problems.append(f"{file}{':' + str(line) if line else ''}: {text}")
 
 def own(path):
@@ -99,7 +107,9 @@ def _rows(path, as_path):
         if bad:
             problem(path, n, bad)
             continue
-        out.append((n, f))
+        at = Line(n)
+        at.file = own(path) if path.startswith("/map/") else path
+        out.append((at, f))
     return out
 
 schema = {}
@@ -115,7 +125,6 @@ def table_of(system, name):
 def exists_c(path):
     return os.path.isfile(LIB + own(path + ".c"))
 
-SET_IN = {}     # (game.txt or rules.txt, setting): the file and the line that count
 def settings(path):
     out = {}
     for p in [p + d + path[4:] for d in SYSTEMS for p in ("", "/game")] + [path, "/game" + path]:
@@ -132,6 +141,19 @@ if HAS_MAP and read(own("/map/terrain.txt")) is None:
     problem("/map/terrain.txt", 0, "is not there; a game without a map has feature_map|off in game.txt")
     HAS_MAP = False
 notes = []
+
+def finish():
+    for note in notes: print("note:", note)
+    if problems:
+        print("\n".join(dict.fromkeys(problems)))
+        sys.exit(f"{len(problems)} problem(s) in the data files")
+
+def stumbled(kind, error, trace):
+    """something this tool did not expect: most likely a file of an older starter. What was found before that is still worth telling."""
+    while trace.tb_next: trace = trace.tb_next
+    print("\n".join(problems))
+    print(f"the check stopped halfway ({kind.__name__}: {error}, line {trace.tb_lineno} of check_data.py). A file from an older starter may be the cause: look in update-review, and mend what is named above first.", file=sys.stderr)
+sys.excepthook = stumbled
 
 for path in schema:
     rows(path)
@@ -156,11 +178,16 @@ for d in content:
         problem("/etc/game.txt", 0, f"content_dirs: '{d}' must be a folder of its own, such as /area or /world1 (no spaces)")
 if not any(re.fullmatch(re.escape(d) + r"/[a-z0-9_]+", game.get("built_dir") or "/area/built") for d in content): problem("/etc/game.txt", 0, "built_dir must be a folder right under one of content_dirs, such as /area/built")
 # the switches of the core: the list in config_d.c
-CORE_SWITCHES = set(re.findall(r'"(\w+)"', re.search(r"member\(\(\{(.*?)\}\), name\)", read("/daemon/config_d.c") or "member(({}), name)")[1]))
+def said_in(path, pattern, usual):
+    """what a file of the starter says about itself. A game's own copy of an older one may not say it yet."""
+    found = re.search(pattern, read(own(path)) or "")
+    if not found: problem(own(path), 0, "is older than this starter: take over what is new in the starter's own (after an update it is in update-review)")
+    return found[1] if found else usual
+CORE_SWITCHES = set(re.findall(r'"(\w+)"', said_in("/daemon/config_d.c", r"member\(\(\{(.*?)\}\), name\)", ""))) or {"map"}
 FEATURES = CORE_SWITCHES | {d[9:] for d in SYSTEMS} | {"bank", "housing", "clans", "vanity", "trade", "mail", "auction", "ascend", "smith", "factions", "achievements", "crafting", "caravans", "quests", "pets"}
 
 # ---- what each system says about itself (system.txt)
-STARTER = int(re.search(r"#define STARTER (\d+)", read("/daemon/system_d.c") or "#define STARTER 0")[1])
+STARTER = int(said_in("/daemon/system_d.c", r"#define STARTER (\d+)", "999999999"))
 def is_on(name): return (name != "map" or HAS_MAP) and game.get("feature_" + name, "on") not in ("off", "0", "no", "false") and ("/systems/" + name in SYSTEMS or name in CORE_SWITCHES)
 daemons = {os.path.basename(p)[:-2]: d[9:] for d in SYSTEMS for g in ("", "/game") for p in glob.glob(LIB + g + d + "/*_d.c")}
 for d in SYSTEMS:
@@ -249,6 +276,10 @@ def unasked(where, line, text, word, among):
     close = difflib.get_close_matches(word, sorted(among), 1, 0.75)
     if close: problem(where, line, f"{text} '{word}' (is it {close[0]}?)")
     else: notes.append(f"{where}{':' + str(line) if line else ''}: {text} '{word}'")
+def near(where, line, text, word, among, how=0.75):
+    """a word that may be anything, but looks like one that means something"""
+    close = [] if word in among else difflib.get_close_matches(word, sorted(among), 1, how)
+    if close: problem(where, line, f"{text} '{word}' (is it {close[0]}?)")
 for where, its in (("/etc/game.txt", game), ("/etc/rules.txt", rules)):
     for _, f in rows("/etc/limits.txt"):
         v = its.get(f[0], "")
@@ -525,19 +556,60 @@ for name in skills:
 
 # ---- resistances and damage types
 for n, f in rows("/etc/damage_types.txt"):
-    for s in filter(None, f[1].split(",")): pass
+    if len(f) > 2 and f[2] not in ("", "armour"): problem("/etc/damage_types.txt", n, f"{f[0]}: '{f[2]}' is not armour (or empty)")
+    for s in f[1].split(","):
+        if s and s not in skills: near("/etc/damage_types.txt", n, f"{f[0]}: there is no skill", s, set(skills), 0.85)
 
 # ---- factions, recipes, achievements
+NUMBER = lambda x: bool(re.fullmatch(r"-?\d+", x))
+professions = {f[0] for _, f in table_of("crafting", "professions.txt")}
 groups = {f[1] for _, f in table_of("factions", "factions.txt") if f[0] == "group"}
 for n, f in table_of("factions", "factions.txt"):
     if f[0] not in ("group", "kind"): problem("/systems/factions/factions.txt", n, f"row type '{f[0]}' is not group or kind")
     if f[0] == "kind":
         for g in f[2::2]:
             if g not in groups: problem("/systems/factions/factions.txt", n, f"group '{g}' is not defined")
+        for change in f[3::2]:
+            if not NUMBER(change): problem("/systems/factions/factions.txt", n, f"the change '{change}' is not a whole number")
+        if len(f) % 2: problem("/systems/factions/factions.txt", n, f"group '{f[-1]}' has no change behind it")
+for n, f in table_of("factions", "ranks.txt"):
+    if len(f) > 3 and f[3] not in ("yes", "no", ""): problem("/systems/factions/ranks.txt", n, f"'{f[3]}' is not yes (or empty)")
 sf = rules.get("shop_faction", "none")
 if sf != "none" and "/systems/factions" in SYSTEMS and sf not in groups: problem("/etc/rules.txt", 0, f"shop_faction '{sf}' is not a group in factions.txt")
 for n, f in table_of("crafting", "recipes.txt"):
     if not exists_c(f[5]): problem("/systems/crafting/recipes.txt", n, f"{f[0]} makes {f[5]}, which is not a file")
+    if len(f) > 6 and f[6] and f[6] not in professions: problem("/systems/crafting/recipes.txt", n, f"{f[0]}: '{f[6]}' is not a profession of professions.txt")
+for n, f in table_of("crafting", "professions.txt"):
+    levels = f[2].split(",") if f[2] else []
+    if not all(map(NUMBER, levels)) or [int(x) for x in levels] != sorted({int(x) for x in levels}): problem("/systems/crafting/professions.txt", n, f"{f[0]}: '{f[2]}' is not a list of whole numbers that go up")
+    for how in f[4].split(",") if len(f) > 4 and f[4] else []:
+        if how.split(":")[0] not in ("gather", "craft") and f'"{how}"' not in CODE: problem("/systems/crafting/professions.txt", n, f"{f[0]}: '{how}' is not gather, gather:<material> or craft")
+for n, f in table_of("vanity", "vanity.txt"):
+    if f[0] not in ("title", "colour"): problem("/systems/vanity/vanity.txt", n, f"'{f[0]}' is not title or colour")
+    elif f[0] == "title" and not (NUMBER(f[2]) and int(f[2]) >= 0): problem("/systems/vanity/vanity.txt", n, f"{f[1]}: the price '{f[2]}' is not a whole number")
+
+# (a word_like_this is the key of a message; other words are shown as they are)
+for system, file, col in (("crafting", "professions.txt", 1), ("factions", "ranks.txt", 0), ("pets", "kinds.txt", 1)):
+    for n, f in table_of(system, file): MSGKEYS.update((x, f"/systems/{system}/{file}", n) for x in f[col].split(",") if re.fullmatch(r"[a-z0-9]+(_[a-z0-9]+)+", x))
+for n, f in table_of("crafting", "recipes.txt"):
+    if '"' + f[4] + '"' not in CODE: unasked("/systems/crafting/recipes.txt", n, f"{f[0]}: no room is a", f[4], {g[4] for _, g in table_of("crafting", "recipes.txt") if '"' + g[4] + '"' in CODE})
+    for x in re.findall(r"([^,=]+)=", f[2]):
+        if '"' + x + '"' not in CODE: notes.append(f"{n.file}:{n}: {f[0]}: nothing in the game is a '{x}'")
+
+# ---- directions, and small words with a meaning
+ways = {f[0] for _, f in rows("/etc/directions.txt")}
+for n, f in rows("/etc/directions.txt"):
+    if f[1] not in ways: problem("/etc/directions.txt", n, f"{f[0]}: its opposite '{f[1]}' is not a direction")
+for file, col, sep, means in (("/etc/skills.txt", 6, ",", {"magic", "healing"}), ("/etc/classes.txt", 8, ",", {"caster", "discipline", "potion_bonus"}), ("/etc/weather.txt", 3, ",", {"hides"})):
+    for n, f in rows(file):
+        for word in f[col].split(sep) if len(f) > col else []: near(file, n, f"{f[0]}: nothing looks at", word, means)
+for n, f in rows("/etc/item_fields.txt"):
+    f = f + [""] * (6 - len(f))
+    if f[2] == "number":
+        for what, value in (("start", f[3]), ("least", f[4]), ("most", f[5])):
+            if not NUMBER(value) and not (what == "most" and value == "hands"): problem("/etc/item_fields.txt", n, f"{f[0]} {f[1]}: the {what} '{value}' is not a whole number")
+if game.get("language", "en") not in ["en", ""] + [os.path.basename(d) for g in ("", "/game") for d in glob.glob(LIB + g + "/lang/*")]:
+    problem("/etc/game.txt", 0, f"language: there is no folder /lang/{game['language']}")
 
 # ---- commands
 TYPED = {}
@@ -550,6 +622,7 @@ for n, f in LAST.values():
     for w in ((words or name).split(",") if words != "-" else []):
         if w in TYPED: problem("/etc/commands.txt", n, f"'{w}' already means {TYPED[w]}")
         TYPED[w] = name
+    if after not in ("", "settle", "staff"): problem("/etc/commands.txt", n, f"{name}: '{after}' is not settle or staff (or empty)")
     if feature and feature not in FEATURES: problem("/etc/commands.txt", n, f"feature '{feature}' is unknown")
     if handler == "object": continue
     if handler == "self":
@@ -583,6 +656,27 @@ for n, f in rows("/etc/colours.txt"):
     colours[f[0]] = f[1]
 def style_ok(name):
     return name in colours or (name.split() and all(w in STYLE_WORDS for w in name.split()))
+
+for n, f in rows("/etc/channels.txt"):
+    if not style_ok(f[2]): problem("/etc/channels.txt", n, f"{f[0]}: '{f[2]}' is not a colour of colours.txt, nor words of a style")
+CSS = set("""aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood cadetblue chartreuse chocolate coral
+cornflowerblue cornsilk crimson cyan darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen darkorange darkorchid darkred
+darksalmon darkseagreen darkslateblue darkslategray darkslategrey darkturquoise darkviolet deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite
+forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow grey honeydew hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen
+lemonchiffon lightblue lightcoral lightcyan lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen lightskyblue lightslategray
+lightslategrey lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen mediumslateblue
+mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin navajowhite navy oldlace olive olivedrab orange orangered orchid
+palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru pink plum powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon
+sandybrown seagreen seashell sienna silver skyblue slateblue slategray slategrey snow springgreen steelblue tan teal thistle tomato transparent turquoise violet
+wheat white whitesmoke yellow yellowgreen currentcolor""".split())
+for n, f in rows("/etc/web.txt"):
+    colour = f[2] if f[0] in ("colour", "ansi") else f[3] if f[0] == "bar" and len(f) > 3 else ""
+    if colour and colour.lower() not in CSS and not re.fullmatch(r"#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|[a-z-]+\(.*\)", colour): problem("/etc/web.txt", n, f"{f[1]}: '{colour}' is not a colour of CSS")
+    if f[0] == "ansi" and not (f[1].isdigit() and int(f[1]) < 16): problem("/etc/web.txt", n, f"ansi: '{f[1]}' is not a number from 0 to 15")
+    if f[0] == "colour": near("/etc/web.txt", n, "the page has no colour", f[1], {"bg", "panel", "line", "text", "dim", "ok", "warn", "down", "button", "target"}, 0.6)
+    known = set(LAST) | set(TYPED) | set(skills) | ways | {s[0] for _, s in rows("/etc/socials.txt")}
+    if f[0] == "button" and len(f) > 3 and f[3].split(" ")[0] not in known: unasked(n.file, n, f"button {f[1]}: there is no command", f[3].split(" ")[0], known)
+    if f[0] == "button" and len(f) > 4 and f[4] and f[4] not in FEATURES: problem("/etc/web.txt", n, f"button {f[1]}: feature '{f[4]}' is unknown")
 
 LANGS = sorted({os.path.basename(d) for g in ("", "/game") for d in glob.glob(LIB + g + "/lang/*") if os.path.isdir(d)})
 messages = {}      # key : the highest %n it uses
@@ -743,6 +837,22 @@ for base in MAPS if HAS_MAP else []:
     if (zonemap or base == "/map/") and (len(zonemap) != len(terrain) or any(len(a) != len(b) for a, b in zip(zonemap, terrain))):
         problem(base + "zonemap.txt", 0, "is not the same size as terrain.txt")
     zones = {f[0] for _, f in shared("zones.txt")}
+    creatures = {f[0] for _, f in shared("fauna.txt")}
+    for n, f in shared("zones.txt"):
+        for who in f[6].split(","):
+            if who and who not in creatures: problem(base + "zones.txt", n, f"{f[1]}: '{who}' is not a creature of fauna.txt")
+        if int(f[2]) > int(f[3]): problem(base + "zones.txt", n, f"{f[1]}: its lowest level is more than its highest")
+    for n, f in shared("ground.txt"):
+        if f[1] not in ("yes", "no"): problem(base + "ground.txt", n, f"'{f[1]}' is not yes or no")
+        if len(f[3]) != 1: problem(base + "ground.txt", n, f"'{f[3]}': the map draws a square with one sign")
+        for word in f[5].split(","): near(base + "ground.txt", n, "nothing looks at", word, {"road", "nocamp", "crowded"})
+    for n, f in shared("place_kinds.txt"):
+        if f[2] not in ("yes", "no"): problem(base + "place_kinds.txt", n, f"'{f[2]}' is not yes or no")
+        if len(f[1]) != 1: problem(base + "place_kinds.txt", n, f"'{f[1]}': the map draws a square with one sign")
+    if base == "/map/":
+        for n, f in table_of("caravans", "caravans.txt"):
+            at = re.fullmatch(r"(\d+)_(\d+)", f[2])
+            if not at or int(at[2]) >= len(terrain) or int(at[1]) >= len(terrain[0]): problem("/systems/caravans/caravans.txt", n, f"{f[0]}: '{f[2]}' is not a square of the map (x_y)")
     for l in zonemap:
         for ch in set(l) - zones - {" ", "."}:
             problem(base + "zonemap.txt", 0, f"zone letter '{ch}' is not in zones.txt"); break
@@ -776,6 +886,25 @@ for n, f in renamed:
     if not there and not any(g[0] == kind and (g[1] == new or kind == "file" and g[1].endswith("/") and new.startswith(g[1])) for _, g in renamed):
         problem("/etc/renamed.txt", n, f"{kind} '{new}' is not there")
 
+# ---- files of the game's own layer that nothing reads: a name that is misspelled leaves out everything in the file
+if os.path.isdir(LIB + "/game"):
+    READ = {"system.txt", "schema.txt", "game.txt", "rules.txt", "terrain.txt", "zonemap.txt", "terrain_text.txt"} | set(re.findall(r"([\w-]+\.(?:txt|csv))\"", CODE))
+    def tables(folder): return {os.path.basename(p) for p in schema if p.startswith(folder)}
+    def unread(folder, among):
+        for p in sorted(glob.glob(LIB + folder + "*")):
+            name = os.path.basename(p)
+            if os.path.isfile(p) and not name.endswith((".c", ".h", ".md")) and name not in among: unasked(folder + name, 0, "nothing reads a file", name, among)
+    unread("/game/etc/", tables("/etc/") | READ - tables("/map/"))
+    for base in MAPS: unread("/game" + base, tables("/map/") | {"terrain.txt", "zonemap.txt", "terrain_text.txt"})
+    for d in SYSTEMS:
+        mine = LIB + "/game" + d
+        unread("/game" + d + "/", tables("/etc/") | tables(d + "/") | READ - tables("/map/"))
+        if os.path.isdir(mine) and not os.path.isdir(LIB + d) and not glob.glob(mine + "/*.c") and not os.path.isfile(mine + "/system.txt"):
+            unasked("/game" + d + "/", 0, "there is no system", d[9:], {x[9:] for x in SYSTEMS if x != d})
+    for p in sorted(glob.glob(LIB + "/game/*")):
+        its = {"etc", "help", "lang", "map", "std", "systems", "web", "area", "daemon", "obj", "room"}
+        near("/game/" + os.path.basename(p), 0, "nothing reads", os.path.basename(p), its, 0.6)
+
 # ---- files that an editor saved in another way: the game reads them, but letters may be wrong, and other tools stumble
 for path in glob.glob(LIB + "/**/*", recursive=True):
     if path.endswith((".c", ".txt", ".csv", ".h")) and os.path.isfile(path) and not path.startswith(LIB + "/data/") and not is_utf8(path):
@@ -793,8 +922,5 @@ for n, f in rows("/etc/skills.txt"):
     if f[0] in words: problem("/etc/skills.txt", n, f"the skill '{f[0]}' can never be used: that word is the command '{words[f[0]]}'")
     elif f[0] in TYPED_BY: problem("/etc/skills.txt", n, f"the skill '{f[0]}' can never be used: that word is a direction")
 
-for note in notes: print("note:", note)
-if problems:
-    print("\n".join(problems))
-    sys.exit(f"{len(problems)} problem(s) in the data files")
+finish()
 print(f"data files ok: {len(schema)} tables, {len(defined)} messages, {uses} uses in code checked")

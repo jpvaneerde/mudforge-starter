@@ -26,6 +26,9 @@ def main():
               '    string e;\n    switch (a) {\n' + "".join(f'    case "{n}": e = catch({c}); break;\n' for n, c in CALLS) + '    case "loud": p->potion_used("x", "y"); break;\n    }\n    write((e || "done") + "\\n");\n    return 1;\n}\n')
         g.put("/wizards/eve/gift.c", 'inherit "std/object";\nvoid create() { set_short("a pebble"); set_ids(({ "pebble" })); }\n')
         g.put(P + "room/murk.c", f'inherit "std/room";\nvoid create() {{ set_short("Murk"); set_prop("dark", 1); add_detail("sign", "Keep out."); add_exit("up", "{P}room/inn"); add_exit("crack", "{P}room/inn"); hide_exit("crack", "sign"); }}\n')
+        # slips in the tables that the game itself tells of
+        g.put("/game/systems/vanity/vanity.txt", "title|Wanderer|x8\n"), g.put("/game/systems/factions/factions.txt", "kind|rat|village|much\n")
+        g.put("/game/etc/directions.txt", "north|suoth|n|0|-1\n"), g.put("/game/systems/crafting/recipes.txt", "healing potion|1|herb=2|1|alchemy|/area/demo/item/healing_potion|brewing\n")
         g.start(MUD_IP_PER_MINUTE="900")
         boss, anna, carl, eve = g.player("boss"), g.player("anna"), g.player("carl"), g.player("eve")
 
@@ -34,6 +37,10 @@ def main():
             g.check(what, all(w in saw for w in words) and not any(b in saw for b in but), saw)
             return saw
 
+        boss.send("vanity list"), boss.send("recipes"), boss.send("reputation")
+        says(boss, "'errors' names the file and the line of a slip in a table", "errors", "/game/systems/vanity/vanity.txt:1: Wanderer: the price 'x8'", "/game/etc/directions.txt:1: north: its opposite 'suoth'",
+             "/game/systems/crafting/recipes.txt:1: healing potion: 'brewing' is not a profession", "/game/systems/factions/factions.txt:1: rat: the change 'much'")
+        says(boss, "and such a title is not sold for next to nothing", "vanity list", but=("Wanderer",))
         # ---------- a promotion outlives a crash ----------
         boss.send("promote eve wizard"), boss.send("setgold anna 321"), boss.send(f"giveitem anna {P}item/torch", 1)
         time.sleep(1)
@@ -98,7 +105,7 @@ def main():
         saw = anna.send("errors")
         g.check("and not those of another", "eve" not in saw and "No problems" in saw, saw)
         says(carl, "a player has no such command", "errors", "What?")
-        errors = [l for l in g.errors().split("\n") if l and "/wizards/eve/probe" not in l]
+        errors = [l for l in g.errors().split("\n") if l and "/wizards/eve/probe" not in l and "/daemon/data_d: /game/" not in l]
         g.check("no other errors", not errors, "\n".join(errors))
         print("FAILED:" if g.failed else "ALL PASSED", g.failed or "")
         return 1 if g.failed else 0

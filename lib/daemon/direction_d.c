@@ -13,6 +13,9 @@ void create() {
         if (sizeof(f) > 4 && f[3] != "" && f[4] != "")
             steps[f[0]] = ({ to_int(f[3]), to_int(f[4]) });
     }
+    foreach (string name in names)
+        if (member(names, back[name]) < 0)
+            "/daemon/data_d"->wrong("/etc/directions.txt", name, name + ": its opposite '" + back[name] + "' is not a direction; a way dug to the " + name + " has no way back");
 }
 
 string *query_names() { return names + ({ }); }

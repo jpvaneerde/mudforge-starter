@@ -21,7 +21,7 @@ with Game(5560) as g:
     out = boss.send("advance boss 41"); g.check("a level above the top is refused", "from 1 to 40" in out, out)
     g.put("/game/etc/rules.txt", "max_level|50\n"); subprocess.run(["sh", "tools/pack_content.sh", g.lib, archive], check=True); g.put("/game/etc/rules.txt", "max_level|40\n"); time.sleep(3)
     out = boss.send("advance boss 50") + boss.send("score"); g.check("also when they change in a running game", "Level 50" in out, out)
-    subprocess.run(["tar", "-czf", archive, "-C", g.lib, "room", "obj/rules.c", "area/testworld"], check=True); time.sleep(3)
+    subprocess.run(["tar", "-czf", archive, "-C", g.lib, "room", "obj/rules.c", "area"], check=True); time.sleep(3)
     g.check("an archive without them takes none away", there("/etc/rules.txt") and there("/game/etc/rules.txt"))
     code = g.finish()
 sys.exit(code)

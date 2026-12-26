@@ -113,6 +113,8 @@ private int move_band(string id, int announce) {
         to = pick(sx, sy, 8, 14, taken) || pick(sx, sy, 2, 24, taken);
     }
     if (!to) {
+        if (bands[id]["x"] == 0 && bands[id]["y"] == 0)
+            "/daemon/data_d"->wrong("/systems/caravans/caravans.txt", id, id + ": no camp can be made from square '" + bands[id]["seed"] + "'");
         bands[id]["day"] = today();
         save();
         return 0;

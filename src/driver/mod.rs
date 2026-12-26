@@ -1520,6 +1520,9 @@ impl Driver {
     }
 
     fn tick(&mut self) {
+        if let Some(news) = self.kv.as_mut().and_then(|k| k.news.take()) {
+            self.note_error(news.to_string());
+        }
         self.check_content();
         self.drop_idle_logins();
         let mut due = vec![];
