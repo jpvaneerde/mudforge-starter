@@ -69,6 +69,13 @@ try:
     w.send("oedit new cap armour"); w.send("oedit cap slot head"); w.send("additem cap"); w.send("get cap"); w.send("wear cap")
     out=w.send("ask imp about work")
     check("the answer at the end of a quest is that of the end", "Quest complete" in out and "Finish what I asked" not in out and "You have done all I asked" in out)
+    # what a wizard's monster does by itself, it does in the workshop too, and nowhere else
+    w.send("dig north Hall")
+    open(tmp+"/lib/wizards/wanda/mob/hound.c","w").write('inherit "std/foe";\nvoid create() { ::create(); setup("a hound", "hound", 1); set_state("follow"); }\n')
+    w.send("clone mob/hound"); w.send("north"); w.read(7)
+    check("a wizard's monster follows into the next room", "hound" in w.send("look"))
+    w.send("south"); w.read(7); w.send("out"); w.read(7)
+    check("but not out of the wizard's rooms", "hound" not in w.send("look"))
     # a wizard's thing can be put down anywhere
     w.send("goto /area/testworld/room/village_square")
     check("a wizard's thing is dropped in the game's own rooms", "You drop a cap" in w.send("drop cap") and "cap" in w.send("look"))

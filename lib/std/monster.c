@@ -108,7 +108,7 @@ private void think() {
 
 // for the states of /etc/behaviours.txt: walk to a neighbouring room, with the words for it
 void go_to(string path) {
-    if (trusted() && environment() && !attacker)
+    if (environment() && !attacker && (trusted() || "/daemon/behaviour_d"->at_home(this_object()) && strsrch(path, "/wizards/") == 0))
         walk(path, "/daemon/message_d"->text("monster_wanders_off", ({ })), "/daemon/message_d"->text("monster_wanders_in", ({ })));
 }
 
