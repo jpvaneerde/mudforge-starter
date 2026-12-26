@@ -28,6 +28,11 @@ private void problem(string file, int line, string what) {
         note_error(sizeof(problems) < 20 ? text : "more is wrong in the data files: see data.log, or run tools/check_data.py");
 }
 
+private string set_in(string file, string key);
+
+// for whoever reads a table: a row that does not fit with the rest of the game, for data.log and 'errors'
+void wrong(string file, string row, string what) { problem(set_in(file, row), 0, what); }
+
 void create() {
     string text = read_file("/etc/schema.txt") || "";
     foreach (string dir in "/daemon/system_d"->folders())

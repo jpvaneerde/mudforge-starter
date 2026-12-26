@@ -35,8 +35,12 @@ private void load_all() {
 
 void create() {
     foreach (string *f in "/daemon/data_d"->table("/systems/vanity/vanity.txt")) {
-        if (f[0] == "title")
-            titles[f[1]] = to_int(f[2]);
+        string price = f[0] == "title" ? f[2] : "";
+        // a price that is no number would come to nearly nothing
+        if (f[0] == "title" && (price != "" + to_int(price) || to_int(price) < 0))
+            "/daemon/data_d"->wrong("/systems/vanity/vanity.txt", "title|" + f[1], f[1] + ": the price '" + price + "' is not a whole number; it is not for sale");
+        else if (f[0] == "title")
+            titles[f[1]] = to_int(price);
         else if (f[0] == "colour") {
             colours[f[1]] = f[2];
             if (sizeof(f) > 3 && f[3] != "")

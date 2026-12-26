@@ -36,8 +36,11 @@ private void read_config() {
             names[f[1]] = f[2];
         else if (f[0] == "kind") {
             mixed list = ({ });
-            for (int i = 2; i + 1 < sizeof(f); i += 2)
+            for (int i = 2; i + 1 < sizeof(f); i += 2) {
                 list += ({ f[i], to_int(f[i + 1]) });
+                if (f[i + 1] != "" + to_int(f[i + 1]))
+                    "/daemon/data_d"->wrong("/systems/factions/factions.txt", "kind|" + f[1], f[1] + ": the change '" + f[i + 1] + "' is not a whole number");
+            }
             kinds[f[1]] = list;
         }
     }

@@ -16,6 +16,8 @@ void create() {
             if (sizeof(kv) == 2)
                 needs[kv[0]] = to_int(kv[1]);
         }
+        if (sizeof(f) > 6 && f[6] != "" && member("/systems/crafting/profession_d"->query_kinds(), f[6]) < 0)
+            "/daemon/data_d"->wrong("/systems/crafting/recipes.txt", f[0], f[0] + ": '" + f[6] + "' is not a profession of professions.txt");
         recipes[f[0]] = ([ "lvl": to_int(f[1]), "needs": needs, "fee": to_int(f[3]), "at": f[4], "makes": f[5],
             "profession": sizeof(f) > 6 && f[6] != "" ? f[6] : "/systems/crafting/profession_d"->practised_by("craft") ]);
     }

@@ -12,6 +12,10 @@ pub struct Kv {
     client: redis::Client,
     conn: Option<redis::Connection>,
     down_until: Option<Instant>,
+    /// it did not answer the last time it was asked
+    out: bool,
+    /// that it stopped answering, or answers again, for the administrator ('errors'); once each time
+    pub news: Option<&'static str>,
     /// saves go here too (MUD_REDIS_SAVES=0 keeps Redis for scripts only)
     pub saves: bool,
 }
@@ -35,12 +39,21 @@ impl Kv {
             }
         };
         let saves = crate::number("MUD_REDIS_SAVES", 1) != 0;
-        let mut kv = Kv { client, conn: None, down_until: None, saves };
+        let mut kv = Kv { client, conn: None, down_until: None, out: false, news: None, saves };
         match kv.connection() {
             Some(_) => println!("Redis connected{}.", if saves { ", saves are kept there too" } else { "" }),
             None => eprintln!("Redis is not answering yet; the game carries on with files and retries."),
         }
         Some(kv)
+    }
+
+    fn lost(&mut self) {
+        self.conn = None;
+        self.down_until = Some(Instant::now() + RETRY_AFTER);
+        if !self.out {
+            self.out = true;
+            self.news = Some("Redis does not answer. The game goes on, and saves to its files; it keeps trying.");
+        }
     }
 
     fn connection(&mut self) -> Option<&mut redis::Connection> {
@@ -57,8 +70,12 @@ impl Kv {
                 Ok(c) => {
                     self.conn = Some(c);
                     self.down_until = None;
+                    if self.out {
+                        self.out = false;
+                        self.news = Some("Redis answers again.");
+                    }
                 }
-                Err(_) => self.down_until = Some(Instant::now() + RETRY_AFTER),
+                Err(_) => self.lost(),
             }
         }
         self.conn.as_mut()
@@ -72,8 +89,7 @@ impl Kv {
                 // a broken connection is dropped; an error from Redis itself is kept as it is
                 if e.is_io_error() || e.is_connection_dropped() || e.is_timeout() {
                     eprintln!("Redis connection: {e:?}");
-                    self.conn = None;
-                    self.down_until = Some(Instant::now() + RETRY_AFTER);
+                    self.lost();
                     return Err("Redis is not available".into());
                 }
                 Err(format!("Redis: {e}"))

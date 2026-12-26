@@ -69,6 +69,10 @@ void create() {
         givers[f[0] + "_" + f[1]] = ({ f[2], f[3], f[4], explode(f[5], ","), to_int(f[6]) });
     foreach (string *f in table("fauna.txt"))
         fauna[f[0]] = ({ f[1], f[2], f[3], to_int(f[4]) });
+    foreach (string letter in keys(zones))
+        foreach (string creature in zones[letter][5])
+            if (creature != "" && !fauna[creature])
+                "/daemon/data_d"->wrong(dir() + "zones.txt", letter, letter + ": '" + creature + "' is not a creature of fauna.txt; where it would be, there is nothing");
     foreach (string *f in table("entries.txt"))
         entries[f[0] + "_" + f[1]] = f[2];
     foreach (string *f in table("ships.txt"))

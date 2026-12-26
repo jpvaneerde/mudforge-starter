@@ -30,7 +30,7 @@ shutil.rmtree(game + "/lib/systems/pets"); put(game + "/lib/data/save.o", "x")
 # the starter goes on
 for f in ("lib/std/torch.c", "lib/std/food.c", "lib/std/key.c", "lib/help/pvp.txt", "lib/area/tutorial/room/gate.c"): shutil.copy(f, old + "/" + f)
 os.remove(old + "/lib/std/abacus.c"); put(old + "/lib/systems/pets/new.txt", "x\n"); put(old + "/lib/std/light.c", "// the starter's own light\n")
-put(old + "/lib/systems/crafting/recipes.txt", text(old + "/lib/systems/crafting/recipes.txt").rstrip("\n") + "\nnew brew|1|herb=1|1|alchemy|/area/demo/item/healing_potion|alchemist\n")
+put(old + "/lib/systems/crafting/recipes.txt", text(old + "/lib/systems/crafting/recipes.txt").rstrip("\n") + "\nnew brew|1|herb=1|1|alchemy|/area/demo/item/healing_potion|crafting\n")
 commit(old, "newer"); tool = old + "/tools/update_game.py"
 
 code, out = run(sys.executable, tool, game); check("not over changes that are not committed", code != 0 and "not committed" in out and "older torch" in text(game + "/lib/std/torch.c"), out)
@@ -56,7 +56,7 @@ os.makedirs(tmp + "/else/lib"); put(tmp + "/else/lib/master.c", "x"); code, out 
 def says(file, line):
     path = game + "/lib/game/" + file; had = text(path); put(path, had + line + "\n")
     out = run(sys.executable, "tools/check_data.py", game + "/lib")[1]; put(path, had); return out
-sound = run(sys.executable, "tools/check_data.py", game + "/lib"); check("the game is sound before", "nothing" not in sound[1] and "is not one of" not in sound[1], sound[1])
+sound = run(sys.executable, "tools/check_data.py", game + "/lib"); check("the game is sound before", sound[0] == 0 and "asks" not in sound[1], sound[1])
 for file, line, want in (("etc/rules.txt", "quit_dorp|none", "nothing asks for a setting 'quit_dorp' (is it quit_drop?)"), ("etc/rules.txt", "quit_drop|nothing", "quit_drop: 'nothing' is not one of all, carried, none"),
                          ("etc/game.txt", "tutorial_rom|/x", "nothing asks for a setting 'tutorial_rom' (is it tutorial_room?)"), ("etc/game.txt", "feature_bank|of", "feature_bank: 'of' is not one of on, off"),
                          ("etc/messages.txt", "player_quit_leave|x", "nothing says a message 'player_quit_leave' (is it player_quit_leaves?)"), ("systems/clans/messages.txt", "clan_wrod|x", "nothing says a message 'clan_wrod'"),
@@ -64,5 +64,23 @@ for file, line, want in (("etc/rules.txt", "quit_dorp|none", "nothing asks for a
     out = says(file, line); check(f"{file}: {line}", want in out, out)
 for file, line in (("etc/rules.txt", "quit_drop|none"), ("etc/game.txt", "feature_bank|no"), ("etc/game.txt", "place_moon|on the moon")):
     out = says(file, line); check(f"{file}: {line} is fine", "nothing asks" not in out and "is not one of" not in out, out)
+# every one of them named with the file it is in, not the starter's table that it changes
+for file, line, want in (("etc/colours.txt", "danger|rde", "/game/etc/colours.txt:1: 'rde' is not a style"), ("etc/directions.txt", "north|suoth|n|0|-1", "north: its opposite 'suoth' is not a direction"),
+                         ("etc/channels.txt", "chat|[chat]|bold mgenta", "'bold mgenta' is not a colour"), ("etc/damage_types.txt", "physical|blow|amour", "'amour' is not armour"), ("etc/skills.txt", "bash|guardian|1|4|6|a blow|magci", "nothing looks at 'magci' (is it magic?)"),
+                         ("etc/item_fields.txt", "weapon|damage|number|four|1|60|set_damage({damage});", "the start 'four' is not a whole number"), ("etc/web.txt", "colour|bg|#12", "'#12' is not a colour of CSS"), ("etc/web.txt", "button|look|look|lok", "there is no command 'lok' (is it "),
+                         ("etc/game.txt", "language|xx", "there is no folder /lang/xx"), ("systems/vanity/vanity.txt", "title|Wanderer|x8", "/game/systems/vanity/vanity.txt:1: Wanderer: the price 'x8' is not a whole number"),
+                         ("systems/crafting/recipes.txt", "healing potion|1|herb=2|1|alchemy|/area/start/item/healing_potion|brewing", "'brewing' is not a profession"), ("systems/crafting/professions.txt", "crafting|Crafting|10,x||craft", "'10,x' is not a list of whole numbers"),
+                         ("systems/crafting/professions.txt", "crafting|profession_craftin|10||craft", "profession_craftin"), ("systems/factions/factions.txt", "group|a|A\nkind|rat|a|much", "/game/systems/factions/factions.txt:2: the change 'much' is not a whole number"),
+                         ("systems/factions/ranks.txt", "faction_revered|1500|85|yse", "'yse' is not yes"), ("systems/caravans/caravans.txt", "north|North|999_1", "'999_1' is not a square of the map"), ("systems/mail/commands.txt", "mail||/systems/mail/mail_d|command|ws|mail|setle", "'setle' is not settle or staff"),
+                         ("etc/rulse.txt", "max_level|9", "nothing reads a file 'rulse.txt' (is it rules.txt?)"), ("etc/zzqx.txt", "a|9", "note: /game/etc/zzqx.txt: nothing reads a file 'zzqx.txt'"), ("systems/vanty/vanity.txt", "title|A|3", "there is no system 'vanty' (is it vanity?)"),
+                         ("map/zone.txt", "A|x", "nothing reads a file 'zone.txt' (is it zones.txt?)"), ("map/zones.txt", text("lib/map/zones.txt").replace("rat,", "rta,", 1), "'rta' is not a creature of fauna.txt")):
+    out = says(file, line); check(f"{file}: {line.split(chr(10))[0]}", want in out, out)
+    shutil.rmtree(game + "/lib/game/systems/vanty", ignore_errors=True)
+    for f in ("etc/rulse.txt", "etc/zzqx.txt", "etc/colours.txt", "map/zone.txt", "map/zones.txt"):
+        if text(game + "/lib/game/" + f) == "" and os.path.exists(game + "/lib/game/" + f): os.remove(game + "/lib/game/" + f)
+# a game with its own copy of an older file of the starter: told, not stumbled over
+had = text(game + "/lib/daemon/system_d.c"); put(game + "/lib/daemon/system_d.c", had.replace("#define STARTER", "#define OLDER"))
+code, out = run(sys.executable, "tools/check_data.py", game + "/lib"); check("an older copy of a file of the starter is told of", code != 0 and "/daemon/system_d.c: is older than this starter" in out and "Traceback" not in out, out)
+put(game + "/lib/daemon/system_d.c", had)
 shutil.rmtree(tmp)
 print("FAILED:" if failed else "ALL PASSED", failed or ""); sys.exit(1 if failed else 0)
