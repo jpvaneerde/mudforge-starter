@@ -900,7 +900,7 @@ QUESTS = set(re.findall(r'set_id\(\s*"([^"]+)"', ALL))
 FUNCTIONS = set(re.findall(r"(?m)^[ \t]*(?:(?:private|varargs|static|nomask|public|protected)\s+)*(?:void|int|string|object|mapping|mixed|float|status|closure)\s*\*?\s*(\w+)\s*\(", ALL))
 ELSEWHERE = "\n".join(t for p, t in WRITTEN.items() if "/quest/" not in p) + "\n".join('"' + x + '"' for _, f in rows("/map/fauna.txt") for x in f)
 # the events and questions there are: those that event_d.c tells of, and any that code sends or calls itself
-EVENTS = set(re.findall(r"\b((?:on|may|adjust)_\w+)", read_text(LIB + own("/daemon/event_d.c")))) | {"on_" + x for x in re.findall(r'emit\(\s*"(\w+)"', ALL)} | {x for x in re.findall(r'"(?:(?:on|may|adjust)_\w+)"|->(?:on|may|adjust)_\w+', ALL) for x in [x.strip('"->')]}
+EVENTS = set(re.findall(r"\b((?:on|may|adjust)_\w+)", read(own("/daemon/event_d.c")) or "")) | {"on_" + x for x in re.findall(r'emit\(\s*"(\w+)"', ALL)} | {f"{a}_{x}" for a, x in re.findall(r'->(may|adjust)\(\s*"(\w+)"', ALL)} | {x for x in re.findall(r'"(?:(?:on|may|adjust)_\w+)"|->(?:on|may|adjust)_\w+', ALL) for x in [x.strip('"->')]}
 STATES = {"idle", "sleep", "guard", "patrol", "flee"} | {f[1] for _, f in rows("/etc/behaviours.txt") if f[0] == "state"} | set(re.findall(r"\b(?:enter|do|leave)_(\w+)\s*\([^()]*\)\s*\{", ALL))
 WHENS = {"hurt", "rested", "enemy", "calm", "player_near", "alone"} | {f[0] for _, f in rows("/etc/phases.txt")} | {f[1] for _, f in rows("/etc/behaviours.txt") if f[0] == "condition"} | set(re.findall(r"\bcond_(\w+)\s*\(", ALL))
 EFFECTS = {f[0] for _, f in rows("/etc/item_effects.txt")}
@@ -926,7 +926,9 @@ for path, code in WRITTEN.items():
         if its and not re.search(r"(?m)^[^\s/][^\n(;]*\b%s\(" % m[2], "\n".join(its)): problem(path, n, f"{m[1]} has no function {m[2]}()")
     if path.startswith(("/area/", "/room/", "/game/")):
         for n, m in each(r"(?m)^[ \t]*(?:\w+[ \t]+)+\*?((?:on|may|adjust)_\w+)\s*\([^()]*\)\s*\{"):
-            if m[1] not in EVENTS and len(re.findall(r"\b%s\b" % m[1], code)) == 1: unasked(path, n, "nothing calls a function", m[1], EVENTS)
+            if m[1] in EVENTS or len(re.findall(r"\b%s\b" % m[1], code)) > 1: continue
+            if m[1].startswith("may_") and "on_" + m[1][4:] in EVENTS: notes.append(f"{path}:{n}: nobody is asked {m[1]}; there is only on_{m[1][4:]}, when it has happened")
+            else: unasked(path, n, "nothing calls a function", m[1], EVENTS)
     for n, m in each(r'\b(?:set_use|add_topic|add_choice)\(([^;]*(?:"[^"]*"[^;"]*)*)\);'):
         for x in re.findall(r'(?:"|;\s*)@(\w+)', m[1]):
             if x not in FUNCTIONS: problem(path, n, f"there is no function {x}()")
