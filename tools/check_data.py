@@ -899,10 +899,16 @@ KINDS = {f[0] for _, f in table_of("quests", "steps.txt")}
 QUESTS = set(re.findall(r'set_id\(\s*"([^"]+)"', ALL))
 FUNCTIONS = set(re.findall(r"(?m)^[ \t]*(?:(?:private|varargs|static|nomask|public|protected)\s+)*(?:void|int|string|object|mapping|mixed|float|status|closure)\s*\*?\s*(\w+)\s*\(", ALL))
 ELSEWHERE = "\n".join(t for p, t in WRITTEN.items() if "/quest/" not in p) + "\n".join('"' + x + '"' for _, f in rows("/map/fauna.txt") for x in f)
+# the events and questions there are: those that event_d.c tells of, and any that code sends or calls itself
+EVENTS = set(re.findall(r"\b((?:on|may|adjust)_\w+)", read_text(LIB + own("/daemon/event_d.c")))) | {"on_" + x for x in re.findall(r'emit\(\s*"(\w+)"', ALL)} | {x for x in re.findall(r'"(?:(?:on|may|adjust)_\w+)"|->(?:on|may|adjust)_\w+', ALL) for x in [x.strip('"->')]}
+STATES = {"idle", "sleep", "guard", "patrol", "flee"} | {f[1] for _, f in rows("/etc/behaviours.txt") if f[0] == "state"} | set(re.findall(r"\b(?:enter|do|leave)_(\w+)\s*\([^()]*\)\s*\{", ALL))
+WHENS = {"hurt", "rested", "enemy", "calm", "player_near", "alone"} | {f[0] for _, f in rows("/etc/phases.txt")} | {f[1] for _, f in rows("/etc/behaviours.txt") if f[0] == "condition"} | set(re.findall(r"\bcond_(\w+)\s*\(", ALL))
+EFFECTS = {f[0] for _, f in rows("/etc/item_effects.txt")}
 for path, code in WRITTEN.items():
     def each(pattern):
-        for m in re.finditer(pattern, code): yield code.count("\n", 0, m.start(1)) + 1, m
+        for m in re.finditer(pattern, code): yield code.count("\n", 0, m.start(m.lastindex or 0)) + 1, m
     for n, m in each(r'"(/(?:area|room|std|obj|daemon|systems|game)/[\w/.-]*\w)"(?!\s*\+)'):
+        if re.search(r"\b(?:set_long|set_short|write|say|add_talk|add_topic)\([^;]*$", code[:m.start()][-300:]): continue       # words, not a file
         there = [LIB + g + m[1] + x for g in ("", "/game") for x in ("", ".c", ".h", ".txt")]
         if not any(map(os.path.exists, there)) and "/built" not in m[1] and not path.startswith("/test/") and not (m[1].startswith("/game/") and m[1].endswith(".txt")): problem(path, n, f"{m[1]} is not a file")
     for n, m in each(r'set_prop\(\s*"(\w*[a-z])"'):
@@ -918,8 +924,31 @@ for path, code in WRITTEN.items():
     for n, m in each(r'"/daemon/system_d"->ask\(\s*"(\w+)"\s*,\s*"(\w+)"'):
         its = [t for p, t in WRITTEN.items() if "/systems/" in p and p.endswith("/" + m[1] + ".c")]
         if its and not re.search(r"(?m)^[^\s/][^\n(;]*\b%s\(" % m[2], "\n".join(its)): problem(path, n, f"{m[1]} has no function {m[2]}()")
+    if path.startswith(("/area/", "/room/", "/game/")):
+        for n, m in each(r"(?m)^[ \t]*(?:\w+[ \t]+)+\*?((?:on|may|adjust)_\w+)\s*\([^()]*\)\s*\{"):
+            if m[1] not in EVENTS and len(re.findall(r"\b%s\b" % m[1], code)) == 1: unasked(path, n, "nothing calls a function", m[1], EVENTS)
+    for n, m in each(r'\b(?:set_use|add_topic|add_choice)\(([^;]*(?:"[^"]*"[^;"]*)*)\);'):
+        for x in re.findall(r'(?:"|;\s*)@(\w+)', m[1]):
+            if x not in FUNCTIONS: problem(path, n, f"there is no function {x}()")
+    for n, m in each(r'\bset_use\(\s*"[^"]*"\s*,\s*"(\w+)"'):
+        if m[1] not in EFFECTS: problem(path, n, f"'{m[1]}' is not in item_effects.txt")
+    for n, m in each(r'\bset_state\(\s*"(\w+)"\s*\)'):
+        if m[1] not in STATES: unasked(path, n, "a monster does nothing in a state", m[1], STATES)
+    for n, m in each(r'\badd_transition\(\s*"([^"]*)"\s*,\s*"([^"]*)"\s*,\s*"([^"]*)"'):
+        for x in m[1], m[2]:
+            if x != "*" and x not in STATES: unasked(path, n, "a monster does nothing in a state", x, STATES)
+        if m[3] not in WHENS: problem(path, n, f"add_transition: '{m[3]}' is not a condition")
+    for n, m in each(r'\bset_aggro\(\s*"(\w+)"'):
+        if m[1] not in ("threat", "first", "weakest", "random", "off", "default"): problem(path, n, f"set_aggro: '{m[1]}' is not threat, first, weakest, random or off")
+    for n, m in each(r'\bset_mod\(\s*"(\w+)"\s*,'):
+        if m[1] not in ("level", "hp", "damage", "xp", "gold"): problem(path, n, f"set_mod: '{m[1]}' is not level, hp, damage, xp or gold")
+    # (a room that gets its ways from elsewhere too is left alone)
+    if re.search(r'\binherit\s+"/?std/', code) and not re.search(r'\bexits\b|add_exit\(\s*[^"\s]', code):
+        out = set(re.findall(r'\badd_exit\(\s*"([^"]+)"', code))
+        for n, m in each(r'(?<!->)\b(?:add_door|hide_exit)\(\s*"([^"]+)"'):
+            if out and m[1] not in out: problem(path, n, f"there is no way '{m[1]}' here for a door or to hide")
     if "/systems/quests" not in SYSTEMS or path.startswith("/systems/quests/"): continue
-    for n, m in each(r'"quest_d"\s*,\s*"\w+"\s*,\s*\(\{\s*\w+(?:\(\))?\s*,\s*"([^"]+)"|\bset_after\(\s*"([^"]+)"'):
+    for n, m in each(r'"quest_d"\s*,\s*"\w+"\s*,\s*\(\{\s*\w+(?:\(\))?\s*,\s*"([^"]+)"|\bset_(?:after|quest)\(\s*"([^"+]+)"'):
         if (m[1] or m[2]) not in QUESTS: problem(path, n, f"there is no quest '{m[1] or m[2]}'")
     for n, m in each(r"offers\(\)\s*\{\s*return\s*\(\{([^{}]*)\}\)"):
         for x in re.findall(r'"([^"]+)"', m[1]):

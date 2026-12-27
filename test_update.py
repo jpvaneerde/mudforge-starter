@@ -85,9 +85,16 @@ out = says("systems/crafting/recipes.txt", "soup|1|herb=1|1|kitchen|/area/start/
 for code, want in (('mapping loot = ([ "/area/start/item/nosuch": 5 ]);', "/area/start/item/nosuch is not a file"), ('set_prop("outdoor", 1);', "nothing asks for a property 'outdoor' (is it outdoors?)"), ('train("mgae");', "'mgae' is not a class"),
                    ('set_resist("fier", 5);', "'fier' is not a kind of damage"), ('call_out("explod", 5);', "there is no function explod()"), ('"/daemon/system_d"->ask("quest_d", "query_stat", ({ who, "rats" }));', "quest_d has no function query_stat()"),
                    ('"/daemon/system_d"->ask("quest_d", "start", ({ who, "nosuch" }));', "there is no quest 'nosuch'"), ('add_step(([ "text": "Go.", "type": "vist", "target": "rat" ]));', "'vist' is not a type of steps.txt"),
-                   ('add_step(([ "text": "Go.", "type": "kill", "target": "unicorn" ]));', "nothing in the game is a 'unicorn'"), ('add_step(([ "text": "Go.", "typ": "kill" ]));', "a step has no 'typ'"), ('"/obj/rules"->price("house_dais", 9);', "no setting 'house_dais' (is it house_days?)")):
+                   ('add_step(([ "text": "Go.", "type": "kill", "target": "unicorn" ]));', "nothing in the game is a 'unicorn'"), ('add_step(([ "text": "Go.", "typ": "kill" ]));', "a step has no 'typ'"), ('"/obj/rules"->price("house_dais", 9);', "no setting 'house_dais' (is it house_days?)"),
+                   ('set_use("blow", "strenght");', "'strenght' is not in item_effects.txt"), ('set_use("ring", "@rung");', "there is no function rung()"), ('add_topic("a|b", "@tell_more");', "there is no function tell_more()"),
+                   ('set_state("gaurd");', "in a state 'gaurd' (is it guard?)"), ('add_transition("idle", "sleep", "nigth", 0);', "'nigth' is not a condition"), ('set_aggro("weekest");', "set_aggro: 'weekest'"),
+                   ('set_mod("hpp", 60);', "set_mod: 'hpp'"), ('set_quest("nosuch");', "there is no quest 'nosuch'")):
     put(game + "/lib/area/start/quest/slip.c", "// a slip\nvoid create() {\n    " + code + "\n}\n"); out = run(sys.executable, "tools/check_data.py", game + "/lib")[1]
     check("in code: " + code[:60], "/area/start/quest/slip.c:3: " in out and want in out, out)
+put(game + "/lib/area/start/quest/slip.c", 'inherit "std/room";\nvoid on_entre(object who, object from) { }\nvoid create() {\n    set_long("/area/x/y");\n    add_exit("north", "/area/start/room/start");\n    add_door("noth", "closed");\n}\n')
+out = run(sys.executable, "tools/check_data.py", game + "/lib")[1]
+check("an event that does not exist", "slip.c:2: nothing calls a function 'on_entre' (is it on_enter?)" in out, out); check("a door where there is no way", "slip.c:6: there is no way 'noth' here" in out, out)
+check("a path in a description is only words", "/area/x/y" not in out, out)
 os.remove(game + "/lib/area/start/quest/slip.c")
 # a game with its own copy of an older file of the starter: told, not stumbled over
 had = text(game + "/lib/daemon/system_d.c"); put(game + "/lib/daemon/system_d.c", had.replace("#define STARTER", "#define OLDER"))

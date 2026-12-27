@@ -376,7 +376,7 @@ impl Driver {
             "recent_errors" => {
                 self.check("errors", "", "recent_errors")?;
                 let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
-                let lines: Vec<Value> = self.recent_errors.iter().map(|(at, t)| Value::str(format!("{} {t}", now.saturating_sub(*at)))).collect();
+                let lines: Vec<Value> = self.recent_errors.iter().map(|(at, t, n)| Value::str(format!("{} {}{t}", now.saturating_sub(*at), if *n > 1 { format!("{n}x ") } else { String::new() }))).collect();
                 self.new_array(lines)?
             }
             "interactive" => return flag(object(a, 0).is_ok_and(|o| o.conn.get().is_some())),
@@ -1542,7 +1542,10 @@ impl Driver {
                 if this.uid != "root" {
                     self.room_to_write(records.iter().map(|(k, v)| k.len() + v.len()).sum())?;
                 }
-                let (written, gone) = match self.store.as_mut().unwrap().sync(&full, records, only) {
+                let began = std::time::Instant::now();
+                let done = self.store.as_mut().unwrap().sync(&full, records, only);
+                self.waited_disk += began.elapsed();
+                let (written, gone) = match done {
                     Ok(done) => done,
                     Err(e) => {
                         self.save_error = Some(e.clone());

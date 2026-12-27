@@ -182,6 +182,8 @@ pub struct Driver {
     cost: u64,
     /// when the running execution began, and how many charges ago the clock was last read
     began: Instant,
+    /// how long this run has waited for the disk
+    waited_disk: std::time::Duration,
     clock_ticks: u32,
     timed_out: bool,
     /// longest one execution may take, and the length that gets logged as slow (milliseconds)
@@ -190,7 +192,8 @@ pub struct Driver {
     most_cost: u64,
     slow_limit: u128,
     /// the last problems, for the administrator's `errors` command (unix seconds, text)
-    recent_errors: std::collections::VecDeque<(u64, String)>,
+    /// and how often: the same one again is not a line of its own, or one that repeats would push out all the others
+    recent_errors: std::collections::VecDeque<(u64, String, u32)>,
     /// when the server started (unix seconds), for MUD lists
     boot_unix: u64,
     stack: Vec<(Ob, Option<Ob>)>,
@@ -297,6 +300,20 @@ fn admin_code() -> String {
     })
 }
 
+/// A problem without what differs each time it happens: which copy of an object it was, and how long a slow run took.
+fn alike(text: &str) -> String {
+    let slow = text.starts_with("slow LPC run");
+    let mut out = String::new();
+    let mut copy = false;
+    for c in text.chars() {
+        copy = c == '#' || copy && c.is_ascii_digit();
+        if !(c.is_ascii_digit() && (copy || slow)) {
+            out.push(c);
+        }
+    }
+    if slow { out.replace(" ( ms of it waiting for Redis or the disk)", "") } else { out }
+}
+
 impl Driver {
     pub fn new(lib: PathBuf, admin: String, events: Sender<Event>, runtime: tokio::runtime::Handle) -> Result<Driver, String> {
         let lib = lib.canonicalize().map_err(|e| format!("mudlib {}: {e}", lib.display()))?;
@@ -311,7 +328,7 @@ impl Driver {
             programs: HashMap::new(), loading: HashSet::new(), master: None, conns: BTreeMap::new(),
             callouts: vec![], hearts: BTreeMap::new(), sockets: HashMap::new(), databases: HashMap::new(), kv: kv::Kv::from_env(), store: None,
             started: Instant::now(), next_id: 0, style_names: vec![], next_heart: HEART_MS, heart_ms: HEART_MS, content_dirs: vec![], free_at: HashMap::new(), met: vec![], wizard_share: crate::number("MUD_WIZARD_SHARE", WIZARD_SHARE).clamp(1, 100), kept: HashMap::new(), next_cleanup: 0, next_tell: 0, stop: false,
-            now: 0, cost: 0, began: Instant::now(), clock_ticks: 0, timed_out: false, most_cost: crate::number("MUD_COMMAND_WORK", eval::MAX_COST).clamp(100_000, 1_000_000_000), time_limit: crate::number("MUD_LPC_MS", 1000) as u128, slow_limit: crate::number("MUD_SLOW_MS", 100) as u128, recent_errors: Default::default(), boot_unix: std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs()), inherited: Default::default(), thrown: None, auth: None, mail: None,
+            now: 0, cost: 0, began: Instant::now(), waited_disk: Default::default(), clock_ticks: 0, timed_out: false, most_cost: crate::number("MUD_COMMAND_WORK", eval::MAX_COST).clamp(100_000, 1_000_000_000), time_limit: crate::number("MUD_LPC_MS", 1000) as u128, slow_limit: crate::number("MUD_SLOW_MS", 100) as u128, recent_errors: Default::default(), boot_unix: std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs()), inherited: Default::default(), thrown: None, auth: None, mail: None,
             content: None, hashers: Arc::new(tokio::sync::Semaphore::new(2)), memory_limit,
             max_objects: crate::number("MUD_MAX_OBJECTS", MAX_OBJECTS).clamp(2_000, 10_000_000) as usize,
             wizard_memory: crate::number("MUD_WIZARD_MEMORY_MB", (memory_limit as u64 / 8 >> 20).max(4)).max(1) as usize * 1024 * 1024,
@@ -498,6 +515,10 @@ impl Driver {
     fn begin(&mut self, player: Option<Ob>, auth: Auth) {
         self.cost = 0;
         self.began = Instant::now();
+        self.waited_disk = Default::default();
+        if let Some(kv) = self.kv.as_mut() {
+            kv.waited = Default::default();
+        }
         self.clock_ticks = 0;
         self.timed_out = false;
         self.made.clear();
@@ -522,8 +543,11 @@ impl Driver {
             if ms >= self.slow_limit {
                 m::SLOW.fetch_add(1, Relaxed);
                 let what = self.stack.last().map_or_else(|| "?".to_string(), |(o, _)| o.name.to_string());
-                eprintln!("slow LPC run: {ms} ms, cost {}, last object {what}", self.cost);
-                self.note_error(format!("slow LPC run: {ms} ms, cost {}, last object {what}", self.cost));
+                let waited = self.waited().as_millis();
+                let waited = if waited * 2 > ms { format!(" ({waited} ms of it waiting for Redis or the disk)") } else { String::new() };
+                let text = format!("slow LPC run: {ms} ms{waited}, cost {}, last object {what}", self.cost);
+                eprintln!("{text}");
+                self.note_error(text);
             }
             if failed {
                 m::ERRORS.fetch_add(1, Relaxed);
@@ -555,7 +579,10 @@ impl Driver {
 
     pub(crate) fn note_error(&mut self, text: String) {
         let at = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
-        self.recent_errors.push_back((at, text.chars().take(300).collect()));
+        let text: String = text.chars().take(300).collect();
+        let same = alike(&text);
+        let before = self.recent_errors.iter().position(|(_, t, _)| alike(t) == same).and_then(|i| self.recent_errors.remove(i));
+        self.recent_errors.push_back((at, text, before.map_or(1, |b| b.2.saturating_add(1))));
         while self.recent_errors.len() > 50 {
             self.recent_errors.pop_front();
         }
@@ -1705,8 +1732,9 @@ impl Driver {
             }
         }
         let tmp = path.with_extension("tmp");
+        let began = Instant::now();
         // Flushed to disk before the rename, so a power cut leaves the old save or the new one.
-        std::fs::File::create(&tmp)
+        let done = std::fs::File::create(&tmp)
             .and_then(|mut f| {
                 use std::io::Write;
                 f.write_all(text.as_bytes())?;
@@ -1717,7 +1745,9 @@ impl Driver {
                 let text = format!("save failed: {e} ({})", path.display());
                 self.save_error = Some(text.clone());
                 text
-            })
+            });
+        self.waited_disk += began.elapsed();
+        done
     }
 
     /// What Redis answered, as a script sees it: numbers, strings, arrays, and 0 for nothing.
