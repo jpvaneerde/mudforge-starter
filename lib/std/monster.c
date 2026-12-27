@@ -144,7 +144,6 @@ void set_mod(string field, mixed value) {
     mods[field] = value;
     retune(0);
 }
-mapping query_mods() { return mods + ([ ]); }
 int query_damage_pct() { return damage_pct; }
 
 private int worked(mixed value, mapping vars, int neutral, int low, int high) {

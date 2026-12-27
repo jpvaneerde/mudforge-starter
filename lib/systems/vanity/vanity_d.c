@@ -103,12 +103,8 @@ string command(object who, string arg) {
         return 0;
     name = who->query_name();
     v = mine(name);
-    if (!arg)
-        arg = "";
-    if (sscanf(arg, "%s %s", verb, rest) != 2) {
-        verb = arg;
-        rest = 0;
-    }
+    verb = "/daemon/command_d"->first_word(arg);
+    rest = "/daemon/command_d"->after_it(arg);
     switch (verb) {
     case "":
         return "/daemon/message_d"->text("vanity_you_wear_the_title", ({ v["title"] == "" ? "none" : v["title"], v["colour"] == "" ? "none" : v["colour"], sizeof(v["titles"]) ? implode(v["titles"], ", ") : "none", sizeof(v["colours"]) ? implode(v["colours"], ", ") : "none" })) + "\n";

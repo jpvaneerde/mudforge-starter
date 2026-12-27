@@ -1,31 +1,18 @@
 """Staff ranks (builder, wizard) and invisibility."""
-import os,re,shutil,socket,subprocess,tempfile,time
+import os,shutil,subprocess,tempfile
 import testworld
+from testworld.client import Client
 tmp=tempfile.mkdtemp(); shutil.copytree("lib",tmp+"/lib",ignore=shutil.ignore_patterns("data"))
 testworld.install(tmp+"/lib")
-_rp=tmp+"/lib/obj/rules.c"; _t=open(_rp).read(); open(_rp,"w").write(_t.replace('string query_tutorial_room() { return "/daemon/config_d"->get("tutorial_room"); }','string query_tutorial_room() { return 0; }'))
+testworld.no_tutorial(tmp + "/lib")
 env=dict(os.environ,MUD_BIND="127.0.0.1:5350",MUD_LIB=tmp+"/lib",MUD_LEGACY_LOGIN="1",MUD_ADMIN="boss")
 p=subprocess.Popen([os.environ.get("MUD_BIN","target/release/mudforge")],env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True); p.stdout.readline()
 failed=[]
 def check(what, ok):
     print(("ok - " if ok else "FAIL - ")+what)
     if not ok: failed.append(what)
-def plain(t): return re.sub("\x1b\\[[0-9;]*m","",t)
-class C:
-    def __init__(s,n):
-        s.s=socket.create_connection(("127.0.0.1",5350)); s.s.settimeout(0.1); s.read(1)
-        s.send(n); s.last=s.send("correcthorse",2); s.last+=s.send("")
-    def read(s,secs):
-        got,end="",time.time()+secs
-        while time.time()<end:
-            try:
-                d=s.s.recv(65536)
-                if not d: break
-                got+=d.decode(errors="replace")
-                if got.endswith("> ") and not os.environ.get("MUD_TEST_SLOW"): end=min(end,time.time()+0.5)   # the prompt is back: nothing more is coming
-            except socket.timeout: pass
-        return plain(got)
-    def send(s,x,secs=0.6): s.s.sendall(x.encode()+b"\r\n"); return s.read(secs)
+class C(Client):
+    port, wait = 5350, 0.6
 try:
     boss=C("boss"); bob=C("bob"); wiz=C("wanda"); eve=C("eve")
     check("promote with a rank", "builder" in boss.send("promote bob builder"))
@@ -73,7 +60,7 @@ try:
     bob.send("goto /area/testworld/room/village_square"); bob.send("addmob /wizards/bob/mob/gnome")
     # bans
     check("a ban with a reason and no days", "Eve is banned for good" in boss.send("ban eve shouting a lot") and "shouting a lot" in boss.send("bans"))
-    check("the player is out", "banned" in C("eve").last.lower())
+    check("the player is out", "banned" in C("eve").hello.lower())
     boss.send("unban eve")
     check("a ban with days and a reason", "for 3 days" in boss.send("ban eve 3 shouting"))
     check("nobody is banned by a typing mistake", "no such player" in boss.send("ban evee"))

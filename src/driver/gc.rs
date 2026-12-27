@@ -74,11 +74,10 @@ impl Driver {
         let mut seen: HashSet<usize> = HashSet::new();
         let mut closures: HashSet<usize> = HashSet::new();
         while let Some(v) = work.pop() {
-            if let Some(at) = address(&v) {
-                if !seen.insert(at) {
+            if let Some(at) = address(&v)
+                && !seen.insert(at) {
                     continue;
                 }
-            }
             match &v {
                 Value::Array(a) => work.extend(a.borrow().iter().cloned()),
                 Value::Map(m) => {

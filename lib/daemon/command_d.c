@@ -49,6 +49,17 @@ string canonical(string typed) { return names[typed] || (rows[typed] ? "-" : typ
 string word(string name) { return shown[name] || name; }
 string *aliases(string name) { return others[name] || ({ }); }
 
+// what was typed after a command, for a command with commands of its own ("clan invite anna"): the first word of it, and what comes after
+// that word (0 when nothing does)
+string first_word(string arg) {
+    string first, rest;
+    return sscanf(arg || "", "%s %s", first, rest) == 2 ? first : arg || "";
+}
+string after_it(string arg) {
+    string first, rest;
+    return sscanf(arg || "", "%s %s", first, rest) == 2 ? rest : 0;
+}
+
 // a word that is a sign, such as ' for say: it needs no space after it
 int is_sign(string sign) { return names[sign] && sizeof(regexp(({ sign }), "[a-z0-9]")) == 0 ? 1 : 0; }
 

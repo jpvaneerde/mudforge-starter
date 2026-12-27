@@ -1,10 +1,11 @@
 """The body and the ways to go as data: attributes, slots, hands, directions and the attribute formulas of rules.txt."""
-import os,re,shutil,socket,subprocess,tempfile,time
+import os,re,shutil,subprocess,tempfile
 import testworld
+from testworld.client import Client
 tmp=tempfile.mkdtemp(); shutil.copytree("lib",tmp+"/lib",ignore=shutil.ignore_patterns("data"))
 testworld.install(tmp+"/lib")
 L=tmp+"/lib"
-_rp=L+"/obj/rules.c"; _t=open(_rp).read(); open(_rp,"w").write(_t.replace('string query_tutorial_room() { return "/daemon/config_d"->get("tutorial_room"); }','string query_tutorial_room() { return 0; }'))
+testworld.no_tutorial(L)
 src='inherit "std/room";\nvoid create() { set_short("Probe"); }\nvoid init() { add_action("probe","probe"); }\nint probe(string arg) {\n'
 src+='    write("ATTRS:" + implode("/daemon/body_d"->query_attributes(), ",") + "\\n");\n'
 src+='    write("SLOTS:" + implode("/daemon/body_d"->query_slots(), ",") + "\\n");\n'
@@ -24,20 +25,8 @@ failed=[]
 def check(what, ok):
     print(("ok - " if ok else "FAIL - ")+what)
     if not ok: failed.append(what)
-class C:
-    def __init__(s,n):
-        s.s=socket.create_connection(("127.0.0.1",5442)); s.s.settimeout(0.1); s.read(1)
-        s.send(n); s.send("correcthorse",2); s.send("")
-    def read(s,secs):
-        got,end="",time.time()+secs
-        while time.time()<end:
-            try:
-                d=s.s.recv(65536)
-                if not d: break
-                got+=d.decode(errors="replace")
-            except socket.timeout: pass
-        return re.sub("\x1b\\[[0-9;]*m","",got)
-    def send(s,x,secs=0.8): s.s.sendall(x.encode()+b"\r\n"); return s.read(secs)
+class C(Client):
+    port, wait = 5442, 0.8
 try:
     a=C("boss"); a.send("goto /room/probe"); out=a.send("probe",2.5).replace("\r","")
     got=dict(re.findall(r"([A-Z]+):(\S*)",out))

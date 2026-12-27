@@ -1,11 +1,11 @@
 """Administrator and helper tools: goto/summon, stat, disconnect, announce, reports, setgold, giveitem/takeitem,
 houses/clans/auctions/mail, economy, saveall, errors, helpers, demote, address bans, and the rankings."""
-import os,re,shutil,socket,subprocess,tempfile,time
+import os,shutil,subprocess,tempfile,time
 import testworld
+from testworld.client import Client, LAST
 tmp=tempfile.mkdtemp(); shutil.copytree("lib",tmp+"/lib",ignore=shutil.ignore_patterns("data"))
 testworld.install(tmp+"/lib")
-# these tests start new characters in the village, not the tutorial
-_rp=tmp+"/lib" + "/obj/rules.c"; _t=open(_rp).read(); open(_rp, "w").write(_t.replace('string query_tutorial_room() { return "/daemon/config_d"->get("tutorial_room"); }', 'string query_tutorial_room() { return 0; }'))
+testworld.no_tutorial(tmp + "/lib")
 r=open(tmp+"/lib/obj/rules.c").read()
 assert "day_gold = -1;" in r; r=r.replace("day_gold = -1;","day_gold = 100;")
 open(tmp+"/lib/obj/rules.c","w").write(r)
@@ -13,37 +13,19 @@ env=dict(os.environ,MUD_BIND="127.0.0.1:5110",MUD_LIB=tmp+"/lib",MUD_LEGACY_LOGI
 log=open(tmp+"/server.log","w")
 BIN=os.environ.get("MUD_BIN","target/release/mudforge")
 def start(): return subprocess.Popen([BIN],env=env,stdout=log,stderr=subprocess.STDOUT,text=True)
-failed=[]; LAST=[""]
+failed=[]
 def check(what, ok):
     if not ok: print("   last output:",repr(LAST[0][-500:]))
     print(("ok - " if ok else "FAIL - ")+what)
     if not ok: failed.append(what)
-def plain(t): return re.sub("\x1b\\[[0-9;]*m","",t)
 def until(fn, secs=20):
     end=time.time()+secs
     while time.time()<end:
         if fn(): return True
         time.sleep(0.4)
     return fn()
-class C:
-    def __init__(s,n,src="127.0.0.1"):
-        s.n=n; s.s=socket.socket(); s.s.bind((src,0)); s.s.connect(("127.0.0.1",5110)); s.s.settimeout(0.1); s.read(1)
-        s.hello=s.send(n)+s.send("correcthorse",2)+s.send("")
-    def read(s,secs):
-        got,end="",time.time()+secs
-        while time.time()<end:
-            try:
-                d=s.s.recv(65536)
-                if not d: break
-                got+=d.decode(errors="replace")
-                if got.endswith("> ") and not os.environ.get("MUD_TEST_SLOW"): end=min(end,time.time()+0.5)   # the prompt is back: nothing more is coming
-            except socket.timeout: pass
-            except OSError: break
-        return plain(got)
-    def send(s,x,secs=0.5):
-        try: s.s.sendall(x.encode()+b"\r\n")
-        except OSError: return ""
-        r=s.read(secs); LAST[0]=r; return r
+class C(Client):
+    port, wait = 5110, 0.5
 p=start(); time.sleep(1.5)
 try:
     a=C("boss"); b=C("bob"); c=C("cat")
@@ -132,15 +114,15 @@ try:
     b.read(0.3)
     check("a demoted wizard has no wizard commands", "What?" in b.send("goto /area/testworld/room/inn"))
     # -- address bans (a second loopback address plays another player's computer)
-    d=C("dan","127.0.0.2")
+    d=C("dan", source="127.0.0.2")
     check("banip refuses your own address", "own address" in a.send("banip boss"))
     out=a.send("banip dan 1 testing"); check("banip", "Banned the address of Dan" in out and "127.0.0.2" in out)
     check("the player is thrown out", "address has been banned" in d.read(1))
-    d2=C("dan","127.0.0.2"); check("the address is refused at login", "address is banned" in d2.hello)
+    d2=C("dan", source="127.0.0.2"); check("the address is refused at login", "address is banned" in d2.hello)
     check("ipbans lists it", "127.0.0.2" in a.send("ipbans"))
-    d3=C("dan","127.0.0.1"); check("another address is fine", "address is banned" not in d3.hello)
+    d3=C("dan", source="127.0.0.1"); check("another address is fine", "address is banned" not in d3.hello)
     check("unbanip", "Unbanned" in a.send("unbanip 127.0.0.2"))
-    d4=C("dan","127.0.0.2"); check("allowed again", "address is banned" not in d4.hello)
+    d4=C("dan", source="127.0.0.2"); check("allowed again", "address is banned" not in d4.hello)
     # -- audit log has all of it
     log_text=a.send("audit")
     full=""

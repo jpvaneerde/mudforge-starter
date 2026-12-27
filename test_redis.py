@@ -1,6 +1,7 @@
 """Redis: saves are mirrored there, scripts get their own keys, and the game survives Redis going away."""
-import os, re, shutil, socket, subprocess, sys, tempfile, time
+import os, re, shutil, subprocess, sys, tempfile, time
 import testworld
+from testworld.client import Client
 
 if not shutil.which("redis-server"):
     print("skipped - redis-server is not installed"); sys.exit(0)
@@ -12,8 +13,7 @@ def check(what, ok):
 tmp = tempfile.mkdtemp()
 shutil.copytree("lib", tmp + "/lib", ignore=shutil.ignore_patterns("data"))
 testworld.install(tmp + "/lib")
-# these tests start new characters in the village, not the tutorial
-_rp=tmp + "/lib" + "/obj/rules.c"; _t=open(_rp).read(); open(_rp, "w").write(_t.replace('string query_tutorial_room() { return "/daemon/config_d"->get("tutorial_room"); }', 'string query_tutorial_room() { return 0; }'))
+testworld.no_tutorial(tmp + "/lib")
 os.makedirs(tmp + "/lib/wizards/eve", exist_ok=True)
 calls = 'string t(string w) { return catch(r = redis_cmd(explode(w, " "))) ? "ERR" : sprintf("%O", r); }\nmixed r;\n'
 # saves, and has something left to do after it
@@ -42,18 +42,9 @@ env = dict(os.environ, MUD_BIND=f"127.0.0.1:{GPORT}", MUD_LIB=tmp + "/lib", MUD_
 game = subprocess.Popen(["target/release/mudforge"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 time.sleep(1.5)
 
-def plain(t): return re.sub("\x1b\\[[0-9;]*m", "", t)
-class C:
-    def __init__(s, n):
-        s.s = socket.create_connection(("127.0.0.1", GPORT)); s.s.settimeout(0.1); s.read(1)
-        s.send(n); s.send("correcthorse", 2); s.send("")
-    def read(s, secs):
-        got, end = "", time.time() + secs
-        while time.time() < end:
-            try: got += s.s.recv(65536).decode(errors="replace")
-            except socket.timeout: pass
-        return plain(got)
-    def send(s, x, secs=1): s.s.sendall(x.encode() + b"\r\n"); return s.read(secs)
+class C(Client):
+    port, wait = GPORT, 1
+    hurry = False
 
 a = C("boss"); a.send("quit anyway"); time.sleep(0.5)
 saved = redis("get", "mud:save:/data/players/boss.o"); check("a save is mirrored in Redis", '"name":"boss"' in saved)

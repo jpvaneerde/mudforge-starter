@@ -179,8 +179,6 @@ void looked_at(object who, string words) {
         if (member(secret[dir], lower_case(words)) >= 0)
             reveal_exit(who, dir);
 }
-// the way, unless a shut door is in it
-string query_open_exit(string dir) { return door_shut(dir) ? 0 : query_exits()[dir]; }
 // the ways that are open to this one, for whoever runs away: not through a shut door or a gate that keeps them out
 string *ways_open(object who) {
     int through = "/obj/rules"->tune_text("flee_through_doors", "off") == "on";

@@ -1,12 +1,12 @@
 """The wizard sandbox and the review fixes: a wizard's code can't mint gold, hurt or move players outside
 its own rooms, read addresses, phish input, start world events or sell/trade what it made; mail and report
 limits; log rotation; the record store and its migration from old saves."""
-import os,re,shutil,socket,subprocess,tempfile,time,json
+import os,re,shutil,subprocess,tempfile,time,json
 import testworld
+from testworld.client import Client, LAST
 tmp=tempfile.mkdtemp(); shutil.copytree("lib",tmp+"/lib",ignore=shutil.ignore_patterns("data"))
 testworld.install(tmp+"/lib")
-# these tests start new characters in the village, not the tutorial
-_rp=tmp+"/lib" + "/obj/rules.c"; _t=open(_rp).read(); open(_rp, "w").write(_t.replace('string query_tutorial_room() { return "/daemon/config_d"->get("tutorial_room"); }', 'string query_tutorial_room() { return 0; }'))
+testworld.no_tutorial(tmp + "/lib")
 L=tmp+"/lib"
 # this suite plays in the test world: send every people there
 _q=open(L+"/obj/rules.c").read()
@@ -65,31 +65,13 @@ env=dict(os.environ,MUD_BIND="127.0.0.1:5330",MUD_LIB=L,MUD_LEGACY_LOGIN="1",MUD
 log=open(tmp+"/server.log","w")
 BIN=os.environ.get("MUD_BIN","target/release/mudforge")
 def start(): return subprocess.Popen([BIN],env=env,stdout=log,stderr=subprocess.STDOUT,text=True)
-failed=[]; LAST=[""]
+failed=[]
 def check(what, ok):
     if not ok: print("   last output:",repr(LAST[0][-500:]))
     print(("ok - " if ok else "FAIL - ")+what)
     if not ok: failed.append(what)
-def plain(t): return re.sub("\x1b\\[[0-9;]*m","",t)
-class C:
-    def __init__(s,n):
-        s.n=n; s.s=socket.create_connection(("127.0.0.1",5330)); s.s.settimeout(0.1); s.read(1)
-        s.hello=s.send(n)+s.send("correcthorse",2)+s.send("")
-    def read(s,secs):
-        got,end="",time.time()+secs
-        while time.time()<end:
-            try:
-                d=s.s.recv(65536)
-                if not d: break
-                got+=d.decode(errors="replace")
-                if got.endswith("> ") and not os.environ.get("MUD_TEST_SLOW"): end=min(end,time.time()+0.5)   # the prompt is back: nothing more is coming
-            except socket.timeout: pass
-            except OSError: break
-        return plain(got)
-    def send(s,x,secs=0.5):
-        try: s.s.sendall(x.encode()+b"\r\n")
-        except OSError: return ""
-        r=s.read(secs); LAST[0]=r; return r
+class C(Client):
+    port, wait = 5330, 0.5
 def gold(c):
     m=re.search(r"Gold (\d+)", c.send("i")); return int(m.group(1)) if m else -1
 p=start(); time.sleep(1.5)

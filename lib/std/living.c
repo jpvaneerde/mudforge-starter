@@ -80,13 +80,6 @@ private int resisted(int damage, string type, object from) {
 
 // ---------- positions ----------
 string query_position() { return position; }
-// the creature itself changes it (its commands), or the game's code
-void set_position(string p) {
-    if (previous_object() != this_object() && !trusted())
-        return;
-    if (member(({ "standing", "resting", "sleeping" }), p) >= 0)
-        position = p;
-}
 private int regen_factor() {
     if (position == "sleeping")
         return environment() && (environment()->query_prop("inn") || environment()->is_home()) ? 4 : 3;

@@ -28,7 +28,6 @@ void create() {
     }
 }
 
-mapping query_defs() { return defs + ([ ]); }
 int is_effect(string name) { return member(order, name) >= 0; }
 string *query_names() { return order + ({ }); }
 

@@ -55,7 +55,7 @@ void group_notify(string id, string text) { if (id == "crew:red") foreach (strin
     g.check("and the file when the function is an inherited one", "cannot index that in /wizards/mallory/lab->deep() (/wizards/mallory/base.c line 6)" in out, out)
 
     names = set()
-    for m in re.finditer(r'^\s+((?:"[a-z_]+"\s*(?:\|\s*)?)+)(?:if [^=]*)?=>', open("src/driver/efun.rs").read(), re.M): names |= set(re.findall(r'"([a-z_]+)"', m.group(1)))
+    for m in re.finditer(r'^\s+((?:"[a-z_]+"\s*(?:\|\s*)?)+)(?:if [^=]*)?=>', "".join(open(p).read() for p in glob.glob("src/driver/efun/*.rs")), re.M): names |= set(re.findall(r'"([a-z_]+)"', m.group(1)))
     page = open("docs/functions.md").read(); missing = sorted(n for n in names - {"bold", "red", "magenta", "width", "height", "mtts", "eor", "xterm"} if not re.search(r"\b" + n + r"\b", page))
     g.check("docs/functions.md has every function of the engine", len(names) > 100 and not missing, str(missing))
 

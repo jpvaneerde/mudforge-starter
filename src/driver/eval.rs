@@ -82,13 +82,11 @@ impl Driver {
             return self.call(ob, name, args);
         }
         // a wizard's mistake is found here, in the wizard's own file, not later in the game's
-        if caller.uid != "root" && ob.uid == "root" {
-            if let Some(f) = ob.program.funcs.get(name) {
-                if let Some((i, kind)) = f.kinds.iter().enumerate().find(|(i, k)| args.get(*i).is_some_and(|v| !k.fits(v))) {
+        if caller.uid != "root" && ob.uid == "root"
+            && let Some(f) = ob.program.funcs.get(name)
+                && let Some((i, kind)) = f.kinds.iter().enumerate().find(|(i, k)| args.get(*i).is_some_and(|v| !k.fits(v))) {
                     return Err(format!("argument {} of {name}() should be {}", i + 1, kind.called()));
                 }
-            }
-        }
         // between the game and a wizard's code, and between two wizards, arrays and mappings are handed over as copies:
         // nobody gets hold of another's own tables by asking for them
         let args = self.copies(args)?;
@@ -312,11 +310,10 @@ impl Driver {
             },
             Stmt::Loop(cond, step, body, line) => loop {
                 self.charge(1)?;
-                if let Some(c) = cond {
-                    if !self.eval_at(c, f, *line)?.truthy() {
+                if let Some(c) = cond
+                    && !self.eval_at(c, f, *line)?.truthy() {
                         break Flow::Normal;
                     }
-                }
                 let mark = f.locals.len();
                 let flow = self.exec(body, f)?;
                 f.locals.truncate(mark);

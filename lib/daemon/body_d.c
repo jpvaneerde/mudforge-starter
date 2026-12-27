@@ -20,7 +20,6 @@ void create() {
 string *query_attributes() { return attrs + ({ }); }
 string *query_slots() { return places + ({ }); }
 int is_slot(string name) { return member(places, name) >= 0; }
-int is_attribute(string name) { return member(attrs, name) >= 0; }
 string note(string name) { return notes[name]; }
 int query_hands() { return hands; }
 

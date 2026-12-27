@@ -148,4 +148,4 @@ function that gives something away starts with `if (!trusted()) return 0;`. `tra
 
 `admin_code`, `auth_confirm`, `auth_providers`, `auth_start`, `check_password`, `engine_panic`, `erase_from_logs`, `hash_password`, `legacy_login`, `mail_check`, `mail_code`,
 `mail_enabled`, `memory_report`, `note_error`, `query_admin`, `recent_errors`, `redis_cmd`, `remove_interactive`, `redis_enabled`, `shutdown`, `socket_connect`, `socket_listen`, `socket_udp`,
-`socket_write`, `socket_sendto`, `socket_close` (this machine only), `db_open`, `db_exec`, `db_close` (SQLite). The notes beside each in `src/driver/efun.rs` say what it does.
+`socket_write`, `socket_sendto`, `socket_close` (this machine only), `db_open`, `db_exec`, `db_close` (SQLite). The notes beside each in `src/driver/efun/` say what it does.
