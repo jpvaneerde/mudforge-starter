@@ -18,6 +18,8 @@ pub struct Kv {
     refuses: bool,
     /// that it stopped answering or taking saves, or does so again, for the administrator ('errors'); once each time
     pub news: Vec<String>,
+    /// how long the running command has waited for Redis: that is not its own work
+    pub waited: Duration,
     /// saves go here too (MUD_REDIS_SAVES=0 keeps Redis for scripts only)
     pub saves: bool,
 }
@@ -41,7 +43,7 @@ impl Kv {
             }
         };
         let saves = crate::number("MUD_REDIS_SAVES", 1) != 0;
-        let mut kv = Kv { client, conn: None, down_until: None, out: false, refuses: false, news: vec![], saves };
+        let mut kv = Kv { client, conn: None, down_until: None, out: false, refuses: false, news: vec![], waited: Duration::ZERO, saves };
         match kv.connection() {
             Some(_) => println!("Redis connected{}.", if saves { ", saves are kept there too" } else { "" }),
             None => eprintln!("Redis is not answering yet; the game carries on with files and retries."),
@@ -84,6 +86,13 @@ impl Kv {
     }
 
     fn run(&mut self, command: &mut redis::Cmd) -> Result<redis::Value, String> {
+        let began = Instant::now();
+        let answer = self.ask(command);
+        self.waited += began.elapsed();
+        answer
+    }
+
+    fn ask(&mut self, command: &mut redis::Cmd) -> Result<redis::Value, String> {
         let conn = self.connection().ok_or("Redis is not available")?;
         match command.query::<redis::Value>(conn) {
             Ok(v) => Ok(v),

@@ -518,7 +518,7 @@ In `ed`, type `h` for help.
 ## Running the server
 
 - **Restart countdown:** the admin types `shutdown 120 an update` (1 to 3600 seconds). Players are told at 5 and 2 minutes, 1 minute, 30 and 10 seconds, and in the last five seconds, and are saved when the server stops. `shutdown cancel` calls it off; plain `shutdown` is at once. A SIGTERM from Kubernetes still gives `MUD_SHUTDOWN_WARNING` seconds of warning.
-- **Time limit:** one run of LPC (a command, call-out or heart beat) may take 1 second (`MUD_LPC_MS`). Beyond that it is stopped with "time limit exceeded" and cannot be caught. Runs slower than `MUD_SLOW_MS` (100) are logged as "slow LPC run".
+- **Time limit:** one run of LPC (a command, call-out or heart beat) may take 1 second (`MUD_LPC_MS`). What the game's own code waits for Redis or the disk does not count (up to ten times as long), so a sale is not cut off halfway. Beyond that it is stopped with "time limit exceeded" and cannot be caught. Runs slower than `MUD_SLOW_MS` (100) are logged as "slow LPC run".
 - **Metrics:** set `MUD_METRICS_BIND` (such as `0.0.0.0:9100`) for a Prometheus page at `/metrics`: players, connections, objects, memory, commands, errors, timeouts, slow runs, tick time and uptime. Keep that port away from the internet.
 
 ## Players

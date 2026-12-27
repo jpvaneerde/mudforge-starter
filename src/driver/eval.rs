@@ -40,7 +40,7 @@ impl Driver {
         self.clock_ticks += 1;
         if self.clock_ticks >= 256 {
             self.clock_ticks = 0;
-            if self.began.elapsed().as_millis() > self.most(self.time_limit as u64) as u128 {
+            if self.over_time() {
                 self.timed_out = true;
                 return Err("time limit exceeded".into());
             }
@@ -701,6 +701,19 @@ impl Driver {
                 Value::Int(n as i64)
             }
         })
+    }
+
+    /// Has this run worked for longer than it may? Waiting for Redis or the disk is not work: something of the game's own that is cut off
+    /// halfway for it (a sale, a trade) would leave a thing in two places. A wizard's code has no such grace.
+    fn over_time(&self) -> bool {
+        let most = self.most(self.time_limit as u64) as u128;
+        let took = self.began.elapsed().as_millis();
+        took > most && (took - self.waited().as_millis().min(most * 10) > most || !self.authority().is_empty())
+    }
+
+    /// How long this run has waited for Redis and the disk.
+    pub(crate) fn waited(&self) -> std::time::Duration {
+        self.waited_disk + self.kv.as_ref().map_or(std::time::Duration::ZERO, |k| k.waited)
     }
 
     /// A limit of one run. Starting up and saving go over every record there is: they may take twenty times as much.

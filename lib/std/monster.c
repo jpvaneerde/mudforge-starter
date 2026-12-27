@@ -436,6 +436,7 @@ void pounce(object who) {
 
 private void walk(string path, string leaves, string arrives) {
     object from = environment();
+    load_object(path);      // a room that does not work says so here: nobody sees it leave and stay
     "/daemon/event_d"->emit("leave", from, this_object(), path);
     tell_room(environment(), capitalize(short()) + " " + leaves + ".\n", this_object());
     move_object(path);

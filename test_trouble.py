@@ -83,7 +83,9 @@ with Game(5690) as g:
     vera.send("begin"); out = vera.send("kill slip") + vera.read(8); g.check("the monster dies and leaves the rest", "A slip dies" in out and "drops" in out, out)
     out = vera.send("i"); g.check("a quest is paid once, with what does work", "Gold 5" in out and "pitch torch" in out and "Current" not in vera.send("quests") and "cannot give" in g.read("/data/log/quests.log"), out)
     out = boss.send("look"); g.check("it does not stay behind", "  A slip" not in out, out)
-    out = boss.send("errors"); g.check("'errors' tells of both", "room/slip has something in stock" in out and "mob/slip" in out, out)
+    vera.send("list"), vera.send("list")
+    out = boss.send("errors"); g.check("what happens again is one line, with how often", re.search(r"ago  3x /area/testworld/room/slip has something", out) and out.count("has something in stock") == 1, out)
+    g.check("'errors' tells of both", "room/slip has something in stock" in out and "mob/slip" in out, out)
     if g.failed: code = 1
 
 # ---- names, and someone who wants to be forgotten

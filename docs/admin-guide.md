@@ -76,7 +76,7 @@ An error drops that one command. The player gets a short message, the error is i
 | Limit | Usual value | Setting |
 | --- | --- | --- |
 | Work one command or timer may do | 1,000,000 steps | `MUD_COMMAND_WORK` |
-| Time one run may take | 1 second | `MUD_LPC_MS` |
+| Time one run may take, not counting what the game's own code waits for Redis or the disk | 1 second | `MUD_LPC_MS` |
 | A run that is logged as slow | 100 ms | `MUD_SLOW_MS` |
 | Memory of the whole server | 512 MB | `MUD_MEMORY_MB` |
 | Rooms, monsters and things at once | 20,000 | `MUD_MAX_OBJECTS` |
@@ -629,9 +629,15 @@ Try this once on a copy of your game, before you need it.
 
 `tools/wipe_characters.sh lib --yes` deletes every character, account, house and clan. It also deletes the daily copies, since they are in the same folder. Stop the game first.
 
+If you use Redis, it has copies that would bring everyone back. Give its address, and they go too (it needs `redis-cli`):
+
+```sh
+REDIS_URL=redis://localhost:6379 tools/wipe_characters.sh lib --yes
+```
+
 ## Logs, errors and trouble
 
-Start with `errors` in the game: it has the last 50 problems of every kind. What the server itself says goes to its own output, so to the terminal, `docker logs` or `kubectl logs`.
+Start with `errors` in the game: it has the last 50 problems of every kind. One that happens again is not a new line: `23x` in front of it says how often. What the server itself says goes to its own output, so to the terminal, `docker logs` or `kubectl logs`.
 
 ### Reading an error
 
