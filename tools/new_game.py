@@ -72,7 +72,8 @@ Open <http://localhost:8080/play>. The character with the name in `MUD_ADMIN` is
 | `lib/area/` | your rooms, monsters, things and quests; `lib/area/start` is where everyone begins |
 
 Everything else came with the starter. Leave it as it is: then a newer starter goes in by itself, with its `tools/update_game.py`.
-`docs/making-your-game.md` shows how to change each part, `docs/reference.md` lists every setting.
+`docs/admin-guide.md` shows how to run the game, `docs/wizard-guide.md` how to build in it, `docs/making-your-game.md` how to change each part, and
+`docs/reference.md` lists every setting.
 
 ## Check it
 

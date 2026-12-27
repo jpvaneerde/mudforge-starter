@@ -31,6 +31,9 @@ on the machine itself (and a container counts as elsewhere) it asks for a code, 
 internet, give the game a certificate (`MUD_TLS_CERT`, `MUD_TLS_KEY`; it then listens on port 4443) or put it behind a proxy that has one.
 `docs/world.md` shows how to write rooms, things, monsters and quests, `docs/functions.md` is the language of the game code with all its functions, `docs/reference.md` lists every setting (`MUD_*`).
 
+Two guides take you by the hand: the [admin guide](docs/admin-guide.md) for whoever runs the game (how it works inside, the files, every admin
+command, daily tasks, saves and trouble), and the [wizard guide](docs/wizard-guide.md) for whoever builds in it.
+
 ## Where things are
 
 | You want to change | Look here |
