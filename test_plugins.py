@@ -1,10 +1,11 @@
 """The optional systems are folders under lib/systems. Delete them all and the game still runs, with nothing left over; drop a new
 folder in and its command, help, messages and data work without a change anywhere else."""
-import os,re,shutil,socket,subprocess,sys,tempfile,time
+import os,re,shutil,subprocess,sys,tempfile
 import testworld
+from testworld.client import Client
 tmp=tempfile.mkdtemp(); shutil.copytree("lib",tmp+"/lib",ignore=shutil.ignore_patterns("data"))
 testworld.install(tmp+"/lib")
-_rp=tmp+"/lib/obj/rules.c"; _t=open(_rp).read(); open(_rp,"w").write(_t.replace('string query_tutorial_room() { return "/daemon/config_d"->get("tutorial_room"); }','string query_tutorial_room() { return 0; }'))
+testworld.no_tutorial(tmp + "/lib")
 L=tmp+"/lib"
 shutil.rmtree(L+"/systems"); os.makedirs(L+"/systems/weather/help")
 def w(p,t): open(L+"/systems/weather/"+p,"w").write(t)
@@ -43,22 +44,8 @@ failed=[]
 def check(what, ok):
     print(("ok - " if ok else "FAIL - ")+what)
     if not ok: failed.append(what)
-def plain(t): return re.sub("\x1b\\[[0-9;]*m","",t)
-class C:
-    def __init__(s,n):
-        s.s=socket.create_connection(("127.0.0.1",5490)); s.s.settimeout(0.1); s.read(1)
-        s.send(n); s.send("correcthorse",2); s.send("")
-    def read(s,secs):
-        got,end="",time.time()+secs
-        while time.time()<end:
-            try:
-                d=s.s.recv(65536)
-                if not d: break
-                got+=d.decode(errors="replace")
-                if got.endswith("> ") and not os.environ.get("MUD_TEST_SLOW"): end=min(end,time.time()+0.5)
-            except socket.timeout: pass
-        return plain(got)
-    def send(s,x,secs=0.8): s.s.sendall(x.encode()+b"\r\n"); return s.read(secs)
+class C(Client):
+    port, wait = 5490, 0.8
 try:
     a=C("boss"); a.send("race human"); a.send("class guardian")
     check("the game plays with every system deleted", "Square" in a.send("look") or "Village" in a.send("look"))

@@ -1,10 +1,11 @@
 """Messages: parts, widths, choices and colour tags, and what stays literal."""
-import os,re,shutil,socket,subprocess,tempfile,time
+import os,re,shutil,subprocess,tempfile
 import testworld
+from testworld.client import Client
 tmp=tempfile.mkdtemp(); shutil.copytree("lib",tmp+"/lib",ignore=shutil.ignore_patterns("data"))
 testworld.install(tmp+"/lib")
 L=tmp+"/lib"
-_rp=L+"/obj/rules.c"; _t=open(_rp).read(); open(_rp,"w").write(_t.replace('string query_tutorial_room() { return "/daemon/config_d"->get("tutorial_room"); }','string query_tutorial_room() { return 0; }'))
+testworld.no_tutorial(L)
 open(L+"/etc/messages.txt","a").write("""t_plain|Hello %1, you have %2 gold.
 t_width|[%1:8][%2:>6]
 t_plural|You have %1 {%1|coin|coins}.
@@ -40,21 +41,9 @@ def check(what, ok):
     print(("ok - " if ok else "FAIL - ")+what)
     if not ok: failed.append(what)
 def raw(t): return t
-class C:
-    def __init__(s,n):
-        s.s=socket.create_connection(("127.0.0.1",5440)); s.s.settimeout(0.1); s.read(1)
-        s.send(n); s.send("correcthorse",2); s.send("")
-    def read(s,secs):
-        got,end="",time.time()+secs
-        while time.time()<end:
-            try:
-                d=s.s.recv(65536)
-                if not d: break
-                got+=d.decode(errors="replace")
-                if got.endswith("> ") and not os.environ.get("MUD_TEST_SLOW"): end=min(end,time.time()+0.5)
-            except socket.timeout: pass
-        return got
-    def send(s,x,secs=0.8): s.s.sendall(x.encode()+b"\r\n"); return s.read(secs)
+class C(Client):
+    port, wait = 5440, 0.8
+    clean = str
 try:
     a=C("boss"); a.send("goto /room/probe"); out=a.send("probe",1.5)
     plain=re.sub("\x1b\\[[0-9;]*m","",out)

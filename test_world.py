@@ -1,10 +1,10 @@
 """Smithy, reputation, achievements and rankings, ascension, world events, map/scan/recall, brief/prompt, bans and reports."""
-import os,re,shutil,socket,subprocess,tempfile,time
+import os,shutil,subprocess,tempfile,time
 import testworld
+from testworld.client import Client, LAST
 tmp=tempfile.mkdtemp(); shutil.copytree("lib",tmp+"/lib",ignore=shutil.ignore_patterns("data"))
 testworld.install(tmp+"/lib")
-# these tests start new characters in the village, not the tutorial
-_rp=tmp+"/lib" + "/obj/rules.c"; _t=open(_rp).read(); open(_rp, "w").write(_t.replace('string query_tutorial_room() { return "/daemon/config_d"->get("tutorial_room"); }', 'string query_tutorial_room() { return 0; }'))
+testworld.no_tutorial(tmp + "/lib")
 r=open(tmp+"/lib/obj/rules.c").read()
 assert "day_gold = -1;" in r; r=r.replace("day_gold = -1;","day_gold = 100;")
 open(tmp+"/lib/obj/rules.c","w").write(r)
@@ -24,28 +24,13 @@ env=dict(os.environ,MUD_BIND="127.0.0.1:5390",MUD_LIB=tmp+"/lib",MUD_LEGACY_LOGI
 log=open(tmp+"/server.log","w")
 BIN=os.environ.get("MUD_BIN","target/release/mudforge")
 p=subprocess.Popen([BIN],env=env,stdout=log,stderr=subprocess.STDOUT,text=True); time.sleep(1.5)
-failed=[]; LAST=[""]
+failed=[]
 def check(what, ok):
     if not ok: print("   last output:",repr(LAST[0][-400:]))
     print(("ok - " if ok else "FAIL - ")+what)
     if not ok: failed.append(what)
-def plain(t): return re.sub("\x1b\\[[0-9;]*m","",t)
-class C:
-    def __init__(s,n):
-        s.n=n; s.s=socket.create_connection(("127.0.0.1",5390)); s.s.settimeout(0.1); s.read(1)
-        s.hello=s.send(n)+s.send("correcthorse",2)+s.send("")
-    def read(s,secs):
-        got,end="",time.time()+secs
-        while time.time()<end:
-            try:
-                d=s.s.recv(65536)
-                if not d: break
-                got+=d.decode(errors="replace")
-                if got.endswith("> ") and not os.environ.get("MUD_TEST_SLOW"): end=min(end,time.time()+0.5)   # the prompt is back: nothing more is coming
-            except socket.timeout: pass
-        return plain(got)
-    def send(s,x,secs=0.5):
-        s.s.sendall(x.encode()+b"\r\n"); r=s.read(secs); LAST[0]=r; return r
+class C(Client):
+    port, wait = 5390, 0.5
 def rich(w,n):
     w.send("goto /room/purse")
     for _ in range(n): w.send("rich",0.1)

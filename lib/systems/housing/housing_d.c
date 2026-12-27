@@ -446,12 +446,8 @@ string command(object who, string arg) {
     if (!trusted() || !objectp(who) || !who->is_player())
         return 0;
     name = who->query_name();
-    if (!arg)
-        arg = "";
-    if (sscanf(arg, "%s %s", verb, rest) != 2) {
-        verb = arg;
-        rest = 0;
-    }
+    verb = "/daemon/command_d"->first_word(arg);
+    rest = "/daemon/command_d"->after_it(arg);
     key = "p:" + name;
     switch (verb) {
     case "":

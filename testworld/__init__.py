@@ -24,5 +24,12 @@ def install(lib):
     open(game, "w").write("\n".join(out).rstrip("\n") + "\n")
 
 
+def no_tutorial(lib):
+    """new characters begin in the village"""
+    path = os.path.join(lib, "etc", "game.txt")
+    lines = ["tutorial_room|" if line.startswith("tutorial_room|") else line for line in open(path).read().split("\n")]
+    open(path, "w").write("\n".join(lines))
+
+
 def rows(path):
     return dict(l.split("|", 1) for l in open(path).read().split("\n") if "|" in l and not l.startswith("#"))

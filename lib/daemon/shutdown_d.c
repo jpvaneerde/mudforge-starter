@@ -9,7 +9,6 @@ string reason;
 int running;
 
 int query_left() { return left; }
-string query_reason() { return reason; }
 
 private void say(mixed text) {
     foreach (object who in users())

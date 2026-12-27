@@ -20,7 +20,7 @@ RULES = [
     (r"^lib/obj/rules\.c$", ["test_classes.py", "test_scaling.py", "test_basics.py", "test_attributes.py", "test_core_rules.py"]),
     (r"^lib/help/", ["test_language.py", "test_staff.py", "test_attributes.py", "test_world_mechanics.py", "test_basics.py"]),
     (r"^lib/map/", ["test_overland.py", "test_walk.py", "test_fog.py", "test_caravans.py", "test_directions.py"]),
-    (r"^tools/(balance_sim|check_data)\.", ["test_typing.py", "test_modular.py", "test_plugins.py"]),
+    (r"^tools/(balance_sim|check_data)\.|^tools/checks/", ["test_typing.py", "test_modular.py", "test_plugins.py", "test_update.py", "test_renamed.py"]),
     (r"^tools/map_editor\.", ["test_map_editor.py"]),
     (r"^tools/(new_game|update_game)\.", ["test_new_game.py", "test_update.py"]),
     (r"^lib/obj/(login|accounts)\.c$|^lib/daemon/acct_d\.c$|^src/mail\.rs$", ["test_accounts.py", "test_login.py", "test_mail.py", "test_oidc.py", "test_robust.py", "test_security.py", "test_staff.py"]),

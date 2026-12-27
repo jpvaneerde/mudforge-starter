@@ -84,8 +84,6 @@ void create() {
     }
 }
 
-int query_width() { return width; }
-int query_height() { return height; }
 int on_map(int x, int y) { return x >= 0 && y >= 0 && x < width && y < height; }
 
 string query_terrain(int x, int y) {
@@ -106,7 +104,6 @@ string query_zone_letter(int x, int y) {
 
 // ({ name, lo, hi, where, country, fauna }) of the square's zone, or 0 at sea
 mixed *query_zone(int x, int y) { return zones[query_zone_letter(x, y)]; }
-mapping query_zones() { return zones; }
 
 // can you stand here? the sea, closed regions (S), mountain walls and rivers say no; places are always open
 int passable(int x, int y) {
@@ -134,12 +131,6 @@ mixed *query_giver(int x, int y) { return givers[x + "_" + y]; }
 // a ship that leaves from a square: "x_y" : ({ direction, room })
 mapping ships = ([ ]);        // "x_y" : ({ "ship", room }), from /map/ships.txt (x|y|room)
 mixed *query_ship(int x, int y) { return ships[x + "_" + y]; }
-string *query_ship_rooms() {
-    string *out = ({ });
-    foreach (string key in keys(ships))
-        out += ({ ships[key][1] });
-    return out;
-}
 string query_entry(int x, int y) { return entries[x + "_" + y]; }
 mixed *where_is(string name) { return place_at[name]; }
 string *query_place_names() { return keys(place_at); }

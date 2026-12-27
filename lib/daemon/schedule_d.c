@@ -80,8 +80,6 @@ int cancel(int id) {
     return 1;
 }
 
-// the jobs of a wizard, or all of them for the admin's use
-mapping query_jobs() { return jobs; }
 
 void run_job(string file, string fn, mixed arg) {
     string err;

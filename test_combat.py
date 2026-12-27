@@ -1,6 +1,7 @@
 """Fighting: damage types and resistances, consider, smite, rest and sleep, wimpy, gold that spills when you fall."""
-import os,re,shutil,socket,subprocess,tempfile,time
+import os,re,shutil,subprocess,tempfile,time
 import testworld
+from testworld.client import Client, LAST
 tmp=tempfile.mkdtemp(); shutil.copytree("lib",tmp+"/lib",ignore=shutil.ignore_patterns("data"))
 testworld.install(tmp+"/lib")
 # one that nobody survives, for the fall
@@ -23,29 +24,14 @@ void create() { set_short("Arena Two"); set_long("More sand."); add_exit("south"
 env=dict(os.environ,MUD_BIND="127.0.0.1:5160",MUD_LIB=tmp+"/lib",MUD_LEGACY_LOGIN="1",MUD_ADMIN="boss",MUD_IP_CONNECTIONS="20")
 log=open(tmp+"/server.log","w")
 p=subprocess.Popen([os.environ.get("MUD_BIN","target/release/mudforge")],env=env,stdout=log,stderr=subprocess.STDOUT); time.sleep(1.5)
-failed=[]; LAST=[""]
+failed=[]
 def check(what, ok):
     if not ok: print("   last output:",repr(LAST[0][-600:]))
     print(("ok - " if ok else "FAIL - ")+what)
     if not ok: failed.append(what)
-def plain(t): return re.sub("\x1b\\[[0-9;]*m","",t)
-class C:
-    def __init__(s,n):
-        s.s=socket.create_connection(("127.0.0.1",5160)); s.s.settimeout(0.1); s.read(1)
-        s.hello=s.send(n)+s.send("correcthorse",2)+s.send("",1.5)
-        s.send("skip",1)
-    def read(s,secs):
-        got,end="",time.time()+secs
-        while time.time()<end:
-            try:
-                d=s.s.recv(65536)
-                if not d: break
-                got+=d.decode(errors="replace")
-                if got.endswith("> ") and not os.environ.get("MUD_TEST_SLOW"): end=min(end,time.time()+0.5)   # the prompt is back: nothing more is coming
-            except socket.timeout: pass
-        return plain(got)
-    def send(s,x,secs=0.5):
-        s.s.sendall(x.encode()+b"\r\n"); r=s.read(secs); LAST[0]=r; return r
+class C(Client):
+    port, wait = 5160, 0.5
+    after = ("skip",)
 def hp(c):
     m=re.search(r"Health:? *(\d+) */ *(\d+)", c.send("score")) or re.search(r"(\d+)/(\d+) health", LAST[0]) or re.search(r"(\d+) */ *(\d+)", LAST[0])
     return (int(m.group(1)), int(m.group(2))) if m else (-1,-1)

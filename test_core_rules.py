@@ -1,7 +1,8 @@
 """The core rules as data: formulas, weapon damage types, coins, resource pools, a second class, skill ranks, death rules, and a game
 with no classes, races or levels."""
-import os,re,shutil,socket,subprocess,sys,tempfile,time
+import os,re,shutil,subprocess,sys,tempfile,time
 import testworld
+from testworld.client import Client, plain
 tmp=tempfile.mkdtemp()
 failed=[]
 def check(what, ok, seen=""):
@@ -43,21 +44,9 @@ def start(lib):
     env=dict(os.environ,MUD_BIND="127.0.0.1:5470",MUD_LIB=lib,MUD_LEGACY_LOGIN="1",MUD_ADMIN="boss")
     p=subprocess.Popen([os.environ.get("MUD_BIN","target/release/mudforge")],env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True); p.stdout.readline()
     return p
-class C:
-    def __init__(s,n):
-        s.s=socket.create_connection(("127.0.0.1",5470)); s.s.settimeout(0.1); s.read(1)
-        s.send(n); s.send("correcthorse",2); s.hello=s.send("")
-    def read(s,secs):
-        got,end="",time.time()+secs
-        while time.time()<end:
-            try:
-                d=s.s.recv(65536)
-                if not d: break
-                got+=d.decode(errors="replace")
-                if got.endswith("> ") and not os.environ.get("MUD_TEST_SLOW"): end=min(end,time.time()+0.5)
-            except socket.timeout: pass
-        return re.sub("\x1b\\[[0-9;]*m","",got).replace("\r","")
-    def send(s,x,secs=0.8): s.s.sendall(x.encode()+b"\r\n"); return s.read(secs)
+class C(Client):
+    port, wait = 5470, 0.8
+    clean = staticmethod(lambda text: plain(text).replace("\r", ""))
 
 def say(c,x,secs=1.0): return c.send(x,secs)
 

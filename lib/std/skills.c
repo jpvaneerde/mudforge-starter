@@ -94,7 +94,6 @@ private int may_take(string id) {
     mixed folk = query_races()[query_race()];
     return !folk || member(folk[4], id) >= 0;
 }
-string query_discipline() { return discipline; }
 
 // lower case, letters only: "Battle-mage" and "battlemage" are the same word; an alias in
 // /etc/classes.txt (an old name for a class) gives its class.

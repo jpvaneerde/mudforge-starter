@@ -323,18 +323,41 @@ impl Driver {
         let gc_every = crate::number("MUD_GC", 60).max(1) * 1000;
         let memory_limit = crate::number("MUD_MEMORY_MB", 512).clamp(16, 1 << 20) as usize * 1024 * 1024;
         let mut d = Driver {
-            admin_code: admin_code(), lib, admin, events, runtime, cleanup_after,
-            objects: BTreeMap::new(), names: HashMap::new(), living_names: HashMap::new(),
-            programs: HashMap::new(), loading: HashSet::new(), master: None, conns: BTreeMap::new(),
-            callouts: vec![], hearts: BTreeMap::new(), sockets: HashMap::new(), databases: HashMap::new(), kv: kv::Kv::from_env(), store: None,
-            started: Instant::now(), next_id: 0, style_names: vec![], next_heart: HEART_MS, heart_ms: HEART_MS, content_dirs: vec![], free_at: HashMap::new(), met: vec![], wizard_share: crate::number("MUD_WIZARD_SHARE", WIZARD_SHARE).clamp(1, 100), kept: HashMap::new(), next_cleanup: 0, next_tell: 0, stop: false,
-            now: 0, cost: 0, began: Instant::now(), waited_disk: Default::default(), clock_ticks: 0, timed_out: false, most_cost: crate::number("MUD_COMMAND_WORK", eval::MAX_COST).clamp(100_000, 1_000_000_000), time_limit: crate::number("MUD_LPC_MS", 1000) as u128, slow_limit: crate::number("MUD_SLOW_MS", 100) as u128, recent_errors: Default::default(), boot_unix: std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs()), inherited: Default::default(), thrown: None, auth: None, mail: None,
-            content: None, hashers: Arc::new(tokio::sync::Semaphore::new(2)), memory_limit,
+            admin_code: admin_code(),
+            lib, admin, events, runtime, cleanup_after, objects: BTreeMap::new(), names: HashMap::new(), living_names: HashMap::new(),
+            programs: HashMap::new(),
+            loading: HashSet::new(),
+            master: None, conns: BTreeMap::new(), callouts: vec![], hearts: BTreeMap::new(), sockets: HashMap::new(),
+            databases: HashMap::new(),
+            kv: kv::Kv::from_env(),
+            store: None,
+            started: Instant::now(),
+            next_id: 0, style_names: vec![],
+            next_heart: HEART_MS,
+            heart_ms: HEART_MS,
+            content_dirs: vec![], free_at: HashMap::new(), met: vec![],
+            wizard_share: crate::number("MUD_WIZARD_SHARE", WIZARD_SHARE).clamp(1, 100),
+            kept: HashMap::new(), next_cleanup: 0, next_tell: 0, stop: false, now: 0, cost: 0,
+            began: Instant::now(),
+            waited_disk: Default::default(), clock_ticks: 0, timed_out: false,
+            most_cost: crate::number("MUD_COMMAND_WORK", eval::MAX_COST).clamp(100_000, 1_000_000_000),
+            time_limit: crate::number("MUD_LPC_MS", 1000) as u128,
+            slow_limit: crate::number("MUD_SLOW_MS", 100) as u128,
+            recent_errors: Default::default(),
+            boot_unix: store::now_ms() / 1000,
+            inherited: Default::default(), thrown: None, auth: None, mail: None, content: None,
+            hashers: Arc::new(tokio::sync::Semaphore::new(2)),
+            memory_limit,
             max_objects: crate::number("MUD_MAX_OBJECTS", MAX_OBJECTS).clamp(2_000, 10_000_000) as usize,
-            wizard_memory: crate::number("MUD_WIZARD_MEMORY_MB", (memory_limit as u64 / 8 >> 20).max(4)).max(1) as usize * 1024 * 1024,
-            held: Default::default(), held_by_all: Default::default(), used_before: 0,
-            leaks_freed: 0, collect_later: false, collect_soon: Default::default(), exempt: false, save_error: None, save_trouble: None, copied: String::new(), autosave_every,
-            next_autosave: autosave_every, gc_every, next_gc: gc_every, login_idle: crate::number("MUD_LOGIN_IDLE", 120) * 1000, stack: vec![], own_since: 0, save_later: vec![], made: vec![], player: None, verb: String::new(), notify_fail: None,
+            wizard_memory: crate::number("MUD_WIZARD_MEMORY_MB", ((memory_limit as u64 / 8) >> 20).max(4)).max(1) as usize * 1024 * 1024,
+            held: Default::default(), held_by_all: Default::default(), used_before: 0, leaks_freed: 0, collect_later: false,
+            collect_soon: Default::default(), exempt: false, save_error: None, save_trouble: None, copied: String::new(),
+            autosave_every,
+            next_autosave: autosave_every,
+            gc_every,
+            next_gc: gc_every,
+            login_idle: crate::number("MUD_LOGIN_IDLE", 120) * 1000,
+            stack: vec![], own_since: 0, save_later: vec![], made: vec![], player: None, verb: String::new(), notify_fail: None,
         };
         d.content = content::Content::from_env(&d.lib);
         d.content_at_start();
@@ -533,29 +556,27 @@ impl Driver {
 
     /// counts one execution in the metrics and logs it when slow
     fn record(&mut self, failed: bool) {
+        use std::sync::atomic::Ordering::Relaxed;
+        use crate::metrics as m;
         self.book_time();
-
-            use std::sync::atomic::Ordering::Relaxed;
-            use crate::metrics as m;
-            let ms = self.began.elapsed().as_millis();
-            m::COMMANDS.fetch_add(1, Relaxed);
-            m::SLOWEST_MS.fetch_max(ms as u64, Relaxed);
-            if ms >= self.slow_limit {
-                m::SLOW.fetch_add(1, Relaxed);
-                let what = self.stack.last().map_or_else(|| "?".to_string(), |(o, _)| o.name.to_string());
-                let waited = self.waited().as_millis();
-                let waited = if waited * 2 > ms { format!(" ({waited} ms of it waiting for Redis or the disk)") } else { String::new() };
-                let text = format!("slow LPC run: {ms} ms{waited}, cost {}, last object {what}", self.cost);
-                eprintln!("{text}");
-                self.note_error(text);
-            }
-            if failed {
-                m::ERRORS.fetch_add(1, Relaxed);
-            }
-            if self.timed_out {
-                m::TIMEOUTS.fetch_add(1, Relaxed);
-            }
-        
+        let ms = self.began.elapsed().as_millis();
+        m::COMMANDS.fetch_add(1, Relaxed);
+        m::SLOWEST_MS.fetch_max(ms as u64, Relaxed);
+        if ms >= self.slow_limit {
+            m::SLOW.fetch_add(1, Relaxed);
+            let what = self.stack.last().map_or_else(|| "?".to_string(), |(o, _)| o.name.to_string());
+            let waited = self.waited().as_millis();
+            let waited = if waited * 2 > ms { format!(" ({waited} ms of it waiting for Redis or the disk)") } else { String::new() };
+            let text = format!("slow LPC run: {ms} ms{waited}, cost {}, last object {what}", self.cost);
+            eprintln!("{text}");
+            self.note_error(text);
+        }
+        if failed {
+            m::ERRORS.fetch_add(1, Relaxed);
+        }
+        if self.timed_out {
+            m::TIMEOUTS.fetch_add(1, Relaxed);
+        }
     }
 
     fn finish(&mut self, result: Result<Value, String>, player: Option<Ob>) -> Option<Value> {
@@ -578,7 +599,7 @@ impl Driver {
     }
 
     pub(crate) fn note_error(&mut self, text: String) {
-        let at = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+        let at = store::now_ms() / 1000;
         let text: String = text.chars().take(300).collect();
         let same = alike(&text);
         let before = self.recent_errors.iter().position(|(_, t, _)| alike(t) == same).and_then(|i| self.recent_errors.remove(i));
@@ -808,7 +829,7 @@ impl Driver {
     fn value_in(lib: &std::path::Path, file: &str, key: &str) -> Option<String> {
         ["game/etc", "etc"].iter().find_map(|dir| {
             let text = crate::words::read_text(&lib.join(dir).join(file)).ok()?;
-            let line = text.lines().filter_map(|l| l.split_once('|')).filter(|(k, _)| *k == key).last()?.1;
+            let line = text.lines().filter_map(|l| l.split_once('|')).rfind(|(k, _)| *k == key)?.1;
             Some(line.split(" #").next().unwrap_or("").trim().to_string()).filter(|v| !v.is_empty())
         })
     }
@@ -1028,11 +1049,10 @@ impl Driver {
                 _ => self.destruct(&item),
             }
         }
-        if let Some(id) = ob.conn.take() {
-            if let Some(mut c) = self.conns.remove(&id) {
+        if let Some(id) = ob.conn.take()
+            && let Some(mut c) = self.conns.remove(&id) {
                 flush_conn(&mut c);
             }
-        }
         ob.actions.borrow_mut().clear();
         ob.vars.borrow_mut().values_mut().for_each(|v| *v = Value::Int(0));
         self.objects.remove(&ob.id);
@@ -1138,11 +1158,10 @@ impl Driver {
         let rest = rest.trim();
         // the player object may turn the word typed into the command's own name (aliases and renamed commands)
         let mut named = None;
-        if !verb.is_empty() && player.program.funcs.contains_key("command_word") {
-            if let Value::Str(word) = self.call(player, "command_word", vec![Value::str(verb)])? {
+        if !verb.is_empty() && player.program.funcs.contains_key("command_word")
+            && let Value::Str(word) = self.call(player, "command_word", vec![Value::str(verb)])? {
                 named = Some(word.to_string());
             }
-        }
         let typed = verb.to_lowercase();
         let verb = named.as_deref().unwrap_or(verb);
         self.notify_fail = None;
@@ -1401,17 +1420,15 @@ impl Driver {
     fn prompt(&mut self, id: u64) {
         // a player may describe its own prompt: its health, say
         let mut text = String::from("> ");
-        if let Some(c) = self.conns.get(&id) {
-            if c.custom_prompt && c.input.is_none() && !c.busy {
+        if let Some(c) = self.conns.get(&id)
+            && c.custom_prompt && c.input.is_none() && !c.busy {
                 let ob = c.ob.clone();
                 self.begin(None, Default::default());
-                if let Ok(Value::Str(s)) = self.call(&ob, "query_prompt", vec![]) {
-                    if s.len() <= 600 {
+                if let Ok(Value::Str(s)) = self.call(&ob, "query_prompt", vec![])
+                    && s.len() <= 600 {
                         text = s.to_string();
                     }
-                }
             }
-        }
         if let Some(c) = self.conns.get_mut(&id) {
             if c.busy {
                 return;
@@ -1568,11 +1585,10 @@ impl Driver {
         if done.len() < list.len() {
             self.next_tell = self.now + 30_000;     // it is away: asking may take half a second each time
         }
-        if !done.is_empty() {
-            if let Some(Err(e)) = self.store.as_mut().map(|s| s.told(&done)) {
+        if !done.is_empty()
+            && let Some(Err(e)) = self.store.as_mut().map(|s| s.told(&done)) {
                 eprintln!("store: {e}");
             }
-        }
     }
 
     fn tick(&mut self) {
@@ -1706,7 +1722,7 @@ impl Driver {
     }
 
     /// "/data/players/bob" for a save file; None for what is not game data
-    fn save_key(&self, path: &PathBuf) -> Option<String> {
+    fn save_key(&self, path: &std::path::Path) -> Option<String> {
         let relative = path.strip_prefix(&self.lib).ok()?.to_str()?.to_string();
         relative.starts_with("data/").then(|| format!("/{relative}"))
     }
@@ -1714,23 +1730,21 @@ impl Driver {
     pub fn save_object(&mut self, ob: &Ob, path: &PathBuf) -> Result<(), String> {
         let mut out = serde_json::Map::new();
         for g in &ob.program.globals {
-            if !g.nosave {
-                if let Some(v) = ob.vars.borrow().get(&g.name) {
+            if !g.nosave
+                && let Some(v) = ob.vars.borrow().get(&g.name) {
                     out.insert(g.name.clone(), v.to_json(0)?);
                 }
-            }
         }
         // when it was saved, so that the newer of the file and the Redis copy can be told apart
-        let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64);
+        let stamp = store::now_ms();
         out.insert("__saved".into(), serde_json::Value::from(stamp));
         let text = serde_json::Value::Object(out).to_string();
         self.room_to_write(text.len())?;
         let key = self.save_key(path);
-        if let (Some(kv), Some(key)) = (self.kv.as_mut().filter(|k| k.saves), key.as_ref()) {
-            if !kv.set_text(key, &text) {
+        if let (Some(kv), Some(key)) = (self.kv.as_mut().filter(|k| k.saves), key.as_ref())
+            && !kv.set_text(key, &text) {
                 eprintln!("Redis did not take the save of {key}; the file has it.");
             }
-        }
         let tmp = path.with_extension("tmp");
         let began = Instant::now();
         // Flushed to disk before the rename, so a power cut leaves the old save or the new one.
@@ -1751,7 +1765,7 @@ impl Driver {
     }
 
     /// What Redis answered, as a script sees it: numbers, strings, arrays, and 0 for nothing.
-    pub fn from_redis(&mut self, reply: &redis::Value, depth: usize) -> Result<Value, String> {
+    pub fn redis_value(&mut self, reply: &redis::Value, depth: usize) -> Result<Value, String> {
         use redis::Value as R;
         Ok(match reply {
             R::Int(n) => Value::Int(*n),
@@ -1761,7 +1775,7 @@ impl Driver {
             R::Array(items) | R::Set(items) if depth < 2 => {
                 let mut out = vec![];
                 for item in items.iter().take(1000) {
-                    out.push(self.from_redis(item, depth + 1)?);
+                    out.push(self.redis_value(item, depth + 1)?);
                 }
                 self.new_array(out)?
             }

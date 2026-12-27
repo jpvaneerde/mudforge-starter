@@ -61,12 +61,8 @@ string command(object who, string arg) {
     if (!trusted() || !objectp(who))
         return 0;
     name = who->query_name();
-    if (!arg)
-        arg = "";
-    if (sscanf(arg, "%s %s", verb, rest) != 2) {
-        verb = arg;
-        rest = 0;
-    }
+    verb = "/daemon/command_d"->first_word(arg);
+    rest = "/daemon/command_d"->after_it(arg);
     switch (verb) {
     case "":
         return pet_of[name] ? "/daemon/message_d"->text("pet_yours", ({ pet_of[name]["name"], pet_of[name]["kind"] })) + "\n"

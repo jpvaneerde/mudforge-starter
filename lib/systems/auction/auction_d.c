@@ -133,12 +133,8 @@ string command(object who, string arg) {
     name = who->query_name();
     if (!environment(who)->query_prop("auction"))
         return "/daemon/message_d"->text("auction_the_auction_house_is_the", ({  })) + "\n";
-    if (!arg)
-        arg = "";
-    if (sscanf(arg, "%s %s", verb, rest) != 2) {
-        verb = arg;
-        rest = 0;
-    }
+    verb = "/daemon/command_d"->first_word(arg);
+    rest = "/daemon/command_d"->after_it(arg);
     clear_old();
     switch (verb) {
     case "":

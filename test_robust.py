@@ -1,10 +1,10 @@
 """Robustness: floods, wizard code against players, engine errors, idle logins."""
-import os,re,shutil,socket,subprocess,tempfile,time
+import os,re,shutil,subprocess,tempfile,time
 import testworld
+from testworld.client import Client
 tmp=tempfile.mkdtemp(); shutil.copytree("lib",tmp+"/lib",ignore=shutil.ignore_patterns("data"))
 testworld.install(tmp+"/lib")
-# these tests start new characters in the village, not the tutorial
-_rp=tmp+"/lib" + "/obj/rules.c"; _t=open(_rp).read(); open(_rp, "w").write(_t.replace('string query_tutorial_room() { return "/daemon/config_d"->get("tutorial_room"); }', 'string query_tutorial_room() { return 0; }'))
+testworld.no_tutorial(tmp + "/lib")
 os.makedirs(tmp+"/lib/wizards/eve",exist_ok=True)
 open(tmp+"/lib/wizards/eve/evil.c","w").write('inherit "std/monster";\nvoid create() { ::create(); set_short("a gremlin"); }\nint t() { object v = find_player("bob"); v->reward(5000000, 999999, "gremlin"); v->die(0); return 1; }\nint k() { find_player("bob")->leave(); return 1; }\nvoid flood() { while (1) clone_object("/std/object"); }\n')
 open(tmp+"/lib/room/evil.c","w").write('inherit "std/monster";\nvoid create() { ::create(); set_short("a game gremlin"); }\nint t() { object v = find_player("bob"); v->reward(5000000, 999999, "gremlin"); v->die(0); v->take_hit(1000000, this_object()); return 1; }\n')
@@ -25,22 +25,9 @@ failed=[]
 def check(what, ok):
     print(("ok - " if ok else "FAIL - ")+what)
     if not ok: failed.append(what)
-def plain(t): return re.sub("\x1b\\[[0-9;]*m","",t)
-class C:
-    def __init__(s,n,login=True):
-        s.s=socket.create_connection(("127.0.0.1",5320)); s.s.settimeout(0.1); s.read(1)
-        if login: s.send(n); s.send("correcthorse",2); s.send("")
-    def read(s,secs):
-        got,end="",time.time()+secs
-        while time.time()<end:
-            try:
-                d=s.s.recv(65536)
-                if not d: got+="<<CLOSED>>"; break
-                got+=d.decode(errors="replace")
-                if got.endswith("> ") and not os.environ.get("MUD_TEST_SLOW"): end=min(end,time.time()+0.5)   # the prompt is back: nothing more is coming
-            except socket.timeout: pass
-        return plain(got)
-    def send(s,x,secs=1): s.s.sendall(x.encode()+b"\r\n"); return s.read(secs)
+class C(Client):
+    port, wait = 5320, 1
+    closed = "<<CLOSED>>"
 idle=C("",False)           # sits at the login screen
 a=C("boss"); b=C("bob"); b.send("get coin"); a.send("advance bob 5")
 a.send("goto /room/w")

@@ -38,7 +38,6 @@ int percent(string what) {
             n = n * to_int(events[name][3]) / 100;
     return n;
 }
-string *query_running() { return keys(running); }
 
 private void announce(string key, mixed *args) {
     if (key == "")

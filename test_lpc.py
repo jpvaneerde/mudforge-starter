@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
 """Plays the LPC mode over TCP. Run: cargo build --release && python3 test_lpc.py"""
-import os, re, shutil, signal, socket, ssl, subprocess, tempfile, time
+import os, random, re, shutil, signal, socket, ssl, subprocess, tempfile, time
 import testworld
 
 tmp = tempfile.mkdtemp()
 shutil.copytree("lib", tmp + "/lib", ignore=shutil.ignore_patterns("data"))
 testworld.install(tmp + "/lib")
-# these tests start new characters in the village, not the tutorial
-_rp=tmp + "/lib" + "/obj/rules.c"; _t=open(_rp).read(); open(_rp, "w").write(_t.replace('string query_tutorial_room() { return "/daemon/config_d"->get("tutorial_room"); }', 'string query_tutorial_room() { return 0; }'))
+testworld.no_tutorial(tmp + "/lib")
 # this suite plays in the test world: send every people there
 _r0 = open(tmp + "/lib/obj/rules.c").read()
 open(tmp + "/lib/obj/rules.c", "w").write(_r0.replace('return all[race] || query_start_room();', 'return "/area/testworld/room/village_square";'))

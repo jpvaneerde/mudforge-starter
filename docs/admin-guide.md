@@ -114,7 +114,7 @@ The repository has five parts that matter: `src/` (engine), `lib/` (game), `tool
 | `mod.rs` | The heart: objects, commands, timers, rounds, saving, permissions |
 | `pre.rs`, `lex.rs`, `compile.rs` | Read an LPC file: `#include` and `#define`, then words, then a program |
 | `eval.rs` | Runs the program, counts its work, guards the sandbox |
-| `efun.rs` | The functions the engine gives to LPC, such as `clone_object` and `tell_object` |
+| `efun/` | The functions the engine gives to LPC, such as `clone_object` and `tell_object`: a file for each subject |
 | `value.rs` | Numbers, texts, lists and objects |
 | `gc.rs` | Frees data that nothing can reach any more |
 | `store.rs`, `io.rs`, `kv.rs` | The record store (SQLite), sockets, and Redis |
@@ -168,7 +168,7 @@ Achievements, ascend, auction, bank, caravans, clans, crafting, factions, housin
 | --- | --- |
 | `new_game.py` | Makes a new game from the starter, without the demo world |
 | `update_game.py` | Puts a newer starter under your game |
-| `check_data.py` | Checks every table, and the names used in code, without starting the game |
+| `check_data.py`, `checks/` | Checks every table, and the names used in code, without starting the game. Each subject has a file in `checks/` |
 | `check_rooms.py` | Starts a throwaway game and checks every room and exit |
 | `map_editor.py` | Opens the map editor in your browser |
 | `balance_sim.py` | Plays fights by the thousand to compare classes |

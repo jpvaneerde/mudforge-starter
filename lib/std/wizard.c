@@ -115,14 +115,16 @@ private string path_of(string arg) {
     return arg;
 }
 
+private int use_the_editors() { return notify_fail("/daemon/message_d"->text("wizard_builders_use_the_online", ({ })) + "\n"); }
+
 private int clone_cmd(string arg) {
     string path;
     object ob;
     mixed err;
     if (!is_wizard())
         return 0;
-    if (builder && name != query_admin())
-        return notify_fail("/daemon/message_d"->text("wizard_builders_use_the_online", ({  })) + "\n");
+    if (is_builder())
+        return use_the_editors();
     path = path_of(arg);
     if (!path)
         return 1;
@@ -143,8 +145,8 @@ private int update_cmd(string arg) {
     mixed err;
     if (!is_wizard())
         return 0;
-    if (builder && name != query_admin())
-        return notify_fail("/daemon/message_d"->text("wizard_builders_use_the_online", ({  })) + "\n");
+    if (is_builder())
+        return use_the_editors();
     path = path_of(arg);
     if (!path)
         return 1;
@@ -231,8 +233,8 @@ private int mkdir_cmd(string arg) {
     string path;
     if (!is_wizard())
         return 0;
-    if (builder && name != query_admin())
-        return notify_fail("/daemon/message_d"->text("wizard_builders_use_the_online", ({  })) + "\n");
+    if (is_builder())
+        return use_the_editors();
     path = path_of(arg);
     if (path && arg && path != "/")
         write(mkdir(path) ? "/daemon/message_d"->text("wizard_created", ({ })) + "\n" : "/daemon/message_d"->text("wizard_could_not_create_it", ({ })) + "\n");
@@ -243,8 +245,8 @@ private int rm_cmd(string arg) {
     string path;
     if (!is_wizard())
         return 0;
-    if (builder && name != query_admin())
-        return notify_fail("/daemon/message_d"->text("wizard_builders_use_the_online", ({  })) + "\n");
+    if (is_builder())
+        return use_the_editors();
     path = path_of(arg);
     if (path && arg && path != "/")
         write(rm(path) ? "/daemon/message_d"->text("wizard_removed", ({ })) + "\n" : "/daemon/message_d"->text("wizard_could_not_remove_it", ({ })) + "\n");
@@ -372,8 +374,8 @@ private int ed_cmd(string arg) {
     mixed text;
     if (!is_wizard())
         return 0;
-    if (builder && name != query_admin())
-        return notify_fail("/daemon/message_d"->text("wizard_builders_use_the_online", ({  })) + "\n");
+    if (is_builder())
+        return use_the_editors();
     path = path_of(arg);
     if (!path || !arg)
         return notify_fail("/daemon/message_d"->text("wizard_edit_which_file", ({  })) + "\n");

@@ -564,7 +564,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let per_ip = number("MUD_IP_CONNECTIONS", 5) as usize;
     let per_minute = number("MUD_IP_PER_MINUTE", 20) as usize;
     // (these are asked for later, but a mistake in them should show now)
-    (most_connections(), line_length(), command_pause(), number("MUD_SHUTDOWN_WARNING", 0), number("MUD_TLS_CHECK", 60));
+    most_connections(); line_length(); command_pause(); number("MUD_SHUTDOWN_WARNING", 0); number("MUD_TLS_CHECK", 60);
 
     // Passwords must not cross a network unencrypted by accident.
     let plain = TcpListener::bind(&bind).await?;
@@ -751,7 +751,8 @@ mod tests {
         assert!(!is_service("MUD_SMTP_PORT", "587") && !is_service("MUD_CONECTIONS", "5"));
         // every name the engine asks for is in the list
         let code = [include_str!("main.rs"), include_str!("mail.rs"), include_str!("oidc.rs"), include_str!("backup.rs"), include_str!("driver/mod.rs"),
-            include_str!("driver/efun.rs"), include_str!("driver/content.rs"), include_str!("driver/kv.rs"), include_str!("driver/store.rs")].concat();
+            include_str!("driver/efun/mod.rs"), include_str!("driver/efun/services.rs"), include_str!("driver/efun/files.rs"), include_str!("driver/efun/players.rs"),
+            include_str!("driver/content.rs"), include_str!("driver/kv.rs"), include_str!("driver/store.rs")].concat();
         for word in code.split('"').filter(|w| w.starts_with("MUD_") && w.len() > 4 && w.chars().all(|c| c.is_ascii_uppercase() || c == '_')) {
             let known = SETTINGS.contains(&word) || SETTINGS.iter().any(|s| s.starts_with(&format!("{word}_CLIENT")));
             assert!(known || word == "MUD_CONECTIONS" || word == "MUD_SERVICE_HOST", "{word} is not in SETTINGS");

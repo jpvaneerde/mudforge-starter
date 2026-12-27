@@ -40,6 +40,9 @@ pub enum Expr {
     Sscanf(Box<Expr>, Box<Expr>, Vec<Expr>),
 }
 
+/// A label of a switch, with the end when it is a range (None: default), and which statement it leads to.
+pub type Case = (Option<(Expr, Option<Expr>)>, usize);
+
 /// The u32 is the line it stands on, for error messages.
 #[derive(Debug)]
 pub enum Stmt {
@@ -53,8 +56,8 @@ pub enum Stmt {
     For(Box<Stmt>, Box<Stmt>),
     Foreach(Vec<String>, Expr, Box<Stmt>, u32),
     Return(Option<Expr>, u32),
-    /// value, (label and optional range end, or None for default; first statement), statements
-    Switch(Expr, Vec<(Option<(Expr, Option<Expr>)>, usize)>, Vec<Stmt>, u32),
+    /// value, cases, statements
+    Switch(Expr, Vec<Case>, Vec<Stmt>, u32),
     Break,
     Continue,
 }
@@ -68,6 +71,17 @@ pub enum Kind {
     Object,
     Mapping,
     Array,
+}
+
+/// A function as it stands in the file, before it goes into the program.
+struct Written {
+    name: String,
+    params: Vec<String>,
+    kinds: Vec<Kind>,
+    defaults: Vec<Option<Expr>>,
+    rest: Option<String>,
+    body: Vec<Stmt>,
+    private: bool,
 }
 
 impl Kind {
@@ -230,7 +244,7 @@ impl Parser<'_> {
     fn program(&mut self) -> Result<Program, String> {
         let mut out = Program::default();
         let mut parents: Vec<(String, Rc<Program>)> = vec![];
-        let mut own: Vec<(String, Vec<String>, Vec<Kind>, Vec<Option<Expr>>, Option<String>, Vec<Stmt>, bool)> = vec![];
+        let mut own: Vec<Written> = vec![];
         while *self.peek() != Tok::End {
             let mut nosave = false;
             let mut private = false;
@@ -303,7 +317,7 @@ impl Parser<'_> {
                     continue; // prototype
                 }
                 self.expect("{")?;
-                own.push((name, params, kinds, defaults, rest, self.block()?, private));
+                own.push(Written { name, params, kinds, defaults, rest, body: self.block()?, private });
             } else {
                 for (name, init) in self.declarators(name)? {
                     out.globals.retain(|g| g.name != name);
@@ -312,7 +326,7 @@ impl Parser<'_> {
             }
         }
         let parents = Rc::new(parents);
-        for (name, params, kinds, defaults, rest, body, private) in own {
+        for Written { name, params, kinds, defaults, rest, body, private } in own {
             out.funcs.insert(name, Rc::new(Func { params, kinds, defaults, rest, body, parents: parents.clone(), private, file: self.file.clone() }));
         }
         Ok(out)

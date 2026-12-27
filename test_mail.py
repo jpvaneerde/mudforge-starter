@@ -44,8 +44,7 @@ threading.Thread(target=Server(("127.0.0.1", SMTP), Smtp).serve_forever, daemon=
 tmp = tempfile.mkdtemp()
 shutil.copytree("lib", tmp + "/lib", ignore=shutil.ignore_patterns("data"))
 testworld.install(tmp + "/lib")
-# these tests start new characters in the village, not the tutorial
-_rp=tmp + "/lib" + "/obj/rules.c"; _t=open(_rp).read(); open(_rp, "w").write(_t.replace('string query_tutorial_room() { return "/daemon/config_d"->get("tutorial_room"); }', 'string query_tutorial_room() { return 0; }'))
+testworld.no_tutorial(tmp + "/lib")
 env = dict(os.environ, MUD_BIND=f"127.0.0.1:{MUD}", MUD_LIB=tmp + "/lib", MUD_LEGACY_LOGIN="1",MUD_ADMIN="boss",
            MUD_IP_CONNECTIONS="90", MUD_IP_PER_MINUTE="500", MUD_SMTP_HOST="127.0.0.1", MUD_SMTP_PORT=str(SMTP),
            MUD_SMTP_USER="mud@example.com", MUD_SMTP_PASSWORD="app pass")
