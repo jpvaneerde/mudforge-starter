@@ -100,6 +100,7 @@ string craft(object who, string name) {
     string no = "/daemon/event_d"->may("craft", who, name, r["makes"]);
     if (no)
         return no;
+    load_object(r["makes"]);        // one that does not load says so here, before anything is used up
     who->pay(fee_of(r));
     foreach (object ob in used) {
         maker = maker || "/daemon/event_d"->maker_of(ob);

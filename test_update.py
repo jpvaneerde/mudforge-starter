@@ -78,6 +78,17 @@ for file, line, want in (("etc/colours.txt", "danger|rde", "/game/etc/colours.tx
     shutil.rmtree(game + "/lib/game/systems/vanty", ignore_errors=True)
     for f in ("etc/rulse.txt", "etc/zzqx.txt", "etc/colours.txt", "map/zone.txt", "map/zones.txt"):
         if text(game + "/lib/game/" + f) == "" and os.path.exists(game + "/lib/game/" + f): os.remove(game + "/lib/game/" + f)
+for file, line in (("etc/notes.txt", "to do"), ("etc/colours.txt~", "left by an editor"), ("etc/web.txt", "button|north|North|n")):
+    code = run(sys.executable, "tools/check_data.py", game + "/lib")[0]; out = says(file, line); check(f"{file}: {line} is no mistake", "problem(s)" not in out, out); os.remove(game + "/lib/game/" + file)
+out = says("systems/crafting/recipes.txt", "soup|1|herb=1|1|kitchen|/area/start/item/healing_potion"); check("a remark names the game's own file too", "note: /game/systems/crafting/recipes.txt:" in out and "no room is a 'kitchen'" in out, out)
+# what rooms, monsters and quests name in their code
+for code, want in (('mapping loot = ([ "/area/start/item/nosuch": 5 ]);', "/area/start/item/nosuch is not a file"), ('set_prop("outdoor", 1);', "nothing asks for a property 'outdoor' (is it outdoors?)"), ('train("mgae");', "'mgae' is not a class"),
+                   ('set_resist("fier", 5);', "'fier' is not a kind of damage"), ('call_out("explod", 5);', "there is no function explod()"), ('"/daemon/system_d"->ask("quest_d", "query_stat", ({ who, "rats" }));', "quest_d has no function query_stat()"),
+                   ('"/daemon/system_d"->ask("quest_d", "start", ({ who, "nosuch" }));', "there is no quest 'nosuch'"), ('add_step(([ "text": "Go.", "type": "vist", "target": "rat" ]));', "'vist' is not a type of steps.txt"),
+                   ('add_step(([ "text": "Go.", "type": "kill", "target": "unicorn" ]));', "nothing in the game is a 'unicorn'"), ('add_step(([ "text": "Go.", "typ": "kill" ]));', "a step has no 'typ'"), ('"/obj/rules"->price("house_dais", 9);', "no setting 'house_dais' (is it house_days?)")):
+    put(game + "/lib/area/start/quest/slip.c", "// a slip\nvoid create() {\n    " + code + "\n}\n"); out = run(sys.executable, "tools/check_data.py", game + "/lib")[1]
+    check("in code: " + code[:60], "/area/start/quest/slip.c:3: " in out and want in out, out)
+os.remove(game + "/lib/area/start/quest/slip.c")
 # a game with its own copy of an older file of the starter: told, not stumbled over
 had = text(game + "/lib/daemon/system_d.c"); put(game + "/lib/daemon/system_d.c", had.replace("#define STARTER", "#define OLDER"))
 code, out = run(sys.executable, "tools/check_data.py", game + "/lib"); check("an older copy of a file of the starter is told of", code != 0 and "/daemon/system_d.c: is older than this starter" in out and "Traceback" not in out, out)

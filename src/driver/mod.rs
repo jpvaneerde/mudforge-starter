@@ -174,6 +174,7 @@ pub struct Driver {
     /// per wizard: when its files were last measured, and how many bytes they are
     kept: HashMap<String, (u64, u64)>,
     next_cleanup: u64,
+    next_tell: u64,
     cleanup_after: u64,
     stop: bool,
     // state of the current execution
@@ -309,7 +310,7 @@ impl Driver {
             objects: BTreeMap::new(), names: HashMap::new(), living_names: HashMap::new(),
             programs: HashMap::new(), loading: HashSet::new(), master: None, conns: BTreeMap::new(),
             callouts: vec![], hearts: BTreeMap::new(), sockets: HashMap::new(), databases: HashMap::new(), kv: kv::Kv::from_env(), store: None,
-            started: Instant::now(), next_id: 0, style_names: vec![], next_heart: HEART_MS, heart_ms: HEART_MS, content_dirs: vec![], free_at: HashMap::new(), met: vec![], wizard_share: crate::number("MUD_WIZARD_SHARE", WIZARD_SHARE).clamp(1, 100), kept: HashMap::new(), next_cleanup: 0, stop: false,
+            started: Instant::now(), next_id: 0, style_names: vec![], next_heart: HEART_MS, heart_ms: HEART_MS, content_dirs: vec![], free_at: HashMap::new(), met: vec![], wizard_share: crate::number("MUD_WIZARD_SHARE", WIZARD_SHARE).clamp(1, 100), kept: HashMap::new(), next_cleanup: 0, next_tell: 0, stop: false,
             now: 0, cost: 0, began: Instant::now(), clock_ticks: 0, timed_out: false, most_cost: crate::number("MUD_COMMAND_WORK", eval::MAX_COST).clamp(100_000, 1_000_000_000), time_limit: crate::number("MUD_LPC_MS", 1000) as u128, slow_limit: crate::number("MUD_SLOW_MS", 100) as u128, recent_errors: Default::default(), boot_unix: std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs()), inherited: Default::default(), thrown: None, auth: None, mail: None,
             content: None, hashers: Arc::new(tokio::sync::Semaphore::new(2)), memory_limit,
             max_objects: crate::number("MUD_MAX_OBJECTS", MAX_OBJECTS).clamp(2_000, 10_000_000) as usize,
@@ -1519,10 +1520,39 @@ impl Driver {
         m::UPTIME.store(self.started.elapsed().as_secs(), Relaxed);
     }
 
-    fn tick(&mut self) {
-        if let Some(news) = self.kv.as_mut().and_then(|k| k.news.take()) {
-            self.note_error(news.to_string());
+    /// The record store, opened when it is first needed.
+    pub(crate) fn records(&mut self) -> Result<&mut store::Store, String> {
+        if self.store.is_none() {
+            let mirrored = self.kv.as_ref().is_some_and(|k| k.saves);
+            self.store = Some(store::Store::open(&self.lib.join("data/db/store.sqlite"), mirrored)?);
         }
+        self.store.as_mut().ok_or("no store".into())
+    }
+
+    /// What was removed while Redis was away is removed there as soon as it is back.
+    fn tell_redis(&mut self) {
+        if self.now < self.next_tell || !self.kv.as_ref().is_some_and(|k| k.saves) {
+            return;
+        }
+        self.next_tell = self.now + 1000;
+        let Ok(list) = self.records().map(|s| s.untold()) else { return };
+        let Some(kv) = self.kv.as_mut() else { return };
+        let done: Vec<_> = list.iter().take_while(|(store, key, at)| kv.forget(store, key, *at)).cloned().collect();
+        if done.len() < list.len() {
+            self.next_tell = self.now + 30_000;     // it is away: asking may take half a second each time
+        }
+        if !done.is_empty() {
+            if let Some(Err(e)) = self.store.as_mut().map(|s| s.told(&done)) {
+                eprintln!("store: {e}");
+            }
+        }
+    }
+
+    fn tick(&mut self) {
+        for news in self.kv.as_mut().map(|k| std::mem::take(&mut k.news)).unwrap_or_default() {
+            self.note_error(news);
+        }
+        self.tell_redis();
         self.check_content();
         self.drop_idle_logins();
         let mut due = vec![];
@@ -1735,13 +1765,19 @@ impl Driver {
         let from_file = std::fs::read_to_string(path).ok();
         let key = self.save_key(path);
         let from_redis = match (self.kv.as_mut().filter(|k| k.saves), key) {
-            (Some(kv), Some(key)) => kv.get_text(&key),
+            (Some(kv), Some(key)) => kv.get_text(&key).map(|text| (key, text)),
             _ => None,
         };
         // the newer of the two wins, so a Redis that was down or emptied cannot bring back old data
         let stamp = |t: &Option<String>| {
             t.as_deref().and_then(|t| serde_json::from_str::<serde_json::Value>(t).ok()).and_then(|v| v["__saved"].as_u64()).unwrap_or(0)
         };
+        // one that was removed here is not brought back by a Redis that was away then
+        let from_redis = from_redis.and_then(|(key, text)| {
+            let gone = self.records().map_or(0, |s| s.text_gone("save", &key));
+            let text = Some(text);
+            if gone > 0 && stamp(&text) <= gone { None } else { text }
+        });
         let Some(text) = (if from_redis.is_some() && stamp(&from_redis) > stamp(&from_file) { from_redis } else { from_file.or(from_redis) }) else {
             return Ok(false);
         };

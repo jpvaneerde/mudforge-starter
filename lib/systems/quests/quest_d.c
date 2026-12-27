@@ -173,8 +173,15 @@ void advance(object who, string id) {
         "/daemon/message_d"->send(who, pays ? "quest_done_pays" : "quest_done", ({ q->query_title(), q->query_xp(), q->query_gold() }));
         if (pays) {
             who->grant(q->query_xp(), q->query_gold());
-            foreach (string path in q->query_items())
-                who->receive(clone_object(path));
+            // (a thing that does not load is told of, and the quest is done all the same: else it could be done and paid again)
+            foreach (string path in q->query_items()) {
+                object gift;
+                string slip = catch(gift = clone_object(path));
+                if (gift)
+                    who->receive(gift);
+                else
+                    "/daemon/admin_d"->caught("quests.log", id + ": cannot give " + path + ": " + slip);
+            }
             "/daemon/system_d"->ask("achievement_d", "count", ({ who->query_name(), "quests", 1 }));
         }
         st["at"] = time();

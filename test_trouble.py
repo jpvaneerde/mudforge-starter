@@ -69,6 +69,23 @@ with Game(5690) as g:
     g.check("and players go on once it is mended", "The way is open again" in out and "Village Square" in out, out)
     if g.failed: code = 1
 
+# ---- a slip in what a monster leaves, in a shop and in what a quest gives does not stop the rest
+with Game(5690) as g:
+    A = "/area/testworld/"
+    g.put(A + "mob/slip.c", f'inherit "std/foe";\nvoid create() {{ ::create(); setup("a slip", "slip", 1); max_hp = 1; hp = 1; loot = ([ "{A}item/nosuch": 100, "{A}item/torch": 100 ]); }}\n')
+    g.put(A + "room/slip.c", f'inherit "std/shop";\nvoid create() {{ ::create(); set_short("Slip"); add_stock("{A}item/nosuch"); add_stock("{A}item/torch"); add_spawn("{A}mob/slip", 1); }}\n'
+          'void init() { add_action("begin", "begin"); }\nint begin() { "/daemon/system_d"->ask("quest_d", "start", ({ this_player(), "slip" })); return 1; }\n')
+    g.put(A + "quest/slip.c", f'inherit "systems/quests/quest";\nvoid create() {{ set_id("slip"); set_title("Slip"); add_step(([ "text": "Kill it.", "type": "kill", "target": "slip" ])); set_reward(7, 3); set_items(({{ "{A}item/nosuch", "{A}item/torch" }})); }}\n')
+    g.start(MUD_IP_PER_MINUTE="50"); boss, vera = g.player("boss"), g.player("vera")
+    boss.send(f"goto {A}room/slip"); boss.send("setgold vera 500"); boss.send("summon vera")
+    out = vera.send("list"); g.check("a shop sells the rest", "torch" in out and "went wrong" not in out, out)
+    out = vera.send("buy torch"); g.check("and it can be bought", "You buy" in out, out); vera.send("drop torch")
+    vera.send("begin"); out = vera.send("kill slip") + vera.read(8); g.check("the monster dies and leaves the rest", "A slip dies" in out and "drops" in out, out)
+    out = vera.send("i"); g.check("a quest is paid once, with what does work", "Gold 5" in out and "pitch torch" in out and "Current" not in vera.send("quests") and "cannot give" in g.read("/data/log/quests.log"), out)
+    out = boss.send("look"); g.check("it does not stay behind", "  A slip" not in out, out)
+    out = boss.send("errors"); g.check("'errors' tells of both", "room/slip has something in stock" in out and "mob/slip" in out, out)
+    if g.failed: code = 1
+
 # ---- names, and someone who wants to be forgotten
 with Game(5690) as g:
     g.put("/game/etc/names.txt", "rudeword|part\n-owner\n"); g.data_ok(); g.start(MUD_IP_PER_MINUTE="200", MUD_IP_CONNECTIONS="50")

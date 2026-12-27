@@ -274,11 +274,13 @@ MESSAGES = "\n".join(read_text(p) for p in glob.glob(LIB + "/**/messages.txt", r
 def unasked(where, line, text, word, among):
     """something of this game that nothing uses: a mistake when it looks like a name there is, else a remark (of a system that was taken out, say)"""
     close = difflib.get_close_matches(word, sorted(among), 1, 0.75)
+    where = getattr(line, "file", None) or where
     if close: problem(where, line, f"{text} '{word}' (is it {close[0]}?)")
     else: notes.append(f"{where}{':' + str(line) if line else ''}: {text} '{word}'")
 def near(where, line, text, word, among, how=0.75):
     """a word that may be anything, but looks like one that means something"""
-    close = [] if word in among else difflib.get_close_matches(word, sorted(among), 1, how)
+    # (one that the game's own code asks for has a meaning)
+    close = [] if word in among or '"' + word + '"' in CODE else difflib.get_close_matches(word, sorted(among), 1, how)
     if close: problem(where, line, f"{text} '{word}' (is it {close[0]}?)")
 for where, its in (("/etc/game.txt", game), ("/etc/rules.txt", rules)):
     for _, f in rows("/etc/limits.txt"):
@@ -674,8 +676,9 @@ for n, f in rows("/etc/web.txt"):
     if colour and colour.lower() not in CSS and not re.fullmatch(r"#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|[a-z-]+\(.*\)", colour): problem("/etc/web.txt", n, f"{f[1]}: '{colour}' is not a colour of CSS")
     if f[0] == "ansi" and not (f[1].isdigit() and int(f[1]) < 16): problem("/etc/web.txt", n, f"ansi: '{f[1]}' is not a number from 0 to 15")
     if f[0] == "colour": near("/etc/web.txt", n, "the page has no colour", f[1], {"bg", "panel", "line", "text", "dim", "ok", "warn", "down", "button", "target"}, 0.6)
-    known = set(LAST) | set(TYPED) | set(skills) | ways | {s[0] for _, s in rows("/etc/socials.txt")}
-    if f[0] == "button" and len(f) > 3 and f[3].split(" ")[0] not in known: unasked(n.file, n, f"button {f[1]}: there is no command", f[3].split(" ")[0], known)
+    # (a room or a thing may have a command of its own)
+    known = set(LAST) | set(TYPED) | set(skills) | ways | {s[0] for _, s in rows("/etc/socials.txt")} | {d[2] for _, d in rows("/etc/directions.txt") if len(d) > 2} | set(re.findall(r'add_action\([^;]*?,\s*"([^"]+)"', CODE))
+    if f[0] == "button" and len(f) > 3 and f[3].split(" ")[0] not in known and (f[3][:1].isalnum() or f[3][:1] not in known): unasked(n.file, n, f"button {f[1]}: there is no command", f[3].split(" ")[0], known)
     if f[0] == "button" and len(f) > 4 and f[4] and f[4] not in FEATURES: problem("/etc/web.txt", n, f"button {f[1]}: feature '{f[4]}' is unknown")
 
 LANGS = sorted({os.path.basename(d) for g in ("", "/game") for d in glob.glob(LIB + g + "/lang/*") if os.path.isdir(d)})
@@ -886,19 +889,73 @@ for n, f in renamed:
     if not there and not any(g[0] == kind and (g[1] == new or kind == "file" and g[1].endswith("/") and new.startswith(g[1])) for _, g in renamed):
         problem("/etc/renamed.txt", n, f"{kind} '{new}' is not there")
 
+# ---- what rooms, things, monsters and quests name in their code: a slip there is found by nobody until a player meets it
+def bare(text): return re.sub(r"(?m)(^|\s)//.*", "", re.sub(r"/\*.*?\*/", lambda m: "\n" * m[0].count("\n"), text, flags=re.S))
+WRITTEN = {p[len(LIB):].replace(os.sep, "/"): bare(read_text(p)) for p in SOURCES}
+ALL = "\n".join(WRITTEN.values())
+ASKED = set(re.findall(r'query_prop\(\s*"(\w+)"', ALL))
+CLASSES, TYPES = {f[0] for _, f in rows("/etc/classes.txt")}, {f[0] for _, f in rows("/etc/damage_types.txt")}
+KINDS = {f[0] for _, f in table_of("quests", "steps.txt")}
+QUESTS = set(re.findall(r'set_id\(\s*"([^"]+)"', ALL))
+FUNCTIONS = set(re.findall(r"(?m)^[ \t]*(?:(?:private|varargs|static|nomask|public|protected)\s+)*(?:void|int|string|object|mapping|mixed|float|status|closure)\s*\*?\s*(\w+)\s*\(", ALL))
+ELSEWHERE = "\n".join(t for p, t in WRITTEN.items() if "/quest/" not in p) + "\n".join('"' + x + '"' for _, f in rows("/map/fauna.txt") for x in f)
+for path, code in WRITTEN.items():
+    def each(pattern):
+        for m in re.finditer(pattern, code): yield code.count("\n", 0, m.start(1)) + 1, m
+    for n, m in each(r'"(/(?:area|room|std|obj|daemon|systems|game)/[\w/.-]*\w)"(?!\s*\+)'):
+        there = [LIB + g + m[1] + x for g in ("", "/game") for x in ("", ".c", ".h", ".txt")]
+        if not any(map(os.path.exists, there)) and "/built" not in m[1] and not path.startswith("/test/") and not (m[1].startswith("/game/") and m[1].endswith(".txt")): problem(path, n, f"{m[1]} is not a file")
+    for n, m in each(r'set_prop\(\s*"(\w*[a-z])"'):
+        if m[1] not in ASKED and path.startswith(("/area/", "/room/", "/game/")): unasked(path, n, "nothing asks for a property", m[1], ASKED)
+    for n, m in each(r'\btrain\(\s*"(\w+)"'):
+        if m[1] not in CLASSES: problem(path, n, f"train: '{m[1]}' is not a class of classes.txt")
+    for n, m in each(r'set_(?:resist|damage_type)\(\s*"(\w+)"'):
+        if m[1] not in TYPES: problem(path, n, f"'{m[1]}' is not a kind of damage of damage_types.txt")
+    for n, m in each(r'->(?:tune|price|price_pm)\(\s*"(\w+)"'):
+        if m[1] not in rules and path != "/obj/rules.c": unasked(path, n, "rules.txt has no setting", m[1], rules)
+    for n, m in each(r'(?:call_out|add_action)\(\s*"(\w+)"'):
+        if m[1] not in FUNCTIONS: problem(path, n, f"there is no function {m[1]}()")
+    for n, m in each(r'"/daemon/system_d"->ask\(\s*"(\w+)"\s*,\s*"(\w+)"'):
+        its = [t for p, t in WRITTEN.items() if "/systems/" in p and p.endswith("/" + m[1] + ".c")]
+        if its and not re.search(r"(?m)^[^\s/][^\n(;]*\b%s\(" % m[2], "\n".join(its)): problem(path, n, f"{m[1]} has no function {m[2]}()")
+    if "/systems/quests" not in SYSTEMS or path.startswith("/systems/quests/"): continue
+    for n, m in each(r'"quest_d"\s*,\s*"\w+"\s*,\s*\(\{\s*\w+(?:\(\))?\s*,\s*"([^"]+)"|\bset_after\(\s*"([^"]+)"'):
+        if (m[1] or m[2]) not in QUESTS: problem(path, n, f"there is no quest '{m[1] or m[2]}'")
+    for n, m in each(r"offers\(\)\s*\{\s*return\s*\(\{([^{}]*)\}\)"):
+        for x in re.findall(r'"([^"]+)"', m[1]):
+            if x not in QUESTS: problem(path, n, f"there is no quest '{x}'")
+    for n, m in each(r"add_step\(\s*\(\[(.*?)\]\)\s*\)"):
+        step = dict(re.findall(r'"(\w+)"\s*:\s*("[^"]*"|\w+)', m[1]))
+        kind, target = step.get("type", "").strip('"'), step.get("target", "")
+        for word in step:
+            if word not in ("text", "type", "target", "need") and f'["{word}"]' not in ALL: problem(path, n, f"a step has no '{word}' (it has text, type, target and need)")
+        if '"text"' not in m[1] or '"type"' not in m[1]: problem(path, n, "a step needs a text and a type")
+        elif step["type"].startswith('"') and kind not in KINDS: problem(path, n, f"'{kind}' is not a type of steps.txt, so this step can never be done")
+        elif target.startswith('"') and kind == "skill" and target.strip('"') not in skills: problem(path, n, f"there is no skill {target}")
+        elif target.startswith('"') and kind not in ("skill", "level", "manual"):
+            for x in target.strip('"').split(":" if kind == "deliver" else "\0"):
+                if x and x[0] != "/" and '"' + x + '"' not in ELSEWHERE: problem(path, n, f"nothing in the game is a '{x}', so this step can never be done")
+
 # ---- files of the game's own layer that nothing reads: a name that is misspelled leaves out everything in the file
 if os.path.isdir(LIB + "/game"):
-    READ = {"system.txt", "schema.txt", "game.txt", "rules.txt", "terrain.txt", "zonemap.txt", "terrain_text.txt"} | set(re.findall(r"([\w-]+\.(?:txt|csv))\"", CODE))
     def tables(folder): return {os.path.basename(p) for p in schema if p.startswith(folder)}
     def unread(folder, among):
         for p in sorted(glob.glob(LIB + folder + "*")):
             name = os.path.basename(p)
-            if os.path.isfile(p) and not name.endswith((".c", ".h", ".md")) and name not in among: unasked(folder + name, 0, "nothing reads a file", name, among)
-    unread("/game/etc/", tables("/etc/") | READ - tables("/map/"))
+            # code and pages are found by others; what an editor leaves behind does no harm
+            if not os.path.isfile(p) or name in among or name.endswith((".c", ".h", ".md", "~", ".bak", ".orig", ".swp", ".tmp", ".old")): continue
+            stem = {x.rsplit(".", 1)[0]: x for x in among}
+            close = [x for x in among if x.lower() == name.lower() or x == name + ".txt" or name == x + ".txt"] or [stem[x] for x in difflib.get_close_matches(name.rsplit(".", 1)[0], sorted(stem), 1, 0.75)]
+            home = [os.path.dirname(x) for x in schema if os.path.basename(x) == name]
+            if close: problem(folder + name, 0, f"nothing reads a file '{name}' (is it {close[0]}?)")
+            elif home: problem(folder + name, 0, f"nothing reads it here: it belongs in /game{home[0]}/")
+            else: notes.append(f"{folder}{name}: nothing reads a file '{name}'")
+    PLAIN = {"schema.txt", "game.txt", "rules.txt"} | set(re.findall(r"/etc/([\w-]+\.(?:txt|csv))\"", CODE))
+    unread("/game/etc/", tables("/etc/") | PLAIN)
     for base in MAPS: unread("/game" + base, tables("/map/") | {"terrain.txt", "zonemap.txt", "terrain_text.txt"})
     for d in SYSTEMS:
         mine = LIB + "/game" + d
-        unread("/game" + d + "/", tables("/etc/") | tables(d + "/") | READ - tables("/map/"))
+        unread("/game" + d + "/", tables("/etc/") | tables(d + "/") | PLAIN | {"system.txt"} | {x for x in re.findall(r"([\w-]+\.(?:txt|csv))\"", CODE) if not any(os.path.basename(p) == x for p in schema)})
         if os.path.isdir(mine) and not os.path.isdir(LIB + d) and not glob.glob(mine + "/*.c") and not os.path.isfile(mine + "/system.txt"):
             unasked("/game" + d + "/", 0, "there is no system", d[9:], {x[9:] for x in SYSTEMS if x != d})
     for p in sorted(glob.glob(LIB + "/game/*")):

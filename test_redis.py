@@ -16,7 +16,8 @@ testworld.install(tmp + "/lib")
 _rp=tmp + "/lib" + "/obj/rules.c"; _t=open(_rp).read(); open(_rp, "w").write(_t.replace('string query_tutorial_room() { return "/daemon/config_d"->get("tutorial_room"); }', 'string query_tutorial_room() { return 0; }'))
 os.makedirs(tmp + "/lib/wizards/eve", exist_ok=True)
 calls = 'string t(string w) { return catch(r = redis_cmd(explode(w, " "))) ? "ERR" : sprintf("%O", r); }\nmixed r;\n'
-open(tmp + "/lib/room/rd.c", "w").write('inherit "std/room";\nvoid create() { set_short("Rd"); }\nvoid init() { add_action("go", "rd"); add_action("sv", "sv"); add_action("ld", "ld"); add_action("ss", "ss"); add_action("sl", "sl"); }\n' + calls +
+open(tmp + "/lib/room/rd.c", "w").write('inherit "std/room";\nvoid create() { set_short("Rd"); }\nvoid init() { add_action("go", "rd"); add_action("sv", "sv"); add_action("ld", "ld"); add_action("ss", "ss"); add_action("sl", "sl"); add_action("sx", "sx"); add_action("dd", "dd"); }\n' + calls +
+    'int sx() { store_sync("t", ([ "c": 1 ])); write("synced\\n"); return 1; }\nint dd() { delete_data("jobs"); write("gone\\n"); return 1; }\n' +
     'int ss() { store_sync("t", ([ "a": 1, "c": ([ "deep": ({ 2 }) ]) ])); write("synced\\n"); return 1; }\n' +
     'int sl() { write("S " + sprintf("%O", store_load("t")) + "\\n"); return 1; }\n' +
     'int go(string w) { mixed e = catch(r = redis_cmd(explode(w, " "))); write("R " + (e ? "ERR " + e : sprintf("%O", r)) + "\\n"); return 1; }\n' +
@@ -82,6 +83,22 @@ a.send("ss"); check("store records are mirrored in Redis", '"a"' in redis("hkeys
 redis("hset", "mud:store:root/t", '"b"', '{"at":99999999999999,"value":7}')
 out = a.send("sl"); check("a record only Redis has comes back", 'b: 7' in out and 'a: 1' in out)
 a.send("goto /wizards/eve/rd"); check("a wizard's code cannot use Redis", "ERR" in a.send("rd get score"))
+# what is removed while Redis is away does not come back from it
+import signal
+a.send("goto /room/rd"); a.send("ss"); a.send("sv"); rs.send_signal(signal.SIGSTOP)
+b = C("anna"); b.send("quit anyway"); rs.send_signal(signal.SIGCONT); time.sleep(6); a.send("saveall")
+b = C("anna"); b.send("quit anyway", 1); check("a character is in Redis", "anna" in redis("get", "mud:save:/data/players/anna.o"))
+rs.send_signal(signal.SIGSTOP); a.send("sx", 2); a.send("dd", 2); out = a.send("erase anna yes", 3); rs.send_signal(signal.SIGCONT)
+check("what was removed is still in Redis then", '"a"' in redis("hkeys", "mud:store:root/t") and redis("get", "mud:save:/data/players/anna.o") != "")
+game.kill(); game.wait(); game = subprocess.Popen(["target/release/mudforge"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1.5)
+a = C("boss"); a.send("goto /room/rd"); out = a.send("sl"); check("a removed record stays away after a restart", "a: 1" not in out and "S " in out)
+out = a.send("ld"); check("so does removed data", "1, 2, 3" not in out)
+time.sleep(2); check("and Redis is told as soon as it can be", '"a"' not in redis("hkeys", "mud:store:root/t") and redis("get", "mud:save:/data/players/anna.o") == "" and redis("get", "mud:save:data/store/root/jobs") == "")
+check("an erased character stays erased", "no such player" in a.send("stat anna"))
+# a Redis that is there but full
+redis("config", "set", "maxmemory", "1"); a.send("saveall"); out = a.send("errors"); check("a Redis that takes no saves is told of", "Redis takes no saves" in out)
+redis("config", "set", "maxmemory", "0"); a.send("saveall"); a.send("saveall"); check("and that it does again", "Redis takes saves again" in a.send("errors"))
+a.send("goto /wizards/eve/rd")
 # Redis goes away
 rs.terminate(); rs.wait(); time.sleep(0.3)
 t0 = time.time(); out = a.send("look", 1)

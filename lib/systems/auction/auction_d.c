@@ -238,7 +238,7 @@ string command(object who, string arg) {
                 returned[name] += ({ e });
         }
         save();
-        return out == "" ? "/daemon/message_d"->text("auction_nothing_is_waiting_for", ({ })) + "\n" : out + (sizeof(returned[name]) ? "/daemon/message_d"->text("auction_some_things_stay_until", ({ })) + "\n" : "");
+        return out == "" && !sizeof(returned[name]) ? "/daemon/message_d"->text("auction_nothing_is_waiting_for", ({ })) + "\n" : out + (sizeof(returned[name]) ? "/daemon/message_d"->text("auction_some_things_stay_until", ({ })) + "\n" : "");
     }
     return "/daemon/message_d"->text("auction_auction_list_word_sell", ({ FEE_PERCENT, CUT_PERCENT })) + "\n";
 }

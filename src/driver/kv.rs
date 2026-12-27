@@ -14,8 +14,10 @@ pub struct Kv {
     down_until: Option<Instant>,
     /// it did not answer the last time it was asked
     out: bool,
-    /// that it stopped answering, or answers again, for the administrator ('errors'); once each time
-    pub news: Option<&'static str>,
+    /// it answers, but took no save the last time (it is full, say)
+    refuses: bool,
+    /// that it stopped answering or taking saves, or does so again, for the administrator ('errors'); once each time
+    pub news: Vec<String>,
     /// saves go here too (MUD_REDIS_SAVES=0 keeps Redis for scripts only)
     pub saves: bool,
 }
@@ -39,7 +41,7 @@ impl Kv {
             }
         };
         let saves = crate::number("MUD_REDIS_SAVES", 1) != 0;
-        let mut kv = Kv { client, conn: None, down_until: None, out: false, news: None, saves };
+        let mut kv = Kv { client, conn: None, down_until: None, out: false, refuses: false, news: vec![], saves };
         match kv.connection() {
             Some(_) => println!("Redis connected{}.", if saves { ", saves are kept there too" } else { "" }),
             None => eprintln!("Redis is not answering yet; the game carries on with files and retries."),
@@ -52,7 +54,7 @@ impl Kv {
         self.down_until = Some(Instant::now() + RETRY_AFTER);
         if !self.out {
             self.out = true;
-            self.news = Some("Redis does not answer. The game goes on, and saves to its files; it keeps trying.");
+            self.news.push("Redis does not answer. The game goes on, and saves to its files; it keeps trying.".into());
         }
     }
 
@@ -72,7 +74,7 @@ impl Kv {
                     self.down_until = None;
                     if self.out {
                         self.out = false;
-                        self.news = Some("Redis answers again.");
+                        self.news.push("Redis answers again.".into());
                     }
                 }
                 Err(_) => self.lost(),
@@ -97,6 +99,26 @@ impl Kv {
         }
     }
 
+    /// What came of a save: true when Redis has it. A Redis that is there but takes nothing is told of once.
+    fn took(&mut self, answer: Result<redis::Value, String>) -> bool {
+        match answer {
+            Ok(_) => {
+                if std::mem::take(&mut self.refuses) {
+                    self.news.push("Redis takes saves again.".into());
+                }
+                true
+            }
+            Err(e) => {
+                if e.starts_with("Redis: ") && !self.refuses {
+                    self.refuses = true;
+                    eprintln!("{e}");
+                    self.news.push(format!("Redis takes no saves; they are in the files only. It says: {}", &e[7..]));
+                }
+                false
+            }
+        }
+    }
+
     pub fn get_text(&mut self, key: &str) -> Option<String> {
         match self.run(redis::cmd("GET").arg(format!("mud:save:{key}"))) {
             Ok(redis::Value::BulkString(b)) => String::from_utf8(b).ok(),
@@ -105,18 +127,14 @@ impl Kv {
     }
 
     pub fn set_text(&mut self, key: &str, text: &str) -> bool {
-        match self.run(redis::cmd("SET").arg(format!("mud:save:{key}")).arg(text)) {
-            Ok(_) => true,
-            Err(e) => {
-                eprintln!("{e}");
-                false
-            }
-        }
+        let answer = self.run(redis::cmd("SET").arg(format!("mud:save:{key}")).arg(text));
+        self.took(answer)
     }
 
     /// A record store's mirror: one Redis hash per store.
     pub fn store_put(&mut self, store: &str, field: &str, text: &str) {
-        let _ = self.run(redis::cmd("HSET").arg(format!("mud:store:{store}")).arg(field).arg(text));
+        let answer = self.run(redis::cmd("HSET").arg(format!("mud:store:{store}")).arg(field).arg(text));
+        self.took(answer);
     }
 
     pub fn store_remove(&mut self, store: &str, field: &str) {
@@ -137,6 +155,29 @@ impl Kv {
                 _ => None,
             }).collect(),
             _ => vec![],
+        }
+    }
+
+    /// Makes sure that Redis has no copy left of something that was removed at a time. False when it could not be asked.
+    /// A copy that is newer was made again since, and stays.
+    pub fn forget(&mut self, store: &str, key: &str, at: u64) -> bool {
+        let text = store.starts_with(crate::driver::store::TEXT);
+        let (name, stamp) = if text { (format!("mud:save:{key}"), "__saved") } else { (format!("mud:store:{store}"), "at") };
+        let mut look = redis::cmd(if text { "GET" } else { "HGET" });
+        look.arg(&name);
+        let mut take = redis::cmd(if text { "DEL" } else { "HDEL" });
+        take.arg(&name);
+        if !text {
+            look.arg(key);
+            take.arg(key);
+        }
+        match self.run(&mut look) {
+            Ok(redis::Value::BulkString(b)) => {
+                let made = serde_json::from_slice::<serde_json::Value>(&b).ok().and_then(|j| j.get(stamp)?.as_u64()).unwrap_or(0);
+                made > at || self.run(&mut take).is_ok()
+            }
+            Ok(_) => true,
+            Err(e) => e.starts_with("Redis: "),
         }
     }
 

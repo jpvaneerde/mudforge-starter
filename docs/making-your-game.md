@@ -312,7 +312,7 @@ two `errors` and `tools/check_data.py` name the file, since letters like é may 
 i whole number, n number or empty, p key=number pairs, l list, r rest of line). `/daemon/data_d` checks every row it loads and writes
 what is wrong to `data/log/data.log`; the row is skipped, the game still starts. `python3 tools/check_data.py` checks the same files
 without a server, plus the references between them (a skill's class exists, a room path is a file, a message key is defined...), and small slips: a price or a list that is no number, a word that means nothing there, a creature or a square that
-is not there, a file in `lib/game` that nothing reads because its name is misspelled. It names the file that the row is in, yours or the starter's,
+is not there, a file, class, property, quest or function that a room, monster or quest names and that does not exist, a quest step that nobody can do, a file in `lib/game` that nothing reads because its name is misspelled. It names the file that the row is in, yours or the starter's,
 and calls a starter file of which you keep an older copy just that. A line that begins with `note:` is a remark, not a mistake.
 
 A help page may show a setting: `{rule:recall_minutes}`; and `{hands}`, `{kinds}`, `{classes}`, `{directions}` and `{attributes}` follow the tables. So it stays true when you change them.

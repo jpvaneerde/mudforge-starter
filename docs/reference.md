@@ -435,7 +435,8 @@ player attacks anyone.
 Set `MUD_REDIS_URL` (for example `redis://mudforge-redis:6379`) and every save is also written to Redis,
 under `mud:save:`. When a character is loaded, the newer of the file and the Redis copy is used, so a
 Redis that was down or emptied cannot bring old data back. The files stay the safe copy: with Redis down
-the game carries on (it stops trying for 5 seconds after a failure) and saves still reach the files. `errors` says when Redis stops answering and when it is back.
+the game carries on (it stops trying for 5 seconds after a failure) and saves still reach the files. `errors` says when Redis stops answering or takes no saves (it is full, say), and when that is over.
+What is removed while Redis is away (a sold thing, a lifted ban, an erased character) is remembered in `data/db/store.sqlite` and removed there as soon as it is back, so an old copy never returns. That note goes a week later.
 `MUD_REDIS_SAVES=0` keeps Redis for scripts only.
 
 Trusted code (not wizards) can use it from scripts: `redis_enabled()` and `redis_cmd(({ "INCR", "kills" }))`.

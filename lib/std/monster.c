@@ -653,6 +653,7 @@ void die(object killer) {
     object room = environment();
     object *fighters = ({ });
     int count;
+    string slip;
     "/daemon/message_d"->send_room(room, "monster_dies", ({ capitalize(short()) }));
     // a wizard's monster outside its maker's rooms leaves nothing and pays nothing
     if ("/daemon/event_d"->is_wizards(this_object()) && !"/daemon/event_d"->is_wizards(room)) {
@@ -684,7 +685,10 @@ void die(object killer) {
     }
     foreach (string path in keys(loot))
         if (random(100) < loot[path]) {
-            object item = clone_object(path);
+            object item;
+            // something that does not load is told of when the monster is gone: it must not stay behind half dead
+            if ((slip = catch(item = clone_object(path)) || slip) && !item)
+                continue;
             move_object(item, room);
             item->lie(60 * "/obj/rules"->query_litter_minutes());
             "/daemon/message_d"->send_room(room, "monster_drops", ({ capitalize(short()), item->short() }));
@@ -692,4 +696,6 @@ void die(object killer) {
     if (home)
         home->respawn_later();
     destruct(this_object());
+    if (slip)
+        error(slip);
 }

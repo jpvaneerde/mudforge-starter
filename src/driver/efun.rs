@@ -935,6 +935,9 @@ impl Driver {
                 if let (Some(kv), Some(key)) = (self.kv.as_mut().filter(|k| k.saves), key) {
                     kv.delete_text(&key);
                 }
+                if let Some(key) = self.save_key(&path).filter(|k| k.ends_with(".o")) {
+                    self.records()?.text_removed("save", &key);
+                }
                 return flag(std::fs::remove_file(path).is_ok());
             }
             "update" => {
@@ -1483,9 +1486,7 @@ impl Driver {
                     return Err("store names are lower case letters, digits and _.-".into());
                 }
                 let full = format!("{}/{}", this.uid, store_name);
-                if self.store.is_none() {
-                    self.store = Some(crate::driver::store::Store::open(&self.lib.join("data/db/store.sqlite"))?);
-                }
+                self.records()?;
                 if name == "store_load" {
                     let mut rows: std::collections::HashMap<String, (u64, String)> = std::collections::HashMap::new();
                     for (k, v, at) in self.store.as_mut().unwrap().load(&full)? {
@@ -1493,10 +1494,12 @@ impl Driver {
                     }
                     // the Redis copy of a record wins when it is newer, or when the file has lost it
                     let mut newer = vec![];
+                    let gone = self.records()?.gone(&full);
                     if let Some(kv) = self.kv.as_mut().filter(|k| k.saves) {
                         for (k, text) in kv.store_all(&full) {
                             if let Some((at, v)) = crate::driver::store::unwrap(&text) {
-                                if rows.get(&k).is_none_or(|(had, _)| at > *had) {
+                                // (not one that was removed here while Redis was away)
+                                if gone.get(&k).is_none_or(|then| at > *then) && rows.get(&k).is_none_or(|(had, _)| at > *had) {
                                     rows.insert(k.clone(), (at, v.clone()));
                                     newer.push((k, v));
                                 }
@@ -1567,7 +1570,9 @@ impl Driver {
                         .filter_map(|e| e.file_name().to_str().and_then(|n| n.strip_suffix(".json")).map(str::to_string)).collect();
                     if let Some(kv) = self.kv.as_mut().filter(|k| k.saves) {
                         let prefix = redis_key("");
-                        keys.extend(kv.keys_with(&prefix).into_iter().filter_map(|k| k.strip_prefix(&prefix).map(str::to_string)));
+                        let there: Vec<String> = kv.keys_with(&prefix).into_iter().filter_map(|k| k.strip_prefix(&prefix).map(str::to_string)).collect();
+                        let gone = self.records()?.gone(&format!("{}{uid}", crate::driver::store::TEXT));
+                        keys.extend(there.into_iter().filter(|k| !gone.contains_key(&redis_key(k))));
                     }
                     keys.sort();
                     keys.dedup();
@@ -1594,6 +1599,8 @@ impl Driver {
                             Some(kv) => kv.get_text(&redis_key(&key)).and_then(parse),
                             None => None,
                         };
+                        let gone = self.records()?.text_gone(&uid, &redis_key(&key));
+                        let from_redis = from_redis.filter(|r| gone == 0 || r.0 > gone);
                         let best = match (from_file, from_redis) {
                             (Some(f), Some(r)) => Some(if r.0 > f.0 { r } else { f }),
                             (f, r) => f.or(r),
@@ -1607,6 +1614,7 @@ impl Driver {
                         if let Some(kv) = self.kv.as_mut().filter(|k| k.saves) {
                             kv.delete_text(&redis_key(&key));
                         }
+                        self.records()?.text_removed(&uid, &redis_key(&key));
                         Value::Int(std::fs::remove_file(path).is_ok() as i64)
                     }
                     _ => {
