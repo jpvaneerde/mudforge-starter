@@ -6,6 +6,9 @@
 //! mapping back. Each object's records live under its uid, so a wizard's code has its own stores.
 //! When Redis keeps saves, every written record is mirrored there as well, and the newer copy of a
 //! record wins when it is read back.
+//!
+//! What is removed leaves a note behind (the table `gone`): a Redis that was away at that moment still has
+//! the record, and it must not come back from there. The note goes a week after Redis was told.
 
 use rusqlite::{params, Connection};
 use serde_json::Value as Json;
@@ -16,8 +19,15 @@ use std::hash::{Hash, Hasher};
 /// The largest single record. A store may hold any number of them.
 pub const MAX_RECORD: usize = 1024 * 1024;
 
+/// The notes about saves and data files (which are texts of their own in Redis) are kept under this name and whose they are.
+pub const TEXT: &str = "text:";
+
+const DAY: u64 = 24 * 3600 * 1000;
+
 pub struct Store {
     conn: Connection,
+    /// Redis keeps saves for this game, or did so once: what is removed has to be remembered
+    mirrored: bool,
     /// store : (record key : hash of what was last written)
     written: HashMap<String, HashMap<String, u64>>,
 }
@@ -33,7 +43,7 @@ pub fn now_ms() -> u64 {
 }
 
 impl Store {
-    pub fn open(path: &std::path::Path) -> Result<Store, String> {
+    pub fn open(path: &std::path::Path, mirrored: bool) -> Result<Store, String> {
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
         }
@@ -44,10 +54,60 @@ impl Store {
              PRAGMA synchronous = FULL;
              CREATE TABLE IF NOT EXISTS records (
                  store TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL, at INTEGER NOT NULL,
+                 PRIMARY KEY (store, key));
+             CREATE TABLE IF NOT EXISTS gone (
+                 store TEXT NOT NULL, key TEXT NOT NULL, at INTEGER NOT NULL, told INTEGER NOT NULL,
                  PRIMARY KEY (store, key));",
         )
         .map_err(|e| e.to_string())?;
-        Ok(Store { conn, written: HashMap::new() })
+        // the row without a name says that there was a Redis once
+        if mirrored {
+            conn.execute("INSERT OR IGNORE INTO gone (store, key, at, told) VALUES ('', '', 0, 2)", []).map_err(|e| e.to_string())?;
+        }
+        let mirrored = conn.query_row("SELECT COUNT(*) FROM gone WHERE store = ''", [], |r| r.get::<_, i64>(0)).unwrap_or(0) > 0;
+        Ok(Store { conn, mirrored, written: HashMap::new() })
+    }
+
+    /// Removed records that Redis may still have: key and when.
+    pub fn gone(&self, store: &str) -> HashMap<String, u64> {
+        let Ok(mut stmt) = self.conn.prepare("SELECT key, at FROM gone WHERE store = ?1") else { return HashMap::new() };
+        let rows = stmt.query_map(params![store], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)? as u64)));
+        rows.map(|list| list.flatten().collect()).unwrap_or_default()
+    }
+
+    /// When a save or a data file was removed; 0 when it was not.
+    pub fn text_gone(&self, whose: &str, key: &str) -> u64 {
+        self.conn
+            .query_row("SELECT at FROM gone WHERE store = ?1 AND key = ?2", params![format!("{TEXT}{whose}"), key], |r| r.get::<_, i64>(0))
+            .unwrap_or(0) as u64
+    }
+
+    /// Notes that a save or a data file was removed.
+    pub fn text_removed(&mut self, whose: &str, key: &str) {
+        if self.mirrored {
+            let store = format!("{TEXT}{whose}");
+            if let Err(e) = note(&self.conn, &store, key, now_ms()).and_then(|_| trim(&self.conn, &store)) {
+                eprintln!("store: {e}");
+            }
+        }
+    }
+
+    /// Some of what Redis has not been told yet.
+    pub fn untold(&self) -> Vec<(String, String, u64)> {
+        let Ok(mut stmt) = self.conn.prepare("SELECT store, key, at FROM gone WHERE told = 0 LIMIT 200") else { return vec![] };
+        let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get::<_, i64>(2)? as u64)));
+        rows.map(|list| list.flatten().collect()).unwrap_or_default()
+    }
+
+    pub fn told(&mut self, list: &[(String, String, u64)]) -> Result<(), String> {
+        let tx = self.conn.transaction().map_err(|e| e.to_string())?;
+        for (store, key, at) in list {
+            tx.execute("UPDATE gone SET told = 1 WHERE store = ?1 AND key = ?2 AND at = ?3", params![store, key, *at as i64]).map_err(|e| e.to_string())?;
+        }
+        let now = now_ms();
+        tx.execute("DELETE FROM gone WHERE (told = 1 AND at < ?1) OR (told = 0 AND at < ?2)", params![now.saturating_sub(7 * DAY) as i64, now.saturating_sub(365 * DAY) as i64])
+            .map_err(|e| e.to_string())?;
+        tx.commit().map_err(|e| e.to_string())
     }
 
     /// What was removed is gone from the disk as well, not only from the tables.
@@ -114,7 +174,15 @@ impl Store {
             .map_err(|e| e.to_string())?;
         }
         for k in &gone {
+            if self.mirrored {
+                // (never before the record itself, also when the clock was set back)
+                let made = tx.query_row("SELECT at FROM records WHERE store = ?1 AND key = ?2", params![store, k], |r| r.get::<_, i64>(0)).unwrap_or(0) as u64;
+                note(&tx, store, k, now_ms().max(made + 1000)).map_err(|e| e.to_string())?;
+            }
             tx.execute("DELETE FROM records WHERE store = ?1 AND key = ?2", params![store, k]).map_err(|e| e.to_string())?;
+        }
+        if !gone.is_empty() {
+            trim(&tx, store).map_err(|e| e.to_string())?;
         }
         tx.commit().map_err(|e| format!("store {store}: {e}"))?;
         let seen = self.written.entry(store.to_string()).or_default();
@@ -126,6 +194,21 @@ impl Store {
         }
         Ok((write, gone))
     }
+}
+
+fn note(conn: &Connection, store: &str, key: &str, at: u64) -> rusqlite::Result<usize> {
+    conn.execute(
+        "INSERT INTO gone (store, key, at, told) VALUES (?1, ?2, ?3, 0) ON CONFLICT (store, key) DO UPDATE SET at = excluded.at, told = 0",
+        params![store, key, at as i64],
+    )
+}
+
+/// A wizard's code may remove as much as it likes; only its last thousand are remembered.
+fn trim(conn: &Connection, store: &str) -> rusqlite::Result<usize> {
+    if store.starts_with("root/") || store == "text:root" || store == "text:save" {
+        return Ok(0);
+    }
+    conn.execute("DELETE FROM gone WHERE store = ?1 AND key NOT IN (SELECT key FROM gone WHERE store = ?1 ORDER BY at DESC LIMIT 1000)", params![store])
 }
 
 /// A record as it is mirrored in Redis: {"at": ms, "value": ...}

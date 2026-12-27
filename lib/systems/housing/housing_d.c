@@ -471,7 +471,8 @@ string command(object who, string arg) {
         got = 0;
         left = ({ });
         foreach (string p in claims[name]["items"]) {
-            if (got < who->free_places() && who->pay(fee)) {
+            // (what does not load any more stays, and costs nothing)
+            if (got < who->free_places() && !catch(load_object(p)) && who->pay(fee)) {
                 ob = clone_object(p);
                 who->receive(ob);
                 got++;

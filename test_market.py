@@ -80,6 +80,12 @@ try:
     a.send("clone /area/testworld/item/leather_cap"); a.send("drop cap"); c.send("goto /room/purse"); c.send("get cap"); c.send("goto /area/testworld/room/market_hall")
     check("a second listing", "Listed a leather cap" in c.send("auction sell cap 100"))
     out=c.send("auction cancel 2")
+    c.read(0.2); a.send("goto /area/testworld/room/market_hall")
+    for n in range(1, 15):      # both hands and the bag
+        a.send("clone /area/testworld/item/torch"); a.send("drop torch")
+        if "You take" not in c.send("get torch"): break
+    full = c.send("auction collect"); check("with full hands it says that things wait", "stay until you have room" in full and "Nothing" not in full)
+    for _ in range(n): c.send("drop torch")
     check("cancel and take back", "Withdrawn" in out and "take back" in c.send("auction collect"))
     # -- mail
     check("no mail", "no mail" in b.send("mail"))

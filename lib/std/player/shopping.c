@@ -23,16 +23,24 @@ private int shop_price(object item) {
 }
 
 private int list_cmd(string arg) {
-    string no;
+    string no, slip, last;
     if (!environment()->is_shop())
         return notify_fail("/daemon/message_d"->text("player_there_is_no_shop", ({  })) + "\n");
     if ((no = "/daemon/event_d"->may("trade", this_object(), environment())))
         return notify_fail(no);
     foreach (string path in environment()->query_stock()) {
-        object item = load_object(path);
-        int price = shop_price(item);
+        object item;
+        int price;
+        // one that does not load leaves the rest for sale, and is told of at the end
+        if ((slip = catch(item = load_object(path))) || !item) {
+            last = slip || last;
+            continue;
+        }
+        price = shop_price(item);
         "/daemon/message_d"->send(this_object(), price ? "player_shop_line" : "player_shop_free", ({ price, item->short() }));
     }
+    if (last)
+        "/daemon/admin_d"->caught("shops.log", file_name(environment()) + " has something in stock that does not work: " + last);
     return 1;
 }
 
@@ -43,8 +51,8 @@ private int buy_cmd(string arg) {
     if (!environment()->is_shop())
         return notify_fail("/daemon/message_d"->text("player_there_is_no_shop", ({  })) + "\n");
     foreach (string path in environment()->query_stock()) {
-        object item = load_object(path);
-        if (!arg || !item->id(arg))
+        object item;
+        if (catch(item = load_object(path)) || !item || !arg || !item->id(arg))
             continue;
         no = "/daemon/event_d"->may("trade", this_object(), environment()) || "/daemon/event_d"->may("buy", this_object(), item);
         if (no)
