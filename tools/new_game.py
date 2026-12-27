@@ -137,9 +137,17 @@ def blob(data):
     return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
 
 
+def own_areas(root):
+    """the areas a game made itself (lib/area/<name>), for when the new game is made from a game: they need that game's own lists"""
+    path, areas = os.path.join(root, RECORD), os.path.join(root, "lib", "area")
+    if not os.path.isfile(path): return []
+    came = {n.split("/")[2] for n in json.loads(read_text(path))["files"] if n.startswith("lib/area/")}
+    return [a for a in sorted(os.listdir(areas)) if a not in came and os.path.isdir(os.path.join(areas, a))]
+
+
 def starter_files(root, demo=False):
     """the files of a starter that a game gets, and that stay the starter's: not the demo, nor what a game writes itself"""
-    apart = ["README.md", "lib/game/", "lib/data/", "lib/wizards/", "lib/area/built/", "lib/room/built/"] + ([] if demo else ["lib/area/demo/"])
+    apart = ["README.md", "lib/game/", "lib/data/", "lib/wizards/", "lib/area/built/", "lib/room/built/"] + ([] if demo else ["lib/area/demo/"]) + [f"lib/area/{a}/" for a in own_areas(root)]
     if os.path.isdir(os.path.join(root, ".git")) or os.path.isfile(os.path.join(root, ".git")):
         names = subprocess.run(["git", "ls-files", "-z", "-c", "-o", "--exclude-standard"], cwd=root, capture_output=True, check=True).stdout.decode().split("\0")
     else:
@@ -181,7 +189,7 @@ def make(target, name):
     if os.path.abspath(target).startswith(SOURCE + os.sep):
         sys.exit("Put the new game outside the starter's own folder.")
     lib = os.path.join(SOURCE, "lib")
-    player_made = [os.path.join(lib, p) for p in ("data", "wizards", "area/demo", "area/built", "game")]
+    player_made = [os.path.join(lib, p) for p in ["data", "wizards", "area/demo", "area/built", "game"] + ["area/" + a for a in own_areas(SOURCE)]]
 
     def skip(folder, names):
         return [n for n in names if n in LEAVE or os.path.join(folder, n) in player_made]

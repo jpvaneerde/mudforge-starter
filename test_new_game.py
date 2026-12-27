@@ -47,6 +47,21 @@ try:
     send(s,"up"); out=send(s,"list"); check("the inn sells potions", "potion" in out, out)
 finally:
     p.terminate(); p.wait()
+# an area of this game's own leans on its own layer: here a trainer of its own class, and a shop with a thing only the demo area has
+def put(path,text): os.makedirs(os.path.dirname(lib+path),exist_ok=True); open(lib+path,"w",encoding="utf-8").write(text)
+sound=lambda where: subprocess.run([sys.executable,"tools/check_data.py",where],capture_output=True,text=True)
+rows=[l for l in open("lib/etc/classes.txt",encoding="utf-8").read().split("\n") if l.startswith("guardian|")]
+put("/game/etc/classes.txt", rows[0].replace("guardian|","reeve|",1).replace("Guardian","Reeve")+"\n")
+put("/area/harbour/mob/reeve.c", 'inherit "std/monster";\nvoid create() { set_name("reeve"); set_short("a reeve"); set_level(5); train("reeve"); }\n')
+put("/area/harbour/room/quay.c", 'inherit "std/shop";\nvoid create() { set_short("The Quay"); set_long("Ropes and gulls."); add_exit("out", "/area/start/room/square"); add_stock("/area/demo/item/healing_potion"); }\n')
+r=sound(lib); check("the checker reads that area", "/area/harbour/" in r.stdout and "healing_potion" in r.stdout and "reeve" not in r.stdout, r.stdout)
+import testworld
+copy=tmp+"/copy"; shutil.copytree(lib,copy); testworld.install(copy); r=sound(copy)
+check("the tests' own world is sound under it", r.returncode==0 and not os.path.exists(copy+"/area/harbour") and os.path.exists(copy+"/area/wizhall"), r.stdout)
+second=tmp+"/second"; r=subprocess.run([sys.executable,game+"/tools/new_game.py",second,"--name","Second Mud"],capture_output=True,text=True)
+check("a game can be made from a game", r.returncode==0, r.stdout+r.stderr)
+r=sound(second+"/lib"); check("without that game's own areas", r.returncode==0 and not os.path.exists(second+"/lib/area/harbour") and os.path.exists(second+"/lib/area/start/room/square.c"), r.stdout)
+check("which its list of the starter's files does not name", "harbour" not in open(second+"/.starter.json").read())
 shutil.rmtree(tmp,ignore_errors=True)
 print("FAILED:" if failed else "ALL PASSED", failed or "")
 sys.exit(1 if failed else 0)

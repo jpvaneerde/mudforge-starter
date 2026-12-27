@@ -10,8 +10,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 def install(lib):
     # these belong to the world as a whole, so the game's own are taken out first; and your own layer (lib/game) with the
     # commands you renamed and the numbers you changed: these tests are about what lies under it
-    for part in ("game", "area/demo", "area/tutorial", "area/testworld", "map"):
+    for part in ("game", "map"):
         shutil.rmtree(os.path.join(lib, part), ignore_errors=True)
+    # every area but the staff's hall: yours may sell things of the demo area, or train a class of your own layer
+    for area in os.listdir(os.path.join(lib, "area")):
+        if area != "wizhall": shutil.rmtree(os.path.join(lib, "area", area), ignore_errors=True)
     for part in ("area", "map", "systems"):
         shutil.copytree(os.path.join(HERE, part), os.path.join(lib, part), dirs_exist_ok=True)
     settings = rows(os.path.join(HERE, "etc", "world.txt"))
