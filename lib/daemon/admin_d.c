@@ -256,7 +256,7 @@ private string saveall(object who) {
     int n;
     foreach (object p in users())
         if (p->is_player()) {
-            if (catch(p->save_me()))
+            if (catch(p->save_surely()))
                 return "/daemon/message_d"->text("save_trouble_admin", ({ p->query_name() })) + "\n";
             n++;
         }

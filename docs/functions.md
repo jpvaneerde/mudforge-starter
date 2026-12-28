@@ -137,6 +137,7 @@ A wizard's code reaches only its own folder and its own data.
 | `save_data(name, value)` `load_data(name)` `delete_data(name)` `data_keys()` | one value under a name: the easiest way to keep something |
 | `store_sync(name, mapping)` `store_load(name)` | a mapping with a row for each key: only what changed is written |
 | `save_object(path)` `restore_object(path)` `save_variables()` `restore_variables(mapping)` | all variables of this object but the `nosave` ones |
+| `save_now(path)` | everything a command saves is written in one step when the command is over; the game's own code can have it done now, and gets an error when `path` could not be written |
 | `log_file("shop.log", text)` | a line in `data/log/` |
 
 ## Safety

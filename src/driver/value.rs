@@ -225,21 +225,27 @@ impl Value {
             }
         }
     }
-    /// For save_object. Object references cannot be saved and become 0.
-    pub fn to_json(&self, depth: u32) -> Result<Json, String> {
+    /// For save_object. Object references cannot be saved and become 0. `left` is how much memory (about, in bytes) it may still take:
+    /// a list that holds the same list ten times, a few levels deep, is small in the game and endless when it is written out.
+    pub fn to_json(&self, left: &mut usize) -> Result<Json, String> {
+        self.json_at(0, left)
+    }
+    fn json_at(&self, depth: u32, left: &mut usize) -> Result<Json, String> {
         if depth > 16 {
             return Err("data nested too deeply to save".into());
         }
+        let size = 64 + if let Value::Str(s) = self { s.len() } else { 0 };
+        *left = left.checked_sub(size).ok_or("that is too much data to save")?;
         Ok(match self {
             Value::Int(n) => json!(n),
             Value::Str(s) => json!(s.to_string()),
             Value::Object(_) | Value::Closure(_) => json!(0),
             Value::Float(x) => json!(x),
-            Value::Array(a) => Json::Array(a.borrow().iter().map(|v| v.to_json(depth + 1)).collect::<Result<_, _>>()?),
+            Value::Array(a) => Json::Array(a.borrow().iter().map(|v| v.json_at(depth + 1, left)).collect::<Result<_, _>>()?),
             Value::Map(m) => {
                 let mut pairs = vec![];
                 for (k, v) in m.borrow().values() {
-                    pairs.push(json!([k.to_json(depth + 1)?, v.to_json(depth + 1)?]));
+                    pairs.push(Json::Array(vec![k.json_at(depth + 1, left)?, v.json_at(depth + 1, left)?]));
                 }
                 json!({ "map": pairs })
             }

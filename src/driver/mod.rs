@@ -9,6 +9,7 @@ mod gc;
 mod io;
 mod lex;
 mod pre;
+mod saves;
 mod value;
 
 use compile::Program;
@@ -144,6 +145,8 @@ pub struct Driver {
     /// what the last save that did not work said, whether the players know, and when they were told
     save_error: Option<String>,
     save_trouble: Option<u64>,
+    /// what the running command saves
+    batch: saves::Batch,
     /// the day of the last copy of the saves
     copied: String,
     /// starting up or saving: more memory, cost and time are allowed
@@ -351,7 +354,7 @@ impl Driver {
             max_objects: crate::number("MUD_MAX_OBJECTS", MAX_OBJECTS).clamp(2_000, 10_000_000) as usize,
             wizard_memory: crate::number("MUD_WIZARD_MEMORY_MB", ((memory_limit as u64 / 8) >> 20).max(4)).max(1) as usize * 1024 * 1024,
             held: Default::default(), held_by_all: Default::default(), used_before: 0, leaks_freed: 0, collect_later: false,
-            collect_soon: Default::default(), exempt: false, save_error: None, save_trouble: None, copied: String::new(),
+            collect_soon: Default::default(), exempt: false, save_error: None, save_trouble: None, batch: Default::default(), copied: String::new(),
             autosave_every,
             next_autosave: autosave_every,
             gc_every,
@@ -359,6 +362,7 @@ impl Driver {
             login_idle: crate::number("MUD_LOGIN_IDLE", 120) * 1000,
             stack: vec![], own_since: 0, save_later: vec![], made: vec![], player: None, verb: String::new(), notify_fail: None,
         };
+        d.finish_saves();
         d.content = content::Content::from_env(&d.lib);
         d.content_at_start();
         d.content_dirs = Self::content_dirs(&d.lib);
@@ -372,6 +376,8 @@ impl Driver {
             d.start(&master, "boot", vec![], None);
             d.exempt = false;
         }
+        d.settle(true);
+        d.copy_to_redis();
         Ok(d)
     }
 
@@ -442,6 +448,8 @@ impl Driver {
             }
         }
         self.save_all();
+        self.settle(true);
+        self.copy_to_redis();
     }
 
     /// One event. false when the game should stop.
@@ -491,7 +499,9 @@ impl Driver {
                 Event::Shutdown => return false,
             }
             self.save_requested();
+            self.settle(false);
             self.flush();
+            self.copy_to_redis();
             if std::mem::take(&mut self.collect_later) | self.collect_soon.take() || crate::memory::used() > self.memory_limit && self.now >= self.next_gc.saturating_sub(self.gc_every) + 5000 {
                 self.collect();
                 self.next_gc = self.now + self.gc_every;
@@ -1075,11 +1085,13 @@ impl Driver {
                 None => break,
             }
         }
+        // (before it leaves where it is, or it would be nowhere; and a heap of things keeps nobody out)
+        let here = ob.env.borrow().as_ref().is_some_and(|e| e.id == dest.id);
+        if !here && dest.inv.borrow().len() >= if ob.living.get() { 2000 } else { 1000 } {
+            return Err("that container is full".into());
+        }
         if let Some(old) = ob.env.borrow_mut().take() {
             old.inv.borrow_mut().retain(|o| o.id != ob.id);
-        }
-        if dest.inv.borrow().len() >= 1000 {
-            return Err("that container is full".into());
         }
         dest.inv.borrow_mut().insert(0, ob.clone());
         *ob.env.borrow_mut() = Some(dest.clone());
@@ -1366,14 +1378,15 @@ impl Driver {
     /// Server status for MUD lists and crawlers (MSSP). Set the public details with MUD_NAME,
     /// MUD_HOSTNAME, MUD_PORT, MUD_TLS_PORT, MUD_WEBSITE, MUD_CONTACT and MUD_WEB_CLIENT.
     fn mssp(&mut self, id: u64) {
+        // as the game knows them: its own files may add to the starter's, and take from them
+        let classes = match self.load_object("/daemon/class_d").ok().and_then(|d| self.start(&d, "query_class_ids", vec![], None)) {
+            Some(Value::Array(list)) => list.borrow().len(),
+            _ => 0,
+        };
         let players = self.conns.values().filter(|c| self.living_names.values().any(|o| o.id == c.ob.id)).count();
         let env = |k: &str, d: &str| std::env::var(k).unwrap_or_else(|_| d.to_string());
         // what a listing says about the game: the environment first, then game.txt
         let game = |k: &str, d: &str| Self::setting(&self.lib, k).unwrap_or_else(|| d.to_string());
-        let rows = |file: &str| -> usize {
-            [format!("game/etc/{file}"), format!("etc/{file}")].iter().find_map(|f| crate::words::read_text(&self.lib.join(f)).ok())
-                .map_or(0, |t| t.lines().filter(|l| !l.is_empty() && !l.starts_with(['#', '-', '!'])).count())
-        };
         let has = |system: &str| {
             let there = self.lib.join("systems").join(system).is_dir() || self.lib.join("game/systems").join(system).is_dir();
             if there && !matches!(game(&format!("feature_{system}"), "on").as_str(), "off" | "0" | "no" | "false") { "1" } else { "0" }
@@ -1389,7 +1402,7 @@ impl Driver {
             ("GAMEPLAY".into(), game("listing_gameplay", "Adventure")),
             ("STATUS".into(), env("MUD_STATUS", "Alpha")),
             ("LEVELS".into(), Self::value_in(&self.lib, "rules.txt", "max_level").unwrap_or_else(|| "25".into())),
-            ("CLASSES".into(), rows("classes.txt").to_string()),
+            ("CLASSES".into(), classes.to_string()),
             ("ANSI".into(), "1".into()),
             ("UTF-8".into(), "1".into()),
             ("GMCP".into(), "1".into()),
@@ -1641,6 +1654,7 @@ impl Driver {
         if self.now >= self.next_autosave {
             self.next_autosave = self.now + self.autosave_every;
             self.save_all();
+            self.settle(true);
             self.copy_saves(false);
             self.tell_of_saving(true);
         }
@@ -1727,12 +1741,18 @@ impl Driver {
         relative.starts_with("data/").then(|| format!("/{relative}"))
     }
 
-    pub fn save_object(&mut self, ob: &Ob, path: &PathBuf) -> Result<(), String> {
+    /// How much memory saving may take while it runs: plenty for the game's own code, little when a wizard's is at work.
+    pub(super) fn most_to_save(&self) -> usize {
+        if self.authority().is_empty() { self.memory_limit.max(512 << 20) } else { 32 << 20 }
+    }
+
+    pub fn save_object(&mut self, ob: &Ob, path: &std::path::Path) -> Result<(), String> {
+        let mut left = self.most_to_save();
         let mut out = serde_json::Map::new();
         for g in &ob.program.globals {
             if !g.nosave
                 && let Some(v) = ob.vars.borrow().get(&g.name) {
-                    out.insert(g.name.clone(), v.to_json(0)?);
+                    out.insert(g.name.clone(), v.to_json(&mut left)?);
                 }
         }
         // when it was saved, so that the newer of the file and the Redis copy can be told apart
@@ -1741,27 +1761,8 @@ impl Driver {
         let text = serde_json::Value::Object(out).to_string();
         self.room_to_write(text.len())?;
         let key = self.save_key(path);
-        if let (Some(kv), Some(key)) = (self.kv.as_mut().filter(|k| k.saves), key.as_ref())
-            && !kv.set_text(key, &text) {
-                eprintln!("Redis did not take the save of {key}; the file has it.");
-            }
-        let tmp = path.with_extension("tmp");
-        let began = Instant::now();
-        // Flushed to disk before the rename, so a power cut leaves the old save or the new one.
-        let done = std::fs::File::create(&tmp)
-            .and_then(|mut f| {
-                use std::io::Write;
-                f.write_all(text.as_bytes())?;
-                f.sync_all()
-            })
-            .and_then(|_| std::fs::rename(&tmp, path))
-            .map_err(|e| {
-                let text = format!("save failed: {e} ({})", path.display());
-                self.save_error = Some(text.clone());
-                text
-            });
-        self.waited_disk += began.elapsed();
-        done
+        self.keep_file(path, text, key);
+        Ok(())
     }
 
     /// What Redis answered, as a script sees it: numbers, strings, arrays, and 0 for nothing.
@@ -1785,11 +1786,12 @@ impl Driver {
 
     /// A copy of an object's saveable variables.
     pub fn save_variables(&mut self, ob: &Ob) -> Result<Value, String> {
+        let mut left = self.most_to_save();
         let mut out = Mapping::new();
         for g in &ob.program.globals {
             let value = ob.vars.borrow().get(&g.name).cloned();
             if let (false, Some(v)) = (g.nosave, value) {
-                let copy = Value::from_json(&v.to_json(0)?);
+                let copy = Value::from_json(&v.to_json(&mut left)?);
                 self.charge(1)?;
                 out.insert(Key::Str(g.name.as_str().into()), (Value::str(g.name.as_str()), copy));
             }
@@ -1806,6 +1808,7 @@ impl Driver {
     }
 
     pub fn restore_object(&mut self, ob: &Ob, path: &PathBuf) -> Result<bool, String> {
+        self.settle_for(path);
         let from_file = std::fs::read_to_string(path).ok();
         let key = self.save_key(path);
         let from_redis = match (self.kv.as_mut().filter(|k| k.saves), key) {

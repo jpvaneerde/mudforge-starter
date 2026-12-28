@@ -94,8 +94,8 @@ void make_wizard(string rank) {
     builder = rank == "builder";
     make_home();
     this_object()->save_me();
-    write("/daemon/message_d"->text("wizard_promoted_to", ({ capitalize(name), (builder ? "builder" : "wizard") })) + "\n");
-    "/daemon/message_d"->send(this_object(), "wizard_you_are_now_a_your", ({ (builder ? "builder" : "wizard"), OWN }));
+    write("/daemon/message_d"->text("wizard_promoted_to", ({ capitalize(name), "/daemon/message_d"->text(builder ? "word_builder" : "word_wizard", ({ })) })) + "\n");
+    "/daemon/message_d"->send(this_object(), "wizard_you_are_now_a_your", ({ "/daemon/message_d"->text(builder ? "word_builder" : "word_wizard", ({ })), OWN }));
 }
 
 // Turns what was typed into a full path, or 0 if it is off limits.

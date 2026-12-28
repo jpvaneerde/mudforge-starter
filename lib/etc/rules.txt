@@ -83,6 +83,9 @@ pvp_seconds|60    # how long a player who struck another stays open to the same
 unarmed_damage|3
 critical_percent|200    # what a critical hit does, in percent
 sleep_damage_percent|150    # what a sleeper takes
+rest_speed|2    # how many times as fast someone recovers who rests
+sleep_speed|3    # who sleeps
+sleep_speed_inn|4    # who sleeps at an inn or at home
 resist_max|75
 resist_min|-100
 

@@ -75,6 +75,10 @@ impl Driver {
                         *w = (*w).max(visible_len(&text(row.get(i))));
                     }
                 }
+                // a wide column makes every line of the table that wide
+                if widths.iter().sum::<usize>() + 2 * columns > MAX_STR {
+                    return Err("the table is too wide".into());
+                }
                 let line = |row: &[Value]| {
                     let cells: Vec<String> = (0..columns).map(|i| pad(&text(row.get(i)), widths[i], matches!(row.get(i), Some(Value::Int(_))))).collect();
                     format!("{}\n", cells.join("  ").trim_end())
@@ -86,13 +90,16 @@ impl Driver {
                 }
                 for row in &grid {
                     out += &line(row);
+                    if out.len() > MAX_STR {
+                        return Err("string too long".into());
+                    }
                 }
                 self.new_string(out)?
             }
             "dump_value" => {
                 let mut text = arg(a, 0).text();
                 if text.len() > 8192 {
-                    text.truncate(8192);
+                    text.truncate(text.floor_char_boundary(8192));
                     text.push_str("...");
                 }
                 self.new_string(text)?
@@ -154,10 +161,20 @@ impl Driver {
                 if name == "regreplace" {
                     // replaces every match; $1 refers to a group
                     let (s, to) = (string(a, 0)?, string(a, 2)?);
-                    if re.find_iter(&s).count().saturating_mul(to.len() + s.len().min(1024)) > 4 * MAX_STR {
-                        return Err("string too long".into());
+                    // (looked at before each one is made: "$0" a thousand times over is short, and what comes of it is not)
+                    let groups = to.matches('$').count();
+                    let (mut out, mut from) = (String::new(), 0);
+                    for c in re.captures_iter(&s) {
+                        let Some(hit) = c.get(0) else { continue };
+                        out.push_str(&s[from..hit.start()]);
+                        if out.len() + to.len() + groups * hit.len() > 4 * MAX_STR {
+                            return Err("string too long".into());
+                        }
+                        c.expand(&to, &mut out);
+                        from = hit.end();
                     }
-                    self.new_string(re.replace_all(&s, &*to).into_owned())?
+                    out.push_str(&s[from..]);
+                    self.new_string(out)?
                 } else {
                     // regexp(array, pattern) keeps matching lines; regexp(string, pattern) returns the groups
                     match arg(a, 0) {

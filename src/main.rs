@@ -395,7 +395,8 @@ fn own_page(play: &WebPlay, headers: &axum::http::HeaderMap) -> bool {
 
 fn web_ip(play: &WebPlay, peer: SocketAddr, headers: &axum::http::HeaderMap) -> IpAddr {
     if play.trust_proxy {
-        let forwarded = headers.get("x-forwarded-for").and_then(|v| v.to_str().ok()).and_then(|v| v.rsplit(',').next());
+        // the last line of that name: some proxies add their own under one that the player sent
+        let forwarded = headers.get_all("x-forwarded-for").iter().next_back().and_then(|v| v.to_str().ok()).and_then(|v| v.rsplit(',').next());
         if let Some(ip) = forwarded.and_then(|v| v.trim().parse::<IpAddr>().ok()) {
             return address_block(ip);
         }

@@ -112,7 +112,17 @@ lid_shut|It is shut.
 lid_shut_named|%1 is shut.
 lid_no_lock|It has no lock.
 lid_you|You %1 %2.
-lid_they|%1 %2s %3.
+lid_they|%1 %4 %3.
+door_open|open
+door_close|close
+door_lock|lock
+door_unlock|unlock
+door_opens|opens
+door_closes|closes
+door_locks|locks
+door_unlocks|unlocks
+door_closed|closed
+door_locked|locked
 player_you_the_door|You %1 the %2 door.
 player_you_the_door_by|You %1 the door (%2).
 player_you_get_up|You get up.
@@ -225,7 +235,7 @@ player_your_client_reports_a|Your client reports a screen reader: colours and dr
 player_you_are_already_up|You are already up.
 player_not_while_you_are|Not while you are fighting!
 player_you_are_already_resting|You are already resting.
-player_you_sit_down_and|You sit down and rest. You recover twice as fast; moving gets you up.
+player_you_sit_down_and|You sit down and rest. You recover %1 times as fast; moving gets you up.
 player_you_are_already_asleep|You are already asleep.
 player_usage_wimpy_or_wimpy|Usage: {cmd:wimpy} <0-%1> or {cmd:wimpy} off
 player_nobody_has_told_you|Nobody has told you anything yet.
@@ -550,6 +560,7 @@ olc_resist_to2|%1 <%2> <%3 to %4>
 party_invites_you_to_a_party|%1 invites you to a party. Type: join %2
 party_you_invite|You invite %1.
 player_you_follow|You follow %1 %2.
+follow_asleep|%1 goes on without you: you are asleep.
 player_you_follow_by|You follow %1 (%2).
 player_you_gather|You gather %1%2.
 player_you_take_from_your_locker|You take %1 from your locker.
@@ -854,9 +865,11 @@ overland_and2| and
 overland_the_sea_lies_to|The sea lies to the %1.
 overland_mountains_too_steep_to|Mountains too steep to climb rise to the %1.
 overland_a_river_runs_to|A river runs to the %1, too deep to wade.
+overland_wilderness|Wilderness
 overland_rough_country|Rough country.
 overland_stands_here|%1 stands here. %2
 overland_inn_inn|%1 Inn
+overland_inn_the|The
 overland_inn_a_low_room_smelling|A low room smelling of woodsmoke, stew and wet wool, with a bench by the hearth and a row of lockers along the back wall. Anything you carry when you leave the game is left on the floor, so lock it away first: store <thing>, retrieve <thing>, locker. The locker is free and the same at every inn. The host sells potions, bags, torches, lanterns and food: list, buy, eat. No fighting and no magic in here.
 account_account| (account %1)
 account_verified| (verified)
@@ -897,8 +910,8 @@ movement_vanishes_in_a_flash|%1 vanishes in a flash of light.
 movement_appears_in_a_flash|%1 appears in a flash of light.
 movement_room_descriptions_are_shortened|Room descriptions are shortened when you move. '{cmd:look}' still shows them in full.
 movement_full_room_descriptions_again|Full room descriptions again.
-movement_s_the_door|%1 %2s the %3 door.
-movement_s_the_door_by|%1 %2s the door (%3).
+movement_s_the_door|%1 %4 the %3 door.
+movement_s_the_door_by|%1 %4 the door (%3).
 movement_leaves|%1 leaves %2.
 movement_leaves_by|%1 leaves (%2).
 movement_arrives|%1 arrives.
@@ -944,6 +957,7 @@ room_found_way|You find a way: %1.
 room_door|%1 (%2 door)
 room_exits|%1Exits: %2
 skills_an|an 
+skills_a|a 
 skills_you_are|You are %1.
 skills_choose_with_class_name|Choose with: class <name>. The choice is permanent.
 skills_not_for_your_people|  (not for your people)
@@ -1115,6 +1129,8 @@ word_nothing|nothing
 word_newcomer|newcomer
 word_adventurer|adventurer
 word_monster|monster
+word_builder|builder
+word_wizard|wizard
 food_eats|%1 eats %2.
 food_drinks|%1 drinks %2.
 item_hit|%1 hits %2 for %3.

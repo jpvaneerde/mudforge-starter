@@ -256,8 +256,10 @@ function connect() {
   ws.binaryType = "arraybuffer";
   $("status").textContent = say("connecting") || "Connecting…";
   ws.onopen = () => { $("status").textContent = say("connected") || "Connected."; size(); if (reader) ws.send("\x01reader 1"); cmd.focus(); };
-  ws.onmessage = e => bytes(e.data);
-  ws.onclose = () => { $("status").textContent = say("disconnected") || "Disconnected. Press Reconnect."; write("\n*** " + (say("lost") || "Disconnected") + " ***\n"); setEcho(false); };
+  // (after Reconnect the old line is still closing: it has nothing to say any more)
+  const mine = ws;
+  ws.onmessage = e => { if (ws === mine) bytes(e.data); };
+  ws.onclose = () => { if (ws !== mine) return; $("status").textContent = say("disconnected") || "Disconnected. Press Reconnect."; write("\n*** " + (say("lost") || "Disconnected") + " ***\n"); setEcho(false); };
 }
 function send(text) {
   if (!ws || ws.readyState !== 1) return;

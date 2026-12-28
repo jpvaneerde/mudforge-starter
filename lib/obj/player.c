@@ -316,6 +316,14 @@ void save_me() {
     "/daemon/system_d"->collect("player_saved", ({ this_object() }));
 }
 
+// the same, and it is on the disk when this comes back (an error when that does not work)
+void save_surely() {
+    if (!trusted() || !name || !password_hash)
+        return;
+    save_me();
+    save_now("/data/players/" + name);
+}
+
 void enter_game() {
     if (!from_login())
         return;
@@ -745,11 +753,11 @@ private void log_out(int keep) {
         set_down(ob, "/obj/rules"->query_litter_minutes());
     // "quit anyway" goes also when it cannot be saved
     if (at_any_cost) {
-        string err = catch(save_me());
+        string err = catch(save_surely());
         if (err)
             "/daemon/admin_d"->caught("data.log", name + " left without being saved: " + err);
     } else
-        save_me();
+        save_surely();
     foreach (object ob in all_inventory(this_object()))
         scrap(ob);
     destruct(this_object());
@@ -767,7 +775,7 @@ private int quit(string arg) {
     if (arg)
         arg = lower_case(arg);
     // a full disk, say: better to stay than to lose it
-    if (catch(save_me()) && arg != "anyway") {
+    if (catch(save_surely()) && arg != "anyway") {
         write("/daemon/message_d"->text("player_quit_not_saved", ({ })) + "\n");
         return 1;
     }

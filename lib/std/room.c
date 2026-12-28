@@ -273,7 +273,7 @@ string exit_list() {
     mapping all = exits_for("/daemon/message_d"->query_reader() || this_player());
     string *out = ({ });
     foreach (string dir in keys(all))
-        out += ({ doors[dir] && doors[dir][0] != "open" ? "/daemon/message_d"->text("room_door", ({ dir, doors[dir][0] })) : dir });
+        out += ({ doors[dir] && doors[dir][0] != "open" ? "/daemon/message_d"->text("room_door", ({ dir, "/daemon/message_d"->text("door_" + doors[dir][0], ({ })) })) : dir });
     return implode(out, ", ");
 }
 

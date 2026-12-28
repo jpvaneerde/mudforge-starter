@@ -124,7 +124,7 @@ void create() {
     place = grid->query_place(sx, sy);
     look = grid->query_ground(ground_code);
     if (!look)
-        look = ({ "Wilderness", "/daemon/message_d"->text("overland_rough_country", ({ })) });
+        look = ({ "/daemon/message_d"->text("overland_wilderness", ({ })), "/daemon/message_d"->text("overland_rough_country", ({ })) });
     variant = 1 + (sx * 3 + sy * 5) % (sizeof(look) - 1);
     set_prop("outdoors", 1);
     set_prop("overland", 1);
