@@ -9,9 +9,11 @@
 //!
 //! Killed before the end of 1, the game knows nothing of the command; killed later, it finishes 2 when it starts again.
 //! What cannot be written (a full disk) stays here and is tried again every second.
+//!
+//! A file of a wizard's own code is no part of this: it is written at once, within the time that code may take.
 
 use super::{store, Driver};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 const AGAIN_MS: u64 = 1000;
@@ -24,6 +26,8 @@ pub struct Batch {
     pub files: BTreeMap<PathBuf, String>,
     /// for Redis: (store, key), or no store and the name of a save
     pub copies: BTreeMap<(String, String), Option<String>>,
+    /// the wizards whose code had records of its own to write, and how many
+    wizards: (BTreeSet<String>, usize),
     /// the table `files` has saves that are not in their files yet
     in_table: bool,
     /// it did not work: when to try again
@@ -45,19 +49,30 @@ fn saved_at(text: &str) -> u64 {
 }
 
 impl Driver {
-    /// A save for the file at `path`, written when the command is over; `key` is its name in Redis.
-    pub(super) fn keep_file(&mut self, path: &Path, text: String, key: Option<String>) {
+    /// A save of `uid`'s code for the file at `path`, written when the command is over; `key` is its name in Redis.
+    pub(super) fn keep_file(&mut self, uid: &str, path: &Path, text: String, key: Option<String>) -> Result<(), String> {
+        if uid != "root" {
+            write_whole(path, &text).map_err(|e| format!("save failed: {e}"))?;
+            self.batch.files.remove(path);
+        }
         if self.kv.as_ref().is_some_and(|k| k.saves)
             && let Some(key) = key {
                 self.batch.copies.insert((String::new(), key), Some(text.clone()));
             }
-        self.batch.files.insert(path.to_path_buf(), text);
+        if uid == "root" {
+            self.batch.files.insert(path.to_path_buf(), text);
+        }
+        Ok(())
     }
 
     /// Changed and removed records of a store.
     pub(super) fn keep_records(&mut self, store: &str, changed: Vec<(String, Option<String>)>) {
         let at = store::now_ms();
         let mirrored = self.kv.as_ref().is_some_and(|k| k.saves);
+        if let Some((uid, _)) = store.split_once('/').filter(|(uid, _)| *uid != "root") {
+            self.batch.wizards.0.insert(uid.to_string());
+            self.batch.wizards.1 += changed.len();
+        }
         for (key, value) in changed {
             let name = (store.to_string(), key);
             if mirrored {
@@ -91,6 +106,8 @@ impl Driver {
         }
         let began = std::time::Instant::now();
         let mut trouble = None;
+        let (wizards, theirs) = std::mem::take(&mut self.batch.wizards);
+        let all = (self.batch.records.len() + self.batch.files.len()).max(theirs);
         // one file on its own needs no transaction
         if !self.batch.records.is_empty() || self.batch.files.len() > 1 {
             let files: Vec<(String, String)> = self.batch.files.iter()
@@ -116,7 +133,12 @@ impl Driver {
         if self.batch.files.is_empty() && self.batch.in_table {
             self.batch.in_table = self.store.as_mut().is_some_and(|s| !s.files_written());
         }
-        self.batch.again = if trouble.is_some() { self.now + AGAIN_MS } else { 0 };
+        // a wizard's code pays for the part of it that was for its records
+        if !wizards.is_empty() {
+            self.book(wizards, began.elapsed().as_micros() as u64 * theirs as u64 / all.max(1) as u64);
+        }
+        // (from now on, not from when this event began: it may have taken long to fail)
+        self.batch.again = if trouble.is_some() { self.started.elapsed().as_millis() as u64 + AGAIN_MS } else { 0 };
         if trouble.is_some() {
             self.save_error = trouble;
         }
