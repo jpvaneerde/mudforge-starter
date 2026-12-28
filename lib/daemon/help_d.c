@@ -275,8 +275,12 @@ string list_commands(object who) {
         if (off(c))
             continue;
         // the list names one direction: use one of the game's own
-        if (c == "north" && !"/daemon/direction_d"->opposite(c))
-            shown = "/daemon/direction_d"->query_names()[0];
+        if (c == "north" && !"/daemon/direction_d"->opposite(c)) {
+            string *ways = "/daemon/direction_d"->query_names();
+            if (!sizeof(ways))
+                continue;
+            shown = ways[0];
+        }
         by[all[c][0]] = (by[all[c][0]] || ({ })) + ({ shown });
     }
     foreach (string cat in in_order(({ "Getting around", "Things", "Fighting", "Talking", "Money", "Making", "Homes", "Progress", "Settings", "Building", "Staff" }), keys(by)))

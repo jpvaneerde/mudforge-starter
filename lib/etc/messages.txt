@@ -235,7 +235,7 @@ player_your_client_reports_a|Your client reports a screen reader: colours and dr
 player_you_are_already_up|You are already up.
 player_not_while_you_are|Not while you are fighting!
 player_you_are_already_resting|You are already resting.
-player_you_sit_down_and|You sit down and rest. You recover %1 times as fast; moving gets you up.
+player_you_sit_down_and|You sit down and rest. You recover {%1|as fast as ever|%1 times as fast}; moving gets you up.
 player_you_are_already_asleep|You are already asleep.
 player_usage_wimpy_or_wimpy|Usage: {cmd:wimpy} <0-%1> or {cmd:wimpy} off
 player_nobody_has_told_you|Nobody has told you anything yet.
@@ -921,7 +921,7 @@ resting_you_wake_and_get|You wake and get up.
 resting_you_get_up|You get up.
 resting_gets_up|%1 gets up.
 resting_sits_down_to_rest|%1 sits down to rest.
-resting_you_lie_down_and|You lie down and fall asleep. You recover %1 times as fast, but anything that finds you catches you off guard. '{cmd:wake}' gets you up.
+resting_you_lie_down_and|You lie down and fall asleep. You recover {%1|as fast as ever|%1 times as fast}, but anything that finds you catches you off guard. '{cmd:wake}' gets you up.
 resting_lies_down_and_falls|%1 lies down and falls asleep.
 resting_you_flee_on_your|You flee on your own below %1% of your health.
 resting_wimpy_is_off_you|Wimpy is off: you fight to the end. '{cmd:wimpy} <percent>' (up to %1) changes it.

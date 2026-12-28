@@ -95,6 +95,17 @@ with Game(5574) as g:
     boss = g.player("boss"); boss.send("goto /wizards/mallory/rooms/lab"); out = boss.send("pa", 1); g.check("a mixed list can be sorted", re.search("sorted (10|01)1", out), out)
     if g.failed: code = 1
 
+# ---- whole parts taken out
+with Game(5574) as g:
+    for name in ("directions", "seasons", "weather"): g.put(f"/game/etc/{name}.txt", "!replace\n")
+    g.put("/game/etc/rules.txt", "rest_speed|1\n"); g.put("/game/etc/pools.txt", "-health\n")
+    r = subprocess.run([sys.executable, "tools/check_data.py", g.lib], capture_output=True, text=True); g.check("health cannot be taken out, and no directions is told", r.returncode and "there is no health" in r.stdout and "there are no directions" in r.stdout, r.stdout)
+    g.put("/game/etc/pools.txt", ""); g.data_ok(); g.start(); vera = g.player("vera")
+    out = vera.send("time"); g.check("the time without seasons or weather", ", ," not in out and ", ." not in out and "It is" in out, out)
+    out = vera.send("commands"); g.check("the list of commands without directions", "Getting around" in out and "went wrong" not in out, out)
+    out = vera.send("rest"); g.check("rest that makes no difference is not '1 times'", "as fast as ever" in out, out)
+    if g.finish(): code = 1
+
 # ---- a game in another language: its small words, its word for all, its words that go with a command
 with Game(5574) as g:
     g.put("/game/etc/messages.txt", "word_all|alles\nword_from|uit,van\nword_in|in\nword_to|aan\nword_at|naar\nword_about|over\nword_door|deur\nengine_articles|de,het,een\nengine_what|Wat?\n")
