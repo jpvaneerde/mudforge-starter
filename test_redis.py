@@ -17,7 +17,7 @@ testworld.no_tutorial(tmp + "/lib")
 os.makedirs(tmp + "/lib/wizards/eve", exist_ok=True)
 calls = 'string t(string w) { return catch(r = redis_cmd(explode(w, " "))) ? "ERR" : sprintf("%O", r); }\nmixed r;\n'
 # saves, and has something left to do after it
-slow = 'int sw() { int n; store_sync("w", ([ "a": time() ])); for (int i = 0; i < 2000; i++) n += i; write("whole\\n"); return 1; }\n'
+slow = 'int sw() { int n; store_load("w"); for (int i = 0; i < 2000; i++) n += i; write("whole\\n"); return 1; }\n'
 open(tmp + "/lib/room/rd.c", "w").write('inherit "std/room";\nvoid create() { set_short("Rd"); }\nvoid init() { add_action("go", "rd"); add_action("sv", "sv"); add_action("ld", "ld"); add_action("ss", "ss"); add_action("sl", "sl"); add_action("sx", "sx"); add_action("dd", "dd"); add_action("sw", "sw"); }\n' + calls + slow +
     'int sx() { store_sync("t", ([ "c": 1 ])); write("synced\\n"); return 1; }\nint dd() { delete_data("jobs"); write("gone\\n"); return 1; }\n' +
     'int ss() { store_sync("t", ([ "a": 1, "c": ([ "deep": ({ 2 }) ]) ])); write("synced\\n"); return 1; }\n' +
@@ -81,7 +81,8 @@ import signal
 a.send("goto /room/rd"); a.send("ss"); a.send("sv"); rs.send_signal(signal.SIGSTOP)
 b = C("anna"); b.send("quit anyway"); rs.send_signal(signal.SIGCONT); time.sleep(6); a.send("saveall")
 b = C("anna"); b.send("quit anyway", 1); check("a character is in Redis", "anna" in redis("get", "mud:save:/data/players/anna.o"))
-rs.send_signal(signal.SIGSTOP); a.send("sx", 2); a.send("dd", 2); out = a.send("erase anna yes", 3); rs.send_signal(signal.SIGCONT)
+# (what is asked of Redis first still reaches it when it wakes: that is the save of everyone; for five seconds it is not asked again)
+rs.send_signal(signal.SIGSTOP); a.send("saveall", 1); a.send("sx", 0.8); a.send("dd", 0.8); out = a.send("erase anna yes", 1.5); rs.send_signal(signal.SIGCONT)
 check("what was removed is still in Redis then", '"a"' in redis("hkeys", "mud:store:root/t") and redis("get", "mud:save:/data/players/anna.o") != "")
 game.kill(); game.wait(); game = subprocess.Popen(["target/release/mudforge"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1.5)
 a = C("boss"); a.send("goto /room/rd"); out = a.send("sl"); check("a removed record stays away after a restart", "a: 1" not in out and "S " in out)
@@ -109,7 +110,7 @@ a = C("boss"); check("a game that starts without Redis plays, and tells", "Redis
 rs = start_redis(); game = subprocess.Popen(["target/release/mudforge"], env=dict(env, MUD_LPC_MS="400"), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1.5)
 a = C("boss")
 for room, want in (("/room/rd", "whole"), ("/wizards/eve/rd", "time limit exceeded")):
-    a.send("goto " + room); check("a save in " + room, "whole" in a.send("sw"))
+    a.send("goto " + room); check("a read in " + room, "whole" in a.send("sw"))
     rs.send_signal(signal.SIGSTOP); out = a.send("sw", 2); rs.send_signal(signal.SIGCONT)
     check(f"in {room}, with a Redis that hangs: {want}", want in out); time.sleep(5.5); a.send("saveall")
 check("and what took so long is told", "waiting for Redis" in a.send("errors"))

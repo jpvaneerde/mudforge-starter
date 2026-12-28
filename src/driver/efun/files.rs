@@ -44,6 +44,7 @@ impl Driver {
                 let full = format!("{}/{}", this.uid, store_name);
                 self.records()?;
                 if name == "store_load" {
+                    self.settle(true);
                     let mut rows: std::collections::HashMap<String, (u64, String)> = std::collections::HashMap::new();
                     for (k, v, at) in self.store.as_mut().unwrap().load(&full)? {
                         rows.insert(k, (at, v));
@@ -55,12 +56,20 @@ impl Driver {
                         for (k, text) in kv.store_all(&full) {
                             if let Some((at, v)) = crate::driver::store::unwrap(&text) {
                                 // (not one that was removed here while Redis was away)
-                                if gone.get(&k).is_none_or(|then| at > *then) && rows.get(&k).is_none_or(|(had, _)| at > *had) {
+                                if !self.batch.records.contains_key(&(full.clone(), k.clone())) && gone.get(&k).is_none_or(|then| at > *then) && rows.get(&k).is_none_or(|(had, _)| at > *had) {
                                     rows.insert(k.clone(), (at, v.clone()));
                                     newer.push((k, v));
                                 }
                             }
                         }
+                    }
+                    // and what the disk did not take yet
+                    for ((_, k), (value, at)) in self.batch.records.iter().filter(|((s, _), _)| *s == full) {
+                        self.store.as_mut().unwrap().waiting(&full, k, value.as_ref());
+                        match value {
+                            Some(v) => rows.insert(k.clone(), (*at, v.clone())),
+                            None => rows.remove(k),
+                        };
                     }
                     self.charge(rows.len() * 4)?;
                     let mut m = Mapping::new();
@@ -73,13 +82,15 @@ impl Driver {
                     }
                     // what Redis had that the file did not is written back to the file
                     if !newer.is_empty() {
-                        self.store.as_mut().unwrap().sync(&full, newer, Some(vec![]))?;
+                        let changed = self.store.as_mut().unwrap().changed(&full, newer, Some(vec![]))?;
+                        self.keep_records(&full, changed);
                     }
                     return Ok(Some(Value::mapping(m)));
                 }
                 let Value::Map(map) = arg(a, 1) else { return Err("store_sync needs a mapping".into()) };
+                let mut left = self.most_to_save();
                 let only = match a.get(2) {
-                    Some(Value::Array(list)) => Some(list.borrow().iter().map(|v| v.to_json(0).map(|j| j.to_string())).collect::<Result<Vec<_>, _>>()?),
+                    Some(Value::Array(list)) => Some(list.borrow().iter().map(|v| v.to_json(&mut left).map(|j| j.to_string())).collect::<Result<Vec<_>, _>>()?),
                     _ => None,
                 };
                 let mut records = vec![];
@@ -88,36 +99,20 @@ impl Driver {
                     let map = map.borrow();
                     self.charge(map.len() * 4)?;
                     for (k, v) in map.values() {
-                        let kj = k.to_json(0)?.to_string();
+                        let kj = k.to_json(&mut left)?.to_string();
                         if wanted.as_ref().is_some_and(|o| !o.contains(&kj)) {
                             continue;
                         }
-                        records.push((kj, v.to_json(0)?.to_string()));
+                        records.push((kj, v.to_json(&mut left)?.to_string()));
                     }
                 }
                 if this.uid != "root" {
                     self.room_to_write(records.iter().map(|(k, v)| k.len() + v.len()).sum())?;
                 }
-                let began = std::time::Instant::now();
-                let done = self.store.as_mut().unwrap().sync(&full, records, only);
-                self.waited_disk += began.elapsed();
-                let (written, gone) = match done {
-                    Ok(done) => done,
-                    Err(e) => {
-                        self.save_error = Some(e.clone());
-                        return Err(e);
-                    }
-                };
-                if let Some(kv) = self.kv.as_mut().filter(|k| k.saves) {
-                    let at = crate::driver::store::now_ms();
-                    for (k, v) in &written {
-                        kv.store_put(&full, k, &crate::driver::store::wrap(v, at));
-                    }
-                    for k in &gone {
-                        kv.store_remove(&full, k);
-                    }
-                }
-                Value::Int((written.len() + gone.len()) as i64)
+                let changed = self.store.as_mut().unwrap().changed(&full, records, only)?;
+                let many = changed.len();
+                self.keep_records(&full, changed);
+                Value::Int(many as i64)
             }
             "save_data" | "load_data" | "delete_data" | "data_keys" => {
                 let dir = self.data_dir(&this.uid.clone())?;
@@ -125,6 +120,7 @@ impl Driver {
                 // kept in a file and, when Redis is on, there too; the newer copy wins
                 let redis_key = |key: &str| format!("data/store/{uid}/{key}");
                 if name == "data_keys" {
+                    self.settle_for(&dir);
                     let mut keys: Vec<String> = std::fs::read_dir(&dir).into_iter().flatten().flatten()
                         .filter_map(|e| e.file_name().to_str().and_then(|n| n.strip_suffix(".json")).map(str::to_string)).collect();
                     if let Some(kv) = self.kv.as_mut().filter(|k| k.saves) {
@@ -145,6 +141,7 @@ impl Driver {
                 let path = dir.join(format!("{key}.json"));
                 match name {
                     "load_data" => {
+                        self.settle_for(&path);
                         // a saved value is {"__saved": milliseconds, "value": ...}; older files hold the value alone
                         let parse = |t: String| -> Option<(u64, serde_json::Value)> {
                             let j = serde_json::from_str::<serde_json::Value>(&t).ok()?;
@@ -174,26 +171,23 @@ impl Driver {
                             kv.delete_text(&redis_key(&key));
                         }
                         self.records()?.text_removed(&uid, &redis_key(&key));
-                        Value::Int(std::fs::remove_file(path).is_ok() as i64)
+                        let waited = self.drop_file(&path, Some(redis_key(&key)));
+                        flag(std::fs::remove_file(path).is_ok() || waited)
                     }
                     _ => {
                         let at = crate::driver::store::now_ms();
-                        let wrapped = serde_json::json!({ "__saved": at, "value": arg(a, 1).to_json(0)? });
+                        let wrapped = serde_json::json!({ "__saved": at, "value": arg(a, 1).to_json(&mut (MAX_STR * 40))? });
                         let text = serde_json::to_string(&wrapped).map_err(|e| e.to_string())?;
                         if text.len() > MAX_STR + 64 {
                             return Err("that is too much data for one key".into());
                         }
                         std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-                        let have = std::fs::read_dir(&dir).map_or(0, |d| d.count());
-                        if !path.exists() && have >= MAX_DATA_KEYS {
+                        let have = std::fs::read_dir(&dir).map_or(0, |d| d.count()) + self.batch.files.keys().filter(|p| p.starts_with(&dir)).count();
+                        if !path.exists() && !self.batch.files.contains_key(&path) && have >= MAX_DATA_KEYS {
                             return Err("too many data keys".into());
                         }
-                        if let Some(kv) = self.kv.as_mut().filter(|k| k.saves) {
-                            kv.set_text(&redis_key(&key), &text);
-                        }
-                        let tmp = dir.join(format!("{key}.tmp"));
-                        let ok = std::fs::write(&tmp, text).and_then(|_| std::fs::rename(&tmp, &path));
-                        Value::Int(ok.is_ok() as i64)
+                        self.keep_file(&path, text, Some(redis_key(&key)));
+                        Value::Int(1)
                     }
                 }
             }
@@ -233,6 +227,7 @@ impl Driver {
                         changed += 1;
                     }
                 }
+                self.settle(true);
                 if let Some(store) = &self.store {
                     store.tidy();
                 }
@@ -243,6 +238,20 @@ impl Driver {
                 self.save_object(this, &path)?;
                 Value::Int(1)
             }
+            // saves are written when the command is over; this does it now, for who wants to know whether it works: 1, or an error
+            "save_now" => {
+                if !self.authority().is_empty() || this.uid != "root" {
+                    return Err("permission denied: save_now".into());
+                }
+                let path = self.data_path(&string(a, 0)?, "write", name)?;
+                let began = std::time::Instant::now();
+                self.settle(true);
+                self.waited_disk += began.elapsed();
+                if self.batch.files.contains_key(&path) {
+                    return Err(self.save_error.clone().unwrap_or_else(|| "save failed".into()));
+                }
+                Value::Int(1)
+            }
             "restore_object" => {
                 let path = self.data_path(&string(a, 0)?, "read", "restore_object")?;
                 return Ok(Some(flag(self.restore_object(this, &path)?)));
@@ -250,6 +259,7 @@ impl Driver {
             "read_file" => {
                 let asked = self.own_page(&string(a, 0)?);
                 let path = self.file_path(&asked, "read", "read_file")?;
+                self.settle_for(&path);
                 if std::fs::metadata(&path).is_ok_and(|m| m.len() > MAX_STR as u64) {
                     return Err("file too large".into());
                 }
@@ -260,6 +270,7 @@ impl Driver {
             }
             "write_file" => {
                 let path = self.file_path(&string(a, 0)?, "write", "write_file")?;
+                self.settle_for(&path);
                 let text = string(a, 1)?;
                 if std::fs::metadata(&path).is_ok_and(|m| m.len() > 1024 * 1024) {
                     return Err("file too large".into());
@@ -275,6 +286,7 @@ impl Driver {
             // the lines of a file of any size a table may have (read_file stops at the longest string), or 0 when it is not there
             "file_lines" => {
                 let path = self.file_path(&self.own_page(&string(a, 0)?), "read", name)?;
+                self.settle_for(&path);
                 if std::fs::metadata(&path).is_ok_and(|m| m.len() > 4 * 1024 * 1024) {
                     return Err("file too large".into());
                 }
@@ -285,10 +297,12 @@ impl Driver {
             }
             "file_exists" => {
                 let path = self.file_path(&self.own_page(&string(a, 0)?), "read", name)?;
+                self.settle_for(&path);
                 return Ok(Some(flag(path.is_file())));
             }
             "get_dir" => {
                 let path = self.dir_path(&string(a, 0)?, "read", name)?;
+                self.settle_for(&path);
                 let mut names: Vec<String> = std::fs::read_dir(path).map_err(|_| "no such directory".to_string())?
                     .flatten()
                     .map(|e| {
@@ -315,7 +329,9 @@ impl Driver {
                 if let Some(key) = self.save_key(&path).filter(|k| k.ends_with(".o")) {
                     self.records()?.text_removed("save", &key);
                 }
-                return Ok(Some(flag(std::fs::remove_file(path).is_ok())));
+                let key = self.save_key(&path);
+                let waited = self.drop_file(&path, key);
+                return Ok(Some(flag(std::fs::remove_file(path).is_ok() || waited)));
             }
             _ => return Ok(None),
         }))

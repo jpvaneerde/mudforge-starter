@@ -149,6 +149,9 @@ private string door_words(string key, string dir) { return "/daemon/direction_d"
 private string way_words(string key, string dir) { return "/daemon/direction_d"->opposite(dir) ? key : key + "_by"; }
 
 // open, close, lock and unlock <direction>
+// what is done to a door and what it is then, in the words of messages.txt
+private string door_word(string what) { return "/daemon/message_d"->text("door_" + what, ({ })); }
+
 private int door_cmd(string arg) {
     string verb = query_verb(), dir, state, key, was, no;
     object room = environment(), box;
@@ -208,14 +211,14 @@ private int door_cmd(string arg) {
         return notify_fail(no);
     if (box) {
         box->set_lid(state, key);
-        write("/daemon/message_d"->text("lid_you", ({ verb, box->short() })) + "\n");
-        "/daemon/message_d"->say("lid_they", ({ capitalize(name), verb, box->short() }));
+        write("/daemon/message_d"->text("lid_you", ({ door_word(verb), box->short() })) + "\n");
+        "/daemon/message_d"->say("lid_they", ({ capitalize(name), door_word(verb), box->short(), door_word(verb + "s") }));
         "/daemon/event_d"->emit(verb, room, this_object(), box);
         return 1;
     }
     room->set_door(dir, state);
-    write("/daemon/message_d"->text(door_words("player_you_the_door", dir), ({ verb, dir })) + "\n");
-    "/daemon/message_d"->say(door_words("movement_s_the_door", dir), ({ capitalize(name), verb, dir }));
+    write("/daemon/message_d"->text(door_words("player_you_the_door", dir), ({ door_word(verb), dir })) + "\n");
+    "/daemon/message_d"->say(door_words("movement_s_the_door", dir), ({ capitalize(name), door_word(verb), dir, door_word(verb + "s") }));
     "/daemon/event_d"->emit(verb, room, this_object(), dir);
     return 1;
 }
@@ -248,7 +251,7 @@ private int go_way(string dir) {
     if (environment()->gate_block(dir, this_object()))
         return notify_fail(environment()->gate_block(dir, this_object()) + "\n");
     if (environment()->door_shut(dir))
-        return notify_fail("/daemon/message_d"->text(door_words("player_the_door_is", dir), ({ dir, environment()->query_door(dir) })) + "\n");
+        return notify_fail("/daemon/message_d"->text(door_words("player_the_door_is", dir), ({ dir, door_word(environment()->query_door(dir)) })) + "\n");
     // (someone just revived always gets away)
     if (attacker && environment(attacker) == environment() && !query_effect("risen") && "/obj/rules"->one_in("escape_fails_one_in", 3)) {
         write("/daemon/message_d"->text("player_you_fail_to_get", ({  })) + "\n");
@@ -335,10 +338,23 @@ void follow_move(string dir, string path) {
         "/daemon/message_d"->send(this_object(), "player_you_are_too_busy_fighting", ({ }));
         return;
     }
+    if (position == "sleeping") {
+        "/daemon/message_d"->send(this_object(), "follow_asleep", ({ capitalize(lead->query_name()) }));
+        return;
+    }
+    // a guard who lets the leader through has not said so of the others
+    if ((no = environment()->gate_block(dir, this_object()))) {
+        tell_object(this_object(), no + "\n");
+        return;
+    }
     no = "/daemon/event_d"->may("move", this_object(), dir, path);
     if (no) {
         tell_object(this_object(), no);
         return;
+    }
+    if (position == "resting") {
+        position = "standing";
+        "/daemon/message_d"->send(this_object(), "player_you_get_up", ({ }));
     }
     "/daemon/message_d"->send(this_object(), way_words("player_you_follow", dir), ({ capitalize(lead->query_name()), dir }));
     // a secret way that a friend shows

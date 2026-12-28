@@ -80,10 +80,10 @@ private int resisted(int damage, string type, object from) {
 
 // ---------- positions ----------
 string query_position() { return position; }
-private int regen_factor() {
+int regen_factor() {
     if (position == "sleeping")
-        return environment() && (environment()->query_prop("inn") || environment()->is_home()) ? 4 : 3;
-    return position == "resting" ? 2 : 1;
+        return environment() && (environment()->query_prop("inn") || environment()->is_home()) ? "/obj/rules"->tune("sleep_speed_inn", 4) : "/obj/rules"->tune("sleep_speed", 3);
+    return position == "resting" ? "/obj/rules"->tune("rest_speed", 2) : 1;
 }
 // being hit gets anyone up
 private void roused() {

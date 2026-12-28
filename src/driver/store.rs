@@ -2,7 +2,7 @@
 //!
 //! A daemon keeps its data in a mapping, as before, and calls store_sync(name, mapping) after a change.
 //! The driver serialises each record, compares it with what it last wrote, and writes only the records
-//! that changed (and removes the ones that are gone), in one transaction. store_load(name) gives the
+//! that changed (and removes the ones that are gone), together with all else the command saves (saves.rs). store_load(name) gives the
 //! mapping back. Each object's records live under its uid, so a wizard's code has its own stores.
 //! When Redis keeps saves, every written record is mirrored there as well, and the newer copy of a
 //! record wins when it is read back.
@@ -13,7 +13,7 @@
 use rusqlite::{params, Connection};
 use serde_json::Value as Json;
 use std::collections::hash_map::DefaultHasher;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::hash::{Hash, Hasher};
 
 /// The largest single record. A store may hold any number of them.
@@ -57,7 +57,8 @@ impl Store {
                  PRIMARY KEY (store, key));
              CREATE TABLE IF NOT EXISTS gone (
                  store TEXT NOT NULL, key TEXT NOT NULL, at INTEGER NOT NULL, told INTEGER NOT NULL,
-                 PRIMARY KEY (store, key));",
+                 PRIMARY KEY (store, key));
+             CREATE TABLE IF NOT EXISTS files (name TEXT PRIMARY KEY, text TEXT NOT NULL);",
         )
         .map_err(|e| e.to_string())?;
         // the row without a name says that there was a Redis once
@@ -138,61 +139,90 @@ impl Store {
         Ok(rows)
     }
 
-    /// Writes what changed. `records` is every (key, value) the daemon has now, or with `only`, the
-    /// ones it touched (a touched key that is missing from `records` is removed).
-    /// Returns (written, removed) so the caller can mirror them.
-    #[allow(clippy::type_complexity)]
-    pub fn sync(&mut self, store: &str, records: Vec<(String, String)>, only: Option<Vec<String>>)
-        -> Result<(Vec<(String, String)>, Vec<String>), String> {
-        let seen = self.written.entry(store.to_string()).or_default();
-        let mut write = vec![];
-        let mut keep: std::collections::HashSet<String> = std::collections::HashSet::new();
-        for (k, v) in records {
-            if v.len() > MAX_RECORD {
-                return Err(format!("record {k} of {store} is too large to save"));
-            }
-            keep.insert(k.clone());
-            if seen.get(&k) != Some(&hash(&v)) {
-                write.push((k, v));
-            }
+    /// What differs from what the store has: every changed (key, value), and a removed key without a value. `records` is every
+    /// (key, value) the daemon has now, or with `only`, the ones it touched (a touched key that is missing from `records` is removed).
+    /// Whoever asks sees to it that commit() gets them.
+    pub fn changed(&mut self, store: &str, records: Vec<(String, String)>, only: Option<Vec<String>>) -> Result<Vec<(String, Option<String>)>, String> {
+        if let Some((k, _)) = records.iter().find(|(_, v)| v.len() > MAX_RECORD) {
+            return Err(format!("record {k} of {store} is too large to save"));
         }
+        let seen = self.written.entry(store.to_string()).or_default();
+        let keep: HashSet<&String> = records.iter().map(|(k, _)| k).collect();
         let gone: Vec<String> = match &only {
             Some(touched) => touched.iter().filter(|k| !keep.contains(*k) && seen.contains_key(*k)).cloned().collect(),
             None => seen.keys().filter(|k| !keep.contains(*k)).cloned().collect(),
         };
-        if write.is_empty() && gone.is_empty() {
-            return Ok((write, gone));
-        }
-        let at = now_ms() as i64;
-        let tx = self.conn.transaction().map_err(|e| e.to_string())?;
-        for (k, v) in &write {
-            tx.execute(
-                "INSERT INTO records (store, key, value, at) VALUES (?1, ?2, ?3, ?4)
-                 ON CONFLICT (store, key) DO UPDATE SET value = excluded.value, at = excluded.at",
-                params![store, k, v, at],
-            )
-            .map_err(|e| e.to_string())?;
-        }
-        for k in &gone {
-            if self.mirrored {
-                // (never before the record itself, also when the clock was set back)
-                let made = tx.query_row("SELECT at FROM records WHERE store = ?1 AND key = ?2", params![store, k], |r| r.get::<_, i64>(0)).unwrap_or(0) as u64;
-                note(&tx, store, k, now_ms().max(made + 1000)).map_err(|e| e.to_string())?;
+        let mut out = vec![];
+        for (k, v) in records {
+            let now = hash(&v);
+            if seen.get(&k) != Some(&now) {
+                seen.insert(k.clone(), now);
+                out.push((k, Some(v)));
             }
-            tx.execute("DELETE FROM records WHERE store = ?1 AND key = ?2", params![store, k]).map_err(|e| e.to_string())?;
         }
-        if !gone.is_empty() {
-            trim(&tx, store).map_err(|e| e.to_string())?;
+        for k in gone {
+            seen.remove(&k);
+            out.push((k, None));
         }
-        tx.commit().map_err(|e| format!("store {store}: {e}"))?;
+        Ok(out)
+    }
+
+    /// A record that is still to be written, for someone who loads its store just now.
+    pub fn waiting(&mut self, store: &str, key: &str, value: Option<&String>) {
         let seen = self.written.entry(store.to_string()).or_default();
-        for (k, v) in &write {
-            seen.insert(k.clone(), hash(v));
-        }
-        for k in &gone {
-            seen.remove(k);
-        }
-        Ok((write, gone))
+        match value {
+            Some(v) => seen.insert(key.to_string(), hash(v)),
+            None => seen.remove(key),
+        };
+    }
+
+    /// Records and saves of one command, in one transaction (see saves.rs).
+    pub fn commit(&mut self, records: &BTreeMap<(String, String), (Option<String>, u64)>, files: &[(String, String)]) -> Result<(), String> {
+        let mirrored = self.mirrored;
+        let mut work = || -> rusqlite::Result<()> {
+            let tx = self.conn.transaction()?;
+            let mut trimmed = HashSet::new();
+            for ((store, k), (value, at)) in records {
+                if let Some(v) = value {
+                    tx.prepare_cached(
+                        "INSERT INTO records (store, key, value, at) VALUES (?1, ?2, ?3, ?4)
+                         ON CONFLICT (store, key) DO UPDATE SET value = excluded.value, at = excluded.at",
+                    )?
+                    .execute(params![store, k, v, *at as i64])?;
+                    continue;
+                }
+                if mirrored {
+                    // (never before the record itself, also when the clock was set back)
+                    let made = tx.query_row("SELECT at FROM records WHERE store = ?1 AND key = ?2", params![store, k], |r| r.get::<_, i64>(0)).unwrap_or(0) as u64;
+                    note(&tx, store, k, (*at).max(made + 1000))?;
+                }
+                tx.execute("DELETE FROM records WHERE store = ?1 AND key = ?2", params![store, k])?;
+                trimmed.insert(store);
+            }
+            for store in trimmed {
+                trim(&tx, store)?;
+            }
+            tx.execute("DELETE FROM files", [])?;
+            for (name, text) in files {
+                tx.prepare_cached("INSERT INTO files (name, text) VALUES (?1, ?2)")?.execute(params![name, text])?;
+            }
+            tx.commit()
+        };
+        work().map_err(|e| format!("store: {e}"))
+    }
+
+    /// Saves that are not in their files yet: name in the mudlib, and text.
+    pub fn files(&self) -> Result<Vec<(String, String)>, String> {
+        let mut stmt = self.conn.prepare("SELECT name, text FROM files").map_err(|e| e.to_string())?;
+        let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?))).map_err(|e| e.to_string())?;
+        rows.collect::<Result<_, _>>().map_err(|e| e.to_string())
+    }
+
+    /// Every save is in its file. This does not wait for the disk: after a power cut they would be written once more, just the same.
+    pub fn files_written(&mut self) -> bool {
+        let done = self.conn.execute_batch("PRAGMA synchronous = NORMAL; DELETE FROM files;");
+        self.conn.execute_batch("PRAGMA synchronous = FULL;").ok();
+        done.is_ok()
     }
 }
 

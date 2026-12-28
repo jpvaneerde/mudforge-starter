@@ -25,7 +25,7 @@ private int rest_cmd(string arg) {
         if ((no = "/daemon/event_d"->may("rest", this_object())))
             return notify_fail(no);
         position = "resting";
-        write("/daemon/message_d"->text("player_you_sit_down_and", ({  })) + "\n");
+        write("/daemon/message_d"->text("player_you_sit_down_and", ({ regen_factor() })) + "\n");
         "/daemon/message_d"->say("resting_sits_down_to_rest", ({ capitalize(name) }));
         "/daemon/event_d"->emit("rest", environment(), this_object());
         return 1;
@@ -35,7 +35,7 @@ private int rest_cmd(string arg) {
     if ((no = "/daemon/event_d"->may("sleep", this_object())))
         return notify_fail(no);
     position = "sleeping";
-    write("/daemon/message_d"->text("resting_you_lie_down_and", ({ (environment()->query_prop("inn") || environment()->is_home() ? "four" : "three") })) + "\n");
+    write("/daemon/message_d"->text("resting_you_lie_down_and", ({ regen_factor() })) + "\n");
     "/daemon/message_d"->say("resting_lies_down_and_falls", ({ capitalize(name) }));
     set_heart_beat(1);
     "/daemon/event_d"->emit("sleep", environment(), this_object());

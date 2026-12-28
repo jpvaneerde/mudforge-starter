@@ -22,6 +22,9 @@ attr_points_per_level|0|100
 critical_one_in|0|1000000
 critical_percent|0|10000
 sleep_damage_percent|0|10000
+rest_speed|1|100
+sleep_speed|1|100
+sleep_speed_inn|1|100
 unarmed_damage|1|100000
 dark_miss_percent|0|100
 second_hand_percent|0|1000

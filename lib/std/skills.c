@@ -107,12 +107,12 @@ mapping query_professions() { return "/daemon/class_d"->query_professions(); }
 // "a Guardian", "an Elf" (a or an, by the first letter of the name)
 string a_class(string id) {
     string name = class_name(id);
-    return (member(({ 'A', 'E', 'I', 'O', 'U' }), name[0]) >= 0 ? "/daemon/message_d"->text("skills_an", ({ })) : "a ") + name;
+    return "/daemon/message_d"->text(member(({ 'A', 'E', 'I', 'O', 'U' }), name[0]) >= 0 ? "skills_an" : "skills_a", ({ })) + name;
 }
 
 string class_name(string id) {
     mixed info = query_professions()[id];
-    return info ? info[5] : (id ? id : "adventurer");
+    return info ? info[5] : (id ? id : "/daemon/message_d"->text("word_adventurer", ({ })));
 }
 
 // id : ({ health %, mana %, description, resistances, classes allowed, name shown }), from /etc/races.txt

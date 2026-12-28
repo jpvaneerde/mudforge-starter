@@ -116,7 +116,7 @@ impl Driver {
             }
             "gmcp" => {
                 let package = string(a, 0)?;
-                let data = json(&arg(a, 1), 0);
+                let data = json(&arg(a, 1), 0, &mut (MAX_STR * 40)).ok_or("GMCP message too long")?;
                 let payload = format!("{package} {data}");
                 if payload.len() > MAX_STR {
                     return Err("GMCP message too long".into());
@@ -269,15 +269,24 @@ fn style_codes(words: &str) -> Result<Vec<&'static str>, String> {
     })).collect()
 }
 
-/// Numbers, strings, arrays and mappings; anything else becomes null.
-fn json(value: &Value, depth: usize) -> serde_json::Value {
+/// Numbers, strings, arrays and mappings; anything else becomes null. Nothing when it takes more memory than is `left`.
+fn json(value: &Value, depth: usize, left: &mut usize) -> Option<serde_json::Value> {
     use serde_json::Value as Json;
-    match value {
+    *left = left.checked_sub(64 + if let Value::Str(s) = value { s.len() } else { 0 })?;
+    Some(match value {
         Value::Int(n) => Json::from(*n),
         Value::Float(x) => Json::from(*x),
         Value::Str(s) => Json::from(s.to_string()),
-        Value::Array(a) if depth < 4 => Json::Array(a.borrow().iter().take(200).map(|v| json(v, depth + 1)).collect()),
-        Value::Map(m) if depth < 4 => Json::Object(m.borrow().values().take(200).map(|(k, v)| (k.text().to_string(), json(v, depth + 1))).collect()),
+        Value::Array(a) if depth < 4 => Json::Array(a.borrow().iter().take(200).map(|v| json(v, depth + 1, left)).collect::<Option<_>>()?),
+        Value::Map(m) if depth < 4 => {
+            let mut out = serde_json::Map::new();
+            for (k, v) in m.borrow().values().take(200) {
+                let name = k.text().to_string();
+                *left = left.checked_sub(name.len())?;
+                out.insert(name, json(v, depth + 1, left)?);
+            }
+            Json::Object(out)
+        }
         _ => Json::Null,
-    }
+    })
 }
