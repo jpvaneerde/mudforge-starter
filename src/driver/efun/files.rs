@@ -186,7 +186,7 @@ impl Driver {
                         if !path.exists() && !self.batch.files.contains_key(&path) && have >= MAX_DATA_KEYS {
                             return Err("too many data keys".into());
                         }
-                        self.keep_file(&path, text, Some(redis_key(&key)));
+                        self.keep_file(&uid, &path, text, Some(redis_key(&key)))?;
                         Value::Int(1)
                     }
                 }

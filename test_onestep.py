@@ -1,6 +1,7 @@
 """What one command saves is written in one step: a game that is killed at any moment has a thing once, not twice and not at all; also
-when Redis hangs, and when the players' files cannot be written. And a wizard's code cannot fill the memory by saving or by making texts."""
-import os, re, shutil, signal, socket, subprocess, sys, time
+when Redis hangs, and when the players' files cannot be written. And a wizard's code cannot fill the memory, or take
+more than its time, by saving or by making texts; and another program that holds the database does not stop the game."""
+import os, re, shutil, signal, socket, sqlite3, subprocess, sys, time
 from testworld.play import Game, Player
 
 P = "/area/testworld/"
@@ -63,10 +64,11 @@ BOMBS = {
     "format_table": 'mixed *r = map(allocate(9000), (: ({ "a", "b" }) :)); r[0] = ({ repeat_string("x", 65000), "b" }); format_table(r);',
 }
 with Game(5695) as g:
-    lab = 'inherit "std/room";\nmixed hold;\nvoid create() { set_short("Lab"); set_long("x"); }\nvoid init() {' + "".join(f' add_action("do_{k}", "try_{k}");' for k in BOMBS) + ' add_action("dump", "dump"); add_action("fill", "fill"); }\n'
+    lab = 'inherit "std/room";\nmixed hold;\nvoid create() { set_short("Lab"); set_long("x"); }\nvoid init() {' + "".join(f' add_action("do_{k}", "try_{k}");' for k in BOMBS) + ' add_action("dump", "dump"); add_action("fill", "fill"); add_action("flood", "flood"); }\n'
     lab += "".join(f'int do_{k}(string s) {{ {what} write("done\\n"); return 1; }}\n' for k, what in BOMBS.items())
     lab += 'int dump(string s) { write("long " + strlen(dump_value("a" + repeat_string("é", 9000))) + "\\n"); return 1; }\n'
     lab += f'int fill(string s) {{ while (sizeof(all_inventory(this_object())) < 1100) if (catch(move_object(clone_object("{P}item/bread"), this_object()))) break; write("full " + sizeof(all_inventory(this_object())) + "\\n"); return 1; }}\n'
+    lab += 'int flood(string s) { mkdir("/wizards/mallory/d"); for (int i = 0; i < 60000; i++) save_object("/wizards/mallory/d/f" + i % 5000); write("done\\n"); return 1; }\n'
     g.put("/wizards/mallory/rooms/lab.c", lab); g.put(P + "room/lab.c", lab)
     g.start(); b, m = g.player("boss"), g.player("mallory"); b.send("promote mallory"); m.send("goto /wizards/mallory/rooms/lab")
     peak = lambda: int(re.search(r"VmHWM:\s+(\d+)", open(f"/proc/{g.process.pid}/status").read())[1]) // 1024
@@ -80,5 +82,21 @@ with Game(5695) as g:
     g.check("a room that is full keeps nobody out", "full 1000" in out and "Lab" in v.send("look"), out + v.send("look")[:200])
     out = b.send("drop bread")
     g.check("and what does not go in stays where it was", "bread" in b.send("i"), out)
+    # (its code may have to wait first, for the time the ones before took)
+    for _ in range(12):
+        out = m.send("flood", 5)
+        if "went wrong" in out or "done" in out: break
+    g.check("a wizard's code that saves without end is cut off", "done" not in out and "went wrong" in out, out)
+
+    # another program is changing the database: the game goes on, and saves when it can
+    other = sqlite3.connect(g.lib + "/data/db/store.sqlite", isolation_level=None); other.execute("BEGIN IMMEDIATE")
+    b.send(f"goto {P}room/bank"); b.send("setgold boss 500"); b.send("deposit 77"); began = time.time()
+    for _ in range(3):
+        got = ""; b.s.sendall(b"balance\r\n")
+        while "bank" not in got and time.time() < began + 30: got += b.read(0.05)
+    g.check("a database that is locked does not stop the game", "have 77 gold" in got and time.time() - began < 4, f"{time.time() - began:.1f}s {got}")
+    other.execute("ROLLBACK"); time.sleep(2.5)
+    g.check("and what waited is saved after that", ("77",) in other.execute("SELECT value FROM records WHERE store LIKE '%bank%'").fetchall(), str(other.execute("SELECT store, value FROM records").fetchall())[:500])
+    other.close()
     if g.failed: code = 1
 sys.exit(code)

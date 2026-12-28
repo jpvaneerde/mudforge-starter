@@ -65,6 +65,8 @@ impl Store {
         if mirrored {
             conn.execute("INSERT OR IGNORE INTO gone (store, key, at, told) VALUES ('', '', 0, 2)", []).map_err(|e| e.to_string())?;
         }
+        // someone else has it open and is writing: the whole game would wait, so it is given up soon, and tried again in a second
+        conn.busy_timeout(std::time::Duration::from_millis(100)).map_err(|e| e.to_string())?;
         let mirrored = conn.query_row("SELECT COUNT(*) FROM gone WHERE store = ''", [], |r| r.get::<_, i64>(0)).unwrap_or(0) > 0;
         Ok(Store { conn, mirrored, written: HashMap::new() })
     }

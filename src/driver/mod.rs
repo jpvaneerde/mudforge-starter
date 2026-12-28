@@ -751,7 +751,11 @@ impl Driver {
             return;
         }
         self.book_memory(&who);
-        let took = self.began.elapsed().as_micros() as u64;
+        self.book(who, self.began.elapsed().as_micros() as u64);
+    }
+
+    /// These wizards' code took this long (in microseconds), and has to wait in proportion.
+    fn book(&mut self, mut who: BTreeSet<String>, took: u64) {
         who.insert(EVERY_WIZARD.into());
         for name in who {
             let share = if name == EVERY_WIZARD { (3 * self.wizard_share).min(100) } else { self.wizard_share };
@@ -1761,8 +1765,7 @@ impl Driver {
         let text = serde_json::Value::Object(out).to_string();
         self.room_to_write(text.len())?;
         let key = self.save_key(path);
-        self.keep_file(path, text, key);
-        Ok(())
+        self.keep_file(&ob.uid, path, text, key)
     }
 
     /// What Redis answered, as a script sees it: numbers, strings, arrays, and 0 for nothing.

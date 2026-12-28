@@ -680,6 +680,7 @@ A log moves to `<name>.old` at 1 MB.
 | “Saving goes wrong” | The disk is full, or not writable | Make room; the game tells everyone when it works again |
 | A system is missing | It is off, broken, or misses something it needs | `systems` says which |
 | “Redis does not answer”, “Redis takes no saves” | Redis is away, or full | The game goes on with its files. Mend Redis; `errors` says when it is back |
+| “database is locked” | Another program has `store.sqlite` open and is changing it | Close that program. The game keeps what it could not save and tries again every second |
 | “slow disk: saving took … ms” | Writing to the disk took long, and the whole game waits for it | Now and then is nothing. Often: look for a faster disk, or for what else uses this one |
 | Everyone has the same address | The game stands behind a proxy | Pass the real address on, or raise `MUD_IP_CONNECTIONS` |
 | Nobody can use sign-in or codes | No provider or mail server is set | See the settings above |
