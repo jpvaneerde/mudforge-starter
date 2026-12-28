@@ -28,6 +28,7 @@ def time():
 
 def directions():
     """directions, and small words with a meaning"""
+    if not ways: note("/etc/directions.txt", "there are no directions: players can only walk through exits with names of their own")
     for n, f in rows("/etc/directions.txt"):
         if f[1] not in ways: problem(n, f"{f[0]}: its opposite '{f[1]}' is not a direction")
     for table, col, means in (("skills.txt", 6, {"magic", "healing"}), ("classes.txt", 8, {"caster", "discipline", "potion_bonus"}), ("weather.txt", 3, {"hides"})):

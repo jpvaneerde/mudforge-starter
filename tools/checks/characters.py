@@ -165,6 +165,7 @@ def costs():
         price = f[3].split()
         if not price or not price[0].isdigit() or len(price) > 2 or (len(price) == 2 and price[1] not in pools + ["mana"]):
             problem(n, f"{f[0]}: cost '{f[3]}' is not a number, or a number and a pool of pools.txt")
+    if "health" not in first("pools.txt"): problem("/etc/pools.txt", "there is no health: every game has it (mana may go)")
     for n, f in rows("/etc/pools.txt"):
         f = f + [""] * 9
         if f[3] not in ("full", "empty"): problem(n, f"{f[0]}: start is full or empty")

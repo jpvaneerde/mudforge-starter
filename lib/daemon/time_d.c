@@ -82,7 +82,12 @@ private string draw_weather() {
 }
 
 string clock() {
-    return sprintf("%02d:%02d, %s, %s, %s", query_hour(), query_minute() / 6 * 6, query_phase(), weather, query_season());
+    string out = sprintf("%02d:%02d", query_hour(), query_minute() / 6 * 6);
+    // (a game may have no seasons, or no weather)
+    foreach (string what in ({ query_phase(), weather, query_season() }))
+        if (what && what != "")
+            out += ", " + what;
+    return out;
 }
 
 private void tell_outdoors(string key) {
