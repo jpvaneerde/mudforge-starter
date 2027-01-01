@@ -3,7 +3,7 @@
 A complete, playable text game (MUD) you can start from: a Rust engine, a scripting library written in LPC, a browser client,
 and a small demo world where every feature appears once. Change the data files, add rooms, and you have your own game.
 
-What you get out of the box: classes, peoples and skills; combat with threat and groups; quests and factions; shops, an inn, a bank,
+What you get out of the box: classes, peoples and skills; combat with threat and groups; monsters that think (they surround you, fetch help, flee, remember); quests and factions; shops, an inn, a bank,
 crafting and a market; houses, clans and vanity items; mail and channels; staff tools and an in-game room editor; weather, day and night,
 fog; an overland map with roads, roaming caravans and directions to places; accounts with email, Google and Microsoft sign-in;
 telnet (with GMCP, MCCP2 and MSSP) and a web client; Redis for saves. `docs/reference.md` describes all of it.
@@ -46,6 +46,7 @@ command, daily tasks, saves and trouble), and the [wizard guide](docs/wizard-gui
 | How the browser page looks | `lib/etc/web.txt` |
 | Time, seasons, weather, world events | `lib/etc/phases.txt`, `seasons.txt`, `weather.txt`, `world_events.txt` |
 | How fights go | `lib/etc/blow.txt`, `rules.txt` |
+| How monsters think in a fight | `lib/etc/tactics.txt` |
 | Factions, crafting recipes, caravans | `lib/systems/factions/`, `crafting/`, `caravans/` |
 | Optional systems, each a folder you can delete or add to | `lib/systems/` |
 | Every command, its words and aliases | `lib/etc/commands.txt` |

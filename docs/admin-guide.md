@@ -330,6 +330,7 @@ Write the whole row when you replace one: copy it from `lib/etc/` and change wha
 | `help_topics.txt`, `help_commands.txt` | The index of the help |
 | `web.txt` | The browser page |
 | `item_kinds.txt`, `item_fields.txt` | What `oedit` can make |
+| `tactics.txt` | How monsters think in a fight: when they surround, flee, call for help or give chase |
 | `skill_words.txt`, `effect_words.txt`, `behaviours.txt` | New words for skills, effects and monsters, each a function of yours |
 | `renamed.txt` | Old names in saves, and what they are called now |
 | `limits.txt`, `choices.txt`, `schema.txt` | What the check allows |
@@ -486,6 +487,7 @@ All of these are for the administrator.
 | `worldevent <name>`, `worldevent stop` | Starts or ends a world event | Administrator |
 | `caravans`, `caravans move` | Where the caravans are; send them on now | Builder; `move` administrator |
 | `threat <monster>`, `aggro <monster> <way>` | Whom a monster is angry at, and how it chooses | Builder |
+| `tactics <monster>` | What a monster weighs up, and what each move is worth now; with a style, gives it that one until it dies | Builder |
 | `ls`, `cat` | List a folder, show a file | Builder |
 | `ed`, `mkdir`, `rm` | Edit a file, make a folder, delete a file | Wizard |
 | `clone <path>` | Makes a thing or monster here | Wizard |

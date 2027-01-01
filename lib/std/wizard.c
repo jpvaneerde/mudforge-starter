@@ -614,6 +614,38 @@ private int aggro_cmd(string arg) {
     return 1;
 }
 
+// what a monster weighs up, and what each move is worth now; or another style, until it dies
+private int tactics_cmd(string arg) {
+    string what, styles;
+    object target, foe;
+    string *all = "/daemon/tactics_d"->query_styles();
+    if (!is_wizard())
+        return 0;
+    target = arg ? present(arg, environment()) : 0;
+    if (!target && arg && sscanf(lower_case(arg), "%s %s", what, styles) == 2) {
+        // (the styles are the last word: "tactics grey wolf pack,grudge")
+        string *w = explode(lower_case(arg), " ") - ({ "" });
+        styles = w[<1];
+        target = present(implode(w[0..<2], " "), environment());
+        if (member(({ "off", "default" }), styles) < 0 && sizeof(explode(styles, ",") - all))
+            return notify_fail("/daemon/message_d"->text("olc_tactics", ({ implode(all, ", ") })) + "\n");
+    } else
+        styles = 0;
+    if (!target || !target->query_kind())
+        return notify_fail("/daemon/message_d"->text("wizard_usage_tactics", ({ })) + "\n");
+    if (styles)
+        target->set_tactics(styles == "default" ? explode(file_name(target), "#")[0]->query_tactics() : styles);
+    if (!target->thinks()) {
+        write("/daemon/message_d"->text("wizard_tactics_none", ({ capitalize(target->short()), implode(all, ", ") })) + "\n");
+        return 1;
+    }
+    foe = target->query_attacker() || this_object();
+    write("/daemon/message_d"->text("wizard_tactics", ({ capitalize(target->short()), target->query_tactics() || "-", target->query_kin(), target->query_away(), foe->short(), "/obj/rules"->tune("tactics_ordinary", 50) })) + "\n");
+    foreach (mixed *row in "/daemon/tactics_d"->weigh(target, foe))
+        write("/daemon/message_d"->text("wizard_tactics_row", ({ sprintf("%4d", row[2]), row[0] + " " + row[1], row[3], row[4] ? "/daemon/message_d"->text("wizard_tactics_waits", ({ row[4] })) : "" })) + "\n");
+    return 1;
+}
+
 // ----- muting, admin only -----
 
 private int mute_cmd(string arg) {

@@ -88,5 +88,12 @@ kill_gold_most|0|1000000
 wake_health_percent|1|100
 revive_health_percent|1|100
 flee_back_percent|1|100
+tactics_ordinary|0|1000000
+tactics_step_seconds|1|3600
+tactics_rooms|0|10
+tactics_rooms_most|0|100
+tactics_hide_seconds|0|86400
+tactics_grudge_minutes|0|100000
+tactics_focus_rounds|0|1000
 weather_hides_percent|0|100
 play_day_gold|0|1000000000

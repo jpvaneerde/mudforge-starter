@@ -463,6 +463,8 @@ void create() {
 | `set_aggro(way)` | Whom it hits: `"threat"`, `"first"`, `"weakest"`, `"random"`, `"off"` |
 | `flee_below = 5` | Runs when it has this much health left |
 | `pack = "wolves"` | Those of one pack help each other |
+| `set_tactics("pack")` | How it thinks in a fight: see below |
+| `set_kin("goblins")` | Who counts as its kind, for calling and fetching help |
 | `wander_every = 60; roam = ({ rooms })` | Walks about between these rooms |
 | `set_state("patrol"); set_route(({ rooms }))` | Walks a round |
 | `loot = ([ path: percent ])` | What it leaves |
@@ -475,6 +477,33 @@ void create() {
 States are `idle`, `sleep`, `guard`, `patrol`, `flee`, `follow`, `hunt` and `beg`. `add_transition(from, to, when, number)` moves between them; `when` is `hurt`, `rested`, `enemy`, `calm`, `player_near`, `alone`, a part of the day, or a function of yours named `cond_<name>`.
 
 Wandering and patrolling begin when a room puts the monster out. So use `add_spawn` in the room’s file, or `addmob`; one you made with `clone` stays where it is. Your monsters walk only through your own rooms.
+
+### How it fights
+
+`set_tactics` gives a monster a style, or several with a comma between: `"caster,grudge"`.
+
+| Style | What it does |
+| --- | --- |
+| `pack` | Surrounds you, goes for the weakest, comes after you |
+| `coward` | Runs for help, and flees when it loses |
+| `gang` | Calls one more of its kind |
+| `caster` | Steps back out of reach of blades |
+| `healer` | Heals its kind |
+| `protector` | Takes blows for another |
+| `grudge` | Knows who hurt it, and comes after them |
+| `cunning` | Goes for the caster of a party |
+
+A row of your own is `add_tactic(when, move, score, seconds)`. When is `"fight"`, `"sight"` (someone came in) or `"gone"` (its foe left). The score is a formula, and a move is made when it is worth more than 50:
+
+```c
+    add_tactic("fight", "flee", "if(hp < 30, 80, 0)", 20);
+```
+
+The move can be one of yours: for `"stomp"`, write `int move_stomp(object foe, string rest)` and return 1 when that was its round. All moves and numbers are in the first lines of `/etc/tactics.txt` and in `/etc/behaviours.txt`. In your workshop it walks only through your own rooms.
+
+`tactics <monster>` shows what each move is worth at this moment, and `tactics <monster> coward` tries another style until it dies.
+
+### Before you let it loose
 
 Try one before players do: `consider <monster>` shows how hard it is, `threat <monster>` whom it is after, and `aggro <monster> off` makes it harmless while you look around.
 
@@ -862,6 +891,7 @@ Monsters and things that stand there already keep what they were. After a change
 | `short`, `long`, `ids` | Name, description, words with commas between |
 | `level`, `class` | How strong, and how it fights |
 | `aggressive on\|off`, `flee <percent>`, `pack <name>` | How it behaves |
+| `tactics <style,style>\|none` | How it thinks in a fight |
 | `wander <seconds>`, `roam here\|clear` | Walks about between the rooms where you typed `roam here` |
 | `xp`, `gold` | What it pays |
 | `loot <path> <percent>`, `weapon <path>` | What it leaves, what it wields |
@@ -986,6 +1016,7 @@ Most commands show how they are written when you type them alone. In the game, `
 | `consider <monster>` | How hard it is, and what hurts it |
 | `threat <monster>` | Whom it is angry at |
 | `aggro <monster> threat\|first\|weakest\|random\|off\|default` | How it chooses whom to hit, until it dies |
+| `tactics <monster>`, `tactics <monster> <style,style>\|off\|default` | What each of its moves is worth now; another style, until it dies |
 
 ### As staff
 

@@ -125,6 +125,16 @@ npc_skill_percent|50    # the chance each round that a monster with a class uses
 npc_skill_damage_percent|60    # what its skills do, in percent of what a player's would
 npc_skill_level_most|10    # it uses no skill of a higher level than this (0: all it has the level for)
 
+# ----- monsters that think (tactics.txt) -----
+tactics|on    # off: every monster fights the plain way, whatever style it has
+tactics_ordinary|50    # what an ordinary round is worth: a move is made when its score is higher
+tactics_step_seconds|3    # between two rooms, for one that chases, fetches help or goes home (also the head start of who runs from it)
+tactics_rooms|3    # so many rooms around it others of its kind hear a call, or are fetched
+tactics_rooms_most|8    # and never further than this from its own place
+tactics_hide_seconds|30    # one that fled or slipped away stays away at least this long
+tactics_grudge_minutes|30    # how long it knows who hurt it
+tactics_focus_rounds|3    # how long it keeps to a target it chose (a taunt comes before that)
+
 # ----- people and things -----
 party_size|6
 potion_bonus_percent|130    # what a healing potion does for a class with the perk potion_bonus

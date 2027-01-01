@@ -254,6 +254,7 @@ A command of its own: `void init() { add_action("ring_it", "ring"); }` and `int 
 | `set_aggro(mode)` | whom it hits: `"threat"`, `"first"`, `"weakest"`, `"random"`, `"off"` |
 | `flee_below = n` | runs when it has this much health left |
 | `pack = "wolves"` | monsters of one pack help each other |
+| `set_tactics("pack")` `set_kin("goblins")` | how it thinks in a fight (`pack`, `coward`, `gang`, `caster`, `healer`, `protector`, `grudge`, `cunning`), and who is of its kind: "Monsters that think" in [reference.md](reference.md) |
 | `wander_every = 60; roam = ({ rooms })` | walks about |
 | `loot = ([ path: percent ])` `gear_drop = 30` | what it leaves; and the chance for what it wears and wields |
 | `train(class)` `arm(path)` `dress(path)` | it fights like that class, with this weapon, in this armour |

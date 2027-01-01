@@ -8,6 +8,8 @@ void create() {
     set_ids(({ "goblin", "a goblin" }));
     loot = ([ "/area/demo/item/healing_potion": 25, "/area/demo/item/sharp_dagger": 10 ]);
     arm("/area/demo/item/knotted_club");
+    set_kin("goblins");          // the shaman is one of them
+    set_tactics("coward");
 }
 
 void init() {

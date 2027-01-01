@@ -6,6 +6,8 @@ Fighting
   {cmd:rest}, {cmd:sleep}     recover {rule:rest_speed} or {rule:sleep_speed} times as fast ({rule:sleep_speed_inn} times asleep at the inn or at home)
   {cmd:stand}, {cmd:wake}     get up. Being hit gets you up at once; a sleeper is caught off guard and hurt more.
   {cmd:release}         after falling, wake up somewhere safe
+Some monsters think: they surround you, call or fetch others, run off to rest, come after you, or remember who hurt them. Nobody follows you into a
+safe room or through a shut door, and a foe that is slowed cannot give chase.
 Damage types: physical (armour stops it), fire, cold, lightning, poison, shadow and holy (only resistance
 stops these). Monsters and armour can resist some types and be weak to others: '{cmd:consider}' tells you.
 {on:levels}When you fall you lose some experience.

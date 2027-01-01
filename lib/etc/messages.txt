@@ -776,7 +776,7 @@ olc_the_file_was_written|The file was written but does not load: %1
 olc_medit_new_id|{cmd:medit} new <id>
 olc_oedit_new_kinds|{cmd:oedit} new <id> %1
 olc_nothing_made_yet_start|Nothing made yet. Start with: %1
-olc_medit_new_id_medit|%1{cmd:medit} new <id> | {cmd:medit} <id> | {cmd:medit} <id> <field> <value> | {cmd:medit} delete <id>\nFields: short, long, ids, level, class, quest <id>, aggressive, flee, wander, roam here|clear, pack, xp, gold, loot <path> <percent>,\n        loot remove <path>, weapon <path>|none, resist <type> <percent>, topic <words> = <reply>, topic remove <words>,\n        mod level|hp|damage|xp|gold <number or formula>|none   (formula names: level plevel pxp players maxlevel; see '{cmd:help} modifiers')
+olc_medit_new_id_medit|%1{cmd:medit} new <id> | {cmd:medit} <id> | {cmd:medit} <id> <field> <value> | {cmd:medit} delete <id>\nFields: short, long, ids, level, class, quest <id>, aggressive, flee, wander, roam here|clear, pack, tactics <style,style>|none, xp, gold, loot <path> <percent>,\n        loot remove <path>, weapon <path>|none, resist <type> <percent>, topic <words> = <reply>, topic remove <words>,\n        mod level|hp|damage|xp|gold <number or formula>|none   (formula names: level plevel pxp players maxlevel; see '{cmd:help} modifiers')
 olc_made_addmob_puts_one|Made %1. '{cmd:addmob} %2' puts one in this room.
 olc_class_guardian_duelist_rogue|class %1|none
 olc_quest_quest_id_quest|quest <quest id> | quest none (the quest comes from '{cmd:qedit}')
@@ -854,6 +854,25 @@ monster_turns_on|%1 turns on %2!
 monster_ignores_the_taunt|%1 ignores the taunt.
 monster_dies|%1 dies.
 monster_drops|%1 drops %2.
+tactic_surrounds|%1 circles round behind %2, and the others close in!
+tactic_steps_back|%1 steps back, out of reach.
+tactic_steps_before|%1 steps in front of %2.
+tactic_remembers|%1 stares at %2. It has not forgotten.
+tactic_calls|%1 calls for help!
+tactic_runs_for_help|%1 turns and runs for help!
+tactic_brings_help|%1 points back the way it came, out of breath.
+tactic_comes_after|%1 has come after %2!
+tactic_hurries_off|hurries off
+tactic_hurries_in|hurries in
+tactic_slips_off|slips away
+tactic_goes_back|goes back where it came from
+tactic_comes_back|comes back
+wizard_tactics|%1 has the style %2, its kind is %3 and it is %4 {%4|room|rooms} from its own place. Against %5 (an ordinary round is worth %6):
+wizard_tactics_none|%1 has no style of its own. The styles are %2.
+wizard_tactics_row|  %1  %2 {quiet}%3{/}%4
+wizard_tactics_waits|, not for %1 more {%1|second|seconds}
+wizard_usage_tactics|Usage: tactics <monster>, or tactics <monster> <style,style>|off|default
+olc_tactics|tactics <style,style> or tactics none. The styles are %1.
 object_crumbles_to_dust|%1 crumbles to dust.
 overland_a_storm_lashes_the|A storm lashes the land and every step is a struggle. 
 overland_rain_soaks_the_ground|Rain soaks the ground and slows your feet. 

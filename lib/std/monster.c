@@ -1,5 +1,5 @@
 // Set the fields below in create() to shape a monster; call living::create() first.
-inherit "std/skills";
+inherit "std/tactics";
 
 string kind = "monster";    // what quests count
 int xp_value = 5;
@@ -21,7 +21,6 @@ nosave mapping mods = ([ ]);    // field : whole number, or a formula in a strin
 nosave mapping base;        // what the monster was before its modifiers
 nosave int damage_pct = 100;
 nosave int engaged;
-nosave object home;
 
 // ----- states -----
 // A monster is always in one state. Built in: "idle" (the old behaviour), "sleep" (ignores
@@ -64,8 +63,6 @@ void set_state(string next) {
         call_out("think", 5);
     }
 }
-
-private void walk(string path, string leaves, string arrives);
 
 private int test(string condition, int value) {
     int percent = max_hp ? hp * 100 / max_hp : 100;
@@ -146,7 +143,8 @@ void set_mod(string field, mixed value) {
 }
 int query_damage_pct() { return damage_pct; }
 
-private int worked(mixed value, mapping vars, int neutral, int low, int high) {
+private int worked(string field, mapping vars, int neutral, int low, int high) {
+    mixed value = member(mods, field) ? mods[field] : neutral;      // (what was not set stays as it is)
     int n = neutral;
     if (intp(value))
         n = value;
@@ -172,16 +170,16 @@ void retune(object who) {
         vars = ([ "level": base["level"], "plevel": who->query_level(), "pxp": who->query_xp(), "players": here, "maxlevel": rank ]);
     }
     fraction = max_hp ? hp * 1000 / max_hp : 1000;
-    newlevel = base["level"] + worked(mods["level"], vars, 0, -max(50, rank), max(50, rank));
+    newlevel = base["level"] + worked("level", vars, 0, -max(50, rank), max(50, rank));
     newlevel = newlevel < 1 ? 1 : newlevel > top ? top : newlevel;
     level = newlevel;
-    max_hp = base["hp"] * "/obj/rules"->monster_health(newlevel) / "/obj/rules"->monster_health(base["level"]) * worked(mods["hp"], vars, 100, 10, 1000) / 100;
+    max_hp = base["hp"] * "/obj/rules"->monster_health(newlevel) / "/obj/rules"->monster_health(base["level"]) * worked("hp", vars, 100, 10, 1000) / 100;
     max_hp = max_hp < 1 ? 1 : max_hp;
     hp = max_hp * fraction / 1000;
     hp = hp < 1 ? 1 : hp;
-    xp_value = base["xp"] * "/obj/rules"->xp_per_kill(newlevel) / "/obj/rules"->xp_per_kill(base["level"]) * worked(mods["xp"], vars, 100, 0, 500) / 100;
-    gold_value = base["gold"] * newlevel / base["level"] * worked(mods["gold"], vars, 100, 0, 500) / 100;
-    damage_pct = worked(mods["damage"], vars, 100, 0, 1000);
+    xp_value = base["xp"] * "/obj/rules"->xp_per_kill(newlevel) / "/obj/rules"->xp_per_kill(base["level"]) * worked("xp", vars, 100, 0, 500) / 100;
+    gold_value = base["gold"] * newlevel / base["level"] * worked("gold", vars, 100, 0, 500) / 100;
+    damage_pct = worked("damage", vars, 100, 0, 1000);
 }
 
 // damage the monster's blows do, after its modifier
@@ -258,6 +256,7 @@ void heart_beat() {
 }
 void set_home(object room) {
     home = room;
+    housed = objectp(room);
     if (wander_every)
         call_out("wander", wander_every);
 }
@@ -413,6 +412,7 @@ string answer(object who, string topic) {
 }
 
 void init() {
+    ::init();
     if (aggressive && this_player()->is_player() && !this_player()->query_invisible())
         call_out("pounce", 2, this_player());
 }
@@ -431,16 +431,6 @@ void pounce(object who) {
         "/daemon/message_d"->send(who, "monster_attacks_you", ({ capitalize(short()) }));
         attack(who);
     }
-}
-
-private void walk(string path, string leaves, string arrives) {
-    object from = environment();
-    load_object(path);      // a room that does not work says so here: nobody sees it leave and stay
-    "/daemon/event_d"->emit("leave", from, this_object(), path);
-    tell_room(environment(), capitalize(short()) + " " + leaves + ".\n", this_object());
-    move_object(path);
-    tell_room(environment(), capitalize(short()) + " " + arrives + ".\n", this_object());
-    "/daemon/event_d"->emit("enter", environment(), this_object(), from);
 }
 
 // heard from the event bus: someone arrived in this room
@@ -464,7 +454,7 @@ void wander() {
     call_out("wander", wander_every);
     if (!environment() || attacker && environment(attacker) == environment())
         return;
-    if (state == "sleep" || state == "guard" || state == "flee" || "/daemon/behaviour_d"->has("state", state))
+    if (on_errand() || query_away() || state == "sleep" || state == "guard" || state == "flee" || "/daemon/behaviour_d"->has("state", state))
         return;
     if (state == "patrol") {
         if (sizeof(route)) {
@@ -481,8 +471,18 @@ void wander() {
         walk(open[random(sizeof(open))], "/daemon/message_d"->text("monster_wanders_off", ({ })), "/daemon/message_d"->text("monster_wanders_in", ({ })));
 }
 
+// off to rest somewhere else; 1 when there was a way
+int run_off() {
+    if (!slip_off("monster_flees", "monster_limps_in"))
+        return 0;
+    if (this_object() && state != "flee") {
+        resume = state;
+        set_state("flee");
+    }
+    return 1;
+}
+
 void hurt(object from) {
-    string way;
     if (!environment() || !from || !living(from))
         return;
     if (state == "sleep")
@@ -493,17 +493,8 @@ void hurt(object from) {
                 "/daemon/message_d"->send_room(environment(), "monster_joins_the_fight", ({ capitalize(friend->short()) }));
                 friend->attack(from);
             }
-    if (flee_below && hp <= flee_below) {
-        way = environment()->way_out(this_object());
-        if (way) {
-            if (state != "flee") {
-                resume = state;
-                set_state("flee");
-            }
-            attacker = 0;
-            walk(environment()->query_exit(way), "/daemon/message_d"->text("monster_flees", ({ })), "/daemon/message_d"->text("monster_limps_in", ({ })));
-        }
-    }
+    if (flee_below && hp <= flee_below)
+        run_off();
 }
 
 string query_aggro() { return aggro ? aggro : "/obj/rules"->query_aggro(); }
@@ -556,6 +547,8 @@ void opening() {
 }
 
 void noticed(object from, int damage) {
+    if (from)
+        hold_grudge(from);
     add_threat(from, damage * "/obj/rules"->query_damage_threat() / 100);
 }
 
@@ -571,6 +564,15 @@ private void turn_on(object who) {
     if (attacker && environment(attacker) == environment())
         "/daemon/message_d"->send_room(environment(), "monster_turns_on", ({ capitalize(short()), capitalize(who->query_name()) }), this_object());
     attacker = who;
+}
+
+// of its own choice: this one, for a few rounds. Not while it is taunted, nor when it never changes its mind
+int go_for(object who) {
+    if (!trusted() && !"/daemon/behaviour_d"->at_home(this_object()) || forced > 0 || query_aggro() == "off" || who == attacker)
+        return 0;
+    turn_on(who);
+    forced = "/obj/rules"->tune("tactics_focus_rounds", 3);
+    return 1;
 }
 
 // calmed or sent to sleep: forgets whoever did it until they strike again
@@ -644,6 +646,8 @@ private void choose_target() {
 }
 
 void swing() {
+    if (think_first() || !this_object() || !in_fight())
+        return;
     // one that does no damage does not strike at all (its skills are its own affair)
     if (!npc_turn() && damage_pct > 0)
         ::swing();

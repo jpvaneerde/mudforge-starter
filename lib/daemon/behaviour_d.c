@@ -6,12 +6,13 @@ void create() {
     foreach (string *f in "/daemon/data_d"->table("/etc/behaviours.txt"))
         known[f[0] + " " + f[1]] = ({ f[2], f[3] });
 }
+string *query_names(string kind) { return map(filter(keys(known), (: strsrch($1, $2 + " ") == 0 :), kind), (: $1[strlen($2) + 1..] :), kind); }
 int has(string kind, string name) { return member(known, kind + " " + name); }
 // (a wizard's monster does all this in the wizards' own rooms; what that may touch, the engine guards)
 int at_home(object monster);
-int run(string kind, string name, object monster, int value) {
+varargs int run(string kind, string name, object monster, mixed value, string rest) {
     mixed f = known[kind + " " + name];
-    return f && (trusted() || at_home(monster)) ? call_other(f[0], f[1], monster, value) : 0;
+    return f && (trusted() || at_home(monster)) ? call_other(f[0], f[1], monster, value, rest) : 0;
 }
 int at_home(object monster) { return "/daemon/event_d"->is_wizards(monster) && "/daemon/event_d"->is_wizards(environment(monster)); }
 

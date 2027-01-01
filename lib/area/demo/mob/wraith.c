@@ -10,4 +10,5 @@ void create() {
     set_resist("shadow", 75);
     set_resist("holy", -50);
     set_resist("poison", 100);
+    set_tactics("caster");
 }

@@ -8,4 +8,5 @@ void create() {
     max_hp = hp;
     set_resist("fire", 75);
     set_resist("cold", -50);
+    set_tactics("caster,grudge");
 }

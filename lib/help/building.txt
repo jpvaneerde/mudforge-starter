@@ -7,7 +7,7 @@ Rooms
 Monsters: medit
   {cmd:medit} new <id>                make one; '{cmd:medit}' lists yours, '{cmd:medit} <id>' shows it
   {cmd:medit} <id> <field> <value>    short, long, ids (comma list), level (up to {rule:build_mob_level_over} above the highest of a player), class, aggressive on|off, flee <percent>,
-                                wander <seconds>, roam here|clear, pack <name>, xp, gold, loot <path> <percent>,
+                                wander <seconds>, roam here|clear, pack <name>, tactics <style,style>, xp, gold, loot <path> <percent>,
                                 loot remove <path>, weapon <path>|none, resist <type> <percent>,
                                 topic <words> = <reply>, topic remove <words>
 Items: oedit

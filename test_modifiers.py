@@ -8,13 +8,17 @@ open(tmp+"/lib/room/modded.c","w").write('''inherit "std/foe";
 void create() { ::create(); setup("a stone ogre", "ogre", 16); set_mod("level", 2); set_mod("hp", 150); set_mod("damage", 50); set_mod("xp", 200); set_mod("gold", 50); }
 ''')
 open(tmp+"/lib/room/adaptive.c","w").write('''inherit "std/foe";
-void create() { ::create(); setup("an adaptive ogre", "ogre", 16); set_mod("hp", "100 + plevel * 10"); set_mod("level", "players"); set_mod("xp", "sqrt(pxp)"); }
+void create() { ::create(); setup("an adaptive ogre", "ogre", 16); set_mod("hp", "100 + plevel * 10"); set_mod("level", "players"); set_mod("xp", "sqrt(pxp)"); set_mod("damage", 0); }
+''')
+open(tmp+"/lib/room/onemod.c","w").write('''inherit "std/foe";
+void create() { ::create(); setup("an ogre", "ogre", 16); set_mod("damage", 80); }
 ''')
 open(tmp+"/lib/room/probe.c","w").write('''inherit "std/room";
 void create() { set_short("Probe"); set_long("."); }
 void init() { add_action("probe", "probe"); add_action("calc", "calc"); }
 int probe() {
-    object a = clone_object("/room/modded"), b = clone_object("/room/adaptive"), plain = clone_object("/area/testworld/mob/ogre");
+    object a = clone_object("/room/modded"), b = clone_object("/room/adaptive"), plain = clone_object("/area/testworld/mob/ogre"), one = clone_object("/room/onemod");
+    write(sprintf("ONE %d %d %d %d %d\\n", one->query_level(), one->query_max_hp(), one->query_xp_value(), one->query_gold_value(), one->query_damage_pct()));
     write(sprintf("PLAIN %d %d %d %d\\nMODDED %d %d %d %d %d\\n", plain->query_level(), plain->query_max_hp(), plain->query_xp_value(), plain->query_gold_value(),
         a->query_level(), a->query_max_hp(), a->query_xp_value(), a->query_gold_value(), a->query_damage_pct()));
     write(sprintf("BEFORE %d %d\\n", b->query_level(), b->query_max_hp()));
@@ -51,6 +55,7 @@ try:
     def nums(tag): m=re.search(tag+r" ([\d ]+)",out); return [int(x) for x in m.group(1).split()] if m else []
     plain,mod=nums("PLAIN"),nums("MODDED")
     check("a plain ogre is level 16 as written", plain[:2]==[16,156], out)
+    check("one thing that is set leaves the others as they are", nums("ONE")==plain+[80], out)
     check("level +2 gives level 18", mod[0]==18, out)
     check("health follows the level, then 150 percent", mod[1]==(156*(12+9*18)//(12+9*16))*150//100, out)
     check("experience follows the level, then 200 percent", mod[2]==plain[2]*(10+5*18)//(10+5*16)*200//100, out)

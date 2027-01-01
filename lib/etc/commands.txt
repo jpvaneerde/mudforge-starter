@@ -135,6 +135,7 @@ setclass||self|setclass_cmd|||
 setrace||self|setrace_cmd|||
 threat||self|threat_cmd|||
 aggro||self|aggro_cmd|||
+tactics||self|tactics_cmd|||
 mute||self|mute_cmd|||
 unmute||self|unmute_cmd|||
 mutes||self|mutes_cmd|||

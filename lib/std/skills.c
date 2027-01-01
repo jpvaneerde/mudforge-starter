@@ -871,6 +871,24 @@ private int npc_wants(string *conditions, object foe) {
     return 1;
 }
 
+// can it be used now? (the wait, the cost, and whether magic works here)
+private int npc_can(string id) {
+    mixed info = skill_table()[id];
+    return ready[id] <= time() && query_pool(info[5]) >= info[2] && !(is_magic(id) && (has_effect_kind("no_magic") || !magic_allowed()));
+}
+
+// A monster uses this skill now, whatever class it has ("use" in /etc/tactics.txt): on a foe, itself or a friend. 1 when it did
+int npc_use(string id, object on) {
+    mixed fx = skill_table()[id] ? "/daemon/class_d"->query_effect_steps(id) : 0;
+    if (this_object()->is_player() || !trusted() && !"/daemon/behaviour_d"->at_home(this_object()))
+        return 0;
+    if (!fx || member(fx[3], "never") >= 0 || !npc_can(id) || !objectp(on) || environment(on) != environment() || on->query_hp() <= 0)
+        return 0;
+    if (fx[0] == "foe" ? !is_foe(on) : fx[0] == "area" ? !sizeof(foes_here()) : !same_side(on))
+        return 0;
+    return perform(id, on);
+}
+
 // A monster's turn: maybe use a skill instead of an ordinary blow. Returns 1 if it did.
 int npc_turn() {
     mapping all = skill_table();
@@ -881,9 +899,7 @@ int npc_turn() {
     if (this_object()->is_player() || !profession || !is_foe(target) || random(100) >= "/obj/rules"->tune("npc_skill_percent", 50))
         return 0;
     foreach (string id in keys(all)) {
-        if (member(all[id][0], profession) < 0 || level < all[id][1] || most && all[id][1] > most || ready[id] > time() || query_pool(all[id][5]) < all[id][2])
-            continue;
-        if (is_magic(id) && (has_effect_kind("no_magic") || !magic_allowed()))
+        if (member(all[id][0], profession) < 0 || level < all[id][1] || most && all[id][1] > most || !npc_can(id))
             continue;
         fx = "/daemon/class_d"->query_effect_steps(id);
         if (!fx || !npc_wants(fx[3], attacker))

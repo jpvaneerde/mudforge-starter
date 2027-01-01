@@ -26,8 +26,8 @@ CHECKS = [
     world.time, world.directions, world.map_files, world.renamed,
     systems.factions, systems.crafting, systems.vanity, systems.texts,
     page.styles, page.web, words.command_table, words.other_tables, words.help_pages,
-    messages.texts, messages.own_messages, messages.named_in_tables, messages.said_in_code,
-    content.check, layer.unread_files, layer.encoding,
+    content.tactics, messages.texts, messages.own_messages, messages.said_in_code,
+    content.check, messages.named_in_tables, layer.unread_files, layer.encoding,
 ]
 for check in CHECKS: check()
 
