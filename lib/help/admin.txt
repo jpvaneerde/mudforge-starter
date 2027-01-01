@@ -9,6 +9,7 @@ Helpers, builders, wizards and the administrator all have:
 Builders and wizards also have (besides building, see '{cmd:help} building'):
   {cmd:threat} <monster>                      who a monster in this room is angry at
   {cmd:aggro} <monster> threat|first|weakest|random|off|default   how it picks targets, until it dies
+  {cmd:tactics} <monster> [<style,style>|off|default]   what it weighs up in a fight, and what each move is worth now
   {cmd:errors}                                what went wrong lately in their own code (the administrator: in all of it)
   {cmd:wizhall}                               the Hall of Wizards
 Administrator only

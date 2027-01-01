@@ -43,7 +43,7 @@ Put what you change in `lib/game/` and leave the starter's files alone; a newer 
 | `game/help/x.txt`, `game/map/x.txt` | your page or map file instead of the starter's |
 | `game/systems/<name>/` | a system of your own |
 
-A row's name is its first field (the first two in `body.txt`, `login.txt`, `help_topics.txt`, `vanity.txt`, `factions.txt`, `skill_words.txt`, `behaviours.txt`, `item_fields.txt` and `web.txt`).
+A row's name is its first field (the first two in `body.txt`, `login.txt`, `help_topics.txt`, `vanity.txt`, `factions.txt`, `skill_words.txt`, `behaviours.txt`, `item_fields.txt` and `web.txt`, the first three in `tactics.txt`).
 The files are read when the game starts. The tests leave `lib/game` out: they test what lies under it.
 
 **Updating a game to a newer starter.** Get the newest starter with git, and run its update tool on your game:
@@ -110,7 +110,8 @@ These are plain text files in `lib/etc/` (a system's own files are in its folder
 | `effect_words.txt` | new words for `effects.txt`, each a function called when a blow lands or is dealt, every round, on an attack, or at the start and end (`thorns` and `drain` are there) |
 | `item_kinds.txt`, `item_fields.txt` | what `oedit` can make: the file a kind inherits, its fields with their limits, and the line each writes |
 | `web.txt` | the browser client: colours, a bar for each pool, buttons, keys, the parts of the side panel and its words |
-| `behaviours.txt` | states and conditions for monsters, each a function (`follow`, `hunt`, `beg`...) |
+| `behaviours.txt` | states and conditions for monsters, and the moves and numbers of `tactics.txt`, each a function (`follow`, `hunt`, `beg`, `flee`, `call`...) |
+| `tactics.txt` | how monsters think in a fight: styles (`pack`, `coward`, `caster`...) of moves, each with a formula for what it is worth now; see "Monsters that think" in [reference.md](reference.md) |
 | `map/ground.txt`, `map/place_kinds.txt` | the kinds of ground and of place |
 | `systems/quests/steps.txt` | the types of quest step |
 | `systems/pets/kinds.txt` | the pets on sale, what they do now and then, and a price of their own |

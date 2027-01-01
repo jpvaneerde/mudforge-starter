@@ -8,5 +8,6 @@ void create() {
     aggressive = 1;
     flee_below = 8;
     pack = "wolves";
+    set_tactics("pack");        // how it fights: /etc/tactics.txt
     loot = ([ "/area/demo/item/wolf_pelt": 100 ]);
 }

@@ -1,9 +1,36 @@
-# States and conditions for monsters, for any of them to use: kind|name|object|function|what it is
+# States, conditions, moves and numbers for monsters, for any of them to use: kind|name|object|function|what it is
 #   state:      void f(object monster)               called every five seconds while the monster is in the state (set_state, add_transition)
 #   condition:  int f(object monster, int value)     1 when it holds (the third part of add_transition)
-# A monster's own functions, do_<state>() and cond_<name>(), come first.
+#   move:       int f(object monster, object foe, string rest)   for tactics.txt. rest is what stands behind the move there. It gives 1 when this was
+#               its round, 2 when it took no time, and 0 when nothing came of it (then it makes its next best move)
+#   number:     int f(object monster, object foe)    for the formulas of tactics.txt
+# A monster's own functions, do_<state>(), cond_<name>() and move_<name>(foe, rest), come first.
 state|follow|/daemon/behaviour_d|follow|keeps to the heels of the player it last saw
 state|hunt|/daemon/behaviour_d|hunt|walks toward the nearest player within a few rooms, and attacks
 state|beg|/daemon/behaviour_d|beg|asks those who pass for a coin
 condition|outnumbered|/daemon/behaviour_d|outnumbered|this many players or more in the room
 condition|weather|/daemon/behaviour_d|bad_weather|the weather slows travellers
+move|flee|/daemon/tactics_d|move_flee|runs off, to rest somewhere else
+move|slip_away|/daemon/tactics_d|move_slip_away|goes out of the way before there is a fight
+move|fetch|/daemon/tactics_d|move_fetch|runs for others of its kind and comes back with them
+move|call|/daemon/tactics_d|move_call|calls others of its kind
+move|chase|/daemon/tactics_d|move_chase|goes after whoever left
+move|attack|/daemon/tactics_d|move_attack|attacks whoever came in
+move|target|/daemon/tactics_d|move_target|turns on the weakest, or on someone of some kind of class
+move|effect|/daemon/tactics_d|move_effect|lays an effect on its foe, itself or a friend
+move|use|/daemon/tactics_d|move_use|uses a skill
+move|say|/daemon/tactics_d|move_say|says something
+number|hp|/daemon/tactics_d|number_hp|its own health, in percent
+number|mana|/daemon/tactics_d|number_mana|its mana, in percent
+number|level|/daemon/tactics_d|number_level|its level
+number|rounds|/daemon/tactics_d|number_rounds|how many rounds this fight has lasted
+number|friends|/daemon/tactics_d|number_friends|how many of its kind fight beside it
+number|weak_friend|/daemon/tactics_d|number_weak_friend|the health of the worst hurt of those, in percent (100: there are none)
+number|foes|/daemon/tactics_d|number_foes|how many players it is angry at here
+number|weak_foe|/daemon/tactics_d|number_weak_foe|the health of the worst hurt of those, in percent (100: there are none)
+number|t_hp|/daemon/tactics_d|number_t_hp|the health of its foe, in percent
+number|t_level|/daemon/tactics_d|number_t_level|the level of its foe
+number|t_caster|/daemon/tactics_d|number_t_caster|1 when its foe is a caster (the tag in classes.txt)
+number|grudge|/daemon/tactics_d|number_grudge|1 when this one hurt it a while ago (tactics_grudge_minutes in rules.txt)
+number|away|/daemon/tactics_d|number_away|how many rooms it is from its own place
+number|slowed|/daemon/tactics_d|number_slowed|1 when something holds it back (slow in effects.txt)

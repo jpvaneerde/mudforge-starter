@@ -11,4 +11,6 @@ void create() {
     arm("/area/demo/item/quarter_staff");
     loot = ([ "/area/demo/item/healing_potion": 60 ]);
     set_resist("lightning", 25);
+    set_kin("goblins");
+    set_tactics("caster");
 }

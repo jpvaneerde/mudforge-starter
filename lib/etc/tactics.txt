@@ -1,0 +1,48 @@
+# How monsters think in a fight and about who comes and goes. A monster gets one or more of these styles with set_tactics("pack,grudge") in its
+# create(); one without a style fights as it always did. Every row is a move that it may make, and a formula that says how good the move is now.
+# style|when|move|score|wait
+#   when:   fight   each round of a fight, before its blow
+#           sight   someone came in (or it is about to notice them)
+#           gone    the one it fights has left
+#   score:  a formula. An ordinary round is worth 50 (tactics_ordinary in rules.txt): only a move that is worth more is made, the best one first.
+#   wait:   seconds before it makes this move again
+#   The moves and the numbers for a formula are in behaviours.txt, and your code may add to both. The moves:
+#     flee                    runs off by any way that is open, rests, and goes back to its own place
+#     slip_away               goes out of the way of someone, before there is a fight
+#     fetch N                 runs to the nearest of its kind in the rooms around, and comes back with N of them
+#     call N                  calls N of its kind, from here and the rooms around
+#     chase                   goes after whoever left
+#     attack                  attacks whoever came in
+#     target weakest          turns on the one with the least health;  target <tag>: on someone of a class with that tag (caster, in classes.txt)
+#     effect WHO WHAT N HOW MESSAGE    lays an effect of effects.txt on WHO (foe, self, friend: the worst hurt of its kind here) for N rounds.
+#                             HOW strong: a number, or the name of one (friends). MESSAGE: what the room is told (%1 the monster, %2 on whom), or -
+#     use SKILL WHO           uses a skill, also one of another class (WHO: foe, self, friend)
+#     say MESSAGE             says something of messages.txt (%1 the monster, %2 its foe)
+#   target, and say, cost no time: it still strikes this round, or makes its next best move.
+# "Its kind" are the monsters with the same set_kin, or else the same pack, or else the same word in setup().
+# ----- pack: wolves and whatever else hunts together
+pack|fight|effect foe surrounded 4 friends tactic_surrounds|if(friends > 0, 70, 0)|16
+pack|fight|target weakest|if(weak_foe < 40, 80, 0)|12
+pack|fight|call 2|if(friends == 0, if(hp < 70, 75, 0), 0)|60
+pack|gone|chase|if(away < 3, 70, 0)|0
+# ----- coward: brave until it hurts
+coward|fight|fetch 2|if(friends == 0, if(hp < 60, 80, 0), 0)|90
+coward|fight|flee|if(hp < 25, random(75), 0)|20
+coward|sight|slip_away|if(grudge, if(hp < 70, 70, 0), 0)|30
+# ----- gang: shouts for help before it is too late
+gang|fight|call 1|if(friends == 0, if(hp < 60, 75, 0), 0)|60
+gang|fight|target weakest|if(weak_foe < 30, 70, 0)|12
+# ----- caster: stays out of reach of blades; a foe who slows or trips it keeps it close
+caster|fight|effect self apart 4 1 tactic_steps_back|if(slowed, 0, 65)|20
+# ----- healer: looks after its own
+healer|fight|use heal friend|if(friends > 0, if(weak_friend < 50, 80, 0), 0)|12
+healer|fight|use heal self|if(hp < 40, 75, 0)|15
+# ----- protector: stands before whoever of its kind is hurt worse
+protector|fight|effect friend guarded 3 1 tactic_steps_before|if(friends > 0, if(weak_friend < min(hp, 70), 70, 0), 0)|12
+# ----- grudge: does not forget
+grudge|sight|say tactic_remembers|if(grudge, 80, 0)|30
+grudge|sight|attack|if(grudge, 70, 0)|0
+grudge|gone|chase|if(away < 2, 60, 0)|0
+# ----- cunning: looks for the weak spot of a party
+cunning|fight|target caster|if(t_caster, 0, if(foes > 1, 75, 0))|20
+cunning|fight|target weakest|if(foes > 1, if(weak_foe < 35, 80, 0), 0)|15

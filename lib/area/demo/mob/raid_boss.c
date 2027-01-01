@@ -12,4 +12,5 @@ void create() {
     gear_drop = 0;
     set_resist("poison", 50);
     set_resist("fire", -25);
+    set_tactics("cunning");
 }

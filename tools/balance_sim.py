@@ -254,7 +254,7 @@ class Player(Fighter):
                     elif w == "skip": sum_ -= sign * (theirs if not own else mine * rate) * turns
                     elif w == "slow": sum_ -= sign * (theirs if not own else mine * rate) * turns / 2
                     elif w == "survive" and own and s.hp < 2 * theirs: sum_ += theirs * turns
-                    elif w not in ("avoid", "counter", "taken", "consume", "absorb", "armour", "resist", "survive", "share", "no_weapon", "no_magic", "hidden", "light", "immune", "none", "tick_heal", "skip", "slow"):
+                    elif w not in ("avoid", "counter", "taken", "consume", "absorb", "armour", "resist", "hold", "survive", "share", "no_weapon", "no_magic", "hidden", "light", "immune", "none", "tick_heal", "skip", "slow"):
                         missing.add(f"the effect word '{w}'")
         return sum_
     def act(s, foe):

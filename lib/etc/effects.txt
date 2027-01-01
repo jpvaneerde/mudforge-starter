@@ -18,6 +18,7 @@
 #     armour N        resist N (against everything but physical blows)
 #     skip            cannot fight or use skills         slow     fights only every second round
 #     no_magic        cannot use magic skills            hidden   unseen; ends when the bearer attacks
+#     hold PERCENT    walks out of a fight so much less easily (on top of escape_fails_one_in in rules.txt; fleeing by skill always works)
 #     light           gives light                        immune NAME   the effect NAME cannot be put on the bearer
 #   Every round
 #     tick_hurt N     tick_heal N
@@ -48,3 +49,5 @@ bleed|tick_hurt s|damage every round
 burn|tick_hurt s|damage every round
 regen|tick_heal s|health back every round
 fed|none|well fed (blocks eating more)
+surrounded|hold min(10 * s, 40); taken min(5 * s, 20)|foes on every side: harder to walk away, and every blow hurts more
+apart|armour 2 + level / 2|keeps its distance: blows barely reach it, spells do

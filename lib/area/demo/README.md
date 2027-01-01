@@ -13,6 +13,9 @@
 
 North is up. The road gets harder going east, from about level 4 to level 25.
 
+Some of them show how monsters think (`lib/etc/tactics.txt`): the wolves hunt as a pack, a goblin runs for the shaman, the shaman, the drake, the
+wraith and the dragon stay out of reach, a bandit calls another, and the troll remembers you.
+
 | Room | Who or what is there |
 |---|---|
 | village_square | start; notice board, chest, guestbook, crackling staff (unique) |

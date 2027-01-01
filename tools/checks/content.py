@@ -2,6 +2,7 @@
 import os, re
 
 from .files import *
+from .formulas import formula_error
 
 def bare(text):
     """code without its comments, line for line"""
@@ -25,11 +26,46 @@ STATES = {"idle", "sleep", "guard", "patrol", "flee"} | first("behaviours.txt", 
 WHENS = {"hurt", "rested", "enemy", "calm", "player_near", "alone"} | first("phases.txt")\
          | first("behaviours.txt", 1, "condition") | set(re.findall(r"\bcond_(\w+)\s*\(", ALL))
 ITEM_EFFECTS = first("item_effects.txt")
+STYLES = first("tactics.txt")
+NUMBERS = first("behaviours.txt", 1, "number")
+MOVES = first("behaviours.txt", 1, "move") | set(re.findall(r"\bint move_(\w+)\s*\(", ALL))
+TAGS = {t for _, f in rows("/etc/classes.txt") for t in f[8].split(",") if t}
+NEVER = {f[0] for _, f in rows("/etc/skill_effects.txt") if len(f) > 4 and "never" in f[4].split(";")}
 
 
 def each(code, pattern):
     """(line, match) wherever it is in the code"""
     for m in re.finditer(pattern, code): yield code.count("\n", 0, m.start(m.lastindex or 0)) + 1, m
+
+
+def tactic(at, when, move, score):
+    """one thing that a monster may do (a row of tactics.txt, or add_tactic in its code)"""
+    word, *w = move.split() or [""]
+    # a game with other skills, effects or classes does without the starter's moves that need them
+    missing = note if place(at)[0] == "/etc/tactics.txt" else problem
+    if when not in ("fight", "sight", "gone"): problem(at, f"'{when}' is not fight, sight or gone")
+    if word not in MOVES: problem(at, f"there is no move '{word}' (behaviours.txt has them, or a function move_{word})")
+    err = formula_error(score, NUMBERS)
+    if err: problem(at, f"{move}: {err}")
+    if word == "effect":
+        if len(w) != 5: problem(at, f"'{move}' needs: effect WHO WHAT ROUNDS STRENGTH MESSAGE"); return
+        if w[1] not in effects: missing(at, f"'{w[1]}' is not an effect of effects.txt")
+        if not w[2].isdigit(): problem(at, f"{move}: '{w[2]}' is not a number of rounds")
+        if not w[3].isdigit() and w[3] not in NUMBERS: problem(at, f"{move}: the strength '{w[3]}' is not a number, nor one of behaviours.txt")
+        if w[4] != "-": message_keys.add((w[4], at))
+    elif word == "use":
+        if not w or w[0] not in skills: missing(at, f"'{move}': there is no such skill")
+        elif w[0] in NEVER: problem(at, f"{move}: skill_effects.txt says that no monster uses it (never)")
+    elif word == "say": message_keys.add((w[0] if w else "", at))
+    elif word == "target" and (not w or w[0] != "weakest" and w[0] not in TAGS): missing(at, f"'{move}': target weakest, or a tag of classes.txt")
+    if word in ("effect", "use") and (w + ["foe", "foe"])[0 if word == "effect" else 1] not in ("foe", "self", "friend"): problem(at, f"{move}: on whom? foe, self or friend")
+
+
+def tactics():
+    """the styles of tactics.txt"""
+    for n, f in rows("/etc/tactics.txt"):
+        tactic(n, *f[1:4])
+        if f[0] in ("off", "default") or "," in f[0] or " " in f[0]: problem(n, f"'{f[0]}' cannot be the name of a style")
 
 
 def check():
@@ -92,6 +128,10 @@ def monsters(path, code):
         if m[3] not in WHENS: problem((path, n), f"add_transition: '{m[3]}' is not a condition")
     for n, m in each(code, r'\bset_aggro\(\s*"(\w+)"'):
         if m[1] not in ("threat", "first", "weakest", "random", "off", "default"): problem((path, n), f"set_aggro: '{m[1]}' is not threat, first, weakest, random or off")
+    for n, m in each(code, r'\bset_tactics\(\s*"([^"]*)"\s*\)'):
+        for x in filter(None, (x.strip() for x in m[1].split(","))):
+            if x not in STYLES and x != "off": unasked((path, n), "tactics.txt has no style", x, STYLES)
+    for n, m in each(code, r'\badd_tactic\(\s*"([^"]*)"\s*,\s*"([^"]*)"\s*,\s*"([^"]*)"'): tactic((path, n), m[1], m[2], m[3])
     for n, m in each(code, r'\bset_mod\(\s*"(\w+)"\s*,'):
         if m[1] not in ("level", "hp", "damage", "xp", "gold"): problem((path, n), f"set_mod: '{m[1]}' is not level, hp, damage, xp or gold")
 

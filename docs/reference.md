@@ -431,6 +431,39 @@ function `cond_<name>(value)` of your own. Define `enter_<state>()` and `leave_<
 changes, and `do_<state>()` for something it does every few seconds. States and conditions for any monster are in `behaviours.txt`. A sleeper wakes when hurt or by chance when a player arrives; a guard steps in when a
 player attacks anyone.
 
+## Monsters that think
+
+Without more, a monster strikes each round, or uses a skill of its class. Give it one or more styles in `create()` and it weighs up what it does:
+
+    set_tactics("pack");            // or several: "caster,grudge"
+    set_kin("goblins");             // who counts as its kind; without it, its pack, or else its word in setup()
+
+| Style | What it does |
+|---|---|
+| `pack` | surrounds its foe (who then walks away less easily and takes more), goes for the weakest, calls others, comes after who runs |
+| `coward` | runs for help and comes back with others, flees when it loses, keeps out of the way of who hurt it before |
+| `gang` | calls one of its kind when it is hurt, goes for who is nearly down |
+| `caster` | steps back: blows barely reach it, spells do. Slow it, and it cannot |
+| `healer` | heals its kind, and itself (give it mana: `train("healer")`) |
+| `protector` | takes half the blows for one of its kind that is hurt worse |
+| `grudge` | attacks who hurt it before, and comes after them for a room or two |
+| `cunning` | against a party: the caster first, and whoever is nearly down |
+
+The styles are rows of `lib/etc/tactics.txt`: when (`fight`, `sight`, `gone`), a move, a formula that says what the move is worth now, and the
+seconds before it may do it again. An ordinary round is worth 50; the best move above that is made. Change them, or add styles, in
+`lib/game/etc/tactics.txt`; after that, `update /daemon/tactics_d`. One monster can have a row of its own, and a move of its own:
+
+    add_tactic("fight", "flee", "if(hp < 30, 80, 0)", 20);
+    add_tactic("fight", "stomp", "if(foes > 2, 70, 0)", 15);
+    int move_stomp(object foe, string rest) { ...; return 1; }      // 1: that was its round, 2: it took no time, 0: nothing came of it
+
+The moves and the numbers for the formulas are in `behaviours.txt`, each a function, so a game can add both. A wizard types `tactics <monster>` to see what
+each move is worth at this moment, and `tactics <monster> pack,grudge` to try another style until it dies.
+
+One that left its place by such a move goes home when it is over. Nobody is followed through a shut door or a gate, into a room with `no_combat`, or
+further than `tactics_rooms_most` rooms. A taunt comes before its own choice of a target. Who it has killed it bears no grudge. The numbers
+(`tactics_...`) are in `rules.txt`, and `tactics|off` there makes every monster fight the plain way again.
+
 ## Redis
 Set `MUD_REDIS_URL` (for example `redis://mudforge-redis:6379`) and every save is also written to Redis,
 under `mud:save:`. When a character is loaded, the newer of the file and the Redis copy is used, so a

@@ -393,8 +393,17 @@ void suffer(int damage, object from, string what) {
         die(from);
 }
 
+// the part of a blow that someone who stands guard takes: nobody takes a part of that again (two may guard each other)
+nosave private int bearing;
+void take_share(int damage, object from, string type) {
+    bearing = 1;
+    take_hit(damage, from, type);
+}
+
 varargs void take_hit(int damage, object from, string type) {
     object guardian;
+    int for_another = bearing;
+    bearing = 0;
     if (!type)
         type = "physical";
     if (hp <= 0)
@@ -429,11 +438,11 @@ varargs void take_hit(int damage, object from, string type) {
             break;
         case "guard":
             // whoever stands guard takes a share of it
-            guardian = "/daemon/effect_d"->guardian(this_object());
+            guardian = for_another ? 0 : "/daemon/effect_d"->guardian(this_object());
             if (guardian) {
                 int share = "/daemon/effect_d"->share_percent(this_object());
                 "/daemon/message_d"->send(this_object(), "living_guard_takes", ({ capitalize(guardian->short()) }));
-                guardian->take_hit(damage * share / 100, from, type);
+                guardian->take_share(damage * share / 100, from, type);
                 damage = damage - damage * share / 100;
             }
             break;

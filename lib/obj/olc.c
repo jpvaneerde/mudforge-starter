@@ -76,6 +76,8 @@ private string mob_file(mapping s) {
     }
     if (s["pack"] != "")
         out += "    pack = " + q(s["pack"]) + ";\n";
+    if (s["tactics"] && s["tactics"] != "")
+        out += "    set_tactics(" + q(s["tactics"]) + ");\n";
     if (s["xp"])
         out += sprintf("    xp_value = %d;\n", s["xp"]);
     if (s["gold"] >= 0)
@@ -205,7 +207,7 @@ private string words_of(string arg) {
         return 0;
     w = explode(lower_case(arg), " ") - ({ "" });
     if (sizeof(w) && member(({ "new", "delete", "list" }), w[0]) >= 0
-        || sizeof(w) > 2 && member(({ "ids", "aggressive", "roam", "quest", "loot", "class", "slot", "damage_type" }), w[1]) >= 0)
+        || sizeof(w) > 2 && member(({ "ids", "aggressive", "roam", "quest", "loot", "class", "tactics", "slot", "damage_type" }), w[1]) >= 0)
         return lower_case(arg);
     return "/daemon/text_d"->low_words(arg, 2);
 }
@@ -235,7 +237,7 @@ string medit(string arg) {
         if (specs[path] || read_file(path + ".c"))
             return "/daemon/message_d"->text("olc_that_already_exists_medit", ({ id })) + "\n";
         specs[path] = ([ "kind": "mob", "short": a_or_an(id), "ids": ({ replace_string(id, "_", " "), explode(id, "_")[<1] }),
-            "long": "", "level": 1, "class": "", "aggressive": 0, "flee": 0, "wander": 0, "roam": ({ }), "pack": "", "xp": 0, "gold": -1,
+            "long": "", "level": 1, "class": "", "aggressive": 0, "flee": 0, "wander": 0, "roam": ({ }), "pack": "", "tactics": "", "xp": 0, "gold": -1,
             "loot": ([ ]), "weapon": "", "resist": ([ ]), "mods": ([ ]), "topics": ([ ]) ]);
         err = rewrite(path);
         return (err || "/daemon/message_d"->text("olc_made_addmob_puts_one", ({ path, path })) + "\n") + show(path);
@@ -284,6 +286,14 @@ string medit(string arg) {
         else
             return "/daemon/message_d"->text("olc_quest_quest_id_quest", ({ })) + "\n";
         break;
+    case "tactics": {
+        string *all = "/daemon/tactics_d"->query_styles();
+        value = implode(explode(value, " "), "");
+        if (value != "none" && (value == "" || sizeof(explode(value, ",") - all)))
+            return "/daemon/message_d"->text("olc_tactics", ({ implode(all, ", ") })) + "\n";
+        s["tactics"] = value == "none" ? "" : value;
+        break;
+    }
     case "aggressive":
         s["aggressive"] = value == "on" || value == "1" || value == "yes";
         break;

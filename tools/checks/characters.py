@@ -6,8 +6,8 @@ from .formulas import formula_error
 
 # ---- the words that the engine of skills and effects knows by itself; tables may add to them
 HOOKS = {"avoid", "counter", "consume", "taken", "absorb", "share", "survive", "dealt", "strike_pct", "strike_add", "no_weapon", "armour", "resist",
-         "skip", "slow", "no_magic", "hidden", "light", "immune", "tick_hurt", "tick_heal", "none"}
-FORMULAS_OF = {"avoid": 1, "counter": 2, "taken": 1, "dealt": 1, "strike_pct": 1, "strike_add": 1, "armour": 1, "resist": 1,
+         "skip", "slow", "no_magic", "hidden", "light", "immune", "hold", "tick_hurt", "tick_heal", "none"}
+FORMULAS_OF = {"avoid": 1, "counter": 2, "taken": 1, "dealt": 1, "strike_pct": 1, "strike_add": 1, "armour": 1, "resist": 1, "hold": 1,
                "tick_hurt": 1, "tick_heal": 1, "share": 1}
 OWN_NAMES = {"level", "hp", "max_hp", "mana", "max_mana", "strike", "hidden", "t_hp", "t_max_hp", "t_level"}
 # step : how many plain words come after it; "f1": one, and then a formula; "t": any text
@@ -111,7 +111,7 @@ def skill_steps():
         words_of[f[0]].add(f[1])
         has_function(n, f[2], f[3])
     for n, f in rows("/etc/behaviours.txt"):
-        if f[0] not in ("state", "condition"): problem(n, f"kind '{f[0]}' is not state or condition")
+        if f[0] not in ("state", "condition", "move", "number"): problem(n, f"kind '{f[0]}' is not state, condition, move or number")
         has_function(n, f[2], f[3])
     for n, f in rows("/etc/blow.txt"):
         f = f + ["", ""]

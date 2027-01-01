@@ -253,7 +253,8 @@ private int go_way(string dir) {
     if (environment()->door_shut(dir))
         return notify_fail("/daemon/message_d"->text(door_words("player_the_door_is", dir), ({ dir, door_word(environment()->query_door(dir)) })) + "\n");
     // (someone just revived always gets away)
-    if (attacker && environment(attacker) == environment() && !query_effect("risen") && "/obj/rules"->one_in("escape_fails_one_in", 3)) {
+    if (attacker && environment(attacker) == environment() && !query_effect("risen")
+        && ("/obj/rules"->one_in("escape_fails_one_in", 3) || random(100) < "/daemon/effect_d"->total(this_object(), "hold"))) {
         write("/daemon/message_d"->text("player_you_fail_to_get", ({  })) + "\n");
         take_turn(1);
         return 1;
